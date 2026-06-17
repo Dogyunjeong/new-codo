@@ -4,13 +4,23 @@
   "type": "module",
   "main": "./src/index.mts",
   "exports": {
-    ".": "./src/index.mts"
+    ".": "./src/index.mts",
+    "./firestore": "./src/firestore/index.mts"
   },
   "dependencies": {
     "@base/shared-types": "workspace:^",
     "@base/shared-utils": "workspace:^"
   },
+  "peerDependencies": {
+    "firebase": "^11.1.0"
+  },
+  "peerDependenciesMeta": {
+    "firebase": {
+      "optional": true
+    }
+  },
   "devDependencies": {
-    "@types/node": "^22.14.1"
+    "@types/node": "^22.14.1",
+    "firebase": "^11.1.0"
   }
 }

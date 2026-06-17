@@ -23,8 +23,7 @@ import { GoogleAuthService } from './auth/GoogleAuthService';
 import { TokenManager } from './auth/TokenManager';
 import { SecureStorage } from './storage/SecureStorage';
 import { ApiClientManager } from './api/ApiClientManager';
-import { getBackendConfig, getOAuthConfig } from '../config/firebase.config';
-import * as Device from 'expo-device';
+import { getOAuthConfig } from '../config/firebase.config';
 
 // Re-export types for convenience
 export { AuthProvider, AuthUser, AuthResponse, SignUpData } from './auth/types';
@@ -244,7 +243,8 @@ export class AuthService {
   }
 
   /**
-   * Exchange Firebase token for backend JWT
+   * Finalize sign-in (serverless): ensure the Firestore user document exists
+   * and build an AuthResponse from the current Firebase user. No backend.
    */
   async exchangeFirebaseToken(
     firebaseToken: string,
@@ -255,53 +255,39 @@ export class AuthService {
     },
   ): Promise<AuthResponse> {
     try {
-      // Call backend to verify and exchange Firebase token for JWT
-      // All requests go through the API gateway
-      const response = await fetch(`${getBackendConfig().apiGatewayUrl}/api/auth/verify`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          idToken: firebaseToken,
-          deviceId: this.apiClientManager.deviceId,
-          userAgent: `mobile-${Device.osName}-${Device.osVersion}`,
-        }),
-      });
+      const firebaseUser = getFirebaseAuth().currentUser;
 
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || 'Token exchange failed');
+      if (!firebaseUser) {
+        throw new Error('No authenticated Firebase user');
       }
 
-      const data = await response.json();
+      const displayName = additionalData?.displayName ?? firebaseUser.displayName;
 
-      // Token storage and HTTP client update is handled by AuthContext.handleAuthSuccess
-      // to avoid duplicate writes
+      // Create the Firestore user document on first sign-in.
+      await this.apiClientManager.authController.ensureUser({
+        uid: firebaseUser.uid,
+        email: firebaseUser.email,
+        displayName,
+        photoURL: firebaseUser.photoURL,
+        emailVerified: firebaseUser.emailVerified,
+      });
 
-      // Convert response to AuthResponse format
-      const authResponse: AuthResponse = {
-        token: data.accessToken,
-        refreshToken: data.refreshToken,
+      return {
+        token: firebaseToken,
         user: {
-          userId: data.user.userId || data.user.id,
-          email: data.user.email,
-          displayName: data.user.displayName,
-          photoURL: data.user.photoUrl,
-          isVerified: data.user.isVerified,
+          userId: firebaseUser.uid,
+          email: firebaseUser.email,
+          displayName,
+          photoURL: firebaseUser.photoURL,
+          isVerified: firebaseUser.emailVerified,
           provider,
-          firebaseUid: data.user.firebaseUid || data.user.userId || data.user.id,
+          firebaseUid: firebaseUser.uid,
         },
         isNewUser: additionalData?.isNewUser,
       };
-
-      // Initialize token manager with the new token
-      await this.tokenManager.initialize();
-
-      return authResponse;
     } catch (error) {
-      console.error('[AuthService] Token exchange error:', error);
-      throw new Error('Failed to authenticate with backend');
+      console.error('[AuthService] Sign-in finalization error:', error);
+      throw error;
     }
   }
 
@@ -403,7 +389,7 @@ export class AuthService {
         return false;
       }
 
-      // Also verify with backend
+      // Confirm a Firestore-backed session is present (no backend).
       await this.authController.verifyToken();
       return true;
     } catch (error) {

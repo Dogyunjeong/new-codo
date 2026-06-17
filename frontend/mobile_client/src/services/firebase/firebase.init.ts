@@ -6,10 +6,11 @@ import {
   getReactNativePersistence,
   connectAuthEmulator
 } from 'firebase/auth';
-import { 
-  getFirestore, 
+import {
+  getFirestore,
+  initializeFirestore,
   Firestore,
-  connectFirestoreEmulator 
+  connectFirestoreEmulator
 } from 'firebase/firestore';
 import { 
   getStorage, 
@@ -103,7 +104,14 @@ export const getFirebaseAuth = (): Auth => {
 export const getFirestoreInstance = (): Firestore => {
   if (!firestore) {
     const app = getFirebaseApp();
-    firestore = getFirestore(app);
+    // `ignoreUndefinedProperties` lets us write entities that carry optional
+    // fields as `undefined` (e.g. parentCommentId, description) without throwing.
+    try {
+      firestore = initializeFirestore(app, { ignoreUndefinedProperties: true });
+    } catch {
+      // Already initialized elsewhere — fall back to the existing instance.
+      firestore = getFirestore(app);
+    }
   }
   return firestore;
 };

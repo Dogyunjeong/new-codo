@@ -8,9 +8,8 @@ const appConfig = {
   serviceName: process.env.SERVICE_NAME || 'ziririt-mono-service',
   nodeEnv: env.NODE_ENV || 'development',
 
-  // Database URLs (for health checks)
-  databaseUrl: env.DATABASE_URL || 'postgresql://ziririt_user:ziririt_password@localhost:5432/ziririt_db',
-  mongodbUrl: env.MONGODB_URL || 'mongodb://ziririt_user:ziririt_password@localhost:27017/ziririt_posts?authSource=admin',
+  // Database URL (single MongoDB datastore for all routes)
+  mongodbUrl: env.MONGODB_URL || 'mongodb://ziririt_user:ziririt_password@localhost:27017/ziririt?authSource=admin',
   redisUrl: env.REDIS_URL || 'redis://localhost:6379',
 
   // Media

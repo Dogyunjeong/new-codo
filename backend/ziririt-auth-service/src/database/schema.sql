@@ -1,1 +1,0 @@
--- Schema initialization successful - database is ready

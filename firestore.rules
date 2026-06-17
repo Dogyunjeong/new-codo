@@ -1,0 +1,82 @@
+rules_version = '2';
+
+// Ziririt — serverless Firestore security rules.
+// Authorization that previously lived in the backend services now lives here.
+//
+// Note: without Cloud Functions, denormalized counts are maintained by the
+// client. These rules constrain count mutations as tightly as rules allow
+// (single-field, bounded delta) so a malicious client cannot inflate counts;
+// they cannot, however, guarantee a count change matches a real like/follow
+// (rules can't read sibling writes in a batch). Counts are best-effort.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    // True when `field` is the only changed key and its value moved by exactly ±1.
+    function deltaOne(field) {
+      return changedKeys().hasOnly([field])
+        && (request.resource.data[field] == resource.data[field] + 1
+          || request.resource.data[field] == resource.data[field] - 1);
+    }
+
+    match /users/{uid} {
+      allow read: if true;
+      allow create: if isOwner(uid);
+      // Owner may edit freely; anyone signed-in may adjust followersCount by ±1
+      // (the other side of a follow/unfollow). followingCount is owner-only.
+      allow update: if isOwner(uid) || (signedIn() && deltaOne('followersCount'));
+      allow delete: if isOwner(uid);
+    }
+
+    match /journeys/{journeyId} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      allow update, delete: if signedIn() && resource.data.userId == request.auth.uid;
+    }
+
+    match /posts/{postId} {
+      allow read: if true;
+      allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+      // Owner edits freely; others may bump likesCount by ±1, or adjust
+      // commentsCount (add = +1; delete/cascade = any decrease, never an increase >1).
+      allow update: if (signedIn() && resource.data.userId == request.auth.uid)
+        || (signedIn() && deltaOne('likesCount'))
+        || (signedIn()
+            && changedKeys().hasOnly(['commentsCount'])
+            && request.resource.data.commentsCount <= resource.data.commentsCount + 1);
+      allow delete: if signedIn() && resource.data.userId == request.auth.uid;
+
+      match /comments/{commentId} {
+        allow read: if true;
+        allow create: if signedIn() && request.resource.data.userId == request.auth.uid;
+        allow update, delete: if signedIn() && resource.data.userId == request.auth.uid;
+      }
+
+      match /likes/{likeUid} {
+        allow read: if true;
+        allow create: if isOwner(likeUid) && request.resource.data.userId == likeUid;
+        allow delete: if isOwner(likeUid);
+      }
+    }
+
+    match /follows/{followId} {
+      allow read: if true;
+      allow create: if signedIn()
+        && request.resource.data.followerId == request.auth.uid
+        && request.resource.data.followingId != request.auth.uid
+        && followId == request.resource.data.followerId + '_' + request.resource.data.followingId;
+      allow delete: if signedIn() && resource.data.followerId == request.auth.uid;
+    }
+  }
+}

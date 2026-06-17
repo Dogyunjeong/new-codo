@@ -11,9 +11,15 @@ export const mapRawPostToPostData = (post: any, fallbackUser?: { name?: string; 
   const hashtags: string[] = post.hashtags || nestedContent?.hashtags || []
   const rawMedia = post.media || nestedContent?.media || post.mediaFiles || nestedContent?.mediaFiles
   const firstMedia = Array.isArray(rawMedia) ? rawMedia[0] : rawMedia
-  const media = firstMedia?.url || firstMedia?.image || firstMedia?.uri
+  const mediaImage =
+    firstMedia?.url ||
+    firstMedia?.image ||
+    firstMedia?.uri ||
+    firstMedia?.originalUrl ||
+    firstMedia?.gcsUrl
+  const media = mediaImage
     ? {
-        image: firstMedia.url || firstMedia.image || firstMedia.uri,
+        image: mediaImage,
         caption: firstMedia.caption,
       }
     : undefined

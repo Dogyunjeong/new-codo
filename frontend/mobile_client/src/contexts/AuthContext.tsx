@@ -16,7 +16,6 @@ import {
   AuthResponse,
 } from '../services/AuthService';
 import { BiometricAuthService } from '../services/auth/BiometricAuthService';
-import { TokenManager } from '../services/auth/TokenManager';
 import { ApiClientManager } from '../services/api/ApiClientManager';
 import { Alert } from 'react-native';
 
@@ -78,12 +77,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // Use refs to ensure singleton instances are created only once
   const authService = React.useRef(AuthService.getInstance()).current;
-  const tokenManager = React.useRef(TokenManager.getInstance()).current;
   const apiClientManager = React.useRef(ApiClientManager.getInstance()).current;
 
   // Initialize auth state and Firebase listener
   useEffect(() => {
-    initializeAuth();
+    // Session restore is handled by Firebase persistence, delivered via
+    // onAuthStateChanged → handleAuthStateChange (which also flips isLoading).
 
     // Set up auth error handler for automatic logout on token refresh failure
     apiClientManager.setAuthErrorHandler(() => {
@@ -105,70 +104,74 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
   }, []);
 
-  const initializeAuth = async () => {
-    try {
-      setIsLoading(true);
-
-      // Check for stored tokens
-      const token = await SecureStorage.getAuthToken();
-      const refreshToken = await SecureStorage.getRefreshToken();
-      const userData = await SecureStorage.getUserData();
-
-      if (token) {
-        // Set token on all HTTP clients
-        apiClientManager.setAccessToken(token);
-
-        if (userData) {
-          // Verify token validity when user payload is available
-          const isValid = await authService.verifyToken();
-
-          if (isValid) {
-            setUser(userData as User);
-            setIsAuthenticated(true);
-
-            // Initialize token manager for scheduling
-            await tokenManager.initialize();
-            return;
-          }
-        }
-
-        // Token invalid or user data missing: try silent refresh
-        if (refreshToken) {
-          try {
-            await refreshSession();
-            return;
-          } catch (error) {
-            console.error('[AuthContext] Failed to refresh session:', error);
-            await clearAuthData();
-          }
-          return;
-        }
-
-        // Access token exists but no valid session data to continue with
-        await clearAuthData();
-      } else if (refreshToken) {
-        // No access token but have refresh token: attempt silent refresh
-        try {
-          await refreshSession();
-        } catch (error) {
-          console.error('[AuthContext] Silent refresh failed:', error);
-          await clearAuthData();
-        }
-      }
-    } catch (error) {
-      console.error('[AuthContext] Error initializing auth:', error);
-    } finally {
-      setIsLoading(false);
+  const resolveProvider = (fbUser: FirebaseUser): AuthProviderType => {
+    if (fbUser.providerData.some((p) => p.providerId === 'google.com')) {
+      return 'google' as AuthProviderType;
     }
+
+    if (fbUser.providerData.some((p) => p.providerId === 'apple.com')) {
+      return 'apple' as AuthProviderType;
+    }
+
+    return 'email' as AuthProviderType;
   };
 
-  const handleAuthStateChange = (firebaseUser: FirebaseUser | null) => {
-    setFirebaseUser(firebaseUser);
+  const handleAuthStateChange = async (fbUser: FirebaseUser | null) => {
+    setFirebaseUser(fbUser);
 
-    if (firebaseUser) {
-      console.log('[AuthContext] Firebase user signed in:', firebaseUser.email);
-    } else {
+    if (!fbUser) {
       console.log('[AuthContext] Firebase user signed out');
+      setUser(null);
+      setIsAuthenticated(false);
+      setIsLoading(false);
+      return;
+    }
+
+    console.log('[AuthContext] Firebase user signed in:', fbUser.email);
+
+    try {
+      // Ensure the Firestore user document exists and hydrate app state from it.
+      const stored = await apiClientManager.authController.ensureUser({
+        uid: fbUser.uid,
+        email: fbUser.email,
+        displayName: fbUser.displayName,
+        photoURL: fbUser.photoURL,
+        emailVerified: fbUser.emailVerified,
+      });
+
+      const appUser: User = {
+        userId: fbUser.uid,
+        email: fbUser.email,
+        displayName: stored.displayName ?? fbUser.displayName,
+        photoURL: stored.avatarUrl ?? fbUser.photoURL,
+        isVerified: fbUser.emailVerified,
+        provider: resolveProvider(fbUser),
+        firebaseUid: fbUser.uid,
+        username: stored.username,
+        bio: stored.bio,
+      };
+
+      await SecureStorage.setUserData(appUser);
+      setUser(appUser);
+      setIsAuthenticated(true);
+    } catch (error) {
+      console.error('[AuthContext] Failed to hydrate user profile:', error);
+
+      // Don't lock the user out of a valid Firebase session if the Firestore
+      // profile read/write fails (offline, transient). Fall back to the
+      // Firebase user; the profile doc will be ensured on the next load.
+      setUser({
+        userId: fbUser.uid,
+        email: fbUser.email,
+        displayName: fbUser.displayName,
+        photoURL: fbUser.photoURL,
+        isVerified: fbUser.emailVerified,
+        provider: resolveProvider(fbUser),
+        firebaseUid: fbUser.uid,
+      });
+      setIsAuthenticated(true);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -211,17 +214,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       await handleAuthSuccess(response);
 
-      // Send verification email
-      try {
-        await authService.sendEmailVerification();
-        Alert.alert(
-          'Verify Your Email',
-          'A verification email has been sent to your email address. Please verify to access all features.',
-          [{ text: 'OK' }],
-        );
-      } catch (error) {
-        console.error('[AuthContext] Failed to send verification email:', error);
-      }
+      // EmailAuthService.signUp already sends the verification email; just inform the user.
+      Alert.alert(
+        'Verify Your Email',
+        'A verification email has been sent to your email address. Please verify to access all features.',
+        [{ text: 'OK' }],
+      );
     } catch (error: any) {
       console.error('[AuthContext] Email sign-up error:', error);
       throw new Error(error.message || 'Failed to sign up');
@@ -279,29 +277,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
+  // User + isAuthenticated are set by the onAuthStateChanged listener, which
+  // hydrates from Firestore (the single source of truth). The explicit
+  // sign-in flows only need to persist the Firebase token here; the listener
+  // fires on sign-in and handles the rest — avoiding a double-write/flicker.
   const handleAuthSuccess = async (response: AuthResponse) => {
-    // Store tokens and user data
     await SecureStorage.setAuthToken(response.token);
 
     if (response.refreshToken) {
       await SecureStorage.setRefreshToken(response.refreshToken);
     }
-
-    const userData: User = {
-      ...response.user,
-      username: response.user.displayName?.toLowerCase().replace(/\s+/g, '_'),
-    };
-
-    await SecureStorage.setUserData(userData);
-
-    // Set token on all HTTP clients
-    apiClientManager.setAccessToken(response.token);
-
-    // Initialize token manager for scheduling
-    await tokenManager.initialize();
-
-    setUser(userData);
-    setIsAuthenticated(true);
   };
 
   const clearAuthData = async () => {

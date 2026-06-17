@@ -6,7 +6,7 @@ import { EmailPasswordAuthData, EmailPasswordSignupData } from './EmailPasswordA
 import { FirebaseAdminService } from './FirebaseAdmin.service.mts';
 import { getAppConfig } from '../../configs/app.config.mts';
 import { SessionManagementService } from './SessionManagement.service.mts';
-import { PostgresConnectionService } from '@base/server-services';
+import { AuthProvider } from '@base/server-services';
 
 export class AuthHandler {
   private authService: UserAuthenticationService;
@@ -17,8 +17,7 @@ export class AuthHandler {
   constructor(authService: UserAuthenticationService) {
     this.authService = authService;
     this.firebaseAdmin = FirebaseAdminService.getInstance(this.config);
-    const dbConnection = PostgresConnectionService.getInstance({ connectionString: this.config.databaseUrl });
-    this.sessionService = new SessionManagementService(dbConnection.getPool());
+    this.sessionService = new SessionManagementService();
   }
 
   async googleAuth(request: FastifyRequest<{ Body: GoogleAuthData }>, reply: FastifyReply) {
@@ -154,8 +153,8 @@ export class AuthHandler {
           id: user.id,
           email: user.email,
           displayName: user.displayName,
-          avatarUrl: user.avatarUrl,
-          isVerified: user.isVerified,
+          avatarUrl: user.photoUrl,
+          isVerified: user.emailVerified,
           createdAt: user.createdAt,
           lastLoginAt: user.lastLoginAt,
         }
@@ -178,14 +177,14 @@ export class AuthHandler {
 
       // Firebase authentication flow
       const decodedToken = await this.firebaseAdmin.verifyIdToken(idToken);
-      
+
       // Get or create user in local database
       const user = await this.authService.findOrCreateByFirebaseUid({
         firebaseUid: decodedToken.uid,
         email: decodedToken.email || null,
         displayName: decodedToken.name || null,
         photoUrl: decodedToken.picture || null,
-        provider: this.firebaseAdmin.getProviderFromToken(decodedToken),
+        provider: this.normalizeProvider(this.firebaseAdmin.getProviderFromToken(decodedToken)),
         emailVerified: decodedToken.email_verified || false,
       });
       
@@ -252,6 +251,18 @@ export class AuthHandler {
       request.log.error('Get session error:', error);
       return reply.code(500).send({ error: 'Failed to get session information' });
     }
+  }
+
+  private normalizeProvider(provider: string): AuthProvider {
+    if (provider === 'google') {
+      return 'google';
+    }
+
+    if (provider === 'apple') {
+      return 'apple';
+    }
+
+    return 'email';
   }
 
   private detectDeviceType(userAgent: string): string {

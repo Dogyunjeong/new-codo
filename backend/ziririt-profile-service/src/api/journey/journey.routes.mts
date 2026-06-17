@@ -1,7 +1,6 @@
 import { FastifyInstance, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
 import { JourneyHandler } from './journey.handler.mts';
 import { JourneyManagementService } from './JourneyManagement.service.mts';
-import { PostgresConnectionService } from '@base/server-services';
 import { createFirebaseAuthMiddleware } from '@base/server-base';
 import { getAppConfig } from '../../configs/app.config.mts';
 
@@ -30,9 +29,8 @@ const config = getAppConfig();
 const authenticateUser = createFirebaseAuthMiddleware(config.authServiceUrl) as any;
 
 export const journeyRoutes: FastifyPluginCallback = (fastify: FastifyInstance, options, done) => {
-  // Initialize services
-  const dbConnection = PostgresConnectionService.getInstance({ connectionString: config.databaseUrl });
-  const journeyService = new JourneyManagementService(dbConnection.getPool());
+  // Initialize services (Mongoose models connect via the global connection)
+  const journeyService = new JourneyManagementService();
   const journeyHandler = new JourneyHandler(journeyService);
 
   // Create a new journey

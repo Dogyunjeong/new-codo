@@ -1,5 +1,5 @@
-import { Pool } from 'pg';
 import crypto from 'crypto';
+import { SessionModel, SessionDoc } from '../../models/Session.model.mts';
 
 export interface SessionData {
   userId: string;
@@ -20,248 +20,124 @@ export interface Session {
   userAgent?: string;
   expiresAt: Date;
   createdAt: Date;
-  lastUsedAt: Date;
+  lastUsedAt?: Date;
 }
 
 export class SessionManagementService {
-  private pool: Pool;
   private sessionDuration = 7 * 24 * 60 * 60 * 1000; // 7 days in milliseconds
 
-  constructor(pool: Pool) {
-    this.pool = pool;
-  }
-
   /**
-   * Create a new session
+   * Create and store a new session
    */
   async createSession(data: SessionData): Promise<Session> {
-    const client = await this.pool.connect();
-    try {
-      // Hash the refresh token for storage
-      const refreshTokenHash = this.hashToken(data.refreshToken);
-      
-      // Calculate expiration date
-      const expiresAt = new Date(Date.now() + this.sessionDuration);
-      
-      // Insert session
-      const query = `
-        INSERT INTO user_sessions (
-          user_id, 
-          refresh_token_hash, 
-          device_id, 
-          device_type, 
-          ip_address, 
-          user_agent, 
-          expires_at
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7)
-        RETURNING *
-      `;
-      
-      const result = await client.query(query, [
-        data.userId,
-        refreshTokenHash,
-        data.deviceId || null,
-        data.deviceType || null,
-        data.ipAddress || null,
-        data.userAgent || null,
-        expiresAt,
-      ]);
-      
-      return this.mapToSession(result.rows[0]);
-    } finally {
-      client.release();
-    }
+    const refreshTokenHash = this.hashToken(data.refreshToken);
+    const expiresAt = new Date(Date.now() + this.sessionDuration);
+
+    const session = await SessionModel.create({
+      userId: data.userId,
+      refreshTokenHash,
+      expiresAt,
+      deviceId: data.deviceId,
+      deviceType: data.deviceType,
+      ipAddress: data.ipAddress,
+      userAgent: data.userAgent,
+      lastUsedAt: new Date(),
+    });
+
+    return this.mapToSession(session);
   }
 
   /**
-   * Validate and get session by refresh token
+   * Validate a session by refresh token (must not be expired)
    */
   async validateSession(refreshToken: string): Promise<Session | null> {
-    const client = await this.pool.connect();
-    try {
-      const refreshTokenHash = this.hashToken(refreshToken);
-      
-      const query = `
-        SELECT * FROM user_sessions 
-        WHERE refresh_token_hash = $1 
-        AND expires_at > NOW()
-      `;
-      
-      const result = await client.query(query, [refreshTokenHash]);
-      
-      if (result.rows.length === 0) {
-        return null;
-      }
-      
-      // Update last used timestamp
-      await client.query(
-        'UPDATE user_sessions SET last_used_at = NOW() WHERE id = $1',
-        [result.rows[0].id]
-      );
-      
-      return this.mapToSession(result.rows[0]);
-    } finally {
-      client.release();
+    const refreshTokenHash = this.hashToken(refreshToken);
+
+    const session = await SessionModel.findOneAndUpdate(
+      { refreshTokenHash, expiresAt: { $gt: new Date() } },
+      { $set: { lastUsedAt: new Date() } },
+      { new: true }
+    );
+
+    if (!session) {
+      return null;
     }
+
+    return this.mapToSession(session);
   }
 
   /**
-   * Invalidate a session
+   * Rotate the refresh token on an existing session
+   */
+  async rotateRefreshToken(oldToken: string, newToken: string): Promise<Session | null> {
+    const oldTokenHash = this.hashToken(oldToken);
+    const newTokenHash = this.hashToken(newToken);
+    const newExpiresAt = new Date(Date.now() + this.sessionDuration);
+
+    const session = await SessionModel.findOneAndUpdate(
+      { refreshTokenHash: oldTokenHash, expiresAt: { $gt: new Date() } },
+      { $set: { refreshTokenHash: newTokenHash, expiresAt: newExpiresAt, lastUsedAt: new Date() } },
+      { new: true }
+    );
+
+    if (!session) {
+      return null;
+    }
+
+    return this.mapToSession(session);
+  }
+
+  /**
+   * Invalidate a single session by refresh token
    */
   async invalidateSession(refreshToken: string): Promise<void> {
-    const client = await this.pool.connect();
-    try {
-      const refreshTokenHash = this.hashToken(refreshToken);
-      
-      await client.query(
-        'DELETE FROM user_sessions WHERE refresh_token_hash = $1',
-        [refreshTokenHash]
-      );
-    } finally {
-      client.release();
-    }
+    const refreshTokenHash = this.hashToken(refreshToken);
+    await SessionModel.deleteOne({ refreshTokenHash });
   }
 
   /**
    * Invalidate all sessions for a user
    */
   async invalidateAllUserSessions(userId: string): Promise<void> {
-    const client = await this.pool.connect();
-    try {
-      await client.query(
-        'DELETE FROM user_sessions WHERE user_id = $1',
-        [userId]
-      );
-    } finally {
-      client.release();
-    }
+    await SessionModel.deleteMany({ userId });
   }
 
   /**
    * Get all active sessions for a user
    */
   async getUserSessions(userId: string): Promise<Session[]> {
-    const client = await this.pool.connect();
-    try {
-      const query = `
-        SELECT * FROM user_sessions 
-        WHERE user_id = $1 
-        AND expires_at > NOW()
-        ORDER BY last_used_at DESC
-      `;
-      
-      const result = await client.query(query, [userId]);
-      
-      return result.rows.map(row => this.mapToSession(row));
-    } finally {
-      client.release();
-    }
+    const sessions = await SessionModel.find({
+      userId,
+      expiresAt: { $gt: new Date() },
+    }).sort({ lastUsedAt: -1 });
+
+    return sessions.map((session) => this.mapToSession(session));
   }
 
   /**
    * Clean up expired sessions
    */
   async cleanupExpiredSessions(): Promise<number> {
-    const client = await this.pool.connect();
-    try {
-      const result = await client.query(
-        'DELETE FROM user_sessions WHERE expires_at <= NOW()'
-      );
-      
-      return result.rowCount || 0;
-    } finally {
-      client.release();
-    }
+    const result = await SessionModel.deleteMany({ expiresAt: { $lte: new Date() } });
+    return result.deletedCount || 0;
   }
 
-  /**
-   * Rotate refresh token
-   */
-  async rotateRefreshToken(oldToken: string, newToken: string): Promise<Session | null> {
-    const client = await this.pool.connect();
-    try {
-      await client.query('BEGIN');
-      
-      // Find existing session
-      const oldTokenHash = this.hashToken(oldToken);
-      const sessionResult = await client.query(
-        'SELECT * FROM user_sessions WHERE refresh_token_hash = $1 AND expires_at > NOW()',
-        [oldTokenHash]
-      );
-      
-      if (sessionResult.rows.length === 0) {
-        await client.query('ROLLBACK');
-        return null;
-      }
-      
-      const session = sessionResult.rows[0];
-      const newTokenHash = this.hashToken(newToken);
-      const newExpiresAt = new Date(Date.now() + this.sessionDuration);
-      
-      // Update session with new token
-      const updateResult = await client.query(
-        `UPDATE user_sessions 
-         SET refresh_token_hash = $1, expires_at = $2, last_used_at = NOW()
-         WHERE id = $3
-         RETURNING *`,
-        [newTokenHash, newExpiresAt, session.id]
-      );
-      
-      await client.query('COMMIT');
-      
-      return this.mapToSession(updateResult.rows[0]);
-    } catch (error) {
-      await client.query('ROLLBACK');
-      throw error;
-    } finally {
-      client.release();
-    }
-  }
-
-  /**
-   * Check if a device has an active session
-   */
-  async hasActiveSessionForDevice(userId: string, deviceId: string): Promise<boolean> {
-    const client = await this.pool.connect();
-    try {
-      const query = `
-        SELECT COUNT(*) as count
-        FROM user_sessions 
-        WHERE user_id = $1 
-        AND device_id = $2
-        AND expires_at > NOW()
-      `;
-      
-      const result = await client.query(query, [userId, deviceId]);
-      
-      return parseInt(result.rows[0].count) > 0;
-    } finally {
-      client.release();
-    }
-  }
-
-  /**
-   * Hash a token for secure storage
-   */
   private hashToken(token: string): string {
     return crypto.createHash('sha256').update(token).digest('hex');
   }
 
-  /**
-   * Map database row to Session object
-   */
-  private mapToSession(row: any): Session {
+  private mapToSession(doc: SessionDoc): Session {
     return {
-      id: row.id,
-      userId: row.user_id,
-      refreshTokenHash: row.refresh_token_hash,
-      deviceId: row.device_id,
-      deviceType: row.device_type,
-      ipAddress: row.ip_address,
-      userAgent: row.user_agent,
-      expiresAt: row.expires_at,
-      createdAt: row.created_at,
-      lastUsedAt: row.last_used_at,
+      id: doc._id!.toString(),
+      userId: doc.userId.toString(),
+      refreshTokenHash: doc.refreshTokenHash,
+      deviceId: doc.deviceId,
+      deviceType: doc.deviceType,
+      ipAddress: doc.ipAddress,
+      userAgent: doc.userAgent,
+      expiresAt: doc.expiresAt,
+      createdAt: doc.createdAt,
+      lastUsedAt: doc.lastUsedAt,
     };
   }
 }

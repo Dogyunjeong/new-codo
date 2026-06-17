@@ -12,7 +12,12 @@ import { postServiceRoutes } from 'ziririt-post-service/routes';
 import { feedServiceRoutes } from 'ziririt-feed-service/routes';
 
 // Database services for health checks
-import { PostgresConnectionService, MongoConnectionService } from '@base/server-services';
+import {
+  MongoConnectionService,
+  connectMongoose,
+  mongooseHealthCheck,
+  disconnectMongoose,
+} from '@base/server-services';
 
 const server = Fastify({
   logger: true,
@@ -55,16 +60,18 @@ allRoutes.forEach(({ plugin, prefix }) => {
   server.register(plugin, { prefix });
 });
 
-// Resolve DB singletons once for health checks
-const pgDb = PostgresConnectionService.getInstance({ connectionString: appConfig.databaseUrl });
+// Native Mongo connection (used by post/feed routes via getCollection).
+// Auth/profile routes use the global Mongoose connection (see connectMongoose in start()).
 const mongoDb = MongoConnectionService.getInstance({ uri: appConfig.mongodbUrl });
 
 // Combined health check
 server.get('/health', async (_request, reply) => {
-  const pgHealthy = await pgDb.healthCheck().catch(() => false);
-  const mongoHealthy = await mongoDb.healthCheck().catch(() => false);
+  const [mongooseHealthy, nativeMongoHealthy] = await Promise.all([
+    mongooseHealthCheck().catch(() => false),
+    mongoDb.healthCheck().catch(() => false),
+  ]);
 
-  const isHealthy = pgHealthy && mongoHealthy;
+  const isHealthy = mongooseHealthy && nativeMongoHealthy;
 
   return reply.code(isHealthy ? 200 : 503).send({
     status: isHealthy ? 'healthy' : 'degraded',
@@ -72,8 +79,7 @@ server.get('/health', async (_request, reply) => {
     timestamp: new Date().toISOString(),
     services: ['auth', 'profile', 'post', 'feed'],
     databases: {
-      postgres: pgHealthy ? 'connected' : 'disconnected',
-      mongodb: mongoHealthy ? 'connected' : 'disconnected',
+      mongodb: isHealthy ? 'connected' : 'disconnected',
     },
   });
 });
@@ -84,6 +90,10 @@ async function start() {
     await fs.mkdir(appConfig.mediaStoragePath, { recursive: true }).catch((err) => {
       console.warn('Failed to create media directory:', err.message);
     });
+
+    // Connect both Mongo clients: Mongoose (auth/profile models) + native driver (post/feed).
+    await connectMongoose({ uri: appConfig.mongodbUrl });
+    await mongoDb.connect();
 
     await server.listen({
       port: appConfig.port,
@@ -101,7 +111,7 @@ async function start() {
 async function shutdown() {
   console.log('Shutting down gracefully');
   await server.close();
-  await pgDb.close().catch(() => {});
+  await disconnectMongoose().catch(() => {});
   await mongoDb.close().catch(() => {});
   process.exit(0);
 }

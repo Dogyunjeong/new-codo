@@ -1,5 +1,10 @@
-import { Pool } from 'pg';
-import { BaseUserService } from '@base/server-services';
+import { Types } from 'mongoose';
+import { type UserDoc } from '@base/server-services';
+import { ProfileModel, type ProfileDoc } from '../../models/Profile.model.mts';
+import {
+  FollowManagementService,
+  type FollowUser,
+} from '../social/FollowManagement.service.mts';
 
 export interface Profile {
   userId: string;
@@ -18,6 +23,11 @@ export interface UpdateProfileData {
   isPrivate?: boolean;
 }
 
+export interface CreateProfileData {
+  bio?: string;
+  isPrivate?: boolean;
+}
+
 export interface ProfileWithUser extends Profile {
   email: string;
   displayName: string;
@@ -27,115 +37,128 @@ export interface ProfileWithUser extends Profile {
   lastLoginAt?: Date;
 }
 
-export class ProfileManagementService extends BaseUserService {
-  constructor(pool: Pool) {
-    super(pool);
-  }
+const toProfile = (doc: ProfileDoc): Profile => ({
+  userId: doc.userId.toString(),
+  bio: doc.bio,
+  isPrivate: doc.isPrivate,
+  followersCount: doc.followersCount,
+  followingCount: doc.followingCount,
+  stepsCount: doc.stepsCount,
+  journeysCount: doc.journeysCount,
+  createdAt: doc.createdAt,
+  updatedAt: doc.updatedAt,
+});
+
+export class ProfileManagementService {
+  private followService = new FollowManagementService();
 
   async getProfile(userId: string, viewerId?: string): Promise<ProfileWithUser | null> {
-    const result = await this.pool.query<ProfileWithUser>(
-      `SELECT 
-         p.user_id as user_id,
-         p.bio,
-         p.is_private as is_private,
-         p.followers_count as followers_count,
-         p.following_count as following_count,
-         p.steps_count as steps_count,
-         p.journeys_count as journeys_count,
-         p.created_at as created_at,
-         p.updated_at as updated_at,
-         u.email,
-         u.display_name,
-         u.avatar_url,
-         u.is_verified,
-         u.created_at as user_created_at,
-         u.last_login_at
-       FROM profiles p
-       JOIN users u ON p.user_id = u.id
-       WHERE p.user_id = $1`,
-      [userId]
-    );
-
-    if (result.rows.length === 0) {
+    if (!Types.ObjectId.isValid(userId)) {
       return null;
     }
 
-    const profile = result.rows[0];
+    // Replaces the old `JOIN users u ON p.user_id = u.id` via populate on the
+    // `userId` ref to the shared User model.
+    const profile = await ProfileModel.findOne({ userId })
+      .populate<{ userId: UserDoc }>('userId')
+      .exec();
+
+    if (!profile) {
+      return null;
+    }
+
+    const user = profile.userId;
+
+    if (!user) {
+      return null;
+    }
+
+    const profileWithUser: ProfileWithUser = {
+      userId: user._id!.toString(),
+      bio: profile.bio,
+      isPrivate: profile.isPrivate,
+      followersCount: profile.followersCount,
+      followingCount: profile.followingCount,
+      stepsCount: profile.stepsCount,
+      journeysCount: profile.journeysCount,
+      createdAt: profile.createdAt,
+      updatedAt: profile.updatedAt,
+      email: user.email,
+      displayName: user.displayName ?? '',
+      avatarUrl: user.photoUrl,
+      isVerified: user.emailVerified,
+      userCreatedAt: user.createdAt,
+      lastLoginAt: user.lastLoginAt,
+    };
 
     // Check privacy permissions
-    if (profile.isPrivate && viewerId !== userId) {
+    if (profileWithUser.isPrivate && viewerId !== userId) {
       // Return limited public info for private profiles
       return {
-        ...profile,
+        ...profileWithUser,
         bio: undefined,
         followingCount: 0, // Hide following count for private profiles
-        stepsCount: 0,     // Hide steps count for private profiles
-        journeysCount: 0,     // Hide journeys count for private profiles
+        stepsCount: 0, // Hide steps count for private profiles
+        journeysCount: 0, // Hide journeys count for private profiles
       };
     }
 
-    return profile;
+    return profileWithUser;
   }
 
   async updateProfile(userId: string, updates: UpdateProfileData): Promise<Profile> {
-    const updateFields: string[] = [];
-    const params: any[] = [];
-    let paramIndex = 1;
+    const updateFields: Partial<Pick<ProfileDoc, 'bio' | 'isPrivate'>> = {};
 
     if (updates.bio !== undefined) {
-      updateFields.push(`bio = $${paramIndex++}`);
-      params.push(updates.bio);
-    }
-    if (updates.isPrivate !== undefined) {
-      updateFields.push(`is_private = $${paramIndex++}`);
-      params.push(updates.isPrivate);
+      updateFields.bio = updates.bio;
     }
 
-    if (updateFields.length === 0) {
+    if (updates.isPrivate !== undefined) {
+      updateFields.isPrivate = updates.isPrivate;
+    }
+
+    if (Object.keys(updateFields).length === 0) {
       throw new Error('No fields to update');
     }
 
-    updateFields.push(`updated_at = NOW()`);
-    params.push(userId);
+    const updated = await ProfileModel.findOneAndUpdate(
+      { userId },
+      { $set: updateFields },
+      { new: true }
+    ).exec();
 
-    const result = await this.pool.query<Profile>(
-      `UPDATE profiles 
-       SET ${updateFields.join(', ')}
-       WHERE user_id = $${paramIndex++}
-       RETURNING *`,
-      params
-    );
-
-    if (result.rows.length === 0) {
+    if (!updated) {
       throw new Error('Profile not found');
     }
 
-    return result.rows[0];
+    return toProfile(updated);
   }
 
-  async createProfile(userId: string): Promise<Profile> {
-    const result = await this.pool.query<Profile>(
-      `INSERT INTO profiles (user_id, created_at, updated_at)
-       VALUES ($1, NOW(), NOW())
-       RETURNING *`,
-      [userId]
-    );
+  async createProfile(userId: string, data: CreateProfileData = {}): Promise<Profile> {
+    const created = await ProfileModel.create({
+      userId,
+      bio: data.bio ?? '',
+      isPrivate: data.isPrivate ?? false,
+    });
 
-    return result.rows[0];
+    return toProfile(created);
   }
 
   async ensureProfileExists(userId: string): Promise<Profile> {
-    // Try to get existing profile
-    const existing = await this.pool.query<Profile>(
-      'SELECT * FROM profiles WHERE user_id = $1',
-      [userId]
-    );
+    const existing = await ProfileModel.findOne({ userId }).exec();
 
-    if (existing.rows.length > 0) {
-      return existing.rows[0];
+    if (existing) {
+      return toProfile(existing);
     }
 
-    // Create profile if it doesn't exist
     return this.createProfile(userId);
+  }
+
+  async getFollowers(userId: string, page: number = 1, limit: number = 20): Promise<FollowUser[]> {
+    return this.followService.getFollowers(userId, page, limit);
+  }
+
+  async getFollowing(userId: string, page: number = 1, limit: number = 20): Promise<FollowUser[]> {
+    return this.followService.getFollowing(userId, page, limit);
   }
 }

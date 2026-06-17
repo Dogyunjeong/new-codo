@@ -153,9 +153,6 @@ export class ServiceIntegrationManager {
   async createDatabaseNotification(type: string, data: any): Promise<void> {
     // This could trigger database triggers or simple webhook calls
     this.logger.info('Database notification created', { type, data });
-    
-    // Example: Could insert into a notifications table
-    // await this.db.query('INSERT INTO notifications (type, data) VALUES ($1, $2)', [type, JSON.stringify(data)]);
   }
 
   // Graceful shutdown

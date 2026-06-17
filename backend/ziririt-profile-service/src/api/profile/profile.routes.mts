@@ -1,7 +1,6 @@
 import { FastifyInstance, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
 import { ProfileHandler } from './profile.handler.mts';
 import { ProfileManagementService } from './ProfileManagement.service.mts';
-import { PostgresConnectionService } from '@base/server-services';
 import { createFirebaseAuthMiddleware } from '@base/server-base';
 import { getAppConfig } from '../../configs/app.config.mts';
 
@@ -19,9 +18,8 @@ const config = getAppConfig();
 const authenticateUser = createFirebaseAuthMiddleware(config.authServiceUrl) as any;
 
 export const profileRoutes: FastifyPluginCallback = (fastify: FastifyInstance, options, done) => {
-  // Initialize services
-  const dbConnection = PostgresConnectionService.getInstance({ connectionString: config.databaseUrl });
-  const profileService = new ProfileManagementService(dbConnection.getPool());
+  // Initialize services (Mongoose models connect via the global connection)
+  const profileService = new ProfileManagementService();
   const profileHandler = new ProfileHandler(profileService);
 
   // Health check

@@ -1,10 +1,9 @@
 // User services
 export * from './user/User.model.mts';
-export * from './user/User.service.mts';
 
 // Database services
-export * from './database/PostgresConnection.service.mts';
 export * from './database/MongoConnection.service.mts';
+export * from './database/MongooseConnection.service.mts';
 
 // Auth services
 export * from './auth/JWT.service.mts';

@@ -1,4 +1,7 @@
-import { Pool } from 'pg';
+import { Types } from 'mongoose';
+import { type UserDoc } from '@base/server-services';
+import { JourneyModel, type JourneyDoc } from '../../models/Journey.model.mts';
+import { ProfileModel } from '../../models/Profile.model.mts';
 
 export interface Goal {
   id: string;
@@ -9,6 +12,10 @@ export interface Goal {
   stepsCount: number;
   createdAt: Date;
   updatedAt: Date;
+}
+
+export interface GoalWithUser extends Goal {
+  userDisplayName: string;
 }
 
 export interface CreateJourneyData {
@@ -23,170 +30,150 @@ export interface UpdateJourneyData {
   isPrivate?: boolean;
 }
 
+const toGoal = (doc: JourneyDoc): Goal => ({
+  id: doc._id!.toString(),
+  userId: doc.userId.toString(),
+  title: doc.title,
+  description: doc.description,
+  isPrivate: doc.isPrivate,
+  stepsCount: doc.stepsCount,
+  createdAt: doc.createdAt,
+  updatedAt: doc.updatedAt,
+});
+
 export class JourneyManagementService {
-  private pool: Pool;
-
-  constructor(pool: Pool) {
-    this.pool = pool;
-  }
-
   async createJourney(userId: string, goalData: CreateJourneyData): Promise<Goal> {
     const { title, description, isPrivate = false } = goalData;
-    
-    const result = await this.pool.query<Goal>(
-      `INSERT INTO journeys (user_id, title, description, is_private, created_at, updated_at)
-       VALUES ($1, $2, $3, $4, NOW(), NOW())
-       RETURNING 
-         id,
-         user_id       AS "userId",
-         title,
-         description,
-         is_private    AS "isPrivate",
-         steps_count   AS "stepsCount",
-         created_at    AS "createdAt",
-         updated_at    AS "updatedAt"`,
-      [userId, title, description, isPrivate]
-    );
 
-    // Update goals count in profile
+    const created = await JourneyModel.create({
+      userId,
+      title,
+      description,
+      isPrivate,
+    });
+
+    // Update journeys count in profile
     await this.updateJourneysCount(userId);
 
-    return result.rows[0];
+    return toGoal(created);
   }
 
   async getUserJourneys(userId: string, viewerId?: string): Promise<Goal[]> {
-    let query = `
-      SELECT 
-        id,
-        user_id       AS "userId",
-        title,
-        description,
-        is_private    AS "isPrivate",
-        steps_count   AS "stepsCount",
-        created_at    AS "createdAt",
-        updated_at    AS "updatedAt"
-      FROM journeys
-      WHERE user_id = $1
-    `;
-    const params = [userId];
-
-    // If viewer is not the owner, only show public goals
-    if (viewerId !== userId) {
-      query += ` AND is_private = false`;
+    if (!Types.ObjectId.isValid(userId)) {
+      return [];
     }
 
-    query += ` ORDER BY created_at DESC`;
+    const filter: Record<string, unknown> = { userId };
 
-    const result = await this.pool.query<Goal>(query, params);
-    return result.rows;
+    // If viewer is not the owner, only show public journeys
+    if (viewerId !== userId) {
+      filter.isPrivate = false;
+    }
+
+    const journeys = await JourneyModel.find(filter).sort({ createdAt: -1 }).exec();
+
+    return journeys.map(toGoal);
   }
 
-  async updateJourney(goalId: string, userId: string, updates: UpdateJourneyData): Promise<Goal> {
-    const updateFields: string[] = [];
-    const params: any[] = [];
-    let paramIndex = 1;
+  async updateJourney(
+    goalId: string,
+    userId: string,
+    updates: UpdateJourneyData
+  ): Promise<Goal> {
+    const updateFields: Partial<Pick<JourneyDoc, 'title' | 'description' | 'isPrivate'>> = {};
 
     if (updates.title !== undefined) {
-      updateFields.push(`title = $${paramIndex++}`);
-      params.push(updates.title);
-    }
-    if (updates.description !== undefined) {
-      updateFields.push(`description = $${paramIndex++}`);
-      params.push(updates.description);
-    }
-    if (updates.isPrivate !== undefined) {
-      updateFields.push(`is_private = $${paramIndex++}`);
-      params.push(updates.isPrivate);
+      updateFields.title = updates.title;
     }
 
-    if (updateFields.length === 0) {
+    if (updates.description !== undefined) {
+      updateFields.description = updates.description;
+    }
+
+    if (updates.isPrivate !== undefined) {
+      updateFields.isPrivate = updates.isPrivate;
+    }
+
+    if (Object.keys(updateFields).length === 0) {
       throw new Error('No fields to update');
     }
 
-    updateFields.push(`updated_at = NOW()`);
-    params.push(goalId, userId);
-
-    const result = await this.pool.query<Goal>(
-      `UPDATE journeys 
-       SET ${updateFields.join(', ')}
-       WHERE id = $${paramIndex++} AND user_id = $${paramIndex++}
-       RETURNING 
-         id,
-         user_id       AS "userId",
-         title,
-         description,
-         is_private    AS "isPrivate",
-         steps_count   AS "stepsCount",
-         created_at    AS "createdAt",
-         updated_at    AS "updatedAt"`,
-      params
-    );
-
-    if (result.rows.length === 0) {
+    if (!Types.ObjectId.isValid(goalId)) {
       throw new Error('Goal not found or access denied');
     }
 
-    return result.rows[0];
+    const updated = await JourneyModel.findOneAndUpdate(
+      { _id: goalId, userId },
+      { $set: updateFields },
+      { new: true }
+    ).exec();
+
+    if (!updated) {
+      throw new Error('Goal not found or access denied');
+    }
+
+    return toGoal(updated);
   }
 
   async deleteJourney(goalId: string, userId: string): Promise<void> {
-    const result = await this.pool.query(
-      `DELETE FROM journeys WHERE id = $1 AND user_id = $2`,
-      [goalId, userId]
-    );
-
-    if (result.rowCount === 0) {
+    if (!Types.ObjectId.isValid(goalId)) {
       throw new Error('Goal not found or access denied');
     }
 
-    // Update goals count in profile
+    const result = await JourneyModel.deleteOne({ _id: goalId, userId }).exec();
+
+    if (result.deletedCount === 0) {
+      throw new Error('Goal not found or access denied');
+    }
+
+    // Update journeys count in profile
     await this.updateJourneysCount(userId);
   }
 
-  async getJourneyById(goalId: string, viewerId?: string): Promise<Goal | null> {
-    const query = `
-      SELECT 
-        j.id,
-        j.user_id       AS "userId",
-        j.title,
-        j.description,
-        j.is_private    AS "isPrivate",
-        j.steps_count   AS "stepsCount",
-        j.created_at    AS "createdAt",
-        j.updated_at    AS "updatedAt",
-        u.display_name  AS "userDisplayName"
-      FROM journeys j
-      JOIN users u ON j.user_id = u.id
-      WHERE j.id = $1
-    `;
-    
-    const params = [goalId];
-
-    const result = await this.pool.query<(Goal & { userDisplayName: string })>(query, params);
-    
-    if (result.rows.length === 0) {
+  async getJourneyById(goalId: string, viewerId?: string): Promise<GoalWithUser | null> {
+    if (!Types.ObjectId.isValid(goalId)) {
       return null;
     }
 
-    const goal = result.rows[0];
+    // Replaces the old `JOIN users u ON j.user_id = u.id` via populate on the
+    // `userId` ref to the shared User model.
+    const journey = await JourneyModel.findById(goalId)
+      .populate<{ userId: UserDoc }>('userId')
+      .exec();
+
+    if (!journey) {
+      return null;
+    }
+
+    const user = journey.userId;
+
+    if (!user) {
+      return null;
+    }
+
+    const ownerId = user._id!.toString();
 
     // Check privacy permissions
-    if (goal.isPrivate && viewerId !== goal.userId) {
+    if (journey.isPrivate && viewerId !== ownerId) {
       return null;
     }
 
-    return goal;
+    return {
+      id: journey._id!.toString(),
+      userId: ownerId,
+      title: journey.title,
+      description: journey.description,
+      isPrivate: journey.isPrivate,
+      stepsCount: journey.stepsCount,
+      createdAt: journey.createdAt,
+      updatedAt: journey.updatedAt,
+      userDisplayName: user.displayName ?? '',
+    };
   }
 
   private async updateJourneysCount(userId: string): Promise<void> {
-    await this.pool.query(
-      `UPDATE profiles 
-       SET journeys_count = (
-         SELECT COUNT(*) FROM journeys WHERE user_id = $1
-       ), 
-       updated_at = NOW()
-       WHERE user_id = $1`,
-      [userId]
-    );
+    const journeysCount = await JourneyModel.countDocuments({ userId }).exec();
+
+    await ProfileModel.updateOne({ userId }, { $set: { journeysCount } }).exec();
   }
 }

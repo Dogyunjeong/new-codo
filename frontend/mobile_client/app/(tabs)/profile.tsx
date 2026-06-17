@@ -90,28 +90,32 @@ export default function ProfileScreen() {
     try {
       const posts = await postService.getPosts(user.userId)
 
-      // Convert posts to StepData format
-      const steps: StepData[] = posts.map(post => ({
-        id: post.id,
-        type: post.categories?.[0]?.label || 'Progress',
-        date: new Date(post.createdAt).toLocaleDateString('en-US', { 
-          month: 'long', 
-          day: 'numeric', 
-          year: 'numeric' 
-        }),
-        content: `${post.title}${post.content ? '\n\n' + post.content : ''}`,
-        media: post.media ? {
-          image: post.media.image || post.media.video,
-          caption: post.media.caption,
-        } : undefined,
-        engagement: {
-          likes: post.engagement.likes,
-          comments: post.engagement.comments,
-          isLiked: post.engagement.isLiked,
-          isSaved: false,
-        },
-      }))
-      
+      // Posts are Firestore ProgressPost docs: { content, mediaFiles, likesCount,
+      // commentsCount, ... } — map null-safely to StepData (no nested engagement).
+      const steps: StepData[] = posts.map((post: any) => {
+        const firstMedia = post.mediaFiles?.[0]
+
+        return {
+          id: post.id,
+          type: post.isMilestone ? 'Threshold' : 'Breakthrough',
+          date: new Date(post.createdAt).toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+          }),
+          content: post.content ?? '',
+          media: firstMedia?.originalUrl || firstMedia?.gcsUrl
+            ? { image: firstMedia.originalUrl || firstMedia.gcsUrl }
+            : undefined,
+          engagement: {
+            likes: post.likesCount ?? 0,
+            comments: post.commentsCount ?? 0,
+            isLiked: false,
+            isSaved: false,
+          },
+        }
+      })
+
       setUserSteps(steps)
     } catch (error) {
       console.error('Failed to load user posts:', error)

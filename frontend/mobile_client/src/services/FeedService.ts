@@ -7,6 +7,7 @@
 
 import { ApiClientManager } from './api/ApiClientManager';
 import { Post } from './post/types';
+import { enrichPostsWithAuthors } from '../utils/enrichPosts';
 
 export class FeedService {
   private static instance: FeedService;
@@ -27,20 +28,28 @@ export class FeedService {
     return this.apiClientManager.feedController;
   }
 
+  /**
+   * Normalize a feed controller response to a post array and hydrate authors.
+   */
+  private async toEnrichedPosts(response: any): Promise<Post[]> {
+    const posts =
+      response && (response.posts || response.items)
+        ? response.posts || response.items
+        : Array.isArray(response)
+          ? response
+          : [];
+
+    const enriched = await enrichPostsWithAuthors(posts, (id) =>
+      this.apiClientManager.profileController.getUserProfile(id),
+    );
+
+    return enriched as Post[];
+  }
+
   async getHomeFeed(page: number = 1, limit: number = 20): Promise<Post[]> {
     try {
       const response = (await this.feedController.getHomeFeed(page, limit)) as any;
-
-      // Handle response structure from backend
-      if (response && (response.posts || response.items)) {
-        return (response.posts || response.items) as Post[];
-      }
-
-      if (Array.isArray(response)) {
-        return response as Post[];
-      }
-
-      return [];
+      return this.toEnrichedPosts(response);
     } catch (error: any) {
       console.error('[FeedService] Failed to fetch home feed:', error);
       throw error;
@@ -50,16 +59,7 @@ export class FeedService {
   async getJourneyTimeline(goalId: string, page: number = 1, limit: number = 20): Promise<Post[]> {
     try {
       const response = (await this.feedController.getJourneyTimeline(goalId, page, limit)) as any;
-
-      if (response && (response.posts || response.items)) {
-        return (response.posts || response.items) as Post[];
-      }
-
-      if (Array.isArray(response)) {
-        return response as Post[];
-      }
-
-      return [];
+      return this.toEnrichedPosts(response);
     } catch (error) {
       console.error('[FeedService] Failed to fetch journey timeline:', error);
       return [];
@@ -69,16 +69,7 @@ export class FeedService {
   async getUserFeed(userId: string, page: number = 1, limit: number = 20): Promise<Post[]> {
     try {
       const response = (await this.feedController.getUserFeed(userId, page, limit)) as any;
-
-      if (response && (response.posts || response.items)) {
-        return (response.posts || response.items) as Post[];
-      }
-
-      if (Array.isArray(response)) {
-        return response as Post[];
-      }
-
-      return [];
+      return this.toEnrichedPosts(response);
     } catch (error) {
       console.error('[FeedService] Failed to fetch user feed:', error);
       return [];
@@ -88,16 +79,7 @@ export class FeedService {
   async getHashtagFeed(hashtag: string, page: number = 1, limit: number = 20): Promise<Post[]> {
     try {
       const response = (await this.feedController.getHashtagFeed(hashtag, page, limit)) as any;
-
-      if (response && (response.posts || response.items)) {
-        return (response.posts || response.items) as Post[];
-      }
-
-      if (Array.isArray(response)) {
-        return response as Post[];
-      }
-
-      return [];
+      return this.toEnrichedPosts(response);
     } catch (error) {
       console.error('[FeedService] Failed to fetch hashtag feed:', error);
       return [];

@@ -1,7 +1,6 @@
 import { FastifyInstance, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
 import { AuthHandler } from './auth.handler.mts';
 import { UserAuthenticationService } from './UserAuthentication.service.mts';
-import { PostgresConnectionService } from '@base/server-services';
 import { getAppConfig } from '../../configs/app.config.mts';
 
 // Request schemas
@@ -94,10 +93,7 @@ async function authenticateToken(request: FastifyRequest, reply: FastifyReply) {
 
     const token = authHeader.substring(7);
     const config = getAppConfig();
-    const dbConnection = PostgresConnectionService.getInstance({
-      connectionString: config.databaseUrl,
-    });
-    const authService = new UserAuthenticationService(dbConnection.getPool(), config);
+    const authService = new UserAuthenticationService(config);
 
     const verification = authService.verifyAccessToken(token);
 
@@ -115,10 +111,7 @@ async function authenticateToken(request: FastifyRequest, reply: FastifyReply) {
 export const authRoutes: FastifyPluginCallback = (fastify: FastifyInstance, options, done) => {
   // Initialize services
   const config = getAppConfig();
-  const dbConnection = PostgresConnectionService.getInstance({
-    connectionString: config.databaseUrl,
-  });
-  const authService = new UserAuthenticationService(dbConnection.getPool(), config);
+  const authService = new UserAuthenticationService(config);
   const authHandler = new AuthHandler(authService);
 
   // Health check

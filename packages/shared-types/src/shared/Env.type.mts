@@ -19,13 +19,7 @@ export interface BaseEnv {
   POST_SERVICE_URL: string;
   FEED_SERVICE_URL: string;
   
-  // PostgreSQL Configuration
-  DATABASE_URL: string;
-  POSTGRES_DB: string;
-  POSTGRES_USER: string;
-  POSTGRES_PASSWORD: string;
-  
-  // MongoDB Configuration
+  // MongoDB Configuration (single datastore for all services)
   MONGODB_URL: string;
   MONGODB_DB: string;
   MONGODB_USER: string;

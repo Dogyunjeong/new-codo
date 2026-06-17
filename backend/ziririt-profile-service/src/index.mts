@@ -4,7 +4,7 @@ import { getAppConfig } from './configs/app.config.mts';
 import { profileRoutes } from './api/profile/profile.routes.mts';
 import { journeyRoutes } from './api/journey/journey.routes.mts';
 import { socialRoutes } from './api/social/social.routes.mts';
-import { PostgresConnectionService } from '@base/server-services';
+import { connectMongoose, mongooseHealthCheck, disconnectMongoose } from '@base/server-services';
 import { HealthController } from '@base/server-base';
 
 const appConfig = getAppConfig();
@@ -30,13 +30,10 @@ await server.register(cors, {
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
 });
 
-// Initialize database
-const db = PostgresConnectionService.getInstance({ connectionString: appConfig.databaseUrl });
-
 // Register simple health route first to test
 server.get('/health', async (request, reply) => {
   try {
-    const dbHealthy = await db.healthCheck();
+    const dbHealthy = await mongooseHealthCheck();
     return reply.code(200).send({
       status: dbHealthy ? 'healthy' : 'unhealthy',
       service: appConfig.serviceName,
@@ -61,7 +58,7 @@ server.get('/health', async (request, reply) => {
 const healthController = new HealthController(appConfig.serviceName, [
   {
     name: 'database',
-    check: () => db.healthCheck()
+    check: () => mongooseHealthCheck()
   }
 ]);
 
@@ -77,11 +74,12 @@ server.register(socialRoutes, { prefix: '/api/social' });
 // Start server
 const start = async (): Promise<void> => {
   try {
-    // Skip schema initialization - database is already set up by init script
-    console.log('Skipping database schema initialization - using existing schema');
+    // Connect to MongoDB via the shared global Mongoose connection
+    await connectMongoose({ uri: appConfig.databaseUrl });
 
     // Check database health
-    const isHealthy = await db.healthCheck();
+    const isHealthy = await mongooseHealthCheck();
+
     if (!isHealthy) {
       throw new Error('Database health check failed');
     }
@@ -100,13 +98,13 @@ const start = async (): Promise<void> => {
 // Graceful shutdown
 process.on('SIGINT', async () => {
   console.log('Received SIGINT, shutting down gracefully');
-  await db.close();
+  await disconnectMongoose();
   process.exit(0);
 });
 
 process.on('SIGTERM', async () => {
   console.log('Received SIGTERM, shutting down gracefully');
-  await db.close();
+  await disconnectMongoose();
   process.exit(0);
 });
 

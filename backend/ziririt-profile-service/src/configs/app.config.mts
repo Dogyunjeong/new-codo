@@ -23,7 +23,7 @@ export const getAppConfig = (): AppConfig => {
     serviceName: process.env.SERVICE_NAME || env.SERVICE_NAME || 'ziririt-profile-service',
     port: parseInt(process.env.PORT || String(env.HTTP_PORT) || '4102', 10),
     hostUrl: env.HOST_URL || 'localhost',
-    databaseUrl: env.DATABASE_URL || 'postgresql://ziririt_user:ziririt_password@localhost:5432/ziririt_db',
+    databaseUrl: env.MONGODB_URL || 'mongodb://ziririt_user:ziririt_password@localhost:27017/ziririt?authSource=admin',
     authServiceUrl: env.AUTH_SERVICE_URL || 'http://ziririt-auth-service:4101',
     nodeEnv: env.NODE_ENV || 'development',
     

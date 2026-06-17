@@ -9,6 +9,7 @@ import { ApiClientManager } from './api/ApiClientManager';
 import { Post, Journey, CreatePostData } from './post/types';
 import { AuthService } from './AuthService';
 import { ProfileService } from './ProfileService';
+import { enrichPostsWithAuthors } from '../utils/enrichPosts';
 
 export class PostService {
   private static instance: PostService;
@@ -74,7 +75,10 @@ export class PostService {
 
       const response = (await this.postController.getUserPosts(targetUserId)) as any;
       const posts = Array.isArray(response) ? response : response?.posts || [];
-      return posts as Post[];
+      const enriched = await enrichPostsWithAuthors(posts, (id) =>
+        this.apiClientManager.profileController.getUserProfile(id),
+      );
+      return enriched as Post[];
     } catch (error) {
       console.error('[PostService] Failed to fetch posts:', error);
       return [];

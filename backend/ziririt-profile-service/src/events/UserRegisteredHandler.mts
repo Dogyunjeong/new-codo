@@ -1,6 +1,5 @@
 import { BaseEventHandler, DomainEvent, EventTypes } from '@base/server-services';
 import { ProfileManagementService } from '../api/profile/ProfileManagement.service.mts';
-import { PostgresConnectionService } from '@base/server-services';
 
 interface UserRegisteredData {
   userId: string;
@@ -18,12 +17,9 @@ export class UserRegisteredHandler extends BaseEventHandler<UserRegisteredData> 
 
   constructor() {
     super('profile-service');
-    
-    // Initialize profile service
-    const dbConnection = PostgresConnectionService.getInstance({
-      connectionString: process.env.DATABASE_URL || 'postgresql://ziririt_user:ziririt_password@localhost:5432/ziririt_db'
-    });
-    this.profileService = new ProfileManagementService(dbConnection.getPool());
+
+    // Mongoose models use the shared global connection established at startup.
+    this.profileService = new ProfileManagementService();
   }
 
   async handle(event: DomainEvent<UserRegisteredData>): Promise<void> {

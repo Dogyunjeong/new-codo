@@ -2,8 +2,8 @@ import { FastifyRequest, FastifyReply } from 'fastify';
 import { ProfileManagementService, UpdateProfileData } from './ProfileManagement.service.mts';
 import { BaseHandler } from '@base/server-base';
 
-// UUID validation regex
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Mongo ObjectId validation regex (24 hex characters)
+const OBJECT_ID_REGEX = /^[0-9a-f]{24}$/i;
 
 export class ProfileHandler extends BaseHandler {
   private profileService: ProfileManagementService;
@@ -22,7 +22,7 @@ export class ProfileHandler extends BaseHandler {
       const { userId } = request.params;
       
       // Validate UUID format
-      if (!UUID_REGEX.test(userId)) {
+      if (!OBJECT_ID_REGEX.test(userId)) {
         return reply.code(404).send({ error: 'Profile not found' });
       }
 
@@ -72,7 +72,7 @@ export class ProfileHandler extends BaseHandler {
       const { userId } = request.params;
       
       // Validate UUID format
-      if (!UUID_REGEX.test(userId)) {
+      if (!OBJECT_ID_REGEX.test(userId)) {
         return reply.code(404).send({ error: 'User not found' });
       }
 
@@ -105,7 +105,7 @@ export class ProfileHandler extends BaseHandler {
       const { userId } = request.params;
       
       // Validate UUID format
-      if (!UUID_REGEX.test(userId)) {
+      if (!OBJECT_ID_REGEX.test(userId)) {
         return reply.code(404).send({ error: 'User not found' });
       }
 

@@ -31,7 +31,6 @@
     "dotenv": "^16.5.0",
     "fastify": "^4.28.1",
     "mongodb": "^6.3.0",
-    "pg": "^8.11.3",
     "pm2": "^6.0.5",
     "redis": "^4.7.0",
     "ziririt-auth-service": "workspace:*",

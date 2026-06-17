@@ -1,19 +1,5 @@
 services:
-  # PostgreSQL Database for Auth & Profile Services
-  postgres:
-    image: postgres:15-alpine
-    container_name: ziririt-postgres
-    env_file:
-      - ./local.env
-    ports:
-      - '5432:5432'
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ../../scripts/db/postgres:/docker-entrypoint-initdb.d
-    networks:
-      - ziririt-network
-
-  # MongoDB Database for Posts & Feed Services
+  # MongoDB Database for all services
   mongodb:
     image: mongo:7.0
     container_name: ziririt-mongodb
@@ -61,7 +47,7 @@ services:
       - ../../backend/ziririt-auth-service/src:/base/backend/ziririt-auth-service/src
       - ../../packages:/base/packages
     depends_on:
-      - postgres
+      - mongodb
     networks:
       - ziririt-network
 
@@ -87,7 +73,7 @@ services:
       - ../../backend/ziririt-profile-service/src:/base/backend/ziririt-profile-service/src
       - ../../packages:/base/packages
     depends_on:
-      - postgres
+      - mongodb
       - ziririt-auth-service
     networks:
       - ziririt-network
@@ -174,7 +160,6 @@ services:
       - ziririt-network
 
 volumes:
-  postgres_data:
   mongodb_data:
   redis_data:
   media_storage:

@@ -1,7 +1,6 @@
 import { FastifyInstance, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
 import { SocialHandler } from './social.handler.mts';
 import { FollowManagementService } from './FollowManagement.service.mts';
-import { PostgresConnectionService } from '@base/server-services';
 import { createFirebaseAuthMiddleware } from '@base/server-base';
 import { getAppConfig } from '../../configs/app.config.mts';
 
@@ -10,9 +9,8 @@ const config = getAppConfig();
 const authenticateUser = createFirebaseAuthMiddleware(config.authServiceUrl) as any;
 
 export const socialRoutes: FastifyPluginCallback = (fastify: FastifyInstance, options, done) => {
-  // Initialize services
-  const dbConnection = PostgresConnectionService.getInstance({ connectionString: config.databaseUrl });
-  const followService = new FollowManagementService(dbConnection.getPool());
+  // Initialize services (Mongoose models connect via the global connection)
+  const followService = new FollowManagementService();
   const socialHandler = new SocialHandler(followService);
 
   // Follow a user
