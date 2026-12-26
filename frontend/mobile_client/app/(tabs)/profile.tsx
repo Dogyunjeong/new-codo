@@ -186,7 +186,7 @@ export default function ProfileScreen() {
   const handleViewAllJourneys = () => {}
 
   const handleJourneyPress = (journey: JourneyData) => {
-    router.push(`/journey?journeyId=${journey.id}`)
+    router.push({ pathname: '/journey/[journeyId]', params: { journeyId: journey.id } })
   }
 
   const renderTab = (tab: typeof tabs[0]) => {

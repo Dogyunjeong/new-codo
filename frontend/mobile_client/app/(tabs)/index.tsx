@@ -131,7 +131,7 @@ export default function HomeScreen() {
       <StoryBar
         userAvatar={user?.photoURL || undefined}
         userName={user?.displayName || user?.email?.split('@')[0]}
-        onAddStep={showModal}
+        onAddStep={() => showModal()}
       />
       
       <TabBar

@@ -40,7 +40,7 @@ const styles = StyleSheet.create({
     backgroundColor: theme.colors.background,
   },
   input: {
-    ...theme.typography.title,
+    ...theme.typography.sectionTitle,
     color: theme.colors.primaryText,
     fontSize: 17,
     lineHeight: 24,

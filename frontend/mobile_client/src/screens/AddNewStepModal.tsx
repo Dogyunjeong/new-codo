@@ -15,74 +15,29 @@ import { MomentSelector, MomentType } from '../components/create/MomentSelector'
 import { InspirationSection } from '../components/create/InspirationSection'
 import { ReminderNote } from '../components/create/ReminderNote'
 import { theme } from '../constants/theme'
+import { useAddStepModal } from '../contexts/AddStepModalContext'
 
-interface AddNewStepModalProps {
-  visible: boolean
-  onClose: () => void
-  onShare: (data: any) => void
-}
+const ignorePress = () => {}
 
-export const AddNewStepModal: React.FC<AddNewStepModalProps> = ({
-  visible,
-  onClose,
-  onShare,
-}) => {
+/**
+ * Opened from any screen with `showModal()` from `useAddStepModal()`.
+ * TODO(New Step team): save the step, then call `notifyStepCreated()` and
+ * `hideModal()`. Until then Share stays off, so nobody loses a step they wrote.
+ */
+export const AddNewStepModal: React.FC = () => {
+  const { isModalVisible, hideModal } = useAddStepModal()
   const [content, setContent] = useState('')
   const [selectedMoment, setSelectedMoment] = useState<MomentType>(null)
-  const [selectedJourney, setSelectedJourney] = useState({
-    title: "Your Hero's Journey",
-    subtitle: 'Personal growth journey',
-    avatar: 'https://i.pravatar.cc/150?img=5',
-  })
 
   const handleClose = () => {
-    // Reset state when closing
     setContent('')
     setSelectedMoment(null)
-    onClose()
+    hideModal()
   }
-
-  const handleShare = () => {
-    if (content.trim()) {
-      onShare({
-        content,
-        moment: selectedMoment,
-        journey: selectedJourney,
-      })
-      setContent('')
-      setSelectedMoment(null)
-    }
-  }
-
-  const handleSelectJourney = () => {
-    console.log('Select journey')
-  }
-
-  const handleCamera = () => {
-    console.log('Open camera')
-  }
-
-  const handleVideo = () => {
-    console.log('Open video')
-  }
-
-  const handleLink = () => {
-    console.log('Add link')
-  }
-
-  const handleGallery = () => {
-    console.log('Open gallery')
-  }
-
-  const handleAddInspiration = () => {
-    console.log('Add inspiration')
-  }
-
-  const isShareEnabled = content.trim().length > 0
 
   return (
     <Modal
-      visible={visible}
+      visible={isModalVisible}
       animationType="slide"
       presentationStyle="pageSheet"
       onRequestClose={handleClose}
@@ -94,8 +49,8 @@ export const AddNewStepModal: React.FC<AddNewStepModalProps> = ({
         >
           <CreateStepHeader
             onClose={handleClose}
-            onShare={handleShare}
-            shareEnabled={isShareEnabled}
+            onShare={ignorePress}
+            shareEnabled={false}
           />
           
           <ScrollView
@@ -104,10 +59,9 @@ export const AddNewStepModal: React.FC<AddNewStepModalProps> = ({
             keyboardShouldPersistTaps="handled"
           >
             <JourneySelector
-              journeyTitle={selectedJourney.title}
-              journeySubtitle={selectedJourney.subtitle}
-              journeyAvatar={selectedJourney.avatar}
-              onPress={handleSelectJourney}
+              journeyTitle="Your Hero's Journey"
+              journeySubtitle="Personal growth journey"
+              onPress={ignorePress}
             />
             
             <StepContentInput
@@ -117,10 +71,10 @@ export const AddNewStepModal: React.FC<AddNewStepModalProps> = ({
             />
             
             <MediaToolbar
-              onCamera={handleCamera}
-              onVideo={handleVideo}
-              onLink={handleLink}
-              onGallery={handleGallery}
+              onCamera={ignorePress}
+              onVideo={ignorePress}
+              onLink={ignorePress}
+              onGallery={ignorePress}
             />
             
             <MomentSelector
@@ -129,7 +83,7 @@ export const AddNewStepModal: React.FC<AddNewStepModalProps> = ({
             />
             
             <InspirationSection
-              onAddInspiration={handleAddInspiration}
+              onAddInspiration={ignorePress}
             />
             
             <ReminderNote />

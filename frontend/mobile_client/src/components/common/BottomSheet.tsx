@@ -1,0 +1,108 @@
+import React, { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { useReducedMotion } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { testIds } from '../../constants/testIds'
+import { Theme } from '../../constants/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { IconButton } from './IconButton'
+import { ModalBackdrop } from './ModalBackdrop'
+
+export interface BottomSheetProps {
+  isVisible: boolean
+  onClose: () => void
+  title?: string
+  children: ReactNode
+  testID?: string
+}
+
+export const BottomSheet: React.FC<BottomSheetProps> = ({
+  isVisible,
+  onClose,
+  title,
+  children,
+  testID = testIds.common.bottomSheet,
+}) => {
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const styles = useThemedStyles(createStyles)
+  const insets = useSafeAreaInsets()
+  const isReducedMotion = useReducedMotion()
+
+  return (
+    <Modal
+      visible={isVisible}
+      transparent
+      statusBarTranslucent
+      navigationBarTranslucent
+      animationType={isReducedMotion ? 'none' : 'fade'}
+      onRequestClose={() => onClose()}
+      accessibilityLabel={title}
+    >
+      <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingTop: insets.top }]}>
+        <View
+          testID={testID}
+          accessibilityViewIsModal
+          onAccessibilityEscape={() => onClose()}
+          style={styles.sheet}
+        >
+          <View style={styles.header}>
+            <Text accessibilityRole={title ? 'header' : undefined} style={styles.title}>
+              {title}
+            </Text>
+            <IconButton
+              testID={testIds.common.modalCloseButton}
+              iconName="xmark"
+              accessibilityLabel={t('common.actions.close')}
+              onPress={onClose}
+            />
+          </View>
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={{ paddingBottom: insets.bottom + theme.spacing.lg }}
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </ScrollView>
+        </View>
+        <ModalBackdrop onPress={onClose} />
+      </KeyboardAvoidingView>
+    </Modal>
+  )
+}
+
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      justifyContent: 'flex-end',
+    },
+    sheet: {
+      alignSelf: 'center',
+      width: '100%',
+      maxWidth: 560,
+      maxHeight: '90%',
+      borderTopLeftRadius: theme.borderRadius.xxl,
+      borderTopRightRadius: theme.borderRadius.xxl,
+      backgroundColor: theme.colors.background,
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingTop: theme.spacing.sm,
+      paddingLeft: theme.spacing.lg,
+      paddingRight: theme.spacing.xs,
+    },
+    title: {
+      ...theme.typography.screenHeader,
+      flex: 1,
+      color: theme.colors.primaryText,
+    },
+    // The sheet is as tall as its content until it reaches its maximum height.
+    scrollView: {
+      flexGrow: 0,
+      flexShrink: 1,
+    },
+  })

@@ -1,24 +1,14 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { 
-  getAuth, 
-  Auth,
-  initializeAuth,
-  getReactNativePersistence,
-  connectAuthEmulator
-} from 'firebase/auth';
+import { getAuth, Auth, initializeAuth } from 'firebase/auth';
+import { getFirestore, initializeFirestore, Firestore } from 'firebase/firestore';
+import { getStorage, FirebaseStorage } from 'firebase/storage';
+import { getFirebaseConfig } from '../../config/firebase.config';
+import { getAuthPersistence } from './authPersistence';
 import {
-  getFirestore,
-  initializeFirestore,
-  Firestore,
-  connectFirestoreEmulator
-} from 'firebase/firestore';
-import { 
-  getStorage, 
-  FirebaseStorage,
-  connectStorageEmulator 
-} from 'firebase/storage';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { getFirebaseConfig, isDevelopment } from '../../config/firebase.config';
+  connectAuthToEmulator,
+  connectFirestoreToEmulator,
+  connectStorageToEmulator,
+} from './firebaseEmulators';
 
 /**
  * Firebase app instance
@@ -52,19 +42,8 @@ export const initializeFirebase = (): FirebaseApp => {
       console.log('Initializing Firebase app...');
       firebaseApp = initializeApp(firebaseConfig);
       
-      // Initialize Auth with React Native persistence
-      firebaseAuth = initializeAuth(firebaseApp, {
-        persistence: getReactNativePersistence(AsyncStorage)
-      });
-      
-      // Connect to emulators in development
-      if (isDevelopment() && __DEV__) {
-        // Uncomment these lines if you're using Firebase emulators locally
-        // connectAuthEmulator(firebaseAuth, 'http://localhost:9099', { disableWarnings: true });
-        // if (firestore) connectFirestoreEmulator(firestore, 'localhost', 8080);
-        // if (storage) connectStorageEmulator(storage, 'localhost', 9199);
-        console.log('Firebase initialized in development mode');
-      }
+      firebaseAuth = initializeAuth(firebaseApp, { persistence: getAuthPersistence() });
+      connectAuthToEmulator(firebaseAuth);
     } else {
       console.log('Firebase already initialized, using existing app');
       firebaseApp = getApp();
@@ -112,6 +91,8 @@ export const getFirestoreInstance = (): Firestore => {
       // Already initialized elsewhere — fall back to the existing instance.
       firestore = getFirestore(app);
     }
+
+    connectFirestoreToEmulator(firestore);
   }
   return firestore;
 };
@@ -123,6 +104,7 @@ export const getStorageInstance = (): FirebaseStorage => {
   if (!storage) {
     const app = getFirebaseApp();
     storage = getStorage(app);
+    connectStorageToEmulator(storage);
   }
   return storage;
 };

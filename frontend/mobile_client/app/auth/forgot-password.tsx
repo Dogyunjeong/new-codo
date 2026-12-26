@@ -38,7 +38,7 @@ export default function ForgotPasswordPage() {
       <View style={styles.content}>
         <Text style={styles.title}>Reset Password</Text>
         <Text style={styles.description}>
-          Enter your email address and we'll send you instructions to reset your password.
+          Enter your email address and we&apos;ll send you instructions to reset your password.
         </Text>
         
         <TextInput
@@ -74,7 +74,7 @@ const styles = StyleSheet.create({
     paddingTop: theme.spacing.xxl,
   },
   title: {
-    ...theme.typography.title,
+    ...theme.typography.logo,
     fontSize: 28,
     color: theme.colors.primaryText,
     marginBottom: theme.spacing.md,

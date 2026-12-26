@@ -1,0 +1,76 @@
+import { FontAwesome6 } from '@expo/vector-icons'
+import React from 'react'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, Text, View } from 'react-native'
+import { Theme } from '../../constants/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { CardPressable } from './CardPressable'
+import { StepCardData } from './cardTypes'
+
+interface StepReactionCountsProps {
+  step: StepCardData
+  onLikePress?: (step: StepCardData) => void
+  onCommentPress?: (step: StepCardData) => void
+  likeButtonTestID: string
+  commentButtonTestID: string
+}
+
+/** The heart and comment counts. They always show; without a callback they are only text. */
+export const StepReactionCounts: React.FC<StepReactionCountsProps> = ({
+  step,
+  onLikePress,
+  onCommentPress,
+  likeButtonTestID,
+  commentButtonTestID,
+}) => {
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const styles = useThemedStyles(createStyles)
+  const likesCount = t('common.cards.likesCount', { count: step.likesCount })
+  const commentsCount = t('common.cards.commentsCount', { count: step.commentsCount })
+
+  return (
+    <View style={styles.counts}>
+      <CardPressable
+        style={styles.count}
+        onPress={onLikePress && (() => onLikePress(step))}
+        accessibilityLabel={onLikePress ? t('common.cards.like', { likesCount }) : likesCount}
+        isSelected={step.isLikedByMe}
+        testID={likeButtonTestID}
+      >
+        <FontAwesome6 name="heart" size={16} color={theme.colors.primaryText} solid={step.isLikedByMe} />
+        <Text style={styles.countText}>{step.likesCount}</Text>
+      </CardPressable>
+
+      <CardPressable
+        style={styles.count}
+        onPress={onCommentPress && (() => onCommentPress(step))}
+        accessibilityLabel={onCommentPress ? t('common.cards.comment', { commentsCount }) : commentsCount}
+        testID={commentButtonTestID}
+      >
+        <FontAwesome6 name="comment" size={16} color={theme.colors.primaryText} />
+        <Text style={styles.countText}>{step.commentsCount}</Text>
+      </CardPressable>
+    </View>
+  )
+}
+
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    counts: {
+      flexDirection: 'row',
+      gap: theme.spacing.sm,
+    },
+    count: {
+      minWidth: 48,
+      height: 44,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.spacing.xs,
+    },
+    countText: {
+      ...theme.typography.caption,
+      color: theme.colors.primaryText,
+    },
+  })

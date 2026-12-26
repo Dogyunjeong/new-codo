@@ -1,31 +1,70 @@
-export const theme = {
-  colors: {
-    // Primary colors
-    primary: '#111827', // Near black for primary actions
-    primaryText: '#1F2937', // Dark gray for main text
-    secondaryText: '#6B7280', // Medium gray for secondary text
-    tertiaryText: '#9CA3AF', // Light gray for tertiary text
-    
-    // Backgrounds
-    background: '#FFFFFF', // Pure white
-    surface: '#F9FAFB', // Light gray surface
-    surfaceLight: '#F3F4F6', // Lighter gray for inactive elements
-    
-    // Borders
-    border: '#E5E7EB', // Light gray border
-    divider: '#E5E7EB', // Same as border
-    
-    // Semantic colors
-    success: '#10B981', // Green
-    danger: '#EF4444', // Red
-    warning: '#F59E0B', // Orange
-    info: '#3B82F6', // Blue
-    
-    // Special
-    black: '#000000',
-    white: '#FFFFFF',
-  },
-  
+/**
+ * Each Inter weight is its own font file, so a weight is chosen with
+ * `fontFamily` and never with `fontWeight`: setting both makes the web draw a
+ * fake bold and makes Android fall back to the system font.
+ */
+export const fontFamilies = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semiBold: 'Inter_600SemiBold',
+  bold: 'Inter_700Bold',
+} as const
+
+export interface ThemeColors {
+  /** Main actions: filled buttons, the active pill, the round + button */
+  primary: string
+  /** Text and icons on top of `primary` */
+  onPrimary: string
+
+  primaryText: string
+  secondaryText: string
+  tertiaryText: string
+
+  background: string
+  surface: string
+  surfaceMuted: string
+  border: string
+
+  success: string
+  danger: string
+  warning: string
+  info: string
+}
+
+const semanticColors = {
+  success: '#10B981', // Green
+  danger: '#EF4444', // Red
+  warning: '#F59E0B', // Orange
+  info: '#3B82F6', // Blue
+}
+
+const lightColors: ThemeColors = {
+  primary: '#111827',
+  onPrimary: '#FFFFFF',
+  primaryText: '#1F2937',
+  secondaryText: '#6B7280',
+  tertiaryText: '#9CA3AF',
+  background: '#FFFFFF',
+  surface: '#F9FAFB',
+  surfaceMuted: '#F3F4F6',
+  border: '#E5E7EB',
+  ...semanticColors,
+}
+
+const darkColors: ThemeColors = {
+  primary: '#F9FAFB',
+  onPrimary: '#111827',
+  primaryText: '#F3F4F6',
+  secondaryText: '#9CA3AF',
+  tertiaryText: '#6B7280',
+  background: '#0B0F19',
+  surface: '#111827',
+  surfaceMuted: '#1F2937',
+  border: '#374151',
+  ...semanticColors,
+}
+
+const sharedTokens = {
   spacing: {
     xs: 4,
     sm: 8,
@@ -49,55 +88,55 @@ export const theme = {
     // App name/Logo
     logo: {
       fontSize: 20,
-      fontWeight: '700' as const,
+      fontFamily: fontFamilies.bold,
       lineHeight: 24,
     },
     // Screen headers
     screenHeader: {
       fontSize: 17,
-      fontWeight: '600' as const,
+      fontFamily: fontFamilies.semiBold,
       lineHeight: 22,
     },
     // Section titles
     sectionTitle: {
       fontSize: 16,
-      fontWeight: '600' as const,
+      fontFamily: fontFamilies.semiBold,
       lineHeight: 20,
     },
     // User names
     userName: {
       fontSize: 15,
-      fontWeight: '600' as const,
+      fontFamily: fontFamilies.semiBold,
       lineHeight: 20,
     },
     // Body text
     body: {
       fontSize: 14,
-      fontWeight: '400' as const,
+      fontFamily: fontFamilies.regular,
       lineHeight: 20,
     },
     // Button text
     button: {
       fontSize: 14,
-      fontWeight: '500' as const,
+      fontFamily: fontFamilies.medium,
       lineHeight: 20,
     },
     // Small text
     small: {
       fontSize: 13,
-      fontWeight: '400' as const,
+      fontFamily: fontFamilies.regular,
       lineHeight: 18,
     },
     // Caption/meta text
     caption: {
       fontSize: 12,
-      fontWeight: '400' as const,
+      fontFamily: fontFamilies.regular,
       lineHeight: 16,
     },
     // Tiny labels
     label: {
       fontSize: 11,
-      fontWeight: '500' as const,
+      fontFamily: fontFamilies.medium,
       lineHeight: 14,
     },
   },
@@ -124,5 +163,29 @@ export const theme = {
       shadowRadius: 8,
       elevation: 8,
     },
+  },
+}
+
+export type Theme = typeof sharedTokens & {
+  colorScheme: 'light' | 'dark'
+  colors: ThemeColors
+}
+
+export const lightTheme: Theme = { ...sharedTokens, colorScheme: 'light', colors: lightColors }
+
+export const darkTheme: Theme = { ...sharedTokens, colorScheme: 'dark', colors: darkColors }
+
+/**
+ * @deprecated Light only. Use `useTheme()` or `useThemedStyles()` instead.
+ * The last screen team deletes this once no old screen imports it.
+ */
+export const theme = {
+  ...lightTheme,
+  colors: {
+    ...lightColors,
+    surfaceLight: lightColors.surfaceMuted,
+    divider: lightColors.border,
+    black: '#000000',
+    white: '#FFFFFF',
   },
 }

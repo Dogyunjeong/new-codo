@@ -39,11 +39,11 @@ export default function JourneyScreen() {
   }
 
   const handleCreateJourney = () => {
-    router.push('/create-journey')
+    router.push('/journey-form')
   }
 
   const handleJourneyPress = (journey: JourneyData) => {
-    router.push(`/journey?journeyId=${journey.id}`)
+    router.push({ pathname: '/journey/[journeyId]', params: { journeyId: journey.id } })
   }
 
   if (isLoading) {
@@ -75,7 +75,7 @@ export default function JourneyScreen() {
       >
         {journeys.length === 0 ? (
           <View style={styles.emptyContainer}>
-            <Ionicons name="compass-outline" size={64} color={theme.colors.textTertiary} />
+            <Ionicons name="compass-outline" size={64} color={theme.colors.tertiaryText} />
             <Text style={styles.emptyTitle}>No Journeys Yet</Text>
             <Text style={styles.emptySubtitle}>Start your first journey and track your progress</Text>
             <TouchableOpacity style={styles.createButton} onPress={handleCreateJourney}>

@@ -67,9 +67,33 @@ export interface AppConfig {
 }
 
 /**
+ * True when the app talks to the local Firebase emulators and never to a real project
+ */
+export const isUsingFirebaseEmulators = (): boolean => {
+  return process.env.EXPO_PUBLIC_USE_FIREBASE_EMULATORS === 'true';
+};
+
+/**
+ * Firebase treats a project id that starts with "demo-" as offline only, so
+ * these dummy values can never reach a live project.
+ */
+const EMULATOR_FIREBASE_CONFIG: FirebaseConfig = {
+  apiKey: 'demo-api-key',
+  authDomain: 'demo-ziririt.firebaseapp.com',
+  projectId: 'demo-ziririt',
+  storageBucket: 'demo-ziririt.appspot.com',
+  messagingSenderId: '000000000000',
+  appId: '1:000000000000:web:0000000000000000000000',
+};
+
+/**
  * Get Firebase configuration based on the current environment
  */
 export const getFirebaseConfig = (): FirebaseConfig => {
+  if (isUsingFirebaseEmulators()) {
+    return EMULATOR_FIREBASE_CONFIG;
+  }
+
   const config = Constants.expoConfig?.extra || {};
 
   return {
