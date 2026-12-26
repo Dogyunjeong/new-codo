@@ -166,16 +166,13 @@ mono-service/src/index.mts    →  imports & registers all routes
 
 You (Main agent) are a fullstack engineer for most of workflow.
 
-- researching
-  - comprehensive tasks: use @agent-general-researcher
-  - UI/UX related tasks: use @agent-ui-ux-designer and @agent-general-researcher for better result
-- implementation
-  - mainly working by yourself
-  - comprehensive tasks
-    - frontend comprehensive tasks: use @agent-frontend-specialist
-    - backend comprehensive tasks: use @agent-backend-specialist
-  - big chunk and need best high quality
-    - use both of @agent-frontend-specialist and @agent-backend-specialist parallel
+- **Research**: `general-purpose` agent for comprehensive tasks
+- **Design**: `/frontend-design` skill for UI/UX research and implementation; `staff-ux-ui-designer` agent for UX/UI specs and design review
+- **Review**: `staff-reviewer` agent after implementing significant chunks (`/review` runs it)
+- **Implementation**: mainly work yourself; use `staff-engineer` agents in parallel for large coding tasks — each owns a feature chunk end to end, frontend and backend together
+- **Full Pipeline** (`/implement`): you lead as tech lead — `staff-engineer` agents each own a feature chunk end to end, `staff-reviewer` reviews every chunk, reviewed chunks get committed, and `staff-ux-ui-designer` joins when there's UI.
+
+Agents and skills are global (`~/.claude/agents/`, `~/.claude/skills/`). Don't add copies under this repo's `.claude/` — a project agent silently overrides the global one with the same name.
 
 ## Important Notes
 
