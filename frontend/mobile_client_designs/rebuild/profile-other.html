@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<meta name="states" content="default,following,unfollow,loading,empty,error,not-found">
+<title>Emma Chen</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+.intro { padding: 24px 16px 16px; }
+.identity { display: flex; align-items: center; gap: 16px; }
+.identity .who { flex: 1; min-width: 0; }
+.identity .actions { display: flex; align-items: center; margin-right: -16px; }
+.small-button { flex: none; height: 30px; padding: 0 12px; display: inline-flex; align-items: center; border: 1px solid var(--border); border-radius: var(--radiusCard); background: var(--background); font-size: 14px; white-space: nowrap; font-weight: 500; }
+.small-button.filled { background: var(--primary); border-color: var(--primary); color: var(--onPrimary); }
+.edge-button { flex: none; width: 44px; height: 44px; padding-right: 16px; display: flex; align-items: center; justify-content: flex-end; font-size: 16px; }
+.edge-button.more { margin-right: -16px; color: var(--secondaryText); }
+.edge-button.more .icon { width: 6px; }
+.bio { margin-top: 24px; }
+.stats { margin-top: 16px; display: flex; gap: 24px; }
+.stats > * { text-align: center; }
+.stats strong { display: block; font-size: 16px; line-height: 24px; font-weight: 400; }
+.stats small { display: block; font-size: 12px; line-height: 16px; color: var(--secondaryText); }
+.intro .tags { margin-top: 16px; }
+.section-head { padding: 16px 16px 0; display: flex; align-items: center; justify-content: space-between; }
+.section-head .btn { margin: -10px -8px -10px 0; font-weight: 400; color: var(--secondaryText); }
+.journeys { margin: 16px 16px 24px; display: flex; gap: 16px; overflow: auto hidden; scrollbar-width: none; }
+.journeys::-webkit-scrollbar, .strip::-webkit-scrollbar { display: none; }
+.journey { flex: none; width: 200px; border: 1px solid var(--border); border-radius: var(--radiusCard); background: var(--surface); overflow: hidden; }
+.journey:focus-visible { outline-offset: -2px; }
+.journey .media { height: 192px; border-radius: 0; font-size: 12px; line-height: 16px; }
+.journey .about { padding: 12px 12px 16px; display: grid; gap: 8px; }
+.journey .name { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.journey .facts { display: flex; justify-content: space-between; }
+.tabs { position: sticky; top: 0; z-index: 1; }
+.tabs > a { display: flex; align-items: center; justify-content: center; }
+.steps { padding: 20px 16px 12px; display: grid; gap: 12px; }
+.steps.titled { padding-top: 16px; }
+.step-head { display: flex; align-items: center; gap: 8px; height: 32px; }
+.step-head > .grow { flex: 1; min-width: 0; }
+.step-icon { flex: none; width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--primary); color: var(--onPrimary); font-size: 14px; }
+.step-journey { height: 44px; display: flex; align-items: center; font-size: 12px; line-height: 16px; color: var(--secondaryText); }
+.step-body { min-height: 44px; display: grid; align-content: start; gap: 8px; }
+.step-body.feed-like { margin-top: 12px; }
+.step-body > .media { height: 192px; }
+.strip { display: flex; gap: 8px; overflow: auto hidden; scrollbar-width: none; }
+.strip .media { flex: none; width: 96px; height: 96px; padding: 8px; font-size: 12px; line-height: 16px; }
+.step-actions { display: flex; align-items: center; height: 44px; font-size: 14px; }
+.step-actions button, .step-actions a { min-width: 44px; height: 44px; padding-right: 12px; display: flex; align-items: center; gap: 4px; }
+.step-actions .icon { font-size: 16px; }
+.step-actions .save, .step-actions .share { padding: 0; justify-content: flex-end; color: var(--secondaryText); }
+.step-actions .save { margin-left: auto; }
+.step .quote { display: block; margin: 4px 0 8px; }
+.quote .source { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.notice.compact { padding: 24px 32px; }
+.row-link { min-height: 44px; display: flex; align-items: center; gap: 8px; }
+.confirm { padding: 12px 16px 0; text-align: center; display: grid; gap: 8px; }
+.confirm .primary { margin-top: 12px; }
+</style>
+</head>
+<body>
+<div class="screen">
+<div class="statusbar" aria-hidden="true">9:41<span><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M488 56c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 400c0 13.3 10.7 24 24 24s24-10.7 24-24l0-400zM360 128c-13.3 0-24 10.7-24 24l0 304c0 13.3 10.7 24 24 24s24-10.7 24-24l0-304c0-13.3-10.7-24-24-24zM280 248c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 208c0 13.3 10.7 24 24 24s24-10.7 24-24l0-208zM152 320c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24s24-10.7 24-24l0-112c0-13.3-10.7-24-24-24zM48 384c-13.3 0-24 10.7-24 24l0 48c0 13.3 10.7 24 24 24s24-10.7 24-24l0-48c0-13.3-10.7-24-24-24z"/></svg><svg class="icon" aria-hidden="true" viewBox="0 0 576 512"><path d="M288 96c-90.9 0-173.2 36-233.7 94.6-12.7 12.3-33 12-45.2-.7s-12-33 .7-45.2C81.7 74.9 179.9 32 288 32S494.3 74.9 566.3 144.7c12.7 12.3 13 32.6 .7 45.2s-32.6 13-45.2 .7C461.2 132 378.9 96 288 96zM240 432a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM168 326.2c-11.7 13.3-31.9 14.5-45.2 2.8s-14.5-31.9-2.8-45.2C161 237.4 221.1 208 288 208s127 29.4 168 75.8c11.7 13.3 10.4 33.5-2.8 45.2s-33.5 10.4-45.2-2.8C378.6 292.9 335.8 272 288 272s-90.6 20.9-120 54.2z"/></svg><svg class="icon" aria-hidden="true" viewBox="0 0 640 512"><path d="M528 128c8.8 0 16 7.2 16 16l0 224c0 8.8-7.2 16-16 16l-416 0c-8.8 0-16-7.2-16-16l0-224c0-8.8 7.2-16 16-16l416 0zM112 64c-44.2 0-80 35.8-80 80l0 224c0 44.2 35.8 80 80 80l416 0c44.2 0 80-35.8 80-80l0-48c17.7 0 32-14.3 32-32l0-64c0-17.7-14.3-32-32-32l0-48c0-44.2-35.8-80-80-80L112 64zm56 112c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24l224 0c13.3 0 24-10.7 24-24l0-112c0-13.3-10.7-24-24-24l-224 0z"/></svg></span></div>
+<header class="header"><a class="iconbtn" href="home.html" aria-label="Back"><svg class="icon" aria-hidden="true" viewBox="0 0 320 512"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"/></svg></a><h1 class="clamp1"><span data-state="default following unfollow empty loading error">@emmachen</span><span data-state="not-found">Profile</span></h1></header>
+<main class="scroll">
+<div data-state="default following unfollow empty">
+<div class="intro">
+<div class="identity"><img class="avatar" alt="" width="80" height="80" src="data:image/png;base64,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"><div class="who"><h2 class="t-title clamp1">Emma Chen</h2><p class="muted clamp1">@emmachen</p></div><button class="small-button filled hit" data-state="default empty" aria-label="Follow Emma Chen">Follow</button><a class="small-button hit" role="button" href="profile-other.html?state=unfollow" data-state="following unfollow" aria-label="Following Emma Chen. Unfollow">Following</a></div>
+<div data-state="default following unfollow">
+<p class="bio">Left a corporate desk to draw for a living. Sharing the wins, the doubts and the messy middle.</p>
+<div data-state="default"><div class="stats"><div><strong>33</strong><small>Steps</small></div><a class="hit" href="follow-list.html"><strong>89</strong><small>Following</small></a><a class="hit" href="follow-list.html?state=followers"><strong>1,204</strong><small>Followers</small></a></div></div>
+<div data-state="following unfollow"><div class="stats"><div><strong>33</strong><small>Steps</small></div><a class="hit" href="follow-list.html"><strong>89</strong><small>Following</small></a><a class="hit" href="follow-list.html?state=followers"><strong>1,205</strong><small>Followers</small></a></div></div>
+<div class="tags"><span class="tag">Freelance</span><span class="tag">Design</span><span class="tag">Creativity</span></div>
+</div>
+<div data-state="empty"><div class="stats"><div><strong>0</strong><small>Steps</small></div><a class="hit" href="follow-list.html"><strong>3</strong><small>Following</small></a><a class="hit" href="follow-list.html?state=followers"><strong>5</strong><small>Followers</small></a></div></div>
+</div>
+<div class="band"></div>
+</div>
+<div data-state="default following unfollow">
+<div class="section-head"><h2 class="t-section">Emma's Journey</h2></div>
+<div class="journeys">
+<a class="journey" href="journey-detail.html">
+<div class="media">Studio Setup</div>
+<div class="about">
+<div class="name"><h3 class="t-body clamp2">From Corporate to Creative: My Year of Change</h3><span class="badge active">Active</span></div>
+<p class="t-caption muted clamp2">From a corporate desk to my own small studio</p>
+<p class="facts t-caption muted"><span>Jun 10, 2024</span><span>24 steps</span></p>
+</div>
+</a>
+<a class="journey" href="journey-detail.html">
+<div class="media">Sketchbook pages</div>
+<div class="about">
+<div class="name"><h3 class="t-body clamp2">Learning to Draw Again</h3><span class="badge">Ongoing</span></div>
+<p class="t-caption muted clamp2">Ten quiet minutes with a pencil, most days</p>
+<p class="facts t-caption muted"><span>Feb 3, 2025</span><span>9 steps</span></p>
+</div>
+</a>
+</div>
+<div class="band"></div>
+<div class="section-head"><h2 class="t-section">Emma's Steps</h2></div>
+<div class="steps titled">
+<article class="step">
+<div class="step-head"><span class="step-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 448 512"><path d="M288 64l64 0 0 416c0 17.7 14.3 32 32 32l32 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l0-384c0-35.3-28.7-64-64-64l-96 0 0 0-160 0C60.7 0 32 28.7 32 64l0 384c-17.7 0-32 14.3-32 32s14.3 32 32 32l224 0c17.7 0 32-14.3 32-32l0-416zM160 256a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z"/></svg></span><div class="grow"><h3 class="t-body clamp1">Call to Adventure</h3><p class="t-caption muted">June 6, 2025</p></div><button class="edge-button more" aria-label="More options for Call to Adventure, June 6, 2025" aria-haspopup="menu"><svg class="icon" aria-hidden="true" viewBox="0 0 128 512"><path d="M64 144a56 56 0 1 1 0-112 56 56 0 1 1 0 112zm0 224c30.9 0 56 25.1 56 56s-25.1 56-56 56-56-25.1-56-56 25.1-56 56-56zm56-112c0 30.9-25.1 56-56 56s-56-25.1-56-56 25.1-56 56-56 56 25.1 56 56z"/></svg></button></div>
+<a class="step-journey" href="journey-detail.html"><span class="clamp1">From Corporate to Creative: My Year of Change</span></a>
+<a class="step-body" href="step-detail.html"><div class="strip"><div class="media">Resignation Letter</div><div class="media">First Freelance Project</div><div class="media">Studio Setup</div><div class="media">Client Call</div></div><div class="tags"><span class="tag">Threshold</span><span class="tag">Breakthrough</span></div></a>
+<div class="step-actions">
+<button aria-label="Like, 243 likes" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M378.9 80c-27.3 0-53 13.1-69 35.2l-34.4 47.6c-4.5 6.2-11.7 9.9-19.4 9.9s-14.9-3.7-19.4-9.9l-34.4-47.6c-16-22.1-41.7-35.2-69-35.2-47 0-85.1 38.1-85.1 85.1 0 49.9 32 98.4 68.1 142.3 41.1 50 91.4 94 125.9 120.3 3.2 2.4 7.9 4.2 14 4.2s10.8-1.8 14-4.2c34.5-26.3 84.8-70.4 125.9-120.3 36.2-43.9 68.1-92.4 68.1-142.3 0-47-38.1-85.1-85.1-85.1zM271 87.1c25-34.6 65.2-55.1 107.9-55.1 73.5 0 133.1 59.6 133.1 133.1 0 68.6-42.9 128.9-79.1 172.8-44.1 53.6-97.3 100.1-133.8 127.9-12.3 9.4-27.5 14.1-43.1 14.1s-30.8-4.7-43.1-14.1C176.4 438 123.2 391.5 79.1 338 42.9 294.1 0 233.7 0 165.1 0 91.6 59.6 32 133.1 32 175.8 32 216 52.5 241 87.1l15 20.7 15-20.7z"/></svg>243</button>
+<a href="step-detail.html" aria-label="Comments, 42"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M51.9 384.9C19.3 344.6 0 294.4 0 240 0 107.5 114.6 0 256 0S512 107.5 512 240 397.4 480 256 480c-36.5 0-71.2-7.2-102.6-20L37 509.9c-3.7 1.6-7.5 2.1-11.5 2.1-14.1 0-25.5-11.4-25.5-25.5 0-4.3 1.1-8.5 3.1-12.2l48.8-89.4zm37.3-30.2c12.2 15.1 14.1 36.1 4.8 53.2l-18 33.1 58.5-25.1c11.8-5.1 25.2-5.2 37.1-.3 25.7 10.5 54.2 16.4 84.3 16.4 117.8 0 208-88.8 208-192S373.8 48 256 48 48 136.8 48 240c0 42.8 15.1 82.4 41.2 114.7z"/></svg>42</a>
+<button class="save" aria-label="Save" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 384 512"><path d="M0 64C0 28.7 28.7 0 64 0L320 0c35.3 0 64 28.7 64 64l0 417.1c0 25.6-28.5 40.8-49.8 26.6L192 412.8 49.8 507.7C28.5 521.9 0 506.6 0 481.1L0 64zM64 48c-8.8 0-16 7.2-16 16l0 387.2 117.4-78.2c16.1-10.7 37.1-10.7 53.2 0L336 451.2 336 64c0-8.8-7.2-16-16-16L64 48z"/></svg></button>
+<button class="share" aria-label="Share"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M384 192c53 0 96-43 96-96s-43-96-96-96-96 43-96 96c0 5.4 .5 10.8 1.3 16L159.6 184.1c-16.9-15-39.2-24.1-63.6-24.1-53 0-96 43-96 96s43 96 96 96c24.4 0 46.6-9.1 63.6-24.1L289.3 400c-.9 5.2-1.3 10.5-1.3 16 0 53 43 96 96 96s96-43 96-96-43-96-96-96c-24.4 0-46.6 9.1-63.6 24.1L190.7 272c.9-5.2 1.3-10.5 1.3-16s-.5-10.8-1.3-16l129.7-72.1c16.9 15 39.2 24.1 63.6 24.1z"/></svg></button>
+</div>
+
+</article>
+<article class="step">
+<div class="step-head"><span class="step-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M144.3 0l224 0c26.5 0 48.1 21.8 47.1 48.2-.2 5.3-.4 10.6-.7 15.8l49.6 0c26.1 0 49.1 21.6 47.1 49.8-7.5 103.7-60.5 160.7-118 190.5-15.8 8.2-31.9 14.3-47.2 18.8-20.2 28.6-41.2 43.7-57.9 51.8l0 73.1 64 0c17.7 0 32 14.3 32 32s-14.3 32-32 32l-192 0c-17.7 0-32-14.3-32-32s14.3-32 32-32l64 0 0-73.1c-16-7.7-35.9-22-55.3-48.3-18.4-4.8-38.4-12.1-57.9-23.1-54.1-30.3-102.9-87.4-109.9-189.9-1.9-28.1 21-49.7 47.1-49.7l49.6 0c-.3-5.2-.5-10.4-.7-15.8-1-26.5 20.6-48.2 47.1-48.2zM101.5 112l-52.4 0c6.2 84.7 45.1 127.1 85.2 149.6-14.4-37.3-26.3-86-32.8-149.6zM380 256.8c40.5-23.8 77.1-66.1 83.3-144.8L411 112c-6.2 60.9-17.4 108.2-31 144.8z"/></svg></span><div class="grow"><h3 class="t-body clamp1">Up Moment</h3><p class="t-caption muted">May 30, 2025</p></div><button class="edge-button more" aria-label="More options for Up Moment, May 30, 2025" aria-haspopup="menu"><svg class="icon" aria-hidden="true" viewBox="0 0 128 512"><path d="M64 144a56 56 0 1 1 0-112 56 56 0 1 1 0 112zm0 224c30.9 0 56 25.1 56 56s-25.1 56-56 56-56-25.1-56-56 25.1-56 56-56zm56-112c0 30.9-25.1 56-56 56s-56-25.1-56-56 25.1-56 56-56 56 25.1 56 56z"/></svg></button></div>
+<a class="step-journey" href="journey-detail.html"><span class="clamp1">From Corporate to Creative: My Year of Change</span></a>
+<a class="step-body" href="step-detail.html"><p>My first client said yes to the full rebrand. I read the email four times to be sure.</p><div class="media">Sketches for the rebrand</div></a>
+<div class="step-actions">
+<button aria-label="Like, 176 likes" aria-pressed="true"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M241 87.1l15 20.7 15-20.7C296 52.5 336.2 32 378.9 32 452.4 32 512 91.6 512 165.1l0 2.6c0 112.2-139.9 242.5-212.9 298.2-12.4 9.4-27.6 14.1-43.1 14.1s-30.8-4.6-43.1-14.1C139.9 410.2 0 279.9 0 167.7l0-2.6C0 91.6 59.6 32 133.1 32 175.8 32 216 52.5 241 87.1z"/></svg>176</button>
+<a href="step-detail.html" aria-label="Comments, 28"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M51.9 384.9C19.3 344.6 0 294.4 0 240 0 107.5 114.6 0 256 0S512 107.5 512 240 397.4 480 256 480c-36.5 0-71.2-7.2-102.6-20L37 509.9c-3.7 1.6-7.5 2.1-11.5 2.1-14.1 0-25.5-11.4-25.5-25.5 0-4.3 1.1-8.5 3.1-12.2l48.8-89.4zm37.3-30.2c12.2 15.1 14.1 36.1 4.8 53.2l-18 33.1 58.5-25.1c11.8-5.1 25.2-5.2 37.1-.3 25.7 10.5 54.2 16.4 84.3 16.4 117.8 0 208-88.8 208-192S373.8 48 256 48 48 136.8 48 240c0 42.8 15.1 82.4 41.2 114.7z"/></svg>28</a>
+<button class="save" aria-label="Save" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 384 512"><path d="M0 64C0 28.7 28.7 0 64 0L320 0c35.3 0 64 28.7 64 64l0 417.1c0 25.6-28.5 40.8-49.8 26.6L192 412.8 49.8 507.7C28.5 521.9 0 506.6 0 481.1L0 64zM64 48c-8.8 0-16 7.2-16 16l0 387.2 117.4-78.2c16.1-10.7 37.1-10.7 53.2 0L336 451.2 336 64c0-8.8-7.2-16-16-16L64 48z"/></svg></button>
+<button class="share" aria-label="Share"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M384 192c53 0 96-43 96-96s-43-96-96-96-96 43-96 96c0 5.4 .5 10.8 1.3 16L159.6 184.1c-16.9-15-39.2-24.1-63.6-24.1-53 0-96 43-96 96s43 96 96 96c24.4 0 46.6-9.1 63.6-24.1L289.3 400c-.9 5.2-1.3 10.5-1.3 16 0 53 43 96 96 96s96-43 96-96-43-96-96-96c-24.4 0-46.6 9.1-63.6 24.1L190.7 272c.9-5.2 1.3-10.5 1.3-16s-.5-10.8-1.3-16l129.7-72.1c16.9 15 39.2 24.1 63.6 24.1z"/></svg></button>
+</div>
+
+</article>
+<article class="step">
+<div class="step-head"><span class="step-icon"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M256.5 0c14.7 0 28.2 8.1 35.2 21l216 400c6.7 12.4 6.4 27.4-.8 39.5-7.2 12.1-20.3 19.5-34.3 19.5l-432 0c-14.1 0-27.1-7.4-34.3-19.5s-7.5-27.1-.8-39.5l216-400 2.9-4.6C231.7 6.2 243.6 0 256.5 0zM170.4 249.9l26.8 26.8c6.2 6.2 16.4 6.2 22.6 0l43.3-43.3c6-6 14.1-9.4 22.6-9.4l42.8 0-72.1-133.5-86.1 159.4z"/></svg></span><div class="grow"><h3 class="t-body clamp1">Challenge</h3><p class="t-caption muted">May 21, 2025</p></div><button class="edge-button more" aria-label="More options for Challenge, May 21, 2025" aria-haspopup="menu"><svg class="icon" aria-hidden="true" viewBox="0 0 128 512"><path d="M64 144a56 56 0 1 1 0-112 56 56 0 1 1 0 112zm0 224c30.9 0 56 25.1 56 56s-25.1 56-56 56-56-25.1-56-56 25.1-56 56-56zm56-112c0 30.9-25.1 56-56 56s-56-25.1-56-56 25.1-56 56-56 56 25.1 56 56z"/></svg></button></div>
+<a class="step-journey" href="journey-detail.html"><span class="clamp1">From Corporate to Creative: My Year of Change</span></a>
+<a class="step-body" href="step-detail.html"><p>Two quiet weeks with no new work. I'm learning that slow is part of this too.</p></a>
+<div class="step-actions">
+<button aria-label="Like, 98 likes" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M378.9 80c-27.3 0-53 13.1-69 35.2l-34.4 47.6c-4.5 6.2-11.7 9.9-19.4 9.9s-14.9-3.7-19.4-9.9l-34.4-47.6c-16-22.1-41.7-35.2-69-35.2-47 0-85.1 38.1-85.1 85.1 0 49.9 32 98.4 68.1 142.3 41.1 50 91.4 94 125.9 120.3 3.2 2.4 7.9 4.2 14 4.2s10.8-1.8 14-4.2c34.5-26.3 84.8-70.4 125.9-120.3 36.2-43.9 68.1-92.4 68.1-142.3 0-47-38.1-85.1-85.1-85.1zM271 87.1c25-34.6 65.2-55.1 107.9-55.1 73.5 0 133.1 59.6 133.1 133.1 0 68.6-42.9 128.9-79.1 172.8-44.1 53.6-97.3 100.1-133.8 127.9-12.3 9.4-27.5 14.1-43.1 14.1s-30.8-4.7-43.1-14.1C176.4 438 123.2 391.5 79.1 338 42.9 294.1 0 233.7 0 165.1 0 91.6 59.6 32 133.1 32 175.8 32 216 52.5 241 87.1l15 20.7 15-20.7z"/></svg>98</button>
+<a href="step-detail.html" aria-label="Comments, 31"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M51.9 384.9C19.3 344.6 0 294.4 0 240 0 107.5 114.6 0 256 0S512 107.5 512 240 397.4 480 256 480c-36.5 0-71.2-7.2-102.6-20L37 509.9c-3.7 1.6-7.5 2.1-11.5 2.1-14.1 0-25.5-11.4-25.5-25.5 0-4.3 1.1-8.5 3.1-12.2l48.8-89.4zm37.3-30.2c12.2 15.1 14.1 36.1 4.8 53.2l-18 33.1 58.5-25.1c11.8-5.1 25.2-5.2 37.1-.3 25.7 10.5 54.2 16.4 84.3 16.4 117.8 0 208-88.8 208-192S373.8 48 256 48 48 136.8 48 240c0 42.8 15.1 82.4 41.2 114.7z"/></svg>31</a>
+<button class="save" aria-label="Save" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 384 512"><path d="M0 64C0 28.7 28.7 0 64 0L320 0c35.3 0 64 28.7 64 64l0 417.1c0 25.6-28.5 40.8-49.8 26.6L192 412.8 49.8 507.7C28.5 521.9 0 506.6 0 481.1L0 64zM64 48c-8.8 0-16 7.2-16 16l0 387.2 117.4-78.2c16.1-10.7 37.1-10.7 53.2 0L336 451.2 336 64c0-8.8-7.2-16-16-16L64 48z"/></svg></button>
+<button class="share" aria-label="Share"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M384 192c53 0 96-43 96-96s-43-96-96-96-96 43-96 96c0 5.4 .5 10.8 1.3 16L159.6 184.1c-16.9-15-39.2-24.1-63.6-24.1-53 0-96 43-96 96s43 96 96 96c24.4 0 46.6-9.1 63.6-24.1L289.3 400c-.9 5.2-1.3 10.5-1.3 16 0 53 43 96 96 96s96-43 96-96-43-96-96-96c-24.4 0-46.6 9.1-63.6 24.1L190.7 272c.9-5.2 1.3-10.5 1.3-16s-.5-10.8-1.3-16l129.7-72.1c16.9 15 39.2 24.1 63.6 24.1z"/></svg></button>
+</div>
+
+</article>
+</div>
+</div>
+<div class="notice " data-state="empty"><span class="disc"><svg class="icon" aria-hidden="true" viewBox="0 0 448 512"><path d="M288 64l64 0 0 416c0 17.7 14.3 32 32 32l32 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l0-384c0-35.3-28.7-64-64-64l-96 0 0 0-160 0C60.7 0 32 28.7 32 64l0 384c-17.7 0-32 14.3-32 32s14.3 32 32 32l224 0c17.7 0 32-14.3 32-32l0-416zM160 256a32 32 0 1 1 64 0 32 32 0 1 1 -64 0z"/></svg></span><h2>No steps yet</h2><p class="muted">When Emma shares a journey or a step, it will show here.</p></div>
+<div data-state="loading" aria-busy="true" aria-label="Loading" role="status">
+<div class="intro">
+<div class="identity"><span class="sk round" style="width:80px;height:80px;"></span><div class="who"><span class="sk " style="width:120px;height:18px;"></span><span class="sk " style="width:88px;height:14px;margin-top:8px"></span></div><span class="sk " style="width:68px;height:30px;"></span></div>
+<div class="bio"><span class="sk " style="width:100%;height:14px;"></span><span class="sk " style="width:92%;height:14px;margin-top:8px"></span><span class="sk " style="width:50%;height:14px;margin-top:8px"></span></div>
+<div class="stats"><span class="sk " style="width:36px;height:40px;"></span><span class="sk " style="width:52px;height:40px;"></span><span class="sk " style="width:52px;height:40px;"></span></div>
+<div class="tags"><span class="sk " style="width:108px;height:24px;border-radius:12px"></span><span class="sk " style="width:92px;height:24px;border-radius:12px"></span><span class="sk " style="width:64px;height:24px;border-radius:12px"></span></div>
+</div>
+<div class="band"></div>
+<div class="section-head"><span class="sk " style="width:120px;height:24px;"></span></div>
+<div class="journeys"><div class="journey"><span class="sk" style="height:192px;border-radius:0"></span><div class="about"><span class="sk " style="width:112px;height:40px;"></span><span class="sk " style="width:176px;height:32px;"></span><span class="sk " style="width:120px;height:16px;"></span></div></div><div class="journey"><span class="sk" style="height:192px;border-radius:0"></span><div class="about"><span class="sk " style="width:112px;height:40px;"></span><span class="sk " style="width:176px;height:32px;"></span><span class="sk " style="width:120px;height:16px;"></span></div></div></div>
+<div class="band"></div>
+<div class="steps"><div class="step-head"><span class="sk round" style="width:32px;height:32px;"></span><div><span class="sk " style="width:96px;height:14px;"></span><span class="sk " style="width:72px;height:12px;margin-top:4px"></span></div></div><span class="sk " style="width:100%;height:192px;"></span></div>
+</div>
+<div class="notice " data-state="error"><span class="disc"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M256 0c14.7 0 28.2 8.1 35.2 21l216 400c6.7 12.4 6.4 27.4-.8 39.5S486.1 480 472 480L40 480c-14.1 0-27.2-7.4-34.4-19.5s-7.5-27.1-.8-39.5l216-400c7-12.9 20.5-21 35.2-21zm0 352a32 32 0 1 0 0 64 32 32 0 1 0 0-64zm0-192c-18.2 0-32.7 15.5-31.4 33.7l7.4 104c.9 12.5 11.4 22.3 23.9 22.3 12.6 0 23-9.7 23.9-22.3l7.4-104c1.3-18.2-13.1-33.7-31.4-33.7z"/></svg></span><h2>Couldn't load this profile</h2><p class="muted">Check your connection and try again.</p><button class="btn primary">Try Again</button></div>
+<div class="notice " data-state="not-found"><span class="disc"><svg class="icon" aria-hidden="true" viewBox="0 0 576 512"><path d="M41-24.9c-9.4-9.4-24.6-9.4-33.9 0S-2.3-.3 7 9.1l528 528c9.4 9.4 24.6 9.4 33.9 0s9.4-24.6 0-33.9L311.5 245.7c55-10.9 96.5-59.5 96.5-117.7 0-66.3-53.7-120-120-120-58.2 0-106.8 41.5-117.7 96.5L41-24.9zM235.6 305.4C147.9 316.6 80 391.5 80 482.3 80 498.7 93.3 512 109.7 512l332.5 0-206.6-206.6z"/></svg></span><h2>This profile isn't available</h2><p class="muted">The account may have been deleted, or the username may have changed.</p><a class="btn primary" href="home.html">Go to Home</a></div>
+</main>
+<div class="scrim" data-state="unfollow"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="unfollow-title"><div class="confirm"><h2 id="unfollow-title" class="t-section medium">Unfollow @emmachen?</h2><p class="muted">Emma's new steps will no longer show in your Following tab. You can follow again at any time.</p><a class="btn primary block" role="button" href="profile-other.html">Unfollow</a><a class="btn text block" role="button" href="profile-other.html?state=following">Cancel</a></div></div></div>
+</div>
+<script>
+// Mockup controls: ?theme=dark, ?state=<name>, ?full=1 (whole scroll length)
+const query = new URLSearchParams(location.search)
+const root = document.documentElement
+const state = query.get('state') || 'default'
+root.dataset.theme = query.get('theme') || 'light'
+if (query.has('full')) root.dataset.full = ''
+document.querySelectorAll('[data-state]').forEach((el) => { el.hidden = !el.dataset.state.split(' ').includes(state) })
+document.querySelectorAll('a[href*=".html"]').forEach((link) => {
+  const url = new URL(link.getAttribute('href'), location.href)
+  url.searchParams.set('theme', root.dataset.theme)
+  link.href = url.href
+})
+</script>
+</body>
+</html>

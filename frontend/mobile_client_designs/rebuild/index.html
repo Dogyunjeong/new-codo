@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeroJourney Mockups</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body { background: var(--feedBackground); }
+.top { position: sticky; top: 0; z-index: 1; padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; background: var(--background); border-bottom: 1px solid var(--border); }
+.top h1 { font-size: 20px; line-height: 28px; }
+.top div { display: flex; gap: 8px; align-items: center; }
+section { padding: 32px 24px 0; }
+section:last-of-type { padding-bottom: 32px; }
+h2 { margin-bottom: 16px; font-size: 18px; line-height: 24px; }
+.frames { display: flex; flex-wrap: wrap; gap: 32px; }
+article { width: 392px; max-width: 100%; }
+.bar { display: flex; align-items: center; justify-content: space-between; }
+.bar h3 { font-size: 16px; font-weight: 500; }
+.bar a { min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; }
+label { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+select { flex: 1; min-width: 0; height: 44px; padding: 0 12px; font: inherit; color: inherit; background: var(--background); border: 1px solid var(--border); border-radius: var(--radiusCard); }
+iframe { display: block; max-width: 100%; border: 1px solid var(--border); border-radius: 16px; background: var(--background); }
+</style>
+</head>
+<body>
+<header class="top">
+<h1>HeroJourney Mockups</h1>
+<div><a class="btn text" href="SPECS.md">Specs</a><button class="btn secondary" id="theme" aria-pressed="false">Dark Mode</button></div>
+</header>
+<main>
+<section>
+<h2>Home and steps</h2>
+<div class="frames">
+<article data-screen="home">
+<div class="bar"><h3>Home</h3><a href="home.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="empty-following">Empty following</option><option value="error">Error</option><option value="menu">Menu</option></select></label>
+<iframe title="Home" width="390" height="844" loading="lazy"></iframe>
+</article>
+<article data-screen="step-detail">
+<div class="bar"><h3>Step detail</h3><a href="step-detail.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="reply">Reply</option><option value="delete-comment">Delete comment</option><option value="own-menu">Own menu</option><option value="delete-step">Delete step</option><option value="no-comments">No comments</option><option value="loading">Loading</option><option value="comments-error">Comments error</option><option value="error">Error</option><option value="not-found">Not found</option></select></label>
+<iframe title="Step detail" width="390" height="844" loading="lazy"></iframe>
+</article>
+<article data-screen="new-step">
+<div class="bar"><h3>New step</h3><a href="new-step.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="filled">Filled</option><option value="inspired">Inspired</option><option value="journey-picker">Journey picker</option><option value="inspiration-picker">Inspiration picker</option><option value="inspiration-empty">Inspiration empty</option><option value="no-journey">No journey</option><option value="link">Link</option><option value="sharing">Sharing</option><option value="error">Error</option><option value="discard">Discard</option></select></label>
+<iframe title="New step" width="390" height="844" loading="lazy"></iframe>
+</article>
+</div>
+</section>
+<section>
+<h2>Profiles and settings</h2>
+<div class="frames">
+<article data-screen="profile-own">
+<div class="bar"><h3>Profile own</h3><a href="profile-own.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="scrolled">Scrolled</option><option value="saved">Saved</option><option value="related">Related</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="empty-saved">Empty saved</option><option value="empty-related">Empty related</option><option value="error">Error</option></select></label>
+<iframe title="Profile own" width="390" height="844" loading="lazy"></iframe>
+</article>
+<article data-screen="profile-other">
+<div class="bar"><h3>Profile other</h3><a href="profile-other.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="following">Following</option><option value="unfollow">Unfollow</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="error">Error</option><option value="not-found">Not found</option></select></label>
+<iframe title="Profile other" width="390" height="844" loading="lazy"></iframe>
+</article>
+<article data-screen="edit-profile">
+<div class="bar"><h3>Edit profile</h3><a href="edit-profile.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="photo">Photo</option><option value="invalid">Invalid</option><option value="saving">Saving</option><option value="error">Error</option><option value="discard">Discard</option></select></label>
+<iframe title="Edit profile" width="390" height="844" loading="lazy"></iframe>
+</article>
+<article data-screen="follow-list">
+<div class="bar"><h3>Follow list</h3><a href="follow-list.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="followers">Followers</option><option value="loading">Loading</option><option value="empty-following">Empty following</option><option value="empty-followers">Empty followers</option><option value="error">Error</option></select></label>
+<iframe title="Follow list" width="390" height="844" loading="lazy"></iframe>
+</article>
+<article data-screen="settings">
+<div class="bar"><h3>Settings</h3><a href="settings.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="appearance">Appearance</option><option value="password-sent">Password sent</option><option value="logout">Logout</option><option value="delete">Delete</option></select></label>
+<iframe title="Settings" width="390" height="844" loading="lazy"></iframe>
+</article>
+</div>
+</section>
+<section>
+<h2>Journeys</h2>
+<div class="frames">
+<article data-screen="my-journeys">
+<div class="bar"><h3>My journeys</h3><a href="my-journeys.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="error">Error</option></select></label>
+<iframe title="My journeys" width="390" height="844" loading="lazy"></iframe>
+</article>
+<article data-screen="journey-detail">
+<div class="bar"><h3>Journey detail</h3><a href="journey-detail.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="other">Other</option><option value="menu">Menu</option><option value="delete">Delete</option><option value="no-steps">No steps</option><option value="loading">Loading</option><option value="error">Error</option><option value="not-found">Not found</option></select></label>
+<iframe title="Journey detail" width="390" height="844" loading="lazy"></iframe>
+</article>
+<article data-screen="journey-form">
+<div class="bar"><h3>Journey form</h3><a href="journey-form.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="filled">Filled</option><option value="edit">Edit</option><option value="invalid">Invalid</option><option value="saving">Saving</option><option value="error">Error</option><option value="discard">Discard</option></select></label>
+<iframe title="Journey form" width="390" height="844" loading="lazy"></iframe>
+</article>
+</div>
+</section>
+<section>
+<h2>Discover</h2>
+<div class="frames">
+<article data-screen="discover">
+<div class="bar"><h3>Discover</h3><a href="discover.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="category">Category</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="error">Error</option></select></label>
+<iframe title="Discover" width="390" height="844" loading="lazy"></iframe>
+</article>
+<article data-screen="search-results">
+<div class="bar"><h3>Search results</h3><a href="search-results.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="people">People</option><option value="steps">Steps</option><option value="typing">Typing</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="error">Error</option></select></label>
+<iframe title="Search results" width="390" height="844" loading="lazy"></iframe>
+</article>
+</div>
+</section>
+<section>
+<h2>Sign in</h2>
+<div class="frames">
+<article data-screen="login">
+<div class="bar"><h3>Login</h3><a href="login.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="invalid">Invalid</option><option value="wrong">Wrong</option><option value="loading">Loading</option><option value="offline">Offline</option></select></label>
+<iframe title="Login" width="390" height="844" loading="lazy"></iframe>
+</article>
+<article data-screen="signup">
+<div class="bar"><h3>Signup</h3><a href="signup.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="invalid">Invalid</option><option value="taken">Taken</option><option value="loading">Loading</option><option value="offline">Offline</option></select></label>
+<iframe title="Signup" width="390" height="844" loading="lazy"></iframe>
+</article>
+<article data-screen="forgot-password">
+<div class="bar"><h3>Forgot password</h3><a href="forgot-password.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="invalid">Invalid</option><option value="loading">Loading</option><option value="sent">Sent</option><option value="error">Error</option></select></label>
+<iframe title="Forgot password" width="390" height="844" loading="lazy"></iframe>
+</article>
+</div>
+</section>
+</main>
+<script>
+const root = document.documentElement
+const themeButton = document.getElementById('theme')
+const articles = [...document.querySelectorAll('article')]
+
+function showScreen(article) {
+  const state = article.querySelector('select').value
+  const url = article.dataset.screen + '.html?state=' + state + '&theme=' + root.dataset.theme
+  article.querySelector('iframe').src = url
+  article.querySelector('a').href = url
+}
+
+function setTheme(theme) {
+  root.dataset.theme = theme
+  themeButton.setAttribute('aria-pressed', String(theme === 'dark'))
+  articles.forEach(showScreen)
+}
+
+themeButton.addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'))
+articles.forEach((article) => article.querySelector('select').addEventListener('change', () => showScreen(article)))
+setTheme(new URLSearchParams(location.search).get('theme') || 'light')
+</script>
+</body>
+</html>
