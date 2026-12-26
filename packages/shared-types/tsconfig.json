@@ -12,6 +12,9 @@
 
     /* Emit */ /* Specify an output folder for all emitted files. */
     "outDir": "./dist",
+    /* These packages are used as source, never built, so .mts imports are fine. */
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     "typeRoots": ["./src/@types"]
   },
   "include": ["./src/**/*", "./src/@types"]

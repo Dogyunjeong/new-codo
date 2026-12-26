@@ -1,8 +1,7 @@
 import type { User } from '../auth/User.type.mts';
 import type { Journey } from '../journeys/Journey.type.mts';
-import type { Post } from '../post/ProgressPost.type.mts';
 import type { Inspiration, TrendingChain } from '../inspirations/Inspiration.type.mts';
-import type { SocialStats } from '../post/PostBasic.type.mts';
+import type { Post, SocialStats } from '../post/PostBasic.type.mts';
 
 export interface FeedItem {
   id: string;

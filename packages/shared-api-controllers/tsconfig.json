@@ -5,6 +5,10 @@
     "paths": {
       "@/*": ["./src/*"]
     } /* Disallow 'import's, 'require's or '<reference>'s from expanding the number of files TypeScript should add to a project. */,
+    /* Metro and tsup bundle this package, so resolve modules the way a bundler does. */
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+
     /* JavaScript Support */
     // "allowJs": true,                                  /* Allow JavaScript files to be a part of your program. Use the 'checkJS' option to get errors from these files. */
     // "checkJs": true,                                  /* Enable error reporting in type-checked JavaScript files. */
@@ -12,6 +16,9 @@
 
     /* Emit */ /* Specify an output folder for all emitted files. */
     "outDir": "./dist",
+    /* These packages are used as source, never built, so .mts imports are fine. */
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     "typeRoots": ["./src/@types"]
   },
   "include": ["./src/**/*", "./src/@types"]

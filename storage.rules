@@ -1,11 +1,24 @@
 rules_version = '2';
 
-// Ziririt — Firebase Storage rules for post media.
+// Ziririt — Firebase Storage rules for step photos and avatars.
+//
+// Only the owner can read or list these files directly. Everyone else sees a photo
+// through the download URL stored in its post: its token bypasses these rules, so
+// a photo is as private as the document that holds its URL.
 service firebase.storage {
   match /b/{bucket}/o {
     match /media/{uid}/{allPaths=**} {
-      allow read: if true;
-      allow write: if request.auth != null && request.auth.uid == uid;
+      allow read, delete: if isCaller(uid);
+      allow create, update: if isCaller(uid) && isImageUnder10MB();
+    }
+
+    function isCaller(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    function isImageUnder10MB() {
+      return request.resource.contentType.matches('image/.+')
+        && request.resource.size < 10 * 1024 * 1024;
     }
   }
 }

@@ -6,12 +6,24 @@
  */
 
 import { ApiClientManager } from './api/ApiClientManager';
-import {
+import type {
+  CreateJourneyRequest,
   Journey,
-  CreateJourneyRequest as CreateGoalRequest,
-  UpdateJourneyRequest as UpdateGoalRequest,
+  JourneySummary,
+  UpdateJourneyRequest,
+  UserProfile,
+  UserRelationship,
+  UserSummary,
 } from '@base/shared-types';
 import { AuthService } from './AuthService';
+
+export interface UpdateOwnProfileInput {
+  displayName: string;
+  bio: string;
+  interests: string[];
+  /** A new photo from the phone. Leave out to keep the current one. */
+  localAvatarUri?: string;
+}
 
 export class ProfileService {
   private static instance: ProfileService;
@@ -34,6 +46,86 @@ export class ProfileService {
     return this.apiClientManager.profileController;
   }
 
+  // ----- Profile -----
+
+  /** Null when the user does not exist. */
+  async getProfile(userId: string): Promise<UserProfile | null> {
+    return this.profileController.getProfile(userId);
+  }
+
+  async updateOwnProfile({
+    localAvatarUri,
+    ...profile
+  }: UpdateOwnProfileInput): Promise<UserProfile> {
+    if (!localAvatarUri) {
+      return this.profileController.updateOwnProfile(profile);
+    }
+
+    const { mediaController } = this.apiClientManager;
+    const avatar = await mediaController.uploadPhoto(localAvatarUri);
+
+    try {
+      return await this.profileController.updateOwnProfile({
+        ...profile,
+        avatarUrl: avatar.originalUrl,
+      });
+    } catch (error) {
+      await mediaController.deletePhotos([avatar]);
+      throw error;
+    }
+  }
+
+  // ----- Journeys -----
+
+  /** Newest first. Holds private journeys only for the signed-in user. */
+  async getJourneySummaries(userId: string): Promise<JourneySummary[]> {
+    return this.profileController.getJourneySummaries(userId);
+  }
+
+  /** Null when the journey no longer exists. */
+  async getJourneySummary(journeyId: string): Promise<JourneySummary | null> {
+    return this.profileController.getJourneySummary(journeyId);
+  }
+
+  async createJourney(journeyData: CreateJourneyRequest): Promise<Journey> {
+    const { journey } = await this.profileController.createJourney(journeyData);
+    return journey;
+  }
+
+  async updateJourney(journeyId: string, updates: UpdateJourneyRequest): Promise<Journey> {
+    const { journey } = await this.profileController.updateJourney(journeyId, updates);
+
+    if (!journey) {
+      throw new Error('Journey not found');
+    }
+
+    return journey;
+  }
+
+  // ----- Following -----
+
+  async getFollowers(userId: string): Promise<UserSummary[]> {
+    return this.profileController.getFollowers(userId);
+  }
+
+  async getFollowing(userId: string): Promise<UserSummary[]> {
+    return this.profileController.getFollowing(userId);
+  }
+
+  async getRelationship(userId: string): Promise<UserRelationship> {
+    return this.profileController.getRelationship(userId);
+  }
+
+  async followUser(userId: string): Promise<void> {
+    return this.profileController.followUser(userId);
+  }
+
+  async unfollowUser(userId: string): Promise<void> {
+    return this.profileController.unfollowUser(userId);
+  }
+
+  // ----- Old screens only: remove together with them -----
+
   async getUserJourneys(userId?: string): Promise<Journey[]> {
     try {
       let targetUserId = userId;
@@ -48,41 +140,10 @@ export class ProfileService {
         return [];
       }
 
-      const response = (await this.profileController.getUserJourneys(targetUserId)) as any;
-      const goals = Array.isArray(response) ? response : response?.journeys || response?.goals;
-      return (goals as Journey[]) || [];
+      return await this.profileController.getUserJourneys(targetUserId);
     } catch (error) {
       console.error('[ProfileService] Failed to fetch user journeys:', error);
       return [];
-    }
-  }
-
-  async createJourney(goalData: CreateGoalRequest): Promise<Journey> {
-    const currentUser = await this.authService.getCurrentUser();
-
-    if (!currentUser) {
-      throw new Error('User not authenticated');
-    }
-
-    try {
-      const response = (await this.profileController.createJourney({
-        ...goalData,
-        userId: currentUser.userId,
-      })) as any;
-      return (response?.journey as Journey) || (response?.goal as Journey);
-    } catch (error) {
-      console.error('[ProfileService] Failed to create journey:', error);
-      throw error;
-    }
-  }
-
-  async updateJourney(goalId: string, updates: UpdateGoalRequest): Promise<Journey> {
-    try {
-      const response = (await this.profileController.updateJourney(goalId, updates)) as any;
-      return (response?.journey as Journey) || (response?.goal as Journey);
-    } catch (error) {
-      console.error('[ProfileService] Failed to update journey:', error);
-      throw error;
     }
   }
 
@@ -98,8 +159,8 @@ export class ProfileService {
 
   async getJourney(goalId: string): Promise<Journey | null> {
     try {
-      const response = (await this.profileController.getJourney(goalId)) as any;
-      return (response?.journey as Journey) || (response?.goal as Journey) || null;
+      const { journey } = await this.profileController.getJourney(goalId);
+      return journey;
     } catch (error) {
       console.error('[ProfileService] Failed to fetch journey:', error);
       return null;

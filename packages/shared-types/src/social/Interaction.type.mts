@@ -1,4 +1,4 @@
-import type { User, Like, Comment, CommentWithDetails, SocialStats } from '../post/PostBasic.type.mts';
+import type { PostUser, Like, Comment, CommentWithDetails, SocialStats } from '../post/PostBasic.type.mts';
 
 // Re-export shared types
 export type { Like, Comment, CommentWithDetails, SocialStats };
@@ -11,8 +11,8 @@ export interface Follow {
 }
 
 export interface FollowWithUser extends Follow {
-  follower: User;
-  following: User;
+  follower: PostUser;
+  following: PostUser;
 }
 
 export interface UserRelationship {

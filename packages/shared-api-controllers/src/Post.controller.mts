@@ -164,12 +164,12 @@ class PostController {
   public unlikePost = async (postId: string, userId: string): Promise<unknown> => {
     try {
       const response = await this._httpRequest.delete<unknown>(`/api/posts/${postId}/like`, {
-        userId,
+        data: { userId },
       });
       return response.data;
     } catch (e) {
       const response = await this._httpRequest.delete<unknown>(`/api/interactions/posts/${postId}/like`, {
-        userId,
+        data: { userId },
       });
       return response.data;
     }

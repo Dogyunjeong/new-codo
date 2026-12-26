@@ -7,6 +7,9 @@ import type { FirebaseStorage } from 'firebase/storage';
  * The app (mobile/web) provides the Firestore + Storage instances and a
  * `getCurrentUid` accessor backed by Firebase Auth, so this package never
  * imports the Firebase app/auth singletons directly.
+ *
+ * `db` must be created with `ignoreUndefinedProperties: true`: optional fields
+ * are written as `undefined`, which then leaves them out of the document.
  */
 export interface FirestoreContext {
   db: Firestore;

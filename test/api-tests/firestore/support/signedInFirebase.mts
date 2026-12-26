@@ -1,0 +1,57 @@
+import { deleteApp, initializeApp } from 'firebase/app';
+import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from 'firebase/auth';
+import { connectFirestoreEmulator, initializeFirestore, type Firestore } from 'firebase/firestore';
+import { connectStorageEmulator, getStorage, type FirebaseStorage } from 'firebase/storage';
+import { deleteTestUserData } from './deleteTestUserData.mts';
+
+const PROJECT_ID = 'demo-ziririt';
+const EMULATOR_HOST = '127.0.0.1';
+
+export interface SignedInFirebase {
+  uid: string;
+  email: string;
+  db: Firestore;
+  storage: FirebaseStorage;
+  getCurrentUid: () => string | null;
+  /** Call when the test is over: closes the app and deletes what the user made. */
+  dispose: () => Promise<void>;
+}
+
+const uniqueSuffix = (): string => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+
+/**
+ * Sign up a brand-new user in the emulators, on a Firebase app of its own, so
+ * several users can be signed in at once. No profile document is written.
+ *
+ * Tests never clear the emulators as a whole, which would remove the seed data:
+ * fresh users keep them apart, and `dispose` removes each user's own data.
+ */
+export const signInNewUser = async (name: string): Promise<SignedInFirebase> => {
+  const suffix = uniqueSuffix();
+  const email = `${name}_${suffix}@example.com`.toLowerCase();
+  const app = initializeApp(
+    { apiKey: 'demo-api-key', projectId: PROJECT_ID, storageBucket: `${PROJECT_ID}.appspot.com` },
+    `${name}-${suffix}`,
+  );
+
+  const firebaseAuth = getAuth(app);
+  connectAuthEmulator(firebaseAuth, `http://${EMULATOR_HOST}:9099`, { disableWarnings: true });
+  const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
+  connectFirestoreEmulator(db, EMULATOR_HOST, 8085);
+  const storage = getStorage(app);
+  connectStorageEmulator(storage, EMULATOR_HOST, 9199);
+
+  const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, 'password123');
+
+  return {
+    uid: user.uid,
+    email,
+    db,
+    storage,
+    getCurrentUid: () => firebaseAuth.currentUser?.uid ?? null,
+    dispose: async () => {
+      await deleteApp(app);
+      await deleteTestUserData(user.uid);
+    },
+  };
+};

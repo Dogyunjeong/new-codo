@@ -1,109 +1,218 @@
 import {
   collection,
-  collectionGroup,
+  deleteField,
   doc,
   getDoc,
   getDocs,
-  updateDoc,
-  deleteDoc,
-  query,
-  where,
-  orderBy,
-  limit as fsLimit,
-  runTransaction,
-  writeBatch,
   increment,
+  limit,
+  orderBy,
+  query,
+  runTransaction,
+  updateDoc,
+  where,
 } from 'firebase/firestore';
-import { ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
+import { lowerCount } from './counts.mts';
+import { getEntityIfReadable } from './documentLookups.mts';
 import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
-import { snapshotToEntity, snapshotsToEntities } from './mappers.mts';
-import type { ProgressPost, Comment, Like, CreateCommentRequest } from './types.mts';
-import { MutationResult, PostType, FileTypes } from './types.mts';
-
-const RECENT_LIMIT = 50;
-
-interface MediaUploadInput {
-  uri: string;
-  type?: FileTypes.MediaType;
-  fileName?: string;
-  contentType?: string;
-}
+import { snapshotToEntity } from './mappers.mts';
+import { deleteCommentsAndLikes, deletePhotoFiles } from './postDeletion.mts';
+import {
+  fetchPosts,
+  fetchPostsByJourney,
+  fetchPostsByUser,
+  newestPostsFirst,
+} from './postQueries.mts';
+import { normalizeHashtags } from './searchText.mts';
+import { toInspirationExcerpt, toValidContent, toValidLinkUrl } from './stepContent.mts';
+import { buildStepDetails, getPhotoUrls } from './stepDetails.mts';
+import { compareNewestFirst } from './stepPages.mts';
+import type {
+  CreateStepRequest,
+  Journey,
+  ProgressPost,
+  StepDetails,
+  StepInspiration,
+  StoredUser,
+  UpdateProgressPostRequest,
+} from './types.mts';
 
 /**
- * Firestore-backed post/interaction/media controller.
- * Mirrors the HTTP `PostController` method surface, typed with shared-types.
- *
- * Layout:
- *  - posts/{postId}
- *  - posts/{postId}/comments/{commentId}
- *  - posts/{postId}/likes/{uid}
+ * Steps, stored in posts/{postId}. Each post copies its journey's title,
+ * category and privacy, so it can be filtered and protected on its own.
  */
 export class FirestorePostController extends FirestoreBaseController {
-  // ----- Posts -----
-  public getRecentPosts = async (): Promise<ProgressPost[]> => {
-    const q = query(
-      collection(this.ctx.db, 'posts'),
-      orderBy('createdAt', 'desc'),
-      fsLimit(RECENT_LIMIT),
-    );
-    return this.runPostQuery(q);
+  // ----- Reading steps -----
+
+  /** Null when the step no longer exists. Throws when it is someone else's private step. */
+  public getStep = async (stepId: string): Promise<StepDetails | null> => {
+    const { post } = await this.getPost(stepId);
+
+    if (!post) {
+      return null;
+    }
+
+    const [step] = await buildStepDetails(this.ctx, [post]);
+    return step;
   };
 
-  public getUserPosts = async (userId: string): Promise<ProgressPost[]> => {
-    const q = query(
-      collection(this.ctx.db, 'posts'),
-      where('userId', '==', userId),
-      orderBy('createdAt', 'desc'),
+  public getStepsByUser = async (userId: string): Promise<StepDetails[]> =>
+    buildStepDetails(this.ctx, await fetchPostsByUser(this.ctx, userId));
+
+  public getStepsByJourney = async (journeyId: string): Promise<StepDetails[]> =>
+    buildStepDetails(this.ctx, await fetchPostsByJourney(this.ctx, journeyId));
+
+  /** Last saved first. Leaves out steps that were since deleted or made private. */
+  public getSavedSteps = async (): Promise<StepDetails[]> => {
+    const uid = requireUid(this.ctx);
+    const savedSteps = await getDocs(
+      query(collection(this.ctx.db, 'users', uid, 'savedSteps'), orderBy('createdAt', 'desc')),
     );
-    return this.runPostQuery(q);
+    const posts = await Promise.all(
+      savedSteps.docs.map((savedStep) =>
+        getEntityIfReadable<ProgressPost>(doc(this.ctx.db, 'posts', savedStep.id)),
+      ),
+    );
+
+    return buildStepDetails(
+      this.ctx,
+      posts.filter((post): post is ProgressPost => post !== null),
+    );
   };
 
-  public getJourneyPosts = async (journeyId: string): Promise<ProgressPost[]> => {
-    const q = query(
-      collection(this.ctx.db, 'posts'),
-      where('journeyId', '==', journeyId),
-      orderBy('createdAt', 'desc'),
+  /** The signed-in user's own steps that were inspired by another step, newest first. */
+  public getRelatedSteps = async (): Promise<StepDetails[]> => {
+    const posts = await fetchPosts(
+      this.ctx,
+      where('userId', '==', requireUid(this.ctx)),
+      where('inspiredFromPostId', '>', ''),
     );
-    return this.runPostQuery(q);
+    return buildStepDetails(this.ctx, [...posts].sort(compareNewestFirst));
   };
+
+  // ----- Changing steps -----
+
+  public createStep = async (request: CreateStepRequest): Promise<StepDetails> => {
+    const { post } = await this.createPost(request);
+    const [step] = await buildStepDetails(this.ctx, [post]);
+    return step;
+  };
+
+  public deleteStep = async (stepId: string): Promise<void> => {
+    const { post } = await this.getPost(stepId);
+
+    if (!post) {
+      return;
+    }
+
+    const latestRemainingPost = await this.getLatestPostOfJourney(post, stepId);
+    await deleteCommentsAndLikes(this.ctx, stepId);
+
+    const postRef = doc(this.ctx.db, 'posts', stepId);
+    const userRef = doc(this.ctx.db, 'users', post.userId);
+    // Old posts may have no journey; Firestore refuses an empty id, a missing one is fine.
+    const journeyRef = doc(this.ctx.db, 'journeys', post.journeyId || 'none');
+
+    await runTransaction(this.ctx.db, async (transaction) => {
+      const [currentPost, user, journeySnapshot] = await Promise.all([
+        transaction.get(postRef),
+        transaction.get(userRef),
+        transaction.get(journeyRef),
+      ]);
+
+      if (!currentPost.exists()) {
+        return;
+      }
+
+      transaction.delete(postRef);
+      transaction.update(userRef, { stepsCount: lowerCount(user, 'stepsCount') });
+
+      const journey = snapshotToEntity<Journey>(journeySnapshot);
+
+      if (!journey) {
+        return;
+      }
+
+      const isCoverDeleted = getPhotoUrls(post).includes(journey.coverImageUrl ?? '');
+      transaction.update(journeyRef, {
+        stepsCount: lowerCount(journeySnapshot, 'stepsCount'),
+        lastStepAt: latestRemainingPost?.createdAt ?? null,
+        updatedAt: new Date(),
+        ...(isCoverDeleted && { coverImageUrl: deleteField() }),
+      });
+    });
+
+    await deletePhotoFiles(this.ctx, [post]);
+  };
+
+  // ----- Stored posts, used by the old screens -----
 
   public getPost = async (postId: string): Promise<{ post: ProgressPost | null }> => {
-    const snap = await getDoc(doc(this.ctx.db, 'posts', postId));
-    return { post: snapshotToEntity<ProgressPost>(snap) };
+    const snapshot = await getDoc(doc(this.ctx.db, 'posts', postId));
+    return { post: snapshotToEntity<ProgressPost>(snapshot) };
   };
 
-  public searchPostsByHashtag = async (hashtag: string): Promise<ProgressPost[]> => {
-    const tag = hashtag.startsWith('#') ? hashtag : `#${hashtag}`;
-    const q = query(
-      collection(this.ctx.db, 'posts'),
-      where('hashtags', 'array-contains', tag),
-      orderBy('createdAt', 'desc'),
-    );
-    return this.runPostQuery(q);
-  };
+  public getUserPosts = async (userId: string): Promise<ProgressPost[]> =>
+    fetchPostsByUser(this.ctx, userId);
 
-  public createPost = async (
-    postData: Partial<ProgressPost> & { userId?: string },
-  ): Promise<{ post: ProgressPost }> => {
-    const uid = postData.userId || requireUid(this.ctx);
-    const ref = doc(collection(this.ctx.db, 'posts'));
-    const now = new Date();
+  public createPost = async (request: CreateStepRequest): Promise<{ post: ProgressPost }> => {
+    const uid = requireUid(this.ctx);
+    const content = toValidContent(request.content);
 
-    const post: ProgressPost = {
-      id: ref.id,
-      userId: uid,
-      journeyId: postData.journeyId ?? '',
-      content: postData.content ?? '',
-      mediaFiles: postData.mediaFiles ?? [],
-      hashtags: postData.hashtags ?? [],
-      isMilestone: postData.isMilestone ?? false,
-      createdAt: now,
-      updatedAt: now,
-    };
+    if (!content && request.mediaFiles.length === 0) {
+      throw new Error('Step is empty');
+    }
 
-    await runTransaction(this.ctx.db, async (tx) => {
-      tx.set(ref, { ...post, likesCount: 0, commentsCount: 0 });
-      tx.update(doc(this.ctx.db, 'users', uid), { stepsCount: increment(1) });
+    const linkUrl = toValidLinkUrl(request.linkUrl);
+    const inspiringPost = await this.getInspiringPost(request.inspiredFromStepId);
+    const inspiredBy = await this.toInspiration(inspiringPost);
+    const postRef = doc(collection(this.ctx.db, 'posts'));
+    const journeyRef = doc(this.ctx.db, 'journeys', request.journeyId);
+
+    const post = await runTransaction(this.ctx.db, async (transaction) => {
+      const journey = snapshotToEntity<Journey>(await transaction.get(journeyRef));
+
+      if (!journey) {
+        throw new Error('Journey not found');
+      }
+
+      if (inspiringPost?.isPrivate && !journey.isPrivate) {
+        throw new Error('A public step cannot quote a private one');
+      }
+
+      const now = new Date();
+      const newPost: ProgressPost = {
+        id: postRef.id,
+        userId: uid,
+        journeyId: journey.id,
+        journeyTitle: journey.title,
+        journeyCategory: journey.category,
+        isPrivate: journey.isPrivate,
+        content,
+        mediaFiles: request.mediaFiles,
+        linkUrl,
+        hashtags: normalizeHashtags(request.hashtags),
+        isMilestone: request.isMilestone,
+        moment: request.moment,
+        inspiredFromPostId: inspiringPost?.id,
+        inspiredBy,
+        likesCount: 0,
+        commentsCount: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      transaction.set(postRef, newPost);
+      transaction.update(journeyRef, {
+        stepsCount: increment(1),
+        lastStepAt: now,
+        updatedAt: now,
+        // The first photo of a journey becomes its cover.
+        coverImageUrl: journey.coverImageUrl ?? getPhotoUrls(newPost)[0],
+      });
+      transaction.update(doc(this.ctx.db, 'users', uid), { stepsCount: increment(1) });
+
+      return newPost;
     });
 
     return { post };
@@ -111,170 +220,63 @@ export class FirestorePostController extends FirestoreBaseController {
 
   public updatePost = async (
     postId: string,
-    postData: Partial<ProgressPost>,
+    changes: UpdateProgressPostRequest,
   ): Promise<{ post: ProgressPost | null }> => {
-    await updateDoc(doc(this.ctx.db, 'posts', postId), { ...postData, updatedAt: new Date() });
+    await updateDoc(doc(this.ctx.db, 'posts', postId), {
+      content: changes.content === undefined ? undefined : toValidContent(changes.content),
+      hashtags: changes.hashtags && normalizeHashtags(changes.hashtags),
+      isMilestone: changes.isMilestone,
+      mediaFiles: changes.mediaFiles,
+      updatedAt: new Date(),
+    });
     return this.getPost(postId);
   };
 
-  public deletePost = async (postId: string): Promise<MutationResult> => {
-    const ref = doc(this.ctx.db, 'posts', postId);
+  private getInspiringPost = async (stepId: string | undefined): Promise<ProgressPost | null> => {
+    if (!stepId) {
+      return null;
+    }
 
-    await runTransaction(this.ctx.db, async (tx) => {
-      const snap = await tx.get(ref);
+    const { post } = await this.getPost(stepId);
 
-      if (!snap.exists()) {
-        return;
-      }
+    if (!post) {
+      throw new Error('The inspiring step no longer exists');
+    }
 
-      const ownerId = snap.data().userId as string;
-      tx.delete(ref);
-      tx.update(doc(this.ctx.db, 'users', ownerId), { stepsCount: increment(-1) });
-    });
-
-    return { success: true };
+    return post;
   };
 
-  // ----- Media (Firebase Storage) -----
-  public uploadMedia = async (mediaData: MediaUploadInput): Promise<FileTypes.UploadedMediaFile> => {
-    const uid = requireUid(this.ctx);
-    const key = `media/${uid}/${Date.now()}-${Math.random().toString(36).slice(2)}-${mediaData.fileName ?? 'file'}`;
-    const objectRef = storageRef(this.ctx.storage, key);
+  private toInspiration = async (
+    inspiringPost: ProgressPost | null,
+  ): Promise<StepInspiration | undefined> => {
+    if (!inspiringPost) {
+      return undefined;
+    }
 
-    const response = await fetch(mediaData.uri);
-    const blob = await response.blob();
-    await uploadBytes(objectRef, blob, { contentType: mediaData.contentType });
-    const downloadUrl = await getDownloadURL(objectRef);
+    const author = snapshotToEntity<StoredUser>(
+      await getDoc(doc(this.ctx.db, 'users', inspiringPost.userId)),
+    );
 
     return {
-      type: mediaData.type ?? FileTypes.MediaType.IMAGE,
-      originalUrl: downloadUrl,
-      gcsUrl: downloadUrl,
-      uploadedGCSKey: key,
+      stepId: inspiringPost.id,
+      authorUsername: author?.username ?? '',
+      authorAvatarUrl: author?.avatarUrl,
+      excerpt: toInspirationExcerpt(inspiringPost.content),
     };
   };
 
-  public getMedia = async (_mediaId: string): Promise<null> => null;
-
-  public deleteMedia = async (mediaKey: string): Promise<MutationResult> => {
-    await deleteObject(storageRef(this.ctx.storage, mediaKey));
-    return { success: true };
-  };
-
-  // ----- Comments -----
-  public getPostComments = async (
-    postId: string,
-  ): Promise<{ items: Comment[]; comments: Comment[] }> => {
-    const q = query(
-      collection(this.ctx.db, 'posts', postId, 'comments'),
-      orderBy('createdAt', 'asc'),
+  private getLatestPostOfJourney = async (
+    { userId, journeyId }: ProgressPost,
+    excludedPostId: string,
+  ): Promise<ProgressPost | undefined> => {
+    const latestPosts = await fetchPosts(
+      this.ctx,
+      where('userId', '==', userId),
+      where('journeyId', '==', journeyId),
+      ...newestPostsFirst,
+      limit(2),
     );
-    const snap = await getDocs(q);
-    const items = snapshotsToEntities<Comment>(snap);
-    return { items, comments: items };
-  };
-
-  public addComment = async (
-    postId: string,
-    commentData: CreateCommentRequest,
-  ): Promise<{ comment: Comment }> => {
-    const uid = requireUid(this.ctx);
-    const ref = doc(collection(this.ctx.db, 'posts', postId, 'comments'));
-    const now = new Date();
-
-    const comment: Comment = {
-      id: ref.id,
-      userId: uid,
-      postId,
-      postType: commentData.postType ?? PostType.PROGRESS_POST,
-      content: commentData.content,
-      mediaFiles: commentData.mediaFiles ?? [],
-      hashtags: commentData.hashtags ?? [],
-      parentCommentId: commentData.parentCommentId,
-      createdAt: now,
-      updatedAt: now,
-    };
-
-    const batch = writeBatch(this.ctx.db);
-    batch.set(ref, comment);
-    batch.update(doc(this.ctx.db, 'posts', postId), { commentsCount: increment(1) });
-    await batch.commit();
-
-    return { comment };
-  };
-
-  public deleteComment = async (postId: string, commentId: string): Promise<MutationResult> => {
-    // Delete only the caller's own comment and decrement by 1. Replies authored
-    // by other users cannot be deleted by this user (security rules forbid it),
-    // so we intentionally do NOT cascade — that would reject the whole batch.
-    // Any replies remain in place and stay counted.
-    const batch = writeBatch(this.ctx.db);
-    batch.delete(doc(this.ctx.db, 'posts', postId, 'comments', commentId));
-    batch.update(doc(this.ctx.db, 'posts', postId), { commentsCount: increment(-1) });
-    await batch.commit();
-
-    return { success: true };
-  };
-
-  // ----- Likes -----
-  public getPostLikes = async (postId: string): Promise<{ items: Like[]; likes: Like[] }> => {
-    const snap = await getDocs(collection(this.ctx.db, 'posts', postId, 'likes'));
-    const items = snapshotsToEntities<Like>(snap);
-    return { items, likes: items };
-  };
-
-  public getUserLikes = async (userId: string): Promise<Like[]> => {
-    // Likes live in the `posts/{postId}/likes` subcollection — query across all of them.
-    const q = query(collectionGroup(this.ctx.db, 'likes'), where('userId', '==', userId));
-    const snap = await getDocs(q);
-    return snapshotsToEntities<Like>(snap);
-  };
-
-  public likePost = async (postId: string, userId: string): Promise<{ post: ProgressPost | null }> => {
-    const likeRef = doc(this.ctx.db, 'posts', postId, 'likes', userId);
-
-    await runTransaction(this.ctx.db, async (tx) => {
-      const existing = await tx.get(likeRef);
-
-      if (existing.exists()) {
-        return;
-      }
-
-      tx.set(likeRef, {
-        userId,
-        postId,
-        postType: PostType.PROGRESS_POST,
-        createdAt: new Date(),
-      });
-      tx.update(doc(this.ctx.db, 'posts', postId), { likesCount: increment(1) });
-    });
-
-    return this.getPost(postId);
-  };
-
-  public unlikePost = async (
-    postId: string,
-    userId: string,
-  ): Promise<{ post: ProgressPost | null }> => {
-    const likeRef = doc(this.ctx.db, 'posts', postId, 'likes', userId);
-
-    await runTransaction(this.ctx.db, async (tx) => {
-      const existing = await tx.get(likeRef);
-
-      if (!existing.exists()) {
-        return;
-      }
-
-      tx.delete(likeRef);
-      tx.update(doc(this.ctx.db, 'posts', postId), { likesCount: increment(-1) });
-    });
-
-    return this.getPost(postId);
-  };
-
-  private runPostQuery = async (q: ReturnType<typeof query>): Promise<ProgressPost[]> => {
-    const snap = await getDocs(q);
-    return snapshotsToEntities<ProgressPost>(snap);
+    return latestPosts.find((post) => post.id !== excludedPostId);
   };
 }
 

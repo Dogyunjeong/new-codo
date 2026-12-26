@@ -5,11 +5,24 @@
  * auth handlers are properly configured.
  */
 
+import type { CommentDetails, StepDetails, StepMoment } from '@base/shared-types';
 import { ApiClientManager } from './api/ApiClientManager';
 import { Post, Journey, CreatePostData } from './post/types';
 import { AuthService } from './AuthService';
 import { ProfileService } from './ProfileService';
 import { enrichPostsWithAuthors } from '../utils/enrichPosts';
+
+export interface CreateStepInput {
+  journeyId: string;
+  content: string;
+  /** Photos as they are on the phone; they are uploaded with the step. */
+  localPhotoUris: string[];
+  linkUrl?: string;
+  moment: StepMoment;
+  isMilestone: boolean;
+  hashtags: string[];
+  inspiredFromStepId?: string;
+}
 
 export class PostService {
   private static instance: PostService;
@@ -34,29 +47,87 @@ export class PostService {
     return this.apiClientManager.postController;
   }
 
-  async createPost(postData: CreatePostData): Promise<Post> {
-    const currentUser = await this.authService.getCurrentUser();
+  // ----- Reading steps -----
 
-    if (!currentUser) {
-      throw new Error('User not authenticated');
+  /** Null when the step no longer exists. */
+  async getStep(stepId: string): Promise<StepDetails | null> {
+    return this.postController.getStep(stepId);
+  }
+
+  async getStepsByUser(userId: string): Promise<StepDetails[]> {
+    return this.postController.getStepsByUser(userId);
+  }
+
+  async getStepsByJourney(journeyId: string): Promise<StepDetails[]> {
+    return this.postController.getStepsByJourney(journeyId);
+  }
+
+  async getSavedSteps(): Promise<StepDetails[]> {
+    return this.postController.getSavedSteps();
+  }
+
+  /** The signed-in user's own steps that were inspired by another step. */
+  async getRelatedSteps(): Promise<StepDetails[]> {
+    return this.postController.getRelatedSteps();
+  }
+
+  // ----- Changing steps -----
+
+  async createStep({ localPhotoUris, ...step }: CreateStepInput): Promise<StepDetails> {
+    const { mediaController } = this.apiClientManager;
+    const mediaFiles = await mediaController.uploadPhotos(localPhotoUris);
+
+    try {
+      return await this.postController.createStep({ ...step, mediaFiles });
+    } catch (error) {
+      await mediaController.deletePhotos(mediaFiles);
+      throw error;
     }
+  }
 
-    const normalizeHashtags = (tags?: string[]) =>
-      (tags || [])
-        .map((t) => (t.startsWith('#') ? t : `#${t}`))
-        .filter((t, i, arr) => t && arr.indexOf(t) === i);
+  async deleteStep(stepId: string): Promise<void> {
+    return this.postController.deleteStep(stepId);
+  }
 
-    const payload = {
+  async setStepLiked(stepId: string, isLiked: boolean): Promise<void> {
+    return this.apiClientManager.reactionController.setStepLiked(stepId, isLiked);
+  }
+
+  async setStepSaved(stepId: string, isSaved: boolean): Promise<void> {
+    return this.apiClientManager.reactionController.setStepSaved(stepId, isSaved);
+  }
+
+  // ----- Comments -----
+
+  async getComments(stepId: string): Promise<CommentDetails[]> {
+    return this.apiClientManager.commentController.getComments(stepId);
+  }
+
+  async addComment(
+    stepId: string,
+    content: string,
+    parentCommentId?: string,
+  ): Promise<CommentDetails> {
+    return this.apiClientManager.commentController.addComment(stepId, content, parentCommentId);
+  }
+
+  async deleteComment(stepId: string, commentId: string): Promise<void> {
+    return this.apiClientManager.commentController.deleteComment(stepId, commentId);
+  }
+
+  // ----- Old screens only: remove together with them -----
+
+  async createPost(postData: CreatePostData): Promise<Post> {
+    const { post } = await this.postController.createPost({
       journeyId: postData.journeyId,
       content: postData.content || postData.title || '',
-      hashtags: normalizeHashtags(postData.tags),
+      hashtags: postData.tags ?? [],
       mediaFiles: [],
+      moment: null,
       isMilestone: false,
-      progressDate: new Date().toISOString(),
-    };
+    });
 
-    const response = await this.postController.createPost(payload as any);
-    return ((response as any).post || response) as Post;
+    return post as unknown as Post;
   }
 
   async getPosts(userId?: string): Promise<Post[]> {
@@ -73,12 +144,11 @@ export class PostService {
         return [];
       }
 
-      const response = (await this.postController.getUserPosts(targetUserId)) as any;
-      const posts = Array.isArray(response) ? response : response?.posts || [];
+      const posts = await this.postController.getUserPosts(targetUserId);
       const enriched = await enrichPostsWithAuthors(posts, (id) =>
         this.apiClientManager.profileController.getUserProfile(id),
       );
-      return enriched as Post[];
+      return enriched as unknown as Post[];
     } catch (error) {
       console.error('[PostService] Failed to fetch posts:', error);
       return [];
@@ -87,8 +157,8 @@ export class PostService {
 
   async getPostById(postId: string): Promise<Post | undefined> {
     try {
-      const response = (await this.postController.getPost(postId)) as any;
-      return (response?.post || response) as Post;
+      const { post } = await this.postController.getPost(postId);
+      return (post ?? undefined) as unknown as Post | undefined;
     } catch (error) {
       console.error('[PostService] Failed to fetch post:', error);
       return undefined;
@@ -96,13 +166,13 @@ export class PostService {
   }
 
   async updatePost(postId: string, updates: Partial<Post>): Promise<Post> {
-    const response = (await this.postController.updatePost(postId, updates as any)) as any;
-    return (response?.post || response) as Post;
+    const { post } = await this.postController.updatePost(postId, { content: updates.content });
+    return post as unknown as Post;
   }
 
   async deletePost(postId: string): Promise<boolean> {
     try {
-      await this.postController.deletePost(postId);
+      await this.deleteStep(postId);
       return true;
     } catch (error) {
       console.error('[PostService] Failed to delete post:', error);
@@ -111,14 +181,9 @@ export class PostService {
   }
 
   async likePost(postId: string): Promise<Post> {
-    const currentUser = await this.authService.getCurrentUser();
-
-    if (!currentUser) {
-      throw new Error('User not authenticated');
-    }
-
-    const response = (await this.postController.likePost(postId, currentUser.userId)) as any;
-    return (response?.post || response) as Post;
+    await this.setStepLiked(postId, true);
+    const { post } = await this.postController.getPost(postId);
+    return post as unknown as Post;
   }
 
   async getJourneys(userId?: string): Promise<Journey[]> {

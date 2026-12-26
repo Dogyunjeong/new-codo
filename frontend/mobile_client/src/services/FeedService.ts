@@ -5,6 +5,14 @@
  * auth handlers are properly configured.
  */
 
+import type {
+  JourneyCategory,
+  JourneySummary,
+  ProgressPost,
+  StepDetails,
+  StepPage,
+  UserSummary,
+} from '@base/shared-types';
 import { ApiClientManager } from './api/ApiClientManager';
 import { Post } from './post/types';
 import { enrichPostsWithAuthors } from '../utils/enrichPosts';
@@ -28,27 +36,45 @@ export class FeedService {
     return this.apiClientManager.feedController;
   }
 
-  /**
-   * Normalize a feed controller response to a post array and hydrate authors.
-   */
-  private async toEnrichedPosts(response: any): Promise<Post[]> {
-    const posts =
-      response && (response.posts || response.items)
-        ? response.posts || response.items
-        : Array.isArray(response)
-          ? response
-          : [];
+  // ----- Feeds, one page at a time. Pass the last nextCursor to load more. -----
 
-    const enriched = await enrichPostsWithAuthors(posts, (id) =>
+  async getForYouFeed(cursor?: string): Promise<StepPage> {
+    return this.feedController.getForYouFeed(cursor);
+  }
+
+  async getFollowingFeed(cursor?: string): Promise<StepPage> {
+    return this.feedController.getFollowingFeed(cursor);
+  }
+
+  async getCategoryFeed(category: JourneyCategory, cursor?: string): Promise<StepPage> {
+    return this.feedController.getCategoryFeed(category, cursor);
+  }
+
+  // ----- Discovering -----
+
+  async getExplore(): Promise<{ popularSteps: StepDetails[]; journeys: JourneySummary[] }> {
+    return this.feedController.getExplore();
+  }
+
+  async search(
+    text: string,
+  ): Promise<{ users: UserSummary[]; journeys: JourneySummary[]; steps: StepDetails[] }> {
+    return this.feedController.search(text);
+  }
+
+  // ----- Old screens only: remove together with them -----
+
+  private async toEnrichedPosts(response: { posts: ProgressPost[] }): Promise<Post[]> {
+    const enriched = await enrichPostsWithAuthors(response.posts, (id) =>
       this.apiClientManager.profileController.getUserProfile(id),
     );
 
-    return enriched as Post[];
+    return enriched as unknown as Post[];
   }
 
   async getHomeFeed(page: number = 1, limit: number = 20): Promise<Post[]> {
     try {
-      const response = (await this.feedController.getHomeFeed(page, limit)) as any;
+      const response = await this.feedController.getHomeFeed(page, limit);
       return this.toEnrichedPosts(response);
     } catch (error: any) {
       console.error('[FeedService] Failed to fetch home feed:', error);
@@ -58,7 +84,7 @@ export class FeedService {
 
   async getJourneyTimeline(goalId: string, page: number = 1, limit: number = 20): Promise<Post[]> {
     try {
-      const response = (await this.feedController.getJourneyTimeline(goalId, page, limit)) as any;
+      const response = await this.feedController.getJourneyTimeline(goalId, page, limit);
       return this.toEnrichedPosts(response);
     } catch (error) {
       console.error('[FeedService] Failed to fetch journey timeline:', error);
@@ -68,7 +94,7 @@ export class FeedService {
 
   async getUserFeed(userId: string, page: number = 1, limit: number = 20): Promise<Post[]> {
     try {
-      const response = (await this.feedController.getUserFeed(userId, page, limit)) as any;
+      const response = await this.feedController.getUserFeed(userId, page, limit);
       return this.toEnrichedPosts(response);
     } catch (error) {
       console.error('[FeedService] Failed to fetch user feed:', error);
@@ -78,7 +104,7 @@ export class FeedService {
 
   async getHashtagFeed(hashtag: string, page: number = 1, limit: number = 20): Promise<Post[]> {
     try {
-      const response = (await this.feedController.getHashtagFeed(hashtag, page, limit)) as any;
+      const response = await this.feedController.getHashtagFeed(hashtag, page, limit);
       return this.toEnrichedPosts(response);
     } catch (error) {
       console.error('[FeedService] Failed to fetch hashtag feed:', error);

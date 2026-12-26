@@ -1,6 +1,7 @@
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, runTransaction } from 'firebase/firestore';
 import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
 import { snapshotToEntity } from './mappers.mts';
+import { toSearchKey } from './searchText.mts';
 import type { StoredUser } from './types.mts';
 
 export interface EnsureUserInput {
@@ -29,33 +30,41 @@ const usernameFromEmail = (email: string | null, uid: string): string => {
 export class FirestoreAuthController extends FirestoreBaseController {
   /**
    * Create the user document if it does not exist yet; return the stored user.
+   * Runs as a transaction because the app may call it twice during one sign-in.
    */
   public ensureUser = async (input: EnsureUserInput): Promise<StoredUser> => {
-    const ref = doc(this.ctx.db, 'users', input.uid);
-    const existing = await getDoc(ref);
+    const userRef = doc(this.ctx.db, 'users', input.uid);
 
-    if (existing.exists()) {
-      return snapshotToEntity<StoredUser>(existing) as StoredUser;
-    }
+    return runTransaction(this.ctx.db, async (transaction) => {
+      const existingUser = snapshotToEntity<StoredUser>(await transaction.get(userRef));
 
-    const now = new Date();
-    const user: StoredUser = {
-      id: input.uid,
-      username: usernameFromEmail(input.email, input.uid),
-      email: input.email ?? '',
-      displayName: input.displayName ?? undefined,
-      avatarUrl: input.photoURL ?? undefined,
-      isPrivate: false,
-      followersCount: 0,
-      followingCount: 0,
-      journeysCount: 0,
-      stepsCount: 0,
-      createdAt: now,
-      updatedAt: now,
-    };
+      if (existingUser) {
+        return existingUser;
+      }
 
-    await setDoc(ref, user);
-    return user;
+      const now = new Date();
+      const username = usernameFromEmail(input.email, input.uid);
+      const user: StoredUser = {
+        id: input.uid,
+        username,
+        displayName: input.displayName ?? undefined,
+        displayNameLower: toSearchKey(input.displayName ?? username),
+        avatarUrl: input.photoURL ?? undefined,
+        interests: [],
+        isPrivate: false,
+        followersCount: 0,
+        followingCount: 0,
+        journeysCount: 0,
+        stepsCount: 0,
+        createdAt: now,
+        updatedAt: now,
+      };
+
+      transaction.set(userRef, user);
+      transaction.set(doc(userRef, 'private', 'account'), { email: input.email, updatedAt: now });
+
+      return user;
+    });
   };
 
   public getCurrentUser = async (): Promise<StoredUser | null> => {

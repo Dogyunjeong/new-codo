@@ -38,7 +38,7 @@ export interface Comment extends Post {
 }
 
 export interface CommentWithDetails extends Comment {
-  user: User;
+  user: PostUser;
   likesCount: number;
   repliesCount: number;
   isLikedByUser?: boolean;
@@ -87,8 +87,8 @@ export enum PostType {
   COMMENT = 'comment'
 }
 
-// Basic User type to avoid circular imports
-export interface User {
+// The public part of a user, named apart from the full `User` in auth
+export interface PostUser {
   id: string;
   username: string;
   displayName?: string;
