@@ -1,6 +1,6 @@
-# Firestore data layer: what is done and what comes next
+# Firestore data layer
 
-Part 2 of the 10-part mobile rebuild. Status on 2026-12-27: finished and tested on
+Part 2 of the 10-part mobile rebuild. `handover.md` has the overall status. Status on 2026-12-27: finished and tested on
 the local Firebase emulators. Nothing has been deployed.
 
 ## What is done
@@ -27,19 +27,7 @@ cd test/api-tests && yarn test:firestore
 
 Test accounts: `jamie@`, `priya@`, `marcus@`, `sofia@` and `theo@example.com`, password `password123`.
 
-## Next: the app
-
-Parts 4 to 9 need parts 1 (mockups) and 3 (app base). They can run at the same time.
-
-- [ ] Part 4: Home feed, step detail and comments
-- [ ] Part 5: New Step
-- [ ] Part 6: Profiles, editing, follow lists and settings
-- [ ] Part 7: My Journey, journey timeline and journey form
-- [ ] Part 8: Discover and search
-- [ ] Part 9: Login, signup and password reset, including the type errors in `AuthService` and `services/auth`
-- [ ] Part 10: Bring everything together and check every screen
-
-Behaviour the screens should expect:
+## What the screens should expect
 
 - Hashtags come back lowercase with their `#`.
 - The first photo of a journey becomes its cover.
@@ -49,10 +37,6 @@ Behaviour the screens should expect:
 
 ## Next: fixes that need an owner
 
-- [ ] Web sign-in ends in an error (reported by the app base team): `src/services/storage/SecureStorage.ts`
-      uses `expo-secure-store`, which has no web version.
-- [ ] That same file is ignored by git through the `storage/` line in `.gitignore`, so a fresh
-      clone does not have it. Narrow the ignore rule, then commit the file.
 - [ ] Usernames come from the part of the email before the `@`, so that part is public. They are
       also not unique. Let people choose a username at sign-up.
 - [ ] Seed photos use `127.0.0.1`, which the Android emulator cannot reach.
