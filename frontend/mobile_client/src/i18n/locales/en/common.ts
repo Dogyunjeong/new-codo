@@ -22,10 +22,6 @@ export const common = {
     title: 'Something went wrong',
     message: 'Check your connection and try again.',
   },
-  comingSoon: {
-    title: 'Coming soon',
-    message: 'We’re still building this screen.',
-  },
   notFound: {
     title: 'Page not found',
     message: 'This link doesn’t lead anywhere anymore.',

@@ -10,9 +10,6 @@ const { mediaController, postController } = vi.hoisted(() => ({
 vi.mock('./api/ApiClientManager', () => ({
   ApiClientManager: { getInstance: () => ({ mediaController, postController }) },
 }));
-vi.mock('./AuthService', () => ({ AuthService: { getInstance: () => ({}) } }));
-vi.mock('./ProfileService', () => ({ ProfileService: { getInstance: () => ({}) } }));
-vi.mock('../utils/enrichPosts', () => ({ enrichPostsWithAuthors: vi.fn() }));
 
 const uploadedPhotos = [{ uploadedGCSKey: 'media/me/one' }, { uploadedGCSKey: 'media/me/two' }];
 const lostAnswer = new Error('answer lost');
