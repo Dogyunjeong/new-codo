@@ -11,6 +11,8 @@ interface DeleteJourneyDialogProps {
   journey: JourneySummary
   stepsCount: number
   onClose: () => void
+  /** Part of the steps may be gone by then. */
+  onDeleteFailed: () => void
 }
 
 export const DeleteJourneyDialog: React.FC<DeleteJourneyDialogProps> = ({
@@ -18,6 +20,7 @@ export const DeleteJourneyDialog: React.FC<DeleteJourneyDialogProps> = ({
   journey,
   stepsCount,
   onClose,
+  onDeleteFailed,
 }) => {
   const { t } = useTranslation()
   const router = useRouter()
@@ -37,6 +40,7 @@ export const DeleteJourneyDialog: React.FC<DeleteJourneyDialogProps> = ({
 
     if (!isDeleted) {
       showToast({ variant: 'error', message: t('journey.detail.deleteJourney.error') })
+      onDeleteFailed()
       return
     }
 

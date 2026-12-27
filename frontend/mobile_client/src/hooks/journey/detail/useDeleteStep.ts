@@ -1,7 +1,9 @@
 import { useCallback, useState } from 'react'
 import { PostService } from '../../../services/PostService'
+import { failWhenTooSlow } from '../failWhenTooSlow'
+import { DELETE_TIMEOUT_MS } from './deleteTimeout'
 
-/** `deleteStep` resolves to false when the step could not be deleted. */
+/** `deleteStep` resolves to false when the step could not be deleted in time. */
 export const useDeleteStep = () => {
   const [isDeleting, setIsDeleting] = useState(false)
 
@@ -9,7 +11,7 @@ export const useDeleteStep = () => {
     setIsDeleting(true)
 
     try {
-      await PostService.getInstance().deleteStep(stepId)
+      await failWhenTooSlow(PostService.getInstance().deleteStep(stepId), DELETE_TIMEOUT_MS)
       return true
     } catch {
       return false

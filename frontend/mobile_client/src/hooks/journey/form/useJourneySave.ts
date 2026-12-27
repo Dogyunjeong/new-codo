@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { failWhenTooSlow } from './failWhenTooSlow'
+import { failWhenTooSlow } from '../failWhenTooSlow'
 import { hasChangedJourneyFields, JourneyFormValues } from './journeyFormValues'
 import { createJourneySaver, SavedJourney } from './journeySaver'
 
@@ -16,20 +16,28 @@ const SAVE_TIMEOUT_MS = 15_000
  *
  * Without a connection a Firestore write neither succeeds nor fails: it waits and
  * is sent later. So a save that takes too long is reported as failed, and when it
- * does arrive later the form continues as after any other save.
+ * does arrive later the form continues as after any other save. Someone who leaves
+ * the form instead has to call `undoSaves`.
  */
 export const useJourneySave = (currentValues: JourneyFormValues, savedJourney?: SavedJourney) => {
   const [journeySaver] = useState(() => createJourneySaver(savedJourney))
   const [saveState, setSaveState] = useState<JourneySaveState>({ status: 'idle' })
+  const [hasFailedSave, setHasFailedSave] = useState(false)
   // Two quick taps come before the next render, so the state alone can't stop the second.
   const isSaveStartedRef = useRef(false)
+  const latestSaveNumberRef = useRef(0)
   const currentValuesRef = useRef(currentValues)
 
   useEffect(() => {
     currentValuesRef.current = currentValues
   }, [currentValues])
 
-  const finishSave = (journeyId: string, writtenValues: JourneyFormValues) => {
+  const finishSave = (saveNumber: number, journeyId: string, writtenValues: JourneyFormValues) => {
+    // A newer save still waits behind this late one and may store other values.
+    if (saveNumber !== latestSaveNumberRef.current) {
+      return
+    }
+
     // After a late save the person may have typed on; that still needs saving.
     if (hasChangedJourneyFields(writtenValues, currentValuesRef.current)) {
       return
@@ -46,24 +54,41 @@ export const useJourneySave = (currentValues: JourneyFormValues, savedJourney?: 
     }
 
     isSaveStartedRef.current = true
+    latestSaveNumberRef.current += 1
+    const saveNumber = latestSaveNumberRef.current
     setSaveState({ status: 'saving' })
     const write = journeySaver
       .save(currentValues)
-      .then((journeyId) => finishSave(journeyId, currentValues))
+      .then((journeyId) => finishSave(saveNumber, journeyId, currentValues))
 
     try {
       await failWhenTooSlow(write, SAVE_TIMEOUT_MS)
     } catch {
       isSaveStartedRef.current = false
+      setHasFailedSave(true)
       setSaveState({ status: 'failed' })
     }
+  }
+
+  /** For leaving without saving. The undo goes on after the form is gone. */
+  const undoSaves = () => {
+    // While the screen closes, no tap may save again and no late save may finish the form.
+    isSaveStartedRef.current = true
+    latestSaveNumberRef.current += 1
+    journeySaver.undoSaves()
   }
 
   const hideSaveFailure = useCallback(() => setSaveState({ status: 'idle' }), [])
 
   return {
     saveJourney,
+    undoSaves,
     hideSaveFailure,
+    /**
+     * Stays true after a failure, because that save may still arrive. Until another
+     * save succeeds, nobody knows if the stored values are the ones in the form.
+     */
+    hasFailedSave,
     isSaveFailed: saveState.status === 'failed',
     isJourneySaved: saveState.status === 'saved',
     /** Stays true after a success, until the screen has closed. */

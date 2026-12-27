@@ -130,6 +130,23 @@ export const isDocumentStored = async (path: string): Promise<boolean> => {
   return true;
 };
 
+export interface StoredState {
+  /** Changes with every write to the document */
+  updateTime: string;
+  isPrivate: boolean | undefined;
+}
+
+export const getStoredState = async (path: string): Promise<StoredState> => {
+  const response = await sendRequest(`${DOCUMENTS_URL}/${path}`, { headers: ADMIN_HEADERS });
+  await assertSucceeded(response, `read ${path}`);
+
+  const { updateTime, fields } = (await response.json()) as {
+    updateTime: string;
+    fields: { isPrivate?: { booleanValue: boolean } };
+  };
+  return { updateTime, isPrivate: fields.isPrivate?.booleanValue };
+};
+
 /** How many documents of a top-level collection belong to the user. */
 export const countDocumentsOfUser = async (
   collectionId: 'journeys' | 'posts',

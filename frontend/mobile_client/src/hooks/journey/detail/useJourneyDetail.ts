@@ -23,12 +23,17 @@ export const useJourneyDetail = (journeyId: string, viewerId: string | undefined
     }
   }, [trackFollowReload, trackReactionsReload])
 
+  const showReloadError = useCallback(
+    () => showToast({ variant: 'error', message: t('journey.detail.refreshError') }),
+    [showToast, t],
+  )
+
   const {
     state: loadedState,
     load,
     retry,
     removeStep,
-  } = useJourneyDetailLoader({ journeyId, viewerId, onLoadStart: trackReload })
+  } = useJourneyDetailLoader({ journeyId, viewerId, onLoadStart: trackReload, onReloadFailed: showReloadError })
 
   const state = useMemo((): JourneyDetailState => {
     if (loadedState.status !== 'ready') {
@@ -38,7 +43,7 @@ export const useJourneyDetail = (journeyId: string, viewerId: string | undefined
     const { detail } = loadedState
 
     return {
-      status: 'ready',
+      ...loadedState,
       detail: {
         ...detail,
         isFollowingOwner: getFollowedFlag(detail.journey.userId) ?? detail.isFollowingOwner,
@@ -49,18 +54,20 @@ export const useJourneyDetail = (journeyId: string, viewerId: string | undefined
 
   const refresh = useCallback(async () => {
     setIsRefreshing(true)
-    const loadResult = await load()
+    await load()
     setIsRefreshing(false)
+  }, [load])
 
-    if (loadResult === 'failed') {
-      showToast({ variant: 'error', message: t('journey.detail.refreshError') })
-    }
-  }, [load, showToast, t])
+  // An outdated journey may have become private in the meantime.
+  const isShareable =
+    state.status === 'ready' && !state.isOutdated && !state.detail.journey.isPrivate
 
   return {
     state,
+    isShareable,
     isRefreshing,
     refresh,
+    reload: load,
     retry,
     removeStep,
     setStepLiked,

@@ -75,7 +75,7 @@ export const OwnJourneyDetail: React.FC<OwnJourneyDetailProps> = ({
         isVisible={isMenuVisible}
         onClose={() => setIsMenuVisible(false)}
         onEditPress={handleEditPress}
-        onSharePress={journey.isPrivate ? undefined : shareJourney}
+        onSharePress={journeyDetail.isShareable ? shareJourney : undefined}
         onDeletePress={() => setIsDeleteDialogVisible(true)}
       />
       <DeleteJourneyDialog
@@ -83,6 +83,7 @@ export const OwnJourneyDetail: React.FC<OwnJourneyDetailProps> = ({
         journey={journey}
         stepsCount={steps.length}
         onClose={() => setIsDeleteDialogVisible(false)}
+        onDeleteFailed={journeyDetail.reload}
       />
     </JourneyDetailFrame>
   )

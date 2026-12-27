@@ -2,6 +2,9 @@ import type { JourneySummary } from '@base/shared-types'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { ProfileService } from '../../../services/ProfileService'
+import { isPermissionDenied } from '../isPermissionDenied'
+import { failWhenTooSlow } from '../failWhenTooSlow'
+import { getJourneyWriteQueue } from './journeyWriteQueue'
 
 export type JourneyToEditState =
   | { status: 'loading' }
@@ -9,8 +12,7 @@ export type JourneyToEditState =
   | { status: 'notAvailable' }
   | { status: 'ready'; journey: JourneySummary }
 
-const isPermissionDenied = (error: unknown): boolean =>
-  error instanceof Error && 'code' in error && error.code === 'permission-denied'
+const EARLIER_WRITES_TIMEOUT_MS = 10_000
 
 /** Null when the journey is gone or belongs to someone else. */
 const findOwnJourney = async (
@@ -40,6 +42,11 @@ const loadJourneyToEdit = async (
   userId: string | undefined
 ): Promise<JourneyToEditState> => {
   try {
+    // Until a discarded save is undone, Firestore shows the values that will go away.
+    await failWhenTooSlow(
+      getJourneyWriteQueue(journeyId).waitUntilEmpty(),
+      EARLIER_WRITES_TIMEOUT_MS
+    )
     const journey = await findOwnJourney(journeyId, userId)
 
     if (!journey) {

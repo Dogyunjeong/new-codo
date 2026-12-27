@@ -36,9 +36,7 @@ export const useJourneyFormFields = (initialValues: JourneyFormValues) => {
 
   const titleError = getTitleError(values.title, isTitleLeftBlank)
   const isDescriptionTooLong = values.description.length > JOURNEY_DESCRIPTION_MAX_LENGTH
-  const hasUnsavedChanges = hasChangedJourneyFields(initialValues, values)
-  const isReadyToSave =
-    hasUnsavedChanges &&
+  const areValuesValid =
     !isBlank(values.title) &&
     values.category !== undefined &&
     titleError === undefined &&
@@ -48,8 +46,8 @@ export const useJourneyFormFields = (initialValues: JourneyFormValues) => {
     values,
     titleError,
     isDescriptionTooLong,
-    hasUnsavedChanges,
-    isReadyToSave,
+    hasChangedValues: hasChangedJourneyFields(initialValues, values),
+    areValuesValid,
     changeTitle,
     checkTitleOnBlur: () => setIsTitleLeftBlank(isBlank(values.title)),
     changeDescription: (description: string) => changeValues({ description }),

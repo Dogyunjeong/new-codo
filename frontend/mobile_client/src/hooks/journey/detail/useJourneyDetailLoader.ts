@@ -7,16 +7,16 @@ export type JourneyDetailState =
   | { status: 'loading' }
   | { status: 'error' }
   | { status: 'notAvailable' }
-  | { status: 'ready'; detail: JourneyDetail }
-
-/** `outdated`: a newer load started, or the person left the screen. */
-type LoadResult = 'loaded' | 'failed' | 'outdated'
+  /** `isOutdated`: the last reload failed, so the journey may have changed since. */
+  | { status: 'ready'; detail: JourneyDetail; isOutdated: boolean }
 
 interface JourneyDetailLoaderOptions {
   journeyId: string
   viewerId: string | undefined
   /** Called when a load starts; the function it returns, once the new data is shown. Must be stable. */
   onLoadStart: () => () => void
+  /** The journey from before is still on screen. Must be stable. */
+  onReloadFailed: () => void
 }
 
 const toLoadedState = (detail: JourneyDetail | null): JourneyDetailState => {
@@ -24,13 +24,13 @@ const toLoadedState = (detail: JourneyDetail | null): JourneyDetailState => {
     return { status: 'notAvailable' }
   }
 
-  return { status: 'ready', detail }
+  return { status: 'ready', detail, isOutdated: false }
 }
 
 /** A failed reload keeps the journey that is already on screen. */
 const toFailedState = (state: JourneyDetailState): JourneyDetailState => {
   if (state.status === 'ready') {
-    return state
+    return { ...state, isOutdated: true }
   }
 
   return { status: 'error' }
@@ -42,7 +42,7 @@ const withoutStep = (state: JourneyDetailState, stepId: string): JourneyDetailSt
   }
 
   const steps = state.detail.steps.filter((step) => step.id !== stepId)
-  return { status: 'ready', detail: { ...state.detail, steps } }
+  return { ...state, detail: { ...state.detail, steps } }
 }
 
 /** Loads the journey on every visit and after every new step. Only the first load shows as loading. */
@@ -50,13 +50,15 @@ export const useJourneyDetailLoader = ({
   journeyId,
   viewerId,
   onLoadStart,
+  onReloadFailed,
 }: JourneyDetailLoaderOptions) => {
   const { createdStepsCount } = useAddStepModal()
   const [state, setState] = useState<JourneyDetailState>({ status: 'loading' })
   const latestLoadNumberRef = useRef(0)
+  const isJourneyShownRef = useRef(false)
   const loadedStepsCountRef = useRef(createdStepsCount)
 
-  const load = useCallback(async (): Promise<LoadResult> => {
+  const load = useCallback(async (): Promise<void> => {
     const loadNumber = latestLoadNumberRef.current + 1
     latestLoadNumberRef.current = loadNumber
     const isOutdated = () => loadNumber !== latestLoadNumberRef.current
@@ -66,21 +68,24 @@ export const useJourneyDetailLoader = ({
       const detail = await loadJourneyDetail(journeyId, viewerId)
 
       if (isOutdated()) {
-        return 'outdated'
+        return
       }
 
       handleLoaded()
+      isJourneyShownRef.current = detail !== null
       setState(toLoadedState(detail))
-      return 'loaded'
     } catch {
       if (isOutdated()) {
-        return 'outdated'
+        return
       }
 
       setState(toFailedState)
-      return 'failed'
+
+      if (isJourneyShownRef.current) {
+        onReloadFailed()
+      }
     }
-  }, [journeyId, onLoadStart, viewerId])
+  }, [journeyId, onLoadStart, onReloadFailed, viewerId])
 
   useFocusEffect(
     useCallback(() => {

@@ -30,13 +30,15 @@ export const useOwnerFollow = () => {
 
   const setOwnerFollowed = useCallback(
     async ({ userId, username }: JourneyOwner, isFollowed: boolean) => {
-      if (await changeFollowedFlag(userId, isFollowed)) {
+      const failedValue = await changeFollowedFlag(userId, isFollowed)
+
+      if (failedValue === undefined) {
         return
       }
 
       showToast({
         variant: 'error',
-        message: isFollowed
+        message: failedValue
           ? t('journey.detail.follow.followError', { username })
           : t('journey.detail.follow.unfollowError', { username }),
       })

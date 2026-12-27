@@ -34,22 +34,33 @@ export const JourneyForm: React.FC<JourneyFormProps> = ({
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
   const insets = useSafeAreaInsets()
-  // The guard and the saver compare with the values from when the form opened.
+  // The form and the saver compare with the values from when the form opened.
   const [openedValues] = useState(initialValues)
   const fields = useJourneyFormFields(openedValues)
-  const { saveJourney, hideSaveFailure, isSaveFailed, isJourneySaved, isFormLocked, savedJourneyId } =
-    useJourneySave(
-      fields.values,
-      journeyId === undefined ? undefined : { journeyId, values: openedValues }
-    )
+  const {
+    saveJourney,
+    undoSaves,
+    hideSaveFailure,
+    hasFailedSave,
+    isSaveFailed,
+    isJourneySaved,
+    isFormLocked,
+    savedJourneyId,
+  } = useJourneySave(
+    fields.values,
+    journeyId === undefined ? undefined : { journeyId, values: openedValues }
+  )
+  const hasUnsavedChanges = fields.hasChangedValues || hasFailedSave
+  const isReadyToSave = hasUnsavedChanges && fields.areValuesValid
   const { isDiscardQuestionVisible, keepEditing, discardChanges } = useUnsavedChangesGuard({
-    hasUnsavedChanges: fields.hasUnsavedChanges && !isJourneySaved,
+    hasUnsavedChanges: hasUnsavedChanges && !isJourneySaved,
     isSaving: isFormLocked && !isJourneySaved,
+    onDiscard: undoSaves,
   })
   useLeaveOnceSaved(savedJourneyId, onSaved)
 
   const handleSubmit = () => {
-    if (!fields.isReadyToSave) {
+    if (!isReadyToSave) {
       return
     }
 
@@ -65,7 +76,7 @@ export const JourneyForm: React.FC<JourneyFormProps> = ({
       submitButton={
         <JourneySubmitButton
           title={t(`journey.form.${mode}.${isFormLocked ? 'submitting' : 'submit'}`)}
-          isDisabled={!fields.isReadyToSave || isFormLocked}
+          isDisabled={!isReadyToSave || isFormLocked}
           onPress={handleSubmit}
         />
       }
@@ -87,7 +98,7 @@ export const JourneyForm: React.FC<JourneyFormProps> = ({
         {isSaveFailed && (
           <JourneySaveFailedToast
             message={t(`journey.form.${mode}.failed`)}
-            isRetryDisabled={!fields.isReadyToSave}
+            isRetryDisabled={!isReadyToSave}
             onRetry={handleSubmit}
             onHidden={hideSaveFailure}
           />

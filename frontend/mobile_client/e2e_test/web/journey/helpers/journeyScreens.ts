@@ -33,6 +33,26 @@ export const signInAndOpenNewJourneyForm = async (
   await expect(page.getByTestId(journeyTestIds.form.titleInput)).toBeVisible();
 };
 
+/** Longer than the form waits for a save */
+const SAVE_TIMEOUT_MS = 16_000;
+
+/** Needs `holdFirestoreWrites` and `page.clock.install()` first, so the wait takes no time. */
+export const submitFormUntilTimeout = async (page: Page): Promise<void> => {
+  const submitButton = page.getByTestId(journeyTestIds.form.submitButton);
+  await submitButton.click();
+  await expect(submitButton).toBeDisabled();
+  await page.clock.fastForward(SAVE_TIMEOUT_MS);
+  await expect(page.getByTestId(testIds.common.toast)).toBeVisible();
+  await expect(submitButton).toBeEnabled();
+};
+
+export const discardForm = async (page: Page): Promise<void> => {
+  await page.getByTestId(journeyTestIds.form.closeButton).click();
+  const discardDialog = page.getByTestId(testIds.common.confirmDialog);
+  await discardDialog.getByTestId(testIds.common.confirmButton).click();
+  await expect(page.getByTestId(journeyTestIds.form.titleInput)).toBeHidden();
+};
+
 /** The steps of the open journey, from top to bottom. */
 export const getTimelineSteps = (page: Page): Locator =>
   page.getByTestId(new RegExp(`^${testIds.timeline.stepCard('')}`));

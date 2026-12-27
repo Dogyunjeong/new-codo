@@ -5,7 +5,7 @@ import {
   LOST_CONNECTION_ERRORS,
   restoreFirestoreConnection,
 } from './helpers/firestoreConnection';
-import { signInAndOpenMyJourneys } from './helpers/journeyScreens';
+import { openMyJourneysTab, signInAndOpenMyJourneys } from './helpers/journeyScreens';
 import { expect, test } from './helpers/journeyTest';
 import { createTestJourney, createTestStep, hoursAgo } from './helpers/testJourneys';
 import { createTestPerson } from './helpers/testPeople';
@@ -95,5 +95,22 @@ test.describe('without a connection', () => {
       page.getByTestId(journeyTestIds.myJourneys.journeyCard(journey.journeyId)),
     ).toBeVisible();
     await expect(errorState).toBeHidden();
+  });
+
+  test('a failed refresh keeps the journeys on screen', async ({ page }) => {
+    const owner = await createTestPerson('Kara Keeps');
+    const journey = await createTestJourney(owner, { title: 'Still on screen' });
+    await signInAndOpenMyJourneys(page, owner);
+    const journeyCard = page.getByTestId(journeyTestIds.myJourneys.journeyCard(journey.journeyId));
+    await expect(journeyCard).toBeVisible();
+
+    await page.getByTestId(testIds.navigation.homeTab).click();
+    await cutFirestoreConnection(page);
+    await openMyJourneysTab(page);
+
+    await expect(page.getByTestId(testIds.common.toast)).toContainText(
+      'Couldn’t load your journeys',
+    );
+    await expect(journeyCard).toBeVisible();
   });
 });

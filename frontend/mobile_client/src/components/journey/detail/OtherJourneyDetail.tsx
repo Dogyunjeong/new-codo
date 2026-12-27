@@ -37,12 +37,14 @@ export const OtherJourneyDetail: React.FC<OtherJourneyDetailProps> = ({
     <JourneyDetailFrame
       onBackPress={onBackPress}
       headerAction={
-        <JourneyHeaderButton
-          iconName="share-nodes"
-          accessibilityLabel={t('journey.detail.share.journeyLabel')}
-          onPress={shareJourney}
-          testID={journeyTestIds.detail.shareButton}
-        />
+        journeyDetail.isShareable && (
+          <JourneyHeaderButton
+            iconName="share-nodes"
+            accessibilityLabel={t('journey.detail.share.journeyLabel')}
+            onPress={shareJourney}
+            testID={journeyTestIds.detail.shareButton}
+          />
+        )
       }
     >
       <JourneyTimeline

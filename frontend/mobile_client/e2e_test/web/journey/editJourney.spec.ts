@@ -1,10 +1,15 @@
 import type { Page } from '@playwright/test';
 import { journeyTestIds } from '../../../src/components/journey/journeyTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { deleteDocument } from './helpers/firebaseEmulatorRequests';
-import { signInAndOpenJourney } from './helpers/journeyScreens';
+import { deleteDocument, getStoredState } from './helpers/firebaseEmulatorRequests';
+import { holdFirestoreWrites, LOST_CONNECTION_ERRORS } from './helpers/firestoreConnection';
+import {
+  discardForm,
+  signInAndOpenJourney,
+  submitFormUntilTimeout,
+} from './helpers/journeyScreens';
 import { expect, test } from './helpers/journeyTest';
-import { createTestJourney } from './helpers/testJourneys';
+import { createTestJourney, createTestStep, hoursAgo } from './helpers/testJourneys';
 import { createTestPerson, type TestPerson } from './helpers/testPeople';
 
 const signInAndOpenEditForm = async (
@@ -75,4 +80,89 @@ test('closing asks before it discards the changes', async ({ page }) => {
   await expect(titleInput).toBeHidden();
   await page.reload();
   await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Stays as it is');
+});
+
+test.describe('when the connection is lost while a private journey is made public', () => {
+  test.use({ allowedConsoleErrors: LOST_CONNECTION_ERRORS });
+
+  /** Leaves the form open after the timeout, with the save still waiting in Firestore. */
+  const makePublicUntilTimeout = async (page: Page) => {
+    const owner = await createTestPerson('Paula Private');
+    const step = createTestStep('Only for me', hoursAgo(3));
+    const journey = await createTestJourney(owner, {
+      title: 'Kept to myself',
+      isPrivate: true,
+      steps: [step],
+    });
+    const paths = [`journeys/${journey.journeyId}`, `posts/${step.stepId}`];
+    const getStates = () => Promise.all(paths.map(getStoredState));
+    const statesBefore = await getStates();
+
+    await signInAndOpenEditForm(page, owner, journey.journeyId);
+    await page.clock.install();
+    const releaseFirestoreWrites = await holdFirestoreWrites(page);
+    await page.getByTestId(journeyTestIds.form.publicOption).click();
+    await submitFormUntilTimeout(page);
+
+    return {
+      releaseFirestoreWrites,
+      expectStoredAsPublic: () =>
+        expect
+          .poll(async () => (await getStates()).map((state) => state.isPrivate))
+          .toEqual([false, false]),
+      /** Private again, not still: the late save has been there in between. */
+      expectStoredAsPrivateAgain: () =>
+        expect
+          .poll(async () =>
+            (await getStates()).map(
+              (state, index) =>
+                state.isPrivate && state.updateTime !== statesBefore[index].updateTime,
+            ),
+          )
+          .toEqual([true, true]),
+    };
+  };
+
+  test('switching back to private is saved after the late save', async ({ page }) => {
+    const { releaseFirestoreWrites, expectStoredAsPrivateAgain } =
+      await makePublicUntilTimeout(page);
+    const submitButton = page.getByTestId(journeyTestIds.form.submitButton);
+
+    await page.getByTestId(journeyTestIds.form.privateOption).click();
+    await expect(submitButton).toBeEnabled();
+    await submitButton.click();
+    releaseFirestoreWrites();
+
+    await expect(page.getByTestId(journeyTestIds.form.titleInput)).toBeHidden();
+    await expectStoredAsPrivateAgain();
+  });
+
+  test('discarding undoes the late save, and a new form waits for that', async ({ page }) => {
+    const { releaseFirestoreWrites, expectStoredAsPrivateAgain } =
+      await makePublicUntilTimeout(page);
+
+    await page.getByTestId(journeyTestIds.form.privateOption).click();
+    await discardForm(page);
+    await page.getByTestId(journeyTestIds.detail.menuButton).click();
+    // Until the undo, the journey counts as public here. Its Share option moves the others.
+    await expect(page.getByTestId(journeyTestIds.detail.menuShare)).toBeVisible();
+    await page.getByTestId(journeyTestIds.detail.menuEdit).click();
+    releaseFirestoreWrites();
+
+    await expect(page.getByTestId(journeyTestIds.form.privateOption)).toBeChecked();
+    await expectStoredAsPrivateAgain();
+  });
+
+  test('discarding also undoes a late save that arrived in the open form', async ({ page }) => {
+    const { releaseFirestoreWrites, expectStoredAsPublic, expectStoredAsPrivateAgain } =
+      await makePublicUntilTimeout(page);
+
+    await page.getByTestId(journeyTestIds.form.privateOption).click();
+    releaseFirestoreWrites();
+    await expectStoredAsPublic();
+    await expect(page.getByTestId(journeyTestIds.form.submitButton)).toBeEnabled();
+    await discardForm(page);
+
+    await expectStoredAsPrivateAgain();
+  });
 });

@@ -4,6 +4,8 @@ import { useState } from 'react'
 interface UnsavedChangesGuardOptions {
   hasUnsavedChanges: boolean
   isSaving: boolean
+  /** Runs right before the screen closes without saving */
+  onDiscard: () => void
 }
 
 /**
@@ -13,6 +15,7 @@ interface UnsavedChangesGuardOptions {
 export const useUnsavedChangesGuard = ({
   hasUnsavedChanges,
   isSaving,
+  onDiscard,
 }: UnsavedChangesGuardOptions) => {
   const navigation = useNavigation()
   const [stoppedAction, setStoppedAction] = useState<NavigationAction>()
@@ -34,6 +37,7 @@ export const useUnsavedChangesGuard = ({
     }
 
     setStoppedAction(undefined)
+    onDiscard()
     // React Navigation lets an action through when it is sent a second time.
     navigation.dispatch(stoppedAction)
   }

@@ -3,13 +3,29 @@ import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../../components/common/Toast'
 import { PostService } from '../../../services/PostService'
+import { failWhenTooSlow } from '../failWhenTooSlow'
 import { useOptimisticFlags } from './useOptimisticFlags'
 
 const saveStepLiked = (stepId: string, isLiked: boolean): Promise<void> =>
   PostService.getInstance().setStepLiked(stepId, isLiked)
 
-const saveStepSaved = (stepId: string, isSaved: boolean): Promise<void> =>
-  PostService.getInstance().setStepSaved(stepId, isSaved)
+const SAVE_TIMEOUT_MS = 10_000
+
+/**
+ * Without a connection this write waits instead of failing, and is still sent
+ * later. So after a failure the opposite is written behind it, and the step ends
+ * up as the screen shows it.
+ */
+const saveStepSaved = async (stepId: string, isSaved: boolean): Promise<void> => {
+  const postService = PostService.getInstance()
+
+  try {
+    await failWhenTooSlow(postService.setStepSaved(stepId, isSaved), SAVE_TIMEOUT_MS)
+  } catch (error) {
+    postService.setStepSaved(stepId, !isSaved).catch(() => undefined)
+    throw error
+  }
+}
 
 const getLikesCount = (step: StepDetails, isLikedByMe: boolean): number =>
   Math.max(0, step.likesCount + Number(isLikedByMe) - Number(step.isLikedByMe))
@@ -45,13 +61,15 @@ export const useStepReactions = () => {
 
   const setStepLiked = useCallback(
     async (stepId: string, isLiked: boolean) => {
-      if (await changeLikedFlag(stepId, isLiked)) {
+      const failedValue = await changeLikedFlag(stepId, isLiked)
+
+      if (failedValue === undefined) {
         return
       }
 
       showToast({
         variant: 'error',
-        message: isLiked
+        message: failedValue
           ? t('journey.detail.reactionErrors.like')
           : t('journey.detail.reactionErrors.unlike'),
       })
@@ -61,13 +79,15 @@ export const useStepReactions = () => {
 
   const setStepSaved = useCallback(
     async (stepId: string, isSaved: boolean) => {
-      if (await changeSavedFlag(stepId, isSaved)) {
+      const failedValue = await changeSavedFlag(stepId, isSaved)
+
+      if (failedValue === undefined) {
         return
       }
 
       showToast({
         variant: 'error',
-        message: isSaved
+        message: failedValue
           ? t('journey.detail.reactionErrors.save')
           : t('journey.detail.reactionErrors.removeFromSaved'),
       })

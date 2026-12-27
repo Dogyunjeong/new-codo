@@ -1,7 +1,16 @@
 import { journeyTestIds } from '../../../src/components/journey/journeyTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { countDocumentsOfUser, deleteDocument } from './helpers/firebaseEmulatorRequests';
-import { signInAndOpenNewJourneyForm } from './helpers/journeyScreens';
+import {
+  countDocumentsOfUser,
+  deleteDocument,
+  getStoredState,
+} from './helpers/firebaseEmulatorRequests';
+import { holdFirestoreWrites, LOST_CONNECTION_ERRORS } from './helpers/firestoreConnection';
+import {
+  discardForm,
+  signInAndOpenNewJourneyForm,
+  submitFormUntilTimeout,
+} from './helpers/journeyScreens';
 import { expect, test } from './helpers/journeyTest';
 import { createTestPerson, writeNewProfile } from './helpers/testPeople';
 
@@ -46,36 +55,41 @@ test('two quick taps on Create make one journey', async ({ page }) => {
   expect(await countDocumentsOfUser('journeys', owner.userId)).toBe(1);
 });
 
-test('a failed save keeps what was typed, and trying again saves it', async ({ page }) => {
-  const owner = await createTestPerson('Fay Failure');
-  await signInAndOpenNewJourneyForm(page, owner);
-  const titleInput = page.getByTestId(journeyTestIds.form.titleInput);
-  const descriptionInput = page.getByTestId(journeyTestIds.form.descriptionInput);
-  const categoryOption = page.getByTestId(journeyTestIds.form.categoryOption('creativity'));
-  const privateOption = page.getByTestId(journeyTestIds.form.privateOption);
-  await titleInput.fill('Oil painting');
-  await descriptionInput.fill('One small canvas a week.');
-  await categoryOption.click();
-  await privateOption.click();
+test.describe('when the server refuses the save', () => {
+  // After a refusal the emulator sometimes answers the closing write channel with a 400.
+  test.use({ allowedConsoleErrors: /status of 400 .*Firestore\/Write\/channel/ });
 
-  // Creating a journey also raises the count on the profile, so without a
-  // profile the server refuses the whole save.
-  await deleteDocument(`users/${owner.userId}`);
-  await page.getByTestId(journeyTestIds.form.submitButton).click();
+  test('a failed save keeps what was typed, and trying again saves it', async ({ page }) => {
+    const owner = await createTestPerson('Fay Failure');
+    await signInAndOpenNewJourneyForm(page, owner);
+    const titleInput = page.getByTestId(journeyTestIds.form.titleInput);
+    const descriptionInput = page.getByTestId(journeyTestIds.form.descriptionInput);
+    const categoryOption = page.getByTestId(journeyTestIds.form.categoryOption('creativity'));
+    const privateOption = page.getByTestId(journeyTestIds.form.privateOption);
+    await titleInput.fill('Oil painting');
+    await descriptionInput.fill('One small canvas a week.');
+    await categoryOption.click();
+    await privateOption.click();
 
-  const toast = page.getByTestId(testIds.common.toast);
-  await expect(toast).toContainText('Couldn’t create your journey');
-  await expect(titleInput).toHaveValue('Oil painting');
-  await expect(descriptionInput).toHaveValue('One small canvas a week.');
-  await expect(categoryOption).toBeChecked();
-  await expect(privateOption).toBeChecked();
-  expect(await countDocumentsOfUser('journeys', owner.userId)).toBe(0);
+    // Creating a journey also raises the count on the profile, so without a
+    // profile the server refuses the whole save.
+    await deleteDocument(`users/${owner.userId}`);
+    await page.getByTestId(journeyTestIds.form.submitButton).click();
 
-  await writeNewProfile(owner);
-  // The toast with its own Try Again button may be gone by now; Create stays.
-  await page.getByTestId(journeyTestIds.form.submitButton).click();
-  await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Oil painting');
-  expect(await countDocumentsOfUser('journeys', owner.userId)).toBe(1);
+    const toast = page.getByTestId(testIds.common.toast);
+    await expect(toast).toContainText('Couldn’t create your journey');
+    await expect(titleInput).toHaveValue('Oil painting');
+    await expect(descriptionInput).toHaveValue('One small canvas a week.');
+    await expect(categoryOption).toBeChecked();
+    await expect(privateOption).toBeChecked();
+    expect(await countDocumentsOfUser('journeys', owner.userId)).toBe(0);
+
+    await writeNewProfile(owner);
+    // The toast with its own Try Again button may be gone by now; Create stays.
+    await page.getByTestId(journeyTestIds.form.submitButton).click();
+    await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Oil painting');
+    expect(await countDocumentsOfUser('journeys', owner.userId)).toBe(1);
+  });
 });
 
 test('closing asks before it discards what was typed', async ({ page }) => {
@@ -125,4 +139,53 @@ test('a title over the limit is kept, explained and not saved', async ({ page })
   await titleInput.fill('x'.repeat(100));
   await expect(tooLongMessage).toBeHidden();
   await expect(submitButton).toBeEnabled();
+});
+
+test.describe('when the connection is lost during the save', () => {
+  test.use({ allowedConsoleErrors: LOST_CONNECTION_ERRORS });
+
+  [1, 2].forEach((savesCount) => {
+    test(`a discarded journey does not stay, saves tried: ${savesCount}`, async ({ page }) => {
+      const owner = await createTestPerson('Lena Late');
+      await signInAndOpenNewJourneyForm(page, owner);
+      await page.getByTestId(journeyTestIds.form.titleInput).fill('Changed my mind');
+      await page.getByTestId(journeyTestIds.form.categoryOption('other')).click();
+      const profileBefore = await getStoredState(`users/${owner.userId}`);
+      await page.clock.install();
+      const releaseFirestoreWrites = await holdFirestoreWrites(page);
+
+      await submitFormUntilTimeout(page);
+
+      if (savesCount === 2) {
+        await submitFormUntilTimeout(page);
+      }
+
+      await discardForm(page);
+      releaseFirestoreWrites();
+
+      // The late save also changes the profile, which shows that it has arrived.
+      await expect
+        .poll(async () => {
+          const profile = await getStoredState(`users/${owner.userId}`);
+          return profile.updateTime !== profileBefore.updateTime;
+        })
+        .toBe(true);
+      await expect.poll(() => countDocumentsOfUser('journeys', owner.userId)).toBe(0);
+    });
+  });
+
+  test('a late save finishes the form that is still open', async ({ page }) => {
+    const owner = await createTestPerson('Otto Open');
+    await signInAndOpenNewJourneyForm(page, owner);
+    await page.getByTestId(journeyTestIds.form.titleInput).fill('Worth waiting for');
+    await page.getByTestId(journeyTestIds.form.categoryOption('other')).click();
+    await page.clock.install();
+    const releaseFirestoreWrites = await holdFirestoreWrites(page);
+
+    await submitFormUntilTimeout(page);
+    releaseFirestoreWrites();
+
+    await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Worth waiting for');
+    expect(await countDocumentsOfUser('journeys', owner.userId)).toBe(1);
+  });
 });

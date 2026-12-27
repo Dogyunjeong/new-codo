@@ -9,6 +9,8 @@ interface DeleteStepDialogProps {
   stepId: string
   onClose: () => void
   onDeleted: (stepId: string) => void
+  /** Its comments and likes may be gone by then. */
+  onDeleteFailed: () => void
 }
 
 export const DeleteStepDialog: React.FC<DeleteStepDialogProps> = ({
@@ -16,6 +18,7 @@ export const DeleteStepDialog: React.FC<DeleteStepDialogProps> = ({
   stepId,
   onClose,
   onDeleted,
+  onDeleteFailed,
 }) => {
   const { t } = useTranslation()
   const { showToast } = useToast()
@@ -27,6 +30,7 @@ export const DeleteStepDialog: React.FC<DeleteStepDialogProps> = ({
 
     if (!isDeleted) {
       showToast({ variant: 'error', message: t('journey.detail.deleteStep.error') })
+      onDeleteFailed()
       return
     }
 

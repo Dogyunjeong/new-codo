@@ -6,6 +6,7 @@ import {
   type JourneySummary,
 } from '@base/shared-types'
 import { ApiClientManager } from '../../services/api/ApiClientManager'
+import { requireServerConnection } from './requireServerConnection'
 
 export interface MyJourney extends JourneySummary {
   /** Null while the journey has no steps. */
@@ -40,7 +41,8 @@ const toMyJourney = (journey: Journey): MyJourney => {
     color: journey.color,
     coverImageUrl: journey.coverImageUrl,
     stepsCount: journey.stepsCount ?? 0,
-    isPrivate: journey.isPrivate,
+    // Journeys from before this field existed count as private, as in firestore.rules.
+    isPrivate: journey.isPrivate !== false,
     activity: getJourneyActivity(lastStepAt),
     lastStepAt,
     createdAt: journey.createdAt,
@@ -64,18 +66,12 @@ const compareByNewestStep = (journey: MyJourney, otherJourney: MyJourney): numbe
   return otherJourney.createdAt.getTime() - journey.createdAt.getTime()
 }
 
-/**
- * Throws when the server can't be reached. Offline, Firestore answers a list
- * query with an empty list, but throws for a single document. So an empty list
- * counts only once the user's own document could be read.
- */
+/** Throws when the server can't be reached. */
 export const loadMyJourneys = async (userId: string): Promise<MyJourney[]> => {
-  const { profileController } = ApiClientManager.getInstance()
-  const journeys = await profileController.getUserJourneys(userId)
-
-  if (journeys.length === 0) {
-    await profileController.getProfile(userId)
-  }
+  const [journeys] = await Promise.all([
+    ApiClientManager.getInstance().profileController.getUserJourneys(userId),
+    requireServerConnection('users', userId),
+  ])
 
   return journeys.map(toMyJourney).sort(compareByNewestStep)
 }

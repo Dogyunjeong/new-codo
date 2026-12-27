@@ -21,7 +21,7 @@ interface JourneyTimelineProps {
 /** The journey's summary and steps, with what a person can do with each step. */
 export const JourneyTimeline: React.FC<JourneyTimelineProps> = ({
   detail: { journey, steps },
-  journeyDetail: { isRefreshing, refresh, setStepLiked, setStepSaved, removeStep },
+  journeyDetail: { isShareable, isRefreshing, refresh, reload, setStepLiked, setStepSaved, removeStep },
   areStepsOwn,
   ownerRow,
   noStepsNotice,
@@ -62,7 +62,7 @@ export const JourneyTimeline: React.FC<JourneyTimelineProps> = ({
           onClose={() => setIsMenuVisible(false)}
           isStepSaved={menuStep.isSavedByMe}
           onSavePress={() => setStepSaved(menuStep.id, !menuStep.isSavedByMe)}
-          onSharePress={journey.isPrivate ? undefined : () => shareStep(menuStep)}
+          onSharePress={isShareable ? () => shareStep(menuStep) : undefined}
           onDeletePress={areStepsOwn ? () => setIsDeleteDialogVisible(true) : undefined}
         />
       )}
@@ -72,6 +72,7 @@ export const JourneyTimeline: React.FC<JourneyTimelineProps> = ({
           stepId={menuStepId}
           onClose={() => setIsDeleteDialogVisible(false)}
           onDeleted={removeStep}
+          onDeleteFailed={reload}
         />
       )}
     </>

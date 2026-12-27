@@ -1,16 +1,25 @@
 import { useCallback, useState } from 'react'
 import { ProfileService } from '../../../services/ProfileService'
+import { failWhenTooSlow } from '../failWhenTooSlow'
+import { DELETE_TIMEOUT_MS } from './deleteTimeout'
 
-/** `deleteJourney` resolves to false when the journey could not be deleted. */
+/** `deleteJourney` resolves to false when the journey could not be deleted in time. */
 export const useDeleteJourney = (journeyId: string) => {
   const [isDeleting, setIsDeleting] = useState(false)
 
   const deleteJourney = useCallback(async (): Promise<boolean> => {
     setIsDeleting(true)
-    const isDeleted = await ProfileService.getInstance().deleteJourney(journeyId)
-    setIsDeleting(false)
 
-    return isDeleted
+    try {
+      return await failWhenTooSlow(
+        ProfileService.getInstance().deleteJourney(journeyId),
+        DELETE_TIMEOUT_MS,
+      )
+    } catch {
+      return false
+    } finally {
+      setIsDeleting(false)
+    }
   }, [journeyId])
 
   return { isDeleting, deleteJourney }

@@ -7,15 +7,19 @@ interface OptimisticFlag {
 
 type OptimisticFlagsById = ReadonlyMap<string, OptimisticFlag>
 
+/** The value that could not be saved; undefined when nothing went wrong. */
+type FailedValue = boolean | undefined
+
 export interface OptimisticFlags {
   /** Undefined when the loaded data is up to date. */
   getFlag: (id: string) => boolean | undefined
   isFlagSaving: (id: string) => boolean
   /**
-   * False when the change could not be saved; the flag is back to what it was by then.
-   * Does nothing while an earlier change of the same flag is still being saved.
+   * Resolves once the change is saved, or with the value that could not be saved;
+   * the flag is back to the last saved value by then. A change made while another
+   * one is being saved is saved after it.
    */
-  changeFlag: (id: string, isOn: boolean) => Promise<boolean>
+  changeFlag: (id: string, isOn: boolean) => Promise<FailedValue>
   /** Call when a reload starts, and the function it returns once the new data is shown. */
   trackReload: () => () => void
 }
@@ -57,31 +61,46 @@ export const useOptimisticFlags = (
     [flagsById],
   )
 
-  const changeFlag = useCallback(
-    async (id: string, isOn: boolean) => {
-      const previousFlag = latestFlagsRef.current.get(id)
-
-      if (previousFlag?.isSaving) {
-        return true
-      }
-
-      putFlag(id, { isOn, isSaving: true })
-
+  const saveWantedValue = useCallback(
+    async (id: string, isOn: boolean, lastSavedFlag?: OptimisticFlag): Promise<FailedValue> => {
       try {
         await saveFlag(id, isOn)
-        putFlag(id, { isOn, isSaving: false })
-        return true
       } catch {
-        if (previousFlag) {
-          putFlag(id, previousFlag)
-          return false
+        if (lastSavedFlag) {
+          putFlag(id, lastSavedFlag)
+          return isOn
         }
 
         removeFlag(id)
-        return false
+        return isOn
       }
+
+      const savedFlag: OptimisticFlag = { isOn, isSaving: false }
+      const isStillWantedOn = latestFlagsRef.current.get(id)?.isOn ?? isOn
+
+      if (isStillWantedOn !== isOn) {
+        return saveWantedValue(id, isStillWantedOn, savedFlag)
+      }
+
+      putFlag(id, savedFlag)
+      return undefined
     },
     [putFlag, removeFlag, saveFlag],
+  )
+
+  const changeFlag = useCallback(
+    async (id: string, isOn: boolean): Promise<FailedValue> => {
+      const previousFlag = latestFlagsRef.current.get(id)
+      putFlag(id, { isOn, isSaving: true })
+
+      // The save that is under way sees the new value when it ends, and saves it next.
+      if (previousFlag?.isSaving) {
+        return undefined
+      }
+
+      return saveWantedValue(id, isOn, previousFlag)
+    },
+    [putFlag, saveWantedValue],
   )
 
   const trackReload = useCallback(() => {

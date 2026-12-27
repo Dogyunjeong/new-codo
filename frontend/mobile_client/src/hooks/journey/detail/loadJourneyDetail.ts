@@ -1,8 +1,8 @@
 import type { JourneySummary, StepDetails, UserProfile } from '@base/shared-types'
-import { FirebaseError } from 'firebase/app'
 import { PostService } from '../../../services/PostService'
 import { ProfileService } from '../../../services/ProfileService'
-import { requireServerConnection } from './requireServerConnection'
+import { isPermissionDenied } from '../isPermissionDenied'
+import { requireServerConnection } from '../requireServerConnection'
 
 export interface JourneyDetail {
   journey: JourneySummary
@@ -12,9 +12,6 @@ export interface JourneyDetail {
   /** Newest first */
   steps: StepDetails[]
 }
-
-const isPermissionDeniedError = (error: unknown): boolean =>
-  error instanceof FirebaseError && error.code === 'permission-denied'
 
 const loadIsFollowing = async (ownerId: string, viewerId: string | undefined): Promise<boolean> => {
   if (ownerId === viewerId) {
@@ -33,7 +30,7 @@ const loadReadableJourneyDetail = async (
   const [journey, steps] = await Promise.all([
     profileService.getJourneySummary(journeyId),
     PostService.getInstance().getStepsByJourney(journeyId),
-    requireServerConnection(journeyId),
+    requireServerConnection('journeys', journeyId),
   ])
 
   if (!journey) {
@@ -62,7 +59,7 @@ export const loadJourneyDetail = async (
   try {
     return await loadReadableJourneyDetail(journeyId, viewerId)
   } catch (error) {
-    if (isPermissionDeniedError(error)) {
+    if (isPermissionDenied(error)) {
       return null
     }
 
