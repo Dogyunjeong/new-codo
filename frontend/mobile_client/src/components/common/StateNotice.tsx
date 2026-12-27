@@ -71,6 +71,7 @@ const createStyles = (theme: Theme) =>
     texts: {
       alignItems: 'center',
       gap: theme.spacing.sm,
+      width: '100%',
       maxWidth: 360,
     },
     title: {
