@@ -1,8 +1,9 @@
-import { useTranslation } from 'react-i18next'
-import { RoutePlaceholder } from '../../src/components/navigation/RoutePlaceholder'
+import { useLocalSearchParams } from 'expo-router'
+import { StepDetailScreen } from '../../src/components/feed/step-detail/StepDetailScreen'
 
 export default function StepRoute() {
-  const { t } = useTranslation()
+  const { stepId } = useLocalSearchParams<'/step/[stepId]'>()
 
-  return <RoutePlaceholder title={t('journey.stepTitle')} />
+  // The key starts afresh when the route changes to another step.
+  return <StepDetailScreen key={stepId} stepId={stepId} />
 }

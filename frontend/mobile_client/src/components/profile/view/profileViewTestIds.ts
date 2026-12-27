@@ -1,0 +1,21 @@
+export const profileViewTestIds = {
+  header: 'profile-view-header',
+  loading: 'profile-loading',
+  notFound: 'profile-not-found',
+  loadError: 'profile-load-error',
+  stepsLoading: 'profile-steps-loading',
+  stepsLoadError: 'profile-steps-load-error',
+  /** Also the start of the button's id: `-action-button` */
+  emptySteps: 'profile-empty-steps',
+  emptyJourneys: 'profile-empty-journeys',
+  list: 'profile-list',
+  displayName: 'profile-display-name',
+  tags: 'profile-tags',
+  journeys: 'profile-journeys',
+  viewAllJourneysButton: 'profile-view-all-journeys-button',
+  addBioButton: 'profile-add-bio-button',
+  mySteps: 'profile-my-steps-tab',
+  saved: 'profile-saved-tab',
+  related: 'profile-related-tab',
+  stepRow: (stepId: string) => `profile-step-row-${stepId}`,
+} as const

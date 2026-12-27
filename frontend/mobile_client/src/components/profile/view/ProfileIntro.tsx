@@ -1,0 +1,105 @@
+import React, { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, Text, View } from 'react-native'
+import type { UserProfile } from '@base/shared-types'
+import { testIds } from '../../../constants/testIds'
+import { Theme } from '../../../constants/theme'
+import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { Avatar } from '../../common'
+import { ProfileStats } from './ProfileStats'
+import { ProfileTags } from './ProfileTags'
+import { profileViewTestIds } from './profileViewTestIds'
+
+interface ProfileIntroProps {
+  profile: UserProfile
+  visibleStepsCount: number
+  /** Edit and settings, or the follow button */
+  actions: ReactNode
+  /** Takes the place of a bio that was not written yet */
+  bioPlaceholder?: ReactNode
+  onFollowListPress: (tab: 'following' | 'followers') => void
+}
+
+export const ProfileIntro: React.FC<ProfileIntroProps> = ({
+  profile,
+  visibleStepsCount,
+  actions,
+  bioPlaceholder,
+  onFollowListPress,
+}) => {
+  const { t } = useTranslation()
+  const styles = useThemedStyles(createStyles)
+
+  return (
+    <View style={styles.intro} testID={testIds.profile.header}>
+      <View style={styles.identity}>
+        <Avatar
+          size="xlarge"
+          src={profile.avatarUrl}
+          name={profile.displayName}
+          testID={testIds.profile.avatar}
+        />
+        <View style={styles.names}>
+          <Text
+            accessibilityRole="header"
+            style={styles.displayName}
+            numberOfLines={2}
+            testID={profileViewTestIds.displayName}
+          >
+            {profile.displayName}
+          </Text>
+          <Text style={styles.username} numberOfLines={1} testID={testIds.profile.username}>
+            {t('profile.view.username', { username: profile.username })}
+          </Text>
+        </View>
+        {actions}
+      </View>
+
+      {profile.bio ? (
+        <Text style={styles.bio} testID={testIds.profile.bio}>
+          {profile.bio}
+        </Text>
+      ) : (
+        bioPlaceholder
+      )}
+
+      <ProfileStats
+        profile={profile}
+        visibleStepsCount={visibleStepsCount}
+        onFollowListPress={onFollowListPress}
+      />
+      <ProfileTags interests={profile.interests} />
+    </View>
+  )
+}
+
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    intro: {
+      gap: theme.spacing.lg,
+      paddingTop: theme.spacing.xxl,
+      paddingHorizontal: theme.spacing.lg,
+      paddingBottom: theme.spacing.lg,
+    },
+    identity: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.spacing.lg,
+    },
+    names: {
+      flex: 1,
+    },
+    displayName: {
+      ...theme.typography.screenHeader,
+      color: theme.colors.primaryText,
+    },
+    username: {
+      ...theme.typography.body,
+      color: theme.colors.secondaryText,
+    },
+    bio: {
+      ...theme.typography.body,
+      marginTop: theme.spacing.sm,
+      color: theme.colors.primaryText,
+    },
+  })
