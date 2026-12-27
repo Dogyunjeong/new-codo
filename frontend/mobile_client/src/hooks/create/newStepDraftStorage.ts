@@ -1,10 +1,10 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import type { NewStepFormValues } from '../../components/create/newStepTypes'
+import type { NewStepDraft } from '../../components/create/newStepTypes'
 import { parseNewStepDraft } from './parseNewStepDraft'
 
 export interface LoadedDraft {
   /** Null when there is none, or nothing usable. */
-  draft: NewStepFormValues | null
+  draft: NewStepDraft | null
   /** False when the storage failed. A draft may still be there, so it must not be cleared. */
   isStorageRead: boolean
 }
@@ -13,7 +13,7 @@ export type KeptDraft = 'complete' | 'withoutPhotos'
 
 const getStorageKey = (userId: string) => `new-step:draft:${userId}`
 
-const storeDraft = (userId: string, draft: NewStepFormValues) =>
+const storeDraft = (userId: string, draft: NewStepDraft) =>
   AsyncStorage.setItem(getStorageKey(userId), JSON.stringify(draft))
 
 export const loadNewStepDraft = async (userId: string): Promise<LoadedDraft> => {
@@ -32,7 +32,7 @@ export const loadNewStepDraft = async (userId: string): Promise<LoadedDraft> => 
  */
 export const keepNewStepDraft = async (
   userId: string,
-  draft: NewStepFormValues
+  draft: NewStepDraft
 ): Promise<KeptDraft> => {
   try {
     await storeDraft(userId, draft)

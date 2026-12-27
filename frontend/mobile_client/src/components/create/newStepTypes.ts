@@ -3,7 +3,7 @@ import type { StepInspiration, StepMoment } from '@base/shared-types'
 export const STEP_CONTENT_MAX_LENGTH = 500
 export const STEP_PHOTOS_MAX_COUNT = 4
 
-/** Everything the person has filled in. A kept draft is stored in the same shape. */
+/** Everything the person has filled in */
 export interface NewStepFormValues {
   journeyId: string | null
   content: string
@@ -13,6 +13,15 @@ export interface NewStepFormValues {
   moment: StepMoment
   isMilestone: boolean
   inspiration: StepInspiration | null
+}
+
+/** The form as it is kept on the phone */
+export interface NewStepDraft extends NewStepFormValues {
+  /**
+   * The id the step is saved under. Sharing may have saved it although it seemed to
+   * fail, so the draft keeps the id. Null in drafts from before it was kept.
+   */
+  stepId: string | null
 }
 
 export const EMPTY_NEW_STEP_FORM_VALUES: NewStepFormValues = {

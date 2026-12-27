@@ -4,6 +4,8 @@ import {
   EMPTY_NEW_STEP_FORM_VALUES,
   NewStepFormValues,
 } from '../../components/create/newStepTypes'
+import { PostService } from '../../services/PostService'
+import { fillInKeptDraft } from './fillInKeptDraft'
 import { getLastUsedJourneyId } from './lastUsedJourney'
 import { loadNewStepDraft } from './newStepDraftStorage'
 
@@ -17,6 +19,8 @@ interface UseNewStepFormOptions {
 }
 
 interface NewStepFormState {
+  /** One id for every try to share: a try that seemed to fail may have saved the step. */
+  stepId: string
   values: NewStepFormValues
   /** Turns true once a kept draft is filled in, so it can't replace something just typed. */
   isReady: boolean
@@ -26,13 +30,14 @@ interface NewStepFormState {
   isInspirationChanged: boolean
 }
 
-const INITIAL_FORM_STATE: NewStepFormState = {
+const createInitialFormState = (): NewStepFormState => ({
+  stepId: PostService.getInstance().createStepId(),
   values: EMPTY_NEW_STEP_FORM_VALUES,
   isReady: false,
   isStoredDraftRead: false,
   suggestedJourneyIds: [],
   isInspirationChanged: false,
-}
+})
 
 const isJourneyId = (journeyId: string | null | undefined): journeyId is string =>
   Boolean(journeyId)
@@ -55,8 +60,9 @@ export const useNewStepForm = ({
   presetJourneyId,
   presetInspirationStepId,
 }: UseNewStepFormOptions) => {
-  const [form, setForm] = useState(INITIAL_FORM_STATE)
-  const { values, isReady, isStoredDraftRead, suggestedJourneyIds, isInspirationChanged } = form
+  const [form, setForm] = useState(createInitialFormState)
+  const { stepId, values, isReady, isStoredDraftRead, suggestedJourneyIds, isInspirationChanged } =
+    form
 
   useEffect(() => {
     let isCurrent = true
@@ -71,27 +77,18 @@ export const useNewStepForm = ({
         return
       }
 
-      setForm((currentForm) => {
-        const restoredValues = draft ?? currentForm.values
-
-        return {
-          ...currentForm,
-          values: {
-            ...restoredValues,
-            // Only the person's own choice goes here; the draft's journey is a suggestion.
-            journeyId: null,
-            // The preset may already have arrived.
-            inspiration: presetInspirationStepId
-              ? currentForm.values.inspiration
-              : restoredValues.inspiration,
-          },
-          isReady: true,
-          isStoredDraftRead: isStorageRead,
-          suggestedJourneyIds: [presetJourneyId, draft?.journeyId, lastUsedJourneyId].filter(
-            isJourneyId
-          ),
-        }
-      })
+      setForm((currentForm) => ({
+        ...currentForm,
+        ...fillInKeptDraft(currentForm, {
+          draft,
+          hasInspirationPreset: Boolean(presetInspirationStepId),
+        }),
+        isReady: true,
+        isStoredDraftRead: isStorageRead,
+        suggestedJourneyIds: [presetJourneyId, draft?.journeyId, lastUsedJourneyId].filter(
+          isJourneyId
+        ),
+      }))
     }
 
     fillInForm()
@@ -137,6 +134,7 @@ export const useNewStepForm = ({
   const hasText = values.content.trim().length > 0
 
   return {
+    stepId,
     values,
     journey,
     /** While the journeys are not loaded, a draft keeps the journey it had. */

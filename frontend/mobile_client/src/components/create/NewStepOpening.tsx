@@ -72,8 +72,13 @@ export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
     reloadJourneys: journeysState.reload,
     onJourneyCreated: chooseJourney,
   })
-  const sharing = useShareStep({ userId, journeyId: journey?.id ?? null, values })
-  const draft = { ...values, journeyId: form.draftJourneyId }
+  const sharing = useShareStep({
+    userId,
+    stepId: form.stepId,
+    journeyId: journey?.id ?? null,
+    values,
+  })
+  const draft = { ...values, stepId: form.stepId, journeyId: form.draftJourneyId }
   const leaving = useLeaveStep({
     userId,
     draft,
