@@ -43,8 +43,10 @@ built: Delete Account (part 6). Appearance and Remove Photo are not built.
       `newStepTest.ts`) deletes the journey, and the next try logs "Journey not found", which the test
       does not expect. A stopped run left exactly that error. Let the test wait for the share error
       before it ends, then repeat it.
-- [ ] The full Firestore suite. It last passed (166 tests) before the profile name fix; after that
-      fix only part of it ran.
+- [ ] `create/failedShare.spec.ts:16` "a failed share keeps everything, and Try Again saves it once".
+      It expects one photo in storage after a failed try, but since `99e22a2` the photo of such a try
+      is kept on purpose. Expect 2 photos and a failure, and adjust the test, or clean such photos up.
+- [ ] `create/draft.spec.ts` and `create/draftSafety.spec.ts`, because loading a draft changed.
 
 Web sign-in works, so browser tests of every part can sign in.
 `src/services/storage/keyValueStore.ts` picks the storage for each platform.
@@ -119,11 +121,11 @@ cd test/api-tests && yarn test:firestore
 
 | Check | Result |
 | --- | --- |
-| Firestore rules and controllers | 166 of 166 passed before the profile name fix |
+| Firestore rules and controllers | 173 of 173 pass |
 | Backfill | 9 of 9 pass |
 | Web, iOS and Android bundles | All build |
 | Lint | 0 errors, 8 warnings |
-| Mobile unit tests | 28 of 28 pass |
+| Mobile unit tests | 44 of 44 pass |
 | Mobile typecheck | 0 errors. If it complains about a route, start Expo once: the generated list is old |
 | Web browser tests | Not finished, see "Tests still owed" |
 
@@ -149,16 +151,10 @@ and a new build first.
   real button once settings is merged (part 10).
 - All storage emulators on one Mac share a temp folder, so stopping one deletes the photos of the
   others. Start each with its own: `TMPDIR=<own folder> firebase emulators:start ...`.
-- **Try Again can save a step twice (open bug).** If a step was saved but the answer never arrives,
-  sharing reports a failure. `saveNewPost` in `FirestorePostController.mts` picks a new id on every
-  call, so Try Again saves a second step and counts it. Seen on the emulator with a simulated lost
-  answer: 2 steps stored. The tries inside one share are safe, because they keep the same id.
-  From reading the code: `PostService.createStep` also deletes the photos after such a failure, so
-  the step that was saved loses its photos.
-  To fix: choose the step id in the form and keep it for Try Again; before deleting photos, make
-  sure the step was not saved; decide what happens when the text was changed in between, because
-  the save then returns the step as it was first stored. Cover it with a unit test and one in
-  `lostConnection.test.mts`.
+- Try Again no longer saves a step twice (`99e22a2`, and `aba2077` for kept drafts): every try uses
+  the same step id, and a later try updates the step that was already saved. Two limits, from
+  reading the code: someone who discards the form after a lost answer still has the saved step, and
+  after an unclear failure the uploaded photos stay in storage even if the step was never saved.
 - Leftovers from the merge, all for part 10: the journey timeline has its own `StepMenu` and should
   use `components/feed/StepMenu` (with `isShareHidden` for private journeys); `OtherProfileMenu.tsx`
   needs the full-size View while `isChangingPanel` is true, or a fast double click reaches the
