@@ -100,9 +100,10 @@ describe.concurrent('feeds and search', () => {
       interests: ['health'],
     });
 
+    const authorProfile = await author.profiles.getProfile(author.uid);
     const [byName, byUsername, byTitle, byHashtag, byNothing] = await Promise.all([
       reader.feed.search(`ZOË ${author.uid.slice(0, 12)}`),
-      reader.feed.search(author.email.split('@')[0]),
+      reader.feed.search(authorProfile?.username ?? ''),
       reader.feed.search(`morning RUNS ${author.uid.slice(0, 12)}`),
       reader.feed.search(`#${tag.toUpperCase()}`),
       reader.feed.search('  '),

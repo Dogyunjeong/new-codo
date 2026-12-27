@@ -1,7 +1,8 @@
-import { collection, getDocs, runTransaction, writeBatch, doc } from 'firebase/firestore';
+import { collection, getDocsFromServer, runTransaction, doc } from 'firebase/firestore';
 import { MAX_BATCH_WRITES, runInSequence, splitIntoChunks } from './chunks.mts';
 import { lowerCount } from './counts.mts';
 import type { FirestoreContext } from './FirestoreContext.mts';
+import { commitWrites } from './onlineWrites.mts';
 import { deleteStoredPhotos } from './storedPhotos.mts';
 import type { ProgressPost } from './types.mts';
 
@@ -11,17 +12,16 @@ export const deleteCommentsAndLikes = async (
   postId: string,
 ): Promise<void> => {
   const [comments, likes] = await Promise.all([
-    getDocs(collection(ctx.db, 'posts', postId, 'comments')),
-    getDocs(collection(ctx.db, 'posts', postId, 'likes')),
+    getDocsFromServer(collection(ctx.db, 'posts', postId, 'comments')),
+    getDocsFromServer(collection(ctx.db, 'posts', postId, 'likes')),
   ]);
 
   await runInSequence(
     splitIntoChunks([...comments.docs, ...likes.docs], MAX_BATCH_WRITES),
-    async (documents) => {
-      const batch = writeBatch(ctx.db);
-      documents.forEach((document) => batch.delete(document.ref));
-      await batch.commit();
-    },
+    (documents) =>
+      commitWrites(ctx, (transaction) => {
+        documents.forEach((document) => transaction.delete(document.ref));
+      }),
   );
 };
 

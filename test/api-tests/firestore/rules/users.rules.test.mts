@@ -25,13 +25,19 @@ import {
   signInMember,
   signInWithoutProfile,
   unfollowMember,
+  writeProfile,
 } from './rulesFixtures.mts';
 
 describe.concurrent('users', () => {
   it('lets a new user create their profile and private account together', async () => {
     const member = await signInWithoutProfile('newcomer');
+    const profile = newProfile(member.uid);
     const batch = writeBatch(member.db);
-    batch.set(doc(member.db, 'users', member.uid), newProfile(member.uid));
+    batch.set(doc(member.db, 'users', member.uid), profile);
+    batch.set(doc(member.db, 'usernames', profile.username), {
+      userId: member.uid,
+      createdAt: new Date(),
+    });
     batch.set(doc(member.db, 'users', member.uid, 'private', 'account'), {
       email: member.email,
       updatedAt: new Date(),
@@ -42,16 +48,26 @@ describe.concurrent('users', () => {
 
   it('refuses a new profile with an email, a head start in counts, or for someone else', async () => {
     const member = await signInWithoutProfile('forger');
-    const ownProfile = doc(member.db, 'users', member.uid);
     const otherId = `${member.uid}-other`;
+    const foreignProfile = writeBatch(member.db);
+    foreignProfile.set(
+      doc(member.db, 'users', otherId),
+      newProfile(otherId, { username: member.uid.toLowerCase() }),
+    );
+    foreignProfile.set(doc(member.db, 'usernames', member.uid.toLowerCase()), {
+      userId: member.uid,
+      createdAt: new Date(),
+    });
 
-    await expectRefused(setDoc(ownProfile, newProfile(member.uid, { email: member.email })));
+    await expectRefused(writeProfile(member, { email: member.email }));
     await Promise.all(
       ['followersCount', 'followingCount', 'journeysCount', 'stepsCount'].map((field) =>
-        expectRefused(setDoc(ownProfile, newProfile(member.uid, { [field]: 1 }))),
+        expectRefused(writeProfile(member, { [field]: 1 })),
       ),
     );
-    await expectRefused(setDoc(doc(member.db, 'users', otherId), newProfile(otherId)));
+    await expectRefused(foreignProfile.commit());
+    // The same profile without any of these is fine.
+    await expectAllowed(writeProfile(member));
   });
 
   it('lets anyone read and search profiles, and only the owner edit one', async () => {
@@ -121,10 +137,11 @@ describe.concurrent('users', () => {
     await expectAllowed(deleteDoc(doc(owner.db, 'users', owner.uid, 'savedSteps', 'step-1')));
   });
 
-  it('lets a user delete their profile and private account together', async () => {
+  it('lets a user delete their profile, username and private account together', async () => {
     const member = await signInMember('leaver');
     const batch = writeBatch(member.db);
     batch.delete(doc(member.db, 'users', member.uid));
+    batch.delete(doc(member.db, 'usernames', member.uid.toLowerCase()));
     batch.delete(doc(member.db, 'users', member.uid, 'private', 'account'));
 
     await expectAllowed(batch.commit());
@@ -204,7 +221,10 @@ describe.concurrent('follows', () => {
   it('lets a user drop a follow of someone whose profile is gone', async () => {
     const [fan, star] = await Promise.all([signInMember('fan'), signInMember('star')]);
     await followMember(fan, star.uid);
-    await deleteDoc(doc(star.db, 'users', star.uid));
+    const starLeaves = writeBatch(star.db);
+    starLeaves.delete(doc(star.db, 'users', star.uid));
+    starLeaves.delete(doc(star.db, 'usernames', star.uid.toLowerCase()));
+    await starLeaves.commit();
 
     const batch = writeBatch(fan.db);
     batch.delete(doc(fan.db, 'follows', `${fan.uid}_${star.uid}`));

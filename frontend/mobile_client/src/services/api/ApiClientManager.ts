@@ -16,6 +16,8 @@ import {
   FirestoreCommentController,
   FirestoreReactionController,
   FirestoreMediaController,
+  FirestoreSafetyController,
+  FirestoreUsernameController,
   type FirestoreContext,
 } from '@base/shared-api-controllers/firestore';
 import {
@@ -44,6 +46,8 @@ export class ApiClientManager {
   private _commentController: FirestoreCommentController;
   private _reactionController: FirestoreReactionController;
   private _mediaController: FirestoreMediaController;
+  private _safetyController: FirestoreSafetyController;
+  private _usernameController: FirestoreUsernameController;
 
   private onAuthError: AuthErrorHandler | null = null;
   private onTokenRefreshSuccess: TokenRefreshSuccessHandler | null = null;
@@ -64,6 +68,8 @@ export class ApiClientManager {
     this._commentController = new FirestoreCommentController(context);
     this._reactionController = new FirestoreReactionController(context);
     this._mediaController = new FirestoreMediaController(context);
+    this._safetyController = new FirestoreSafetyController(context);
+    this._usernameController = new FirestoreUsernameController(context);
   }
 
   static getInstance(): ApiClientManager {
@@ -157,6 +163,14 @@ export class ApiClientManager {
 
   get mediaController(): FirestoreMediaController {
     return this._mediaController;
+  }
+
+  get safetyController(): FirestoreSafetyController {
+    return this._safetyController;
+  }
+
+  get usernameController(): FirestoreUsernameController {
+    return this._usernameController;
   }
 }
 

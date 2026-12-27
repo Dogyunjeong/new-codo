@@ -1,0 +1,46 @@
+{
+  "moods": [
+    "able", "amiable", "artful", "balanced", "beaming", "blissful", "blithe", "bold", "brave",
+    "breezy", "buoyant", "calm", "capable", "carefree", "caring", "cheerful", "cheery", "clever",
+    "cosy", "creative", "curious", "daring", "dreamy", "earnest", "easygoing", "elated",
+    "fearless", "festive", "friendly", "gallant", "generous", "gentle", "genuine", "gifted",
+    "glad", "graceful", "gracious", "grateful", "grounded", "happy", "helpful", "heroic",
+    "honest", "hopeful", "humble", "inspired", "intrepid", "inventive", "jolly", "jovial",
+    "joyful", "jubilant", "keen", "kind", "lively", "loyal", "lucky", "mellow", "merry",
+    "mindful", "modest", "nimble", "noble", "optimistic", "patient", "peaceful", "playful",
+    "poised", "proud", "quiet", "radiant", "relaxed", "resilient", "serene", "sincere", "smiling",
+    "spirited", "steadfast", "steady", "strong", "sturdy", "thankful", "thoughtful", "tranquil",
+    "trusty", "upbeat", "valiant", "vibrant", "warm", "welcoming", "whimsical", "wise", "witty",
+    "zesty"
+  ],
+  "looks": [
+    "alpine", "amber", "arctic", "autumn", "azure", "blue", "bright", "coastal", "cobalt",
+    "copper", "coral", "cosmic", "crimson", "dancing", "dazzling", "drifting", "early", "emerald",
+    "evening", "floating", "flying", "gleaming", "gliding", "glowing", "golden", "green",
+    "hidden", "highland", "humming", "indigo", "jade", "leafy", "lilac", "little", "lofty",
+    "lunar", "magic", "marble", "midnight", "mighty", "moonlit", "morning", "mossy", "northern",
+    "ocean", "opal", "pastel", "roaming", "roving", "ruby", "rustic", "sailing", "sapphire",
+    "silver", "singing", "soaring", "solar", "spring", "starlit", "starry", "summer", "sunlit",
+    "sunny", "swift", "teal", "tiny", "tropical", "twilight", "violet", "wild", "winter",
+    "woodland"
+  ],
+  "things": [
+    "acorn", "anchor", "aspen", "aurora", "badger", "balloon", "beacon", "bicycle", "birdsong",
+    "blossom", "bluebell", "boat", "bonfire", "boulder", "breeze", "bridge", "brook", "butterfly",
+    "cabin", "campfire", "canoe", "canvas", "caravan", "cedar", "chapter", "clearing", "cloud",
+    "clover", "comet", "compass", "cottage", "cove", "crane", "cricket", "daisy", "dandelion",
+    "dolphin", "dragonfly", "eagle", "echo", "ember", "falcon", "feather", "fern", "ferry",
+    "finch", "firefly", "footpath", "footprint", "forest", "galaxy", "garden", "glacier",
+    "glider", "grove", "harbor", "harvest", "hedgehog", "hillside", "horizon", "island",
+    "journal", "journey", "juniper", "kite", "koala", "lagoon", "lake", "lantern", "lark",
+    "lighthouse", "lily", "lynx", "map", "maple", "marigold", "meadow", "melody", "meteor",
+    "milestone", "moon", "moonbeam", "mountain", "nebula", "notebook", "oak", "oasis", "orbit",
+    "orchard", "otter", "owl", "pathway", "pebble", "pelican", "penguin", "petal", "pine",
+    "planet", "pond", "postcard", "puffin", "quill", "rabbit", "raft", "rainbow", "reef", "ridge",
+    "river", "robin", "rowboat", "sail", "sailboat", "sandcastle", "seahorse", "seashell",
+    "shore", "signpost", "skylark", "spark", "sparrow", "sprout", "stardust", "starlight",
+    "stone", "story", "suitcase", "summit", "sunbeam", "sunflower", "sunrise", "sunset", "tent",
+    "thicket", "tide", "treehouse", "tulip", "turtle", "valley", "violin", "voyage", "waterfall",
+    "wave", "wildflower", "willow", "windmill", "wren"
+  ]
+}

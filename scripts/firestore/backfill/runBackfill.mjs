@@ -3,14 +3,18 @@ import { queryByIdPrefix } from '../shared/idPrefixQuery.mjs';
 import { MAX_WRITES_PER_BATCH } from '../shared/writeBatches.mjs';
 import { applyPlans, hasChanges } from './applyPlans.mjs';
 import { planJourneys, planPosts, planUsers } from './planners.mjs';
+import { findOldestUsernameOwners } from './usernames.mjs';
 
-// A document needs at most two writes (a user and its private account), so a
-// page always fits in one batch.
-const PAGE_SIZE = MAX_WRITES_PER_BATCH / 2;
+// A document needs at most three writes (a user, its private account and its
+// username), so a page always fits in one batch.
+const PAGE_SIZE = Math.floor(MAX_WRITES_PER_BATCH / 3);
 
 // Users first, so public emails disappear as early as possible.
-const COLLECTIONS = [
-  { name: 'users', planDocuments: planUsers },
+const listCollections = (oldestUsernameOwners) => [
+  {
+    name: 'users',
+    planDocuments: (firestore, snapshots) => planUsers(firestore, snapshots, oldestUsernameOwners),
+  },
   { name: 'journeys', planDocuments: planJourneys },
   { name: 'posts', planDocuments: planPosts },
 ];
@@ -65,9 +69,12 @@ const backfillCollection = async (options, { name, planDocuments }, lastSnapshot
  *
  * Returns, for each collection, { name, readCount, changedPlans }.
  */
-export const runBackfill = (options) =>
-  COLLECTIONS.reduce(async (previousResults, collection) => {
+export const runBackfill = async (options) => {
+  const collections = listCollections(await findOldestUsernameOwners(options.firestore));
+
+  return collections.reduce(async (previousResults, collection) => {
     const results = await previousResults;
     const result = await backfillCollection(options, collection);
     return [...results, { name: collection.name, ...result }];
   }, Promise.resolve([]));
+};

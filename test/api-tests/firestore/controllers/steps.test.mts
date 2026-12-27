@@ -36,11 +36,12 @@ describe.concurrent('steps', () => {
       isMilestone: true,
     });
 
+    const username = (await owner.profiles.getProfile(owner.uid))?.username;
     const { createdAt, ...details } = (await reader.posts.getStep(step.id)) ?? {};
     expect(createdAt).toBeInstanceOf(Date);
     expect(details).toEqual({
       id: step.id,
-      author: { userId: owner.uid, displayName: 'owner', username: owner.email.split('@')[0] },
+      author: { userId: owner.uid, displayName: 'owner', username },
       journey: {
         journeyId,
         title: `Morning runs ${owner.uid}`,
@@ -78,6 +79,7 @@ describe.concurrent('steps', () => {
 
   it('copies the inspiring step and lists the new one as related', async () => {
     const [inspirer, follower] = await createUsers('inspirer', 'follower');
+    const inspirerProfile = await inspirer.profiles.getProfile(inspirer.uid);
     const { step: inspiringStep } = await createJourneyWithStep(inspirer, {
       content: 'a'.repeat(300),
     });
@@ -87,7 +89,8 @@ describe.concurrent('steps', () => {
 
     expect(step.inspiredBy).toEqual({
       stepId: inspiringStep.id,
-      authorUsername: inspirer.email.split('@')[0],
+      authorId: inspirer.uid,
+      authorUsername: inspirerProfile?.username,
       excerpt: `${'a'.repeat(120)}…`,
     });
     expect((await follower.posts.getRelatedSteps()).map(({ id }) => id)).toEqual([step.id]);

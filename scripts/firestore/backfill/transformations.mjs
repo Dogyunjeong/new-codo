@@ -53,10 +53,12 @@ const normalizeInterests = (interests) => {
 /** A journey that never stored its privacy is treated as private, the safe side. */
 const isJourneyPrivate = (journey) => journey.isPrivate !== false;
 
-export const findUserChanges = (user, realTotals) =>
+/** `usernameFields` holds the username the user must have, and maybe isUsernameChosen. */
+export const findUserChanges = (user, usernameFields, realTotals) =>
   pickChangedFields(user, {
+    ...usernameFields,
     // Some old users have no display name; the app then shows the username.
-    displayNameLower: toLowerForSearch(user.displayName || user.username || ''),
+    displayNameLower: toLowerForSearch(user.displayName || usernameFields.username),
     interests: normalizeInterests(user.interests),
     ...realTotals,
   });

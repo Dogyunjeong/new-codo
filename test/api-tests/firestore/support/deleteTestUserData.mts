@@ -1,7 +1,8 @@
 import { deleteApp, initializeApp } from 'firebase-admin/app';
 import { getFirestore, type Query } from 'firebase-admin/firestore';
+import { FIRESTORE_EMULATOR_PORT } from './emulatorPorts.mts';
 
-const FIRESTORE_EMULATOR_ADDRESS = '127.0.0.1:8085';
+const FIRESTORE_EMULATOR_ADDRESS = `127.0.0.1:${FIRESTORE_EMULATOR_PORT}`;
 
 /**
  * Delete everything a test user made, past the security rules. The emulator
@@ -23,6 +24,9 @@ export const deleteTestUserData = async (uid: string): Promise<void> => {
     deleteAll(db.collection('posts').where('userId', '==', uid)),
     deleteAll(db.collection('journeys').where('userId', '==', uid)),
     deleteAll(db.collection('follows').where('followerId', '==', uid)),
+    deleteAll(db.collection('blocks').where('blockerId', '==', uid)),
+    deleteAll(db.collection('reports').where('reporterId', '==', uid)),
+    deleteAll(db.collection('usernames').where('userId', '==', uid)),
     db.recursiveDelete(db.collection('users').doc(uid), writer),
   ]);
   await writer.close();

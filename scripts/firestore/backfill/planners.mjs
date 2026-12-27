@@ -5,23 +5,25 @@ import {
   readRealJourneyTotals,
 } from '../shared/countRealDocuments.mjs';
 import { findJourneyChanges, findPostChanges, findUserChanges } from './transformations.mjs';
+import { planUsername } from './usernames.mjs';
 
 // A planner reads what one page of documents needs and returns a plan for each:
-//   snapshot  the document as it was read
-//   changes   the fields to update; empty when the document is up to date
-//   account   optional { reference, data }: the private account document to create
+//   snapshot      the document as it was read
+//   changes       the fields to update
+//   newDocuments  documents to create with it, each { reference, data }
+// Without changes and new documents the document is up to date.
 
 const planEmailMove = async (userSnapshot) => {
   const publicEmail = userSnapshot.get('email');
 
   if (publicEmail === undefined) {
-    return { changes: {}, account: null };
+    return { changes: {}, newDocuments: [] };
   }
 
   const changes = { email: FieldValue.delete() };
 
   if (!publicEmail) {
-    return { changes, account: null };
+    return { changes, newDocuments: [] };
   }
 
   const reference = userSnapshot.ref.collection('private').doc('account');
@@ -29,27 +31,29 @@ const planEmailMove = async (userSnapshot) => {
 
   // An account document that is already there was written later by the app.
   if (existingAccount.exists) {
-    return { changes, account: null };
+    return { changes, newDocuments: [] };
   }
 
   return {
     changes,
-    account: { reference, data: { email: publicEmail, updatedAt: Timestamp.now() } },
+    newDocuments: [{ reference, data: { email: publicEmail, updatedAt: Timestamp.now() } }],
   };
 };
 
-export const planUsers = (firestore, snapshots) =>
+/** `oldestUsernameOwners` comes from findOldestUsernameOwners. */
+export const planUsers = (firestore, snapshots, oldestUsernameOwners) =>
   Promise.all(
     snapshots.map(async (snapshot) => {
-      const [realTotals, emailMove] = await Promise.all([
+      const [realTotals, emailMove, { fields, reservation }] = await Promise.all([
         countRealUserTotals(firestore, snapshot.id),
         planEmailMove(snapshot),
+        planUsername(firestore, snapshot, oldestUsernameOwners),
       ]);
 
       return {
         snapshot,
-        changes: { ...findUserChanges(snapshot.data(), realTotals), ...emailMove.changes },
-        account: emailMove.account,
+        changes: { ...findUserChanges(snapshot.data(), fields, realTotals), ...emailMove.changes },
+        newDocuments: [...emailMove.newDocuments, reservation].filter(Boolean),
       };
     }),
   );
@@ -58,7 +62,7 @@ export const planJourneys = (firestore, snapshots) =>
   Promise.all(
     snapshots.map(async (snapshot) => {
       const realTotals = await readRealJourneyTotals(firestore, snapshot.id);
-      return { snapshot, changes: findJourneyChanges(snapshot.data(), realTotals), account: null };
+      return { snapshot, changes: findJourneyChanges(snapshot.data(), realTotals), newDocuments: [] };
     }),
   );
 
@@ -89,7 +93,7 @@ export const planPosts = async (firestore, snapshots) => {
       const post = snapshot.data();
       const journey = journeysById.get(post.journeyId) ?? null;
       const realTotals = await countRealPostTotals(firestore, snapshot.id);
-      return { snapshot, changes: findPostChanges(post, journey, realTotals), account: null };
+      return { snapshot, changes: findPostChanges(post, journey, realTotals), newDocuments: [] };
     }),
   );
 };

@@ -12,19 +12,28 @@ const CONFLICT_CODES = [
 
 const isConflict = (error) => CONFLICT_CODES.includes(error.code);
 
-export const hasChanges = (plan) => Object.keys(plan.changes).length > 0;
+export const hasChanges = ({ changes, newDocuments }) =>
+  Object.keys(changes).length > 0 || newDocuments.length > 0;
+
+/** An update needs a field, so a plan with only new documents writes one back as it was. */
+const getFieldsToWrite = ({ snapshot, changes }) => {
+  if (Object.keys(changes).length > 0) {
+    return changes;
+  }
+
+  return { id: snapshot.get('id') ?? snapshot.id };
+};
 
 const commitPlans = (firestore, plans) => {
   const batch = firestore.batch();
 
-  plans.forEach(({ snapshot, changes, account }) => {
+  plans.forEach((plan) => {
+    const { snapshot, newDocuments } = plan;
     // Refused if somebody else changed the document since it was read, so a new
     // like or step is never overwritten with an older count.
-    batch.update(snapshot.ref, changes, { lastUpdateTime: snapshot.updateTime });
-
-    if (account) {
-      batch.create(account.reference, account.data);
-    }
+    batch.update(snapshot.ref, getFieldsToWrite(plan), { lastUpdateTime: snapshot.updateTime });
+    // Refused if the document exists by now, such as a username somebody just took.
+    newDocuments.forEach(({ reference, data }) => batch.create(reference, data));
   });
 
   return batch.commit();

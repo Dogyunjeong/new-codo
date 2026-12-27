@@ -10,13 +10,14 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import { afterAll } from 'vitest';
+import { FIRESTORE_EMULATOR_PORT } from '../support/emulatorPorts.mts';
 import { signInNewUser, type SignedInFirebase } from '../support/signedInFirebase.mts';
 
 // Refused requests are expected here; without this the SDK logs each of them.
 setLogLevel('silent');
 
 const ADMIN_DOCUMENTS_URL =
-  'http://127.0.0.1:8085/v1/projects/demo-ziririt/databases/(default)/documents';
+  `http://127.0.0.1:${FIRESTORE_EMULATOR_PORT}/v1/projects/demo-ziririt/databases/(default)/documents`;
 
 export interface StoredDocument extends DocumentData {
   id: string;
@@ -59,6 +60,21 @@ export const newProfile = (uid: string, overrides: DocumentData = {}): DocumentD
   ...overrides,
 });
 
+/** A profile can only be made together with the reservation of its username. */
+export const writeProfile = (
+  member: SignedInFirebase,
+  overrides: DocumentData = {},
+): Promise<void> => {
+  const profile = newProfile(member.uid, overrides);
+  const batch = writeBatch(member.db);
+  batch.set(doc(member.db, 'users', member.uid), profile);
+  batch.set(doc(member.db, 'usernames', profile.username), {
+    userId: member.uid,
+    createdAt: new Date(),
+  });
+  return batch.commit();
+};
+
 export const signInWithoutProfile = async (name: string): Promise<SignedInFirebase> => {
   const member = await signInNewUser(name);
   signedInMembers.push(member);
@@ -67,7 +83,7 @@ export const signInWithoutProfile = async (name: string): Promise<SignedInFireba
 
 export const signInMember = async (name: string): Promise<SignedInFirebase> => {
   const member = await signInWithoutProfile(name);
-  await setDoc(doc(member.db, 'users', member.uid), newProfile(member.uid));
+  await writeProfile(member);
   return member;
 };
 

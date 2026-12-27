@@ -1,55 +1,82 @@
 import React from 'react'
-import { View, TouchableOpacity, StyleSheet } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import { theme } from '../../constants/theme'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, View } from 'react-native'
+import { Theme } from '../../constants/theme'
+import type { StepPhotos } from '../../hooks/create/useStepPhotos'
+import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { IconButton } from '../common/IconButton'
+import { createTestIds } from './createTestIds'
+import { StepContentCounter } from './StepContentCounter'
+import { StepPhotoNoticeBox } from './StepPhotoNoticeBox'
 
 interface MediaToolbarProps {
-  onCamera?: () => void
-  onVideo?: () => void
-  onLink?: () => void
-  onGallery?: () => void
+  /** The result of `useStepPhotos` */
+  photos: StepPhotos
+  onAddLink: () => void
+  isDisabled: boolean
+  contentLength: number
 }
 
 export const MediaToolbar: React.FC<MediaToolbarProps> = ({
-  onCamera,
-  onVideo,
-  onLink,
-  onGallery,
+  photos,
+  onAddLink,
+  isDisabled,
+  contentLength,
 }) => {
+  const { t } = useTranslation()
+  const styles = useThemedStyles(createStyles)
+  const isAddingPhotosDisabled = isDisabled || photos.isAddingPhotos || !photos.canAddPhotos
+
   return (
     <View style={styles.container}>
-      <TouchableOpacity style={styles.button} onPress={onCamera} activeOpacity={0.7}>
-        <Ionicons name="camera-outline" size={24} color={theme.colors.secondaryText} />
-      </TouchableOpacity>
-      
-      <TouchableOpacity style={styles.button} onPress={onVideo} activeOpacity={0.7}>
-        <Ionicons name="videocam-outline" size={24} color={theme.colors.secondaryText} />
-      </TouchableOpacity>
-      
-      <TouchableOpacity style={styles.button} onPress={onLink} activeOpacity={0.7}>
-        <Ionicons name="link-outline" size={24} color={theme.colors.secondaryText} />
-      </TouchableOpacity>
-      
-      <TouchableOpacity style={styles.button} onPress={onGallery} activeOpacity={0.7}>
-        <Ionicons name="image-outline" size={24} color={theme.colors.secondaryText} />
-      </TouchableOpacity>
+      <View style={styles.tools}>
+        {photos.isCameraOffered && (
+          <IconButton
+            testID={createTestIds.cameraButton}
+            iconName="camera"
+            accessibilityLabel={t('create.photos.take')}
+            onPress={photos.takePhoto}
+            disabled={isAddingPhotosDisabled}
+            style={styles.tool}
+          />
+        )}
+        <IconButton
+          testID={createTestIds.linkButton}
+          iconName="link"
+          accessibilityLabel={t('create.link.add')}
+          onPress={onAddLink}
+          disabled={isDisabled}
+          style={styles.tool}
+        />
+        <IconButton
+          testID={createTestIds.galleryButton}
+          iconName="image"
+          accessibilityLabel={t('create.photos.choose')}
+          onPress={photos.choosePhotos}
+          disabled={isAddingPhotosDisabled}
+          style={styles.tool}
+        />
+        {contentLength > 0 && <StepContentCounter contentLength={contentLength} />}
+      </View>
+      {photos.notice && <StepPhotoNoticeBox notice={photos.notice} isDisabled={isDisabled} />}
     </View>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    backgroundColor: theme.colors.background,
-    borderTopWidth: 1,
-    borderTopColor: theme.colors.border,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  button: {
-    padding: theme.spacing.sm,
-    marginRight: theme.spacing.lg,
-  },
-})
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    container: {
+      gap: theme.spacing.md,
+    },
+    tools: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.spacing.lg,
+    },
+    tool: {
+      width: 48,
+      height: 48,
+      borderRadius: theme.borderRadius.lg,
+      backgroundColor: theme.colors.surfaceMuted,
+    },
+  })

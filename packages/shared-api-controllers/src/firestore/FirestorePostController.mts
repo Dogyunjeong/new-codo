@@ -3,19 +3,20 @@ import {
   deleteField,
   doc,
   getDoc,
-  getDocs,
+  getDocsFromServer,
   increment,
   limit,
   orderBy,
   query,
   runTransaction,
-  updateDoc,
   where,
 } from 'firebase/firestore';
 import { lowerCount } from './counts.mts';
 import { getEntityIfReadable } from './documentLookups.mts';
 import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
+import { getHiddenUserIds, toVisiblePosts } from './hiddenUsers.mts';
 import { snapshotToEntity } from './mappers.mts';
+import { commitWrites } from './onlineWrites.mts';
 import { deleteCommentsAndLikes, deletePhotoFiles } from './postDeletion.mts';
 import {
   fetchPosts,
@@ -44,7 +45,10 @@ import type {
 export class FirestorePostController extends FirestoreBaseController {
   // ----- Reading steps -----
 
-  /** Null when the step no longer exists. Throws when it is someone else's private step. */
+  /**
+   * Null when the step no longer exists or its author is hidden by a block.
+   * Throws when it is someone else's private step.
+   */
   public getStep = async (stepId: string): Promise<StepDetails | null> => {
     const { post } = await this.getPost(stepId);
 
@@ -62,32 +66,41 @@ export class FirestorePostController extends FirestoreBaseController {
   public getStepsByJourney = async (journeyId: string): Promise<StepDetails[]> =>
     buildStepDetails(this.ctx, await fetchPostsByJourney(this.ctx, journeyId));
 
-  /** Last saved first. Leaves out steps that were since deleted or made private. */
+  /**
+   * Last saved first. Leaves out steps that were since deleted or made private,
+   * and those of people hidden by a block.
+   */
   public getSavedSteps = async (): Promise<StepDetails[]> => {
     const uid = requireUid(this.ctx);
-    const savedSteps = await getDocs(
+    const savedSteps = await getDocsFromServer(
       query(collection(this.ctx.db, 'users', uid, 'savedSteps'), orderBy('createdAt', 'desc')),
     );
-    const posts = await Promise.all(
-      savedSteps.docs.map((savedStep) =>
-        getEntityIfReadable<ProgressPost>(doc(this.ctx.db, 'posts', savedStep.id)),
+    const [posts, hiddenUserIds] = await Promise.all([
+      Promise.all(
+        savedSteps.docs.map((savedStep) =>
+          getEntityIfReadable<ProgressPost>(doc(this.ctx.db, 'posts', savedStep.id)),
+        ),
       ),
-    );
+      getHiddenUserIds(this.ctx),
+    ]);
+    const readablePosts = posts.filter((post): post is ProgressPost => post !== null);
 
-    return buildStepDetails(
-      this.ctx,
-      posts.filter((post): post is ProgressPost => post !== null),
-    );
+    return buildStepDetails(this.ctx, toVisiblePosts(readablePosts, hiddenUserIds));
   };
 
   /** The signed-in user's own steps that were inspired by another step, newest first. */
   public getRelatedSteps = async (): Promise<StepDetails[]> => {
-    const posts = await fetchPosts(
-      this.ctx,
-      where('userId', '==', requireUid(this.ctx)),
-      where('inspiredFromPostId', '>', ''),
-    );
-    return buildStepDetails(this.ctx, [...posts].sort(compareNewestFirst));
+    const [posts, hiddenUserIds] = await Promise.all([
+      fetchPosts(
+        this.ctx,
+        where('userId', '==', requireUid(this.ctx)),
+        where('inspiredFromPostId', '>', ''),
+      ),
+      getHiddenUserIds(this.ctx),
+    ]);
+    const visiblePosts = toVisiblePosts(posts, hiddenUserIds);
+
+    return buildStepDetails(this.ctx, visiblePosts.sort(compareNewestFirst));
   };
 
   // ----- Changing steps -----
@@ -99,7 +112,7 @@ export class FirestorePostController extends FirestoreBaseController {
   };
 
   public deleteStep = async (stepId: string): Promise<void> => {
-    const { post } = await this.getPost(stepId);
+    const post = await this.getStoredPost(stepId);
 
     if (!post) {
       return;
@@ -147,9 +160,14 @@ export class FirestorePostController extends FirestoreBaseController {
 
   // ----- Stored posts, used by the old screens -----
 
+  /** Null when the post no longer exists or its author is hidden by a block. */
   public getPost = async (postId: string): Promise<{ post: ProgressPost | null }> => {
-    const snapshot = await getDoc(doc(this.ctx.db, 'posts', postId));
-    return { post: snapshotToEntity<ProgressPost>(snapshot) };
+    const [storedPost, hiddenUserIds] = await Promise.all([
+      this.getStoredPost(postId),
+      getHiddenUserIds(this.ctx),
+    ]);
+    const [post = null] = toVisiblePosts(storedPost ? [storedPost] : [], hiddenUserIds);
+    return { post };
   };
 
   public getUserPosts = async (userId: string): Promise<ProgressPost[]> =>
@@ -222,15 +240,20 @@ export class FirestorePostController extends FirestoreBaseController {
     postId: string,
     changes: UpdateProgressPostRequest,
   ): Promise<{ post: ProgressPost | null }> => {
-    await updateDoc(doc(this.ctx.db, 'posts', postId), {
-      content: changes.content === undefined ? undefined : toValidContent(changes.content),
-      hashtags: changes.hashtags && normalizeHashtags(changes.hashtags),
-      isMilestone: changes.isMilestone,
-      mediaFiles: changes.mediaFiles,
-      updatedAt: new Date(),
+    await commitWrites(this.ctx, (transaction) => {
+      transaction.update(doc(this.ctx.db, 'posts', postId), {
+        content: changes.content === undefined ? undefined : toValidContent(changes.content),
+        hashtags: changes.hashtags && normalizeHashtags(changes.hashtags),
+        isMilestone: changes.isMilestone,
+        mediaFiles: changes.mediaFiles,
+        updatedAt: new Date(),
+      });
     });
     return this.getPost(postId);
   };
+
+  private getStoredPost = async (postId: string): Promise<ProgressPost | null> =>
+    snapshotToEntity<ProgressPost>(await getDoc(doc(this.ctx.db, 'posts', postId)));
 
   private getInspiringPost = async (stepId: string | undefined): Promise<ProgressPost | null> => {
     if (!stepId) {
@@ -259,6 +282,7 @@ export class FirestorePostController extends FirestoreBaseController {
 
     return {
       stepId: inspiringPost.id,
+      authorId: inspiringPost.userId,
       authorUsername: author?.username ?? '',
       authorAvatarUrl: author?.avatarUrl,
       excerpt: toInspirationExcerpt(inspiringPost.content),

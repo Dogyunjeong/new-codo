@@ -23,22 +23,32 @@ const describeFieldChange = (snapshot, field, newValue) => {
   return `    ${field}: ${describeValue(snapshot.get(field))} -> ${describeValue(newValue)}`;
 };
 
-const describePlan = ({ snapshot, changes, account }) => {
-  const lines = Object.entries(changes).map(([field, newValue]) =>
+const describePlan = ({ snapshot, changes, newDocuments }) => {
+  const changedFields = Object.entries(changes).map(([field, newValue]) =>
     describeFieldChange(snapshot, field, newValue),
   );
+  const createdPaths = newDocuments.map(({ reference }) => `    created: ${reference.path}`);
 
-  if (account) {
-    return [`  ${snapshot.ref.path}`, ...lines, `    created: ${account.reference.path}`];
-  }
-
-  return [`  ${snapshot.ref.path}`, ...lines];
+  return [`  ${snapshot.ref.path}`, ...changedFields, ...createdPaths];
 };
 
 const countChangesByField = (changedPlans) =>
   changedPlans
     .flatMap(({ changes }) => Object.keys(changes))
     .reduce((counts, field) => ({ ...counts, [field]: (counts[field] ?? 0) + 1 }), {});
+
+const describeTotals = (changedPlans) => {
+  const totals = Object.entries(countChangesByField(changedPlans)).map(
+    ([field, count]) => `${field} ${count}`,
+  );
+  const newDocumentsCount = changedPlans.flatMap(({ newDocuments }) => newDocuments).length;
+
+  if (newDocumentsCount === 0) {
+    return `  fields: ${totals.join(', ')}`;
+  }
+
+  return `  fields: ${totals.join(', ') || 'none'}; new documents: ${newDocumentsCount}`;
+};
 
 const describeCollection = ({ name, readCount, changedPlans }) => {
   const heading = `${name}: ${readCount} read, ${changedPlans.length} to change`;
@@ -47,13 +57,9 @@ const describeCollection = ({ name, readCount, changedPlans }) => {
     return [heading];
   }
 
-  const fieldCounts = Object.entries(countChangesByField(changedPlans))
-    .map(([field, count]) => `${field} ${count}`)
-    .join(', ');
-
   return [
     heading,
-    `  fields: ${fieldCounts}`,
+    describeTotals(changedPlans),
     ...changedPlans.slice(0, SAMPLES_PER_COLLECTION).flatMap(describePlan),
   ];
 };

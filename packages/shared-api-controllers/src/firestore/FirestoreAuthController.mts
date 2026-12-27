@@ -1,8 +1,18 @@
-import { doc, getDoc, runTransaction } from 'firebase/firestore';
-import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
+import { doc, getDoc } from 'firebase/firestore';
+import {
+  FirestoreBaseController,
+  requireUid,
+  type FirestoreContext,
+} from './FirestoreContext.mts';
 import { snapshotToEntity } from './mappers.mts';
 import { toSearchKey } from './searchText.mts';
 import type { StoredUser } from './types.mts';
+import { findFreeUsername, type RandomSource } from './usernameGenerator.mts';
+import {
+  getReservationRef,
+  runReservationTransaction,
+  type UsernameReservation,
+} from './usernameReservations.mts';
 
 export interface EnsureUserInput {
   uid: string;
@@ -12,14 +22,6 @@ export interface EnsureUserInput {
   emailVerified?: boolean;
 }
 
-const usernameFromEmail = (email: string | null, uid: string): string => {
-  if (!email) {
-    return `user_${uid.slice(0, 8)}`;
-  }
-
-  return email.split('@')[0].toLowerCase().replace(/[^a-z0-9_]/g, '_');
-};
-
 /**
  * Firestore-backed auth controller.
  *
@@ -28,14 +30,23 @@ const usernameFromEmail = (email: string | null, uid: string): string => {
  * first sign-in (replacing the backend `/api/auth/verify` exchange).
  */
 export class FirestoreAuthController extends FirestoreBaseController {
+  /** `random` decides which username a new user gets. */
+  constructor(
+    ctx: FirestoreContext,
+    private readonly random: RandomSource = Math.random,
+  ) {
+    super(ctx);
+  }
+
   /**
    * Create the user document if it does not exist yet; return the stored user.
    * Runs as a transaction because the app may call it twice during one sign-in.
+   * A new user gets a made-up username, to keep or change later.
    */
   public ensureUser = async (input: EnsureUserInput): Promise<StoredUser> => {
     const userRef = doc(this.ctx.db, 'users', input.uid);
 
-    return runTransaction(this.ctx.db, async (transaction) => {
+    return runReservationTransaction(this.ctx, async (transaction) => {
       const existingUser = snapshotToEntity<StoredUser>(await transaction.get(userRef));
 
       if (existingUser) {
@@ -43,12 +54,17 @@ export class FirestoreAuthController extends FirestoreBaseController {
       }
 
       const now = new Date();
-      const username = usernameFromEmail(input.email, input.uid);
+      const username = await findFreeUsername(async (candidate) => {
+        const reservation = await transaction.get(getReservationRef(this.ctx, candidate));
+        return reservation.exists();
+      }, this.random);
+      const reservation: UsernameReservation = { userId: input.uid, createdAt: now };
       const user: StoredUser = {
         id: input.uid,
         username,
+        isUsernameChosen: false,
         displayName: input.displayName ?? undefined,
-        displayNameLower: toSearchKey(input.displayName ?? username),
+        displayNameLower: toSearchKey(input.displayName || username),
         avatarUrl: input.photoURL ?? undefined,
         interests: [],
         isPrivate: false,
@@ -61,6 +77,7 @@ export class FirestoreAuthController extends FirestoreBaseController {
       };
 
       transaction.set(userRef, user);
+      transaction.set(getReservationRef(this.ctx, username), reservation);
       transaction.set(doc(userRef, 'private', 'account'), { email: input.email, updatedAt: now });
 
       return user;

@@ -1,34 +1,44 @@
+import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
-import { View, Text, StyleSheet } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import { theme } from '../../constants/theme'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, Text, View } from 'react-native'
+import { Theme } from '../../constants/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { useThemedStyles } from '../../hooks/useThemedStyles'
 
 export const ReminderNote: React.FC = () => {
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const styles = useThemedStyles(createStyles)
+
   return (
-    <View style={styles.container}>
-      <Ionicons name="bulb-outline" size={16} color={theme.colors.secondaryText} />
-      <Text style={styles.text}>
-        Remember: Every hero faces ups and downs. Your authentic sharing - victories and struggles alike - lights the path for others on their journey.
-      </Text>
+    <View style={styles.note}>
+      <View aria-hidden style={styles.icon}>
+        <FontAwesome6 name="lightbulb" size={12} color={theme.colors.primaryText} solid />
+      </View>
+      <Text style={styles.text}>{t('create.reminder')}</Text>
     </View>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    backgroundColor: theme.colors.surface,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    marginHorizontal: theme.spacing.lg,
-    marginVertical: theme.spacing.xl,
-    borderRadius: theme.borderRadius.md,
-    gap: theme.spacing.sm,
-  },
-  text: {
-    ...theme.typography.caption,
-    color: theme.colors.secondaryText,
-    lineHeight: 18,
-    flex: 1,
-  },
-})
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    note: {
+      flexDirection: 'row',
+      gap: theme.spacing.sm,
+      marginTop: theme.spacing.lg,
+      marginHorizontal: theme.spacing.lg,
+      padding: theme.spacing.lg,
+      borderRadius: theme.borderRadius.lg,
+      backgroundColor: theme.colors.surface,
+    },
+    icon: {
+      paddingTop: theme.spacing.xs,
+    },
+    text: {
+      ...theme.typography.caption,
+      flex: 1,
+      lineHeight: 20,
+      color: theme.colors.secondaryText,
+    },
+  })

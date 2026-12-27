@@ -2,8 +2,7 @@ import {
   collection,
   doc,
   getDoc,
-  getDocs,
-  limit,
+  getDocsFromServer,
   orderBy,
   query,
   where,
@@ -11,18 +10,24 @@ import {
 } from 'firebase/firestore';
 import { MAX_IN_FILTER_VALUES, splitIntoChunks } from './chunks.mts';
 import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
+import { getHiddenUserIds, toVisiblePosts } from './hiddenUsers.mts';
 import { toJourneySummary } from './journeyMappers.mts';
-import { snapshotsToEntities } from './mappers.mts';
 import {
   fetchPosts,
   fetchPostsByJourney,
   fetchPostsByUser,
+  fetchVisiblePosts,
   newestPostsFirst,
   onlyPublicPosts,
 } from './postQueries.mts';
 import { lastKeyWithPrefix, toHashtag, toSearchKey } from './searchText.mts';
 import { buildStepDetails } from './stepDetails.mts';
-import { compareNewestFirst, pageConstraints, toPostPage } from './stepPages.mts';
+import {
+  afterCursor,
+  compareNewestFirst,
+  POSTS_TO_LOAD_PER_PAGE,
+  toPostPage,
+} from './stepPages.mts';
 import type {
   Journey,
   JourneyCategory,
@@ -34,22 +39,27 @@ import type {
   UserSummary,
 } from './types.mts';
 import { toUserSummary } from './userMappers.mts';
+import { fetchVisibleEntities } from './visibleEntities.mts';
 
 const EXPLORE_LIMIT = 10;
 const SEARCH_LIMIT = 20;
 const OWN_WEIGHT = 1_000_000;
 const MILESTONE_WEIGHT = 100_000;
 
-/** Feeds, explore and search. Everything here shows public steps only. */
+/**
+ * Feeds, explore and search. Everything here shows public steps only, and
+ * nothing of people hidden by a block.
+ */
 export class FirestoreFeedController extends FirestoreBaseController {
   // ----- Feeds, one page at a time -----
 
   /** Newest public steps; within a page, the user's interests come first. */
   public getForYouFeed = async (cursor?: string): Promise<StepPage> => {
-    const [posts, interests] = await Promise.all([
-      this.fetchPublicPostPage(cursor),
+    const [hiddenUserIds, interests] = await Promise.all([
+      getHiddenUserIds(this.ctx),
       this.getCurrentUserInterests(),
     ]);
+    const posts = await this.fetchPublicPostPage(hiddenUserIds, cursor);
     const { posts: pagePosts, nextCursor } = toPostPage(posts);
     const isInteresting = (post: ProgressPost): boolean => interests.includes(post.journeyCategory);
     const rankedPosts = [
@@ -62,25 +72,34 @@ export class FirestoreFeedController extends FirestoreBaseController {
 
   public getFollowingFeed = async (cursor?: string): Promise<StepPage> => {
     const uid = requireUid(this.ctx);
-    const follows = await getDocs(
-      query(collection(this.ctx.db, 'follows'), where('followerId', '==', uid)),
-    );
+    const [follows, hiddenUserIds] = await Promise.all([
+      getDocsFromServer(query(collection(this.ctx.db, 'follows'), where('followerId', '==', uid))),
+      getHiddenUserIds(this.ctx),
+    ]);
     const followingIds = follows.docs.map((follow) => follow.data().followingId as string);
 
     // One query takes 30 authors at most, so load a page per group and merge them.
     const postsPerGroup = await Promise.all(
       splitIntoChunks(followingIds, MAX_IN_FILTER_VALUES).map((followingIdChunk) =>
-        this.fetchPublicPostPage(cursor, where('userId', 'in', followingIdChunk)),
+        this.fetchPublicPostPage(hiddenUserIds, cursor, where('userId', 'in', followingIdChunk)),
       ),
     );
 
     return this.toStepPage(postsPerGroup.flat().sort(compareNewestFirst));
   };
 
-  public getCategoryFeed = async (category: JourneyCategory, cursor?: string): Promise<StepPage> =>
-    this.toStepPage(
-      await this.fetchPublicPostPage(cursor, where('journeyCategory', '==', category)),
+  public getCategoryFeed = async (
+    category: JourneyCategory,
+    cursor?: string,
+  ): Promise<StepPage> => {
+    const hiddenUserIds = await getHiddenUserIds(this.ctx);
+    const posts = await this.fetchPublicPostPage(
+      hiddenUserIds,
+      cursor,
+      where('journeyCategory', '==', category),
     );
+    return this.toStepPage(posts);
+  };
 
   // ----- Discovering -----
 
@@ -89,15 +108,17 @@ export class FirestoreFeedController extends FirestoreBaseController {
     popularSteps: StepDetails[];
     journeys: JourneySummary[];
   }> => {
+    const hiddenUserIds = await getHiddenUserIds(this.ctx);
     const [popularPosts, journeys] = await Promise.all([
-      fetchPosts(
+      fetchVisiblePosts(
         this.ctx,
+        hiddenUserIds,
+        EXPLORE_LIMIT,
         onlyPublicPosts,
         orderBy('likesCount', 'desc'),
         orderBy('createdAt', 'desc'),
-        limit(EXPLORE_LIMIT),
       ),
-      this.fetchPublicJourneys(orderBy('lastStepAt', 'desc'), limit(EXPLORE_LIMIT)),
+      this.fetchPublicJourneys(hiddenUserIds, EXPLORE_LIMIT, orderBy('lastStepAt', 'desc')),
     ]);
 
     return { popularSteps: await buildStepDetails(this.ctx, popularPosts), journeys };
@@ -113,14 +134,21 @@ export class FirestoreFeedController extends FirestoreBaseController {
       return { users: [], journeys: [], steps: [] };
     }
 
+    const hiddenUserIds = await getHiddenUserIds(this.ctx);
     const [users, journeys, posts] = await Promise.all([
-      this.searchUsers(searchKey),
+      this.searchUsers(hiddenUserIds, searchKey),
       this.fetchPublicJourneys(
+        hiddenUserIds,
+        SEARCH_LIMIT,
         where('titleLower', '>=', searchKey),
         where('titleLower', '<=', lastKeyWithPrefix(searchKey)),
-        limit(SEARCH_LIMIT),
       ),
-      this.fetchPostsByHashtag(searchKey, limit(SEARCH_LIMIT)),
+      fetchVisiblePosts(
+        this.ctx,
+        hiddenUserIds,
+        SEARCH_LIMIT,
+        ...this.hashtagConstraints(searchKey),
+      ),
     ]);
 
     return { users, journeys, steps: await buildStepDetails(this.ctx, posts) };
@@ -129,11 +157,12 @@ export class FirestoreFeedController extends FirestoreBaseController {
   // ----- Page-numbered feeds, used by the old screens -----
 
   public getHomeFeed = async (page = 1, pageSize = 20): Promise<{ posts: ProgressPost[] }> => {
-    const posts = await fetchPosts(
+    const posts = await fetchVisiblePosts(
       this.ctx,
+      await getHiddenUserIds(this.ctx),
+      page * pageSize,
       onlyPublicPosts,
       ...newestPostsFirst,
-      limit(page * pageSize),
     );
     return { posts: this.paginate(this.rankForHome(posts), page, pageSize) };
   };
@@ -158,9 +187,13 @@ export class FirestoreFeedController extends FirestoreBaseController {
     hashtag: string,
     page = 1,
     pageSize = 20,
-  ): Promise<{ posts: ProgressPost[] }> => ({
-    posts: this.paginate(await this.fetchPostsByHashtag(hashtag), page, pageSize),
-  });
+  ): Promise<{ posts: ProgressPost[] }> => {
+    const [posts, hiddenUserIds] = await Promise.all([
+      fetchPosts(this.ctx, ...this.hashtagConstraints(hashtag)),
+      getHiddenUserIds(this.ctx),
+    ]);
+    return { posts: this.paginate(toVisiblePosts(posts, hiddenUserIds), page, pageSize) };
+  };
 
   // Serverless: nothing to invalidate, queries are always live.
   public refreshFeed = async (): Promise<{ success: boolean }> => ({ success: true });
@@ -168,15 +201,18 @@ export class FirestoreFeedController extends FirestoreBaseController {
   // ----- Shared steps -----
 
   private fetchPublicPostPage = async (
+    hiddenUserIds: Set<string>,
     cursor: string | undefined,
     ...filters: QueryConstraint[]
   ): Promise<ProgressPost[]> =>
-    fetchPosts(
+    fetchVisiblePosts(
       this.ctx,
+      hiddenUserIds,
+      POSTS_TO_LOAD_PER_PAGE,
       onlyPublicPosts,
       ...filters,
       ...newestPostsFirst,
-      ...pageConstraints(cursor),
+      ...afterCursor(cursor),
     );
 
   private toStepPage = async (posts: ProgressPost[]): Promise<StepPage> => {
@@ -184,44 +220,43 @@ export class FirestoreFeedController extends FirestoreBaseController {
     return { steps: await buildStepDetails(this.ctx, pagePosts), nextCursor };
   };
 
-  private fetchPostsByHashtag = async (
-    hashtag: string,
-    ...constraints: QueryConstraint[]
-  ): Promise<ProgressPost[]> =>
-    fetchPosts(
-      this.ctx,
-      onlyPublicPosts,
-      where('hashtags', 'array-contains', toHashtag(hashtag)),
-      ...newestPostsFirst,
-      ...constraints,
-    );
+  private hashtagConstraints = (hashtag: string): QueryConstraint[] => [
+    onlyPublicPosts,
+    where('hashtags', 'array-contains', toHashtag(hashtag)),
+    ...newestPostsFirst,
+  ];
 
   private fetchPublicJourneys = async (
+    hiddenUserIds: Set<string>,
+    wantedCount: number,
     ...constraints: QueryConstraint[]
   ): Promise<JourneySummary[]> => {
-    const snapshot = await getDocs(
+    const journeys = await fetchVisibleEntities<Journey>(
       query(collection(this.ctx.db, 'journeys'), where('isPrivate', '==', false), ...constraints),
+      (journey) => !hiddenUserIds.has(journey.userId),
+      wantedCount,
     );
-    return snapshotsToEntities<Journey>(snapshot).map(toJourneySummary);
+    return journeys.map(toJourneySummary);
   };
 
-  private searchUsers = async (searchKey: string): Promise<UserSummary[]> => {
-    const matchingSnapshots = await Promise.all(
+  private searchUsers = async (
+    hiddenUserIds: Set<string>,
+    searchKey: string,
+  ): Promise<UserSummary[]> => {
+    const matchingUsers = await Promise.all(
       ['displayNameLower', 'username'].map((field) =>
-        getDocs(
+        fetchVisibleEntities<StoredUser>(
           query(
             collection(this.ctx.db, 'users'),
             where(field, '>=', searchKey),
             where(field, '<=', lastKeyWithPrefix(searchKey)),
-            limit(SEARCH_LIMIT),
           ),
+          (user) => !hiddenUserIds.has(user.id),
+          SEARCH_LIMIT,
         ),
       ),
     );
-    const matchingUsers = matchingSnapshots.flatMap((snapshot) =>
-      snapshotsToEntities<StoredUser>(snapshot),
-    );
-    const uniqueUsers = new Map(matchingUsers.map((user) => [user.id, user]));
+    const uniqueUsers = new Map(matchingUsers.flat().map((user) => [user.id, user]));
 
     return [...uniqueUsers.values()].slice(0, SEARCH_LIMIT).map(toUserSummary);
   };
