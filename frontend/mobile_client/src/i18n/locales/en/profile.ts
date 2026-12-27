@@ -1,3 +1,4 @@
+import { blocking } from './profile/blocking'
 import { editProfile } from './profile/editProfile'
 import { follow } from './profile/follow'
 import { profileView } from './profile/profileView'
@@ -8,4 +9,5 @@ export const profile = {
   follow,
   edit: editProfile,
   settings,
+  blocking,
 } as const
