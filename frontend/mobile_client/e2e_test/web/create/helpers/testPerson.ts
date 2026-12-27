@@ -93,11 +93,15 @@ export const createTestJourney = async (
   return { id, title };
 };
 
-/** A public step, so that somebody else can be inspired by it. */
+/** Public by default, so that somebody else can be inspired by it. */
 export const createTestStep = async (
   author: TestPerson,
   journey: TestJourney,
-  { content, hashtags = [] }: { content: string; hashtags?: string[] },
+  {
+    content,
+    hashtags = [],
+    isPrivate = false,
+  }: { content: string; hashtags?: string[]; isPrivate?: boolean },
 ): Promise<TestStep> => {
   const id = createId();
   const createdAt = minutesAgo(30);
@@ -108,7 +112,7 @@ export const createTestStep = async (
     journeyId: journey.id,
     journeyTitle: journey.title,
     journeyCategory: 'learning',
-    isPrivate: false,
+    isPrivate,
     content,
     mediaFiles: [],
     hashtags,
