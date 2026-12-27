@@ -1,14 +1,14 @@
 # Mobile rebuild: handover
 
-Start here when you continue this work in a new session. Status on 2026-12-27.
+Start here when you continue this work in a new session. Status on 2026-12-28.
 
 Goal: every Phase 1 screen of the mobile app matches its mockup, uses real data and
 passes its checks in a running app.
 
 ## Where things stand
 
-Parts 1 to 9 of 10 are merged and pushed on `feat/integration`. Nothing is deployed. Still being
-built: Delete Account (part 6). Appearance and Remove Photo are not built.
+Parts 1 to 9 of 10 are merged and pushed on `feat/integration`, including Delete Account. Nothing is
+deployed. Appearance and Remove Photo are not built.
 
 | Part | Result | Where |
 | --- | --- | --- |
@@ -18,22 +18,29 @@ built: Delete Account (part 6). Appearance and Remove Photo are not built.
 
 ## What to do next
 
-1. Merge Delete Account when it is ready. Until everything is built, check merges with typecheck,
-   lint, builds and quick unit tests only. The user decided this: write unit tests now, keep
-   browser tests few, and run everything at the end.
+1. Until the follow-ups of the refactor are in too, check merges with typecheck, lint, builds and unit
+   tests only. The user decided this: write unit tests now, keep browser tests few, and run
+   everything at the end.
 2. Run the tests that are still owed, listed below.
 3. Finish part 10 and open a draft pull request.
 4. Check the app on a phone, then go live. Both lists are below.
 
 ### Tests still owed (run them when everything is built)
 
-- [ ] The full browser suite (`e2e:web`), 242 tests. The last run was stopped at commit `49e2af0`,
+- [ ] The full browser suite (`e2e:web`), 242 tests when it last ran. The last run was stopped at commit `49e2af0`,
       after 220 tests: 214 passed and 6 failed. Nothing newer was tried in a browser. Since
       then the refactor `d6a1017` to `7c1331f` changed most screens, so every test is owed again.
 - [ ] All of `e2e_test/web/journey`, because its shared helper changed. Five of the six failures were
       here (`journeyDetail.spec.ts` and `newJourney.spec.ts`). The cause was found and fixed in
       `90ff868`: saves now run in transactions, which no longer wait in line behind each other, and
       the tests held back the wrong requests. The fix has unit tests but has not run in a browser.
+- [ ] The 11 tests of Delete Account, which have never run:
+      `e2e_test/web/profile/deleteAccount.spec.ts` (6),
+      `e2e_test/web/profile/deleteAccountGoogle.spec.ts` (2) and
+      `e2e_test/web/profile/deleteAccountUnfinished.spec.ts` (3).
+- [ ] An account switch between two browser tabs: start Delete Account in one tab, log in to another
+      account in the second tab, then confirm in the first. Neither account's data may be deleted by
+      mistake. No browser test covers this yet, only unit tests.
 - [ ] `editProfile.spec.ts` "a chosen photo ... is stored without hidden data". The old version
       failed because it expected the unchanged file. The new version has not been run.
 - [ ] `editProfileUsernameTests.ts` "someone without a name does not get their username stored as
@@ -87,6 +94,29 @@ Never done so far: the bundles build, but nobody has opened the app on a device 
       `data-layer.md` has the exact order under "Before a live deploy", and why it matters.
       The backfill script reaches only the emulator today, so a live version is still to be written.
 
+Delete Account adds these, all before the release:
+
+- [ ] Its rules and index go out in the order above. The new index is `comments` by `userId` across
+      all posts; wait until it is built, because deleting an account searches with it.
+- [ ] Google Play: give people a way to ask for deletion without the app, on a web page or by email,
+      enter that address in the Play Console, and fill in the Data safety form.
+- [ ] Apple: set the Services ID, the team ID and the key for Sign in with Apple in Firebase. Then
+      delete an account on a real iPhone and check that Apple no longer lists the app. The emulators
+      cannot do this. If it fails, the account is still deleted and the app asks the person to remove
+      the app at account.apple.com.
+- [ ] Privacy policy: say what is kept after a deletion. That is reports by and about the person, and
+      the blocks that others placed on them. The app says this too (`i18n/locales/en/profile/deleteAccount.ts`).
+
+Limits that only a server function (Cloud Function) could remove:
+
+- The app deletes everything itself, so it has to stay open. A deletion that stops halfway waits
+  until the person logs in again and finishes it.
+- Quotes of the person in other people's private steps cannot be found. They stay stored, and the app
+  hides them.
+- Blocks that others placed on the person stay, because a rule that lets the blocked person delete
+  them would let anybody get around a block.
+- Other devices stay signed in for up to an hour. The rules only let them delete, not create.
+
 ## Decisions already made
 
 - Mobile only. `frontend/wjl-client` does not exist in this repo.
@@ -118,15 +148,15 @@ yarn workspace mobile_client e2e:web
 cd test/api-tests && yarn test:firestore
 ```
 
-## Check results on 2026-12-27
+## Check results on 2026-12-28
 
 | Check | Result |
 | --- | --- |
-| Firestore rules and controllers | 181 of 181 pass |
+| Firestore rules and controllers | 301 of 301 pass |
 | Backfill | 9 of 9 pass |
 | Web, iOS and Android bundles | All build |
 | Lint | 0 errors, 0 warnings |
-| Mobile unit tests | 94 of 94 pass |
+| Mobile unit tests | 189 of 189 pass |
 | Mobile typecheck | 0 errors. If it complains about a route, start Expo once: the generated list is old |
 | Web browser tests | Not finished, see "Tests still owed" |
 
