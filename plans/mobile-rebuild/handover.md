@@ -28,7 +28,8 @@ built: Delete Account (part 6). Appearance and Remove Photo are not built.
 ### Tests still owed (run them when everything is built)
 
 - [ ] The full browser suite (`e2e:web`), 242 tests. The last run was stopped at commit `49e2af0`,
-      after 220 tests: 214 passed and 6 failed. Nothing newer was tried in a browser.
+      after 220 tests: 214 passed and 6 failed. Nothing newer was tried in a browser. Since
+      then the refactor `d6a1017` to `7c1331f` changed most screens, so every test is owed again.
 - [ ] All of `e2e_test/web/journey`, because its shared helper changed. Five of the six failures were
       here (`journeyDetail.spec.ts` and `newJourney.spec.ts`). The cause was found and fixed in
       `90ff868`: saves now run in transactions, which no longer wait in line behind each other, and
@@ -121,11 +122,11 @@ cd test/api-tests && yarn test:firestore
 
 | Check | Result |
 | --- | --- |
-| Firestore rules and controllers | 173 of 173 pass |
+| Firestore rules and controllers | 181 of 181 pass |
 | Backfill | 9 of 9 pass |
 | Web, iOS and Android bundles | All build |
-| Lint | 0 errors, 8 warnings |
-| Mobile unit tests | 44 of 44 pass |
+| Lint | 0 errors, 0 warnings |
+| Mobile unit tests | 94 of 94 pass |
 | Mobile typecheck | 0 errors. If it complains about a route, start Expo once: the generated list is old |
 | Web browser tests | Not finished, see "Tests still owed" |
 
@@ -143,7 +144,6 @@ and a new build first.
   before looking for a bug.
 - The Terms and Privacy Policy addresses are still empty in `src/config/legalLinks.ts`. The owner
   has to provide them.
-- Each screen team made its own `SkeletonBlock`. Share one (part 10).
 - `formatRelativeTime` shows older dates as "Dec 10, 2026"; `SPECS.md` wants the full month (part 10).
 - `ProfileService.getFollowing` reads the profile of every followed person. Discover needs only the
   ids, so an ids-only read would save many reads.
@@ -158,8 +158,7 @@ and a new build first.
 - Leftovers from the merge, all for part 10: the journey timeline has its own `StepMenu` and should
   use `components/feed/StepMenu` (with `isShareHidden` for private journeys); `OtherProfileMenu.tsx`
   needs the full-size View while `isChangingPanel` is true, or a fast double click reaches the
-  profile behind; `hooks/feed/shareText.ts` and `hooks/profile/shareText.ts` are near duplicates;
-  `components/profile/JourneyCard.tsx` can go if nothing imports it.
+  profile behind.
 - After an unblock, a step screen that stayed open hides that person's comments until it is opened
   again (`useStepComments.ts`).
 - `Toast` has no action button, so toasts offer no "Try Again" as `SPECS.md` asks.
