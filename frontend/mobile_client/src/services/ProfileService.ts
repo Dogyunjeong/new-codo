@@ -19,7 +19,8 @@ import type {
 import { AuthService } from './AuthService';
 
 export interface UpdateOwnProfileInput {
-  displayName: string;
+  /** Leave out when it did not change: people without a name are shown by their username. */
+  displayName?: string;
   bio: string;
   interests: string[];
   /** A new photo from the phone. Leave out to keep the current one. */

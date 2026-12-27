@@ -22,7 +22,11 @@ export interface UserProfile extends UserSummary {
 }
 
 export interface UpdateOwnProfileRequest {
-  displayName: string;
+  /**
+   * Leave out when it did not change. Someone without a name is shown by their
+   * username, and that must not be stored as their name.
+   */
+  displayName?: string;
   bio: string;
   interests: string[];
   avatarUrl?: string;

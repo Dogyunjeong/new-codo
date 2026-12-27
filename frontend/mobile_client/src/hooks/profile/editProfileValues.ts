@@ -53,9 +53,22 @@ export const addInterest = (interests: string[], typedInterest: string): string[
   return [...interests, newInterest]
 }
 
+/** The name field shows the username of someone without a name, which is no name to store. */
+const findNameChange = (
+  profile: UserProfile,
+  values: EditProfileValues
+): Pick<UpdateOwnProfileInput, 'displayName'> => {
+  const displayName = values.displayName.trim()
+
+  return displayName === profile.displayName.trim() ? {} : { displayName }
+}
+
 /** A tag that was typed but not added counts too, so it isn't lost. */
-const toProfileUpdate = (values: EditProfileValues): UpdateOwnProfileInput => ({
-  displayName: values.displayName.trim(),
+const toProfileUpdate = (
+  profile: UserProfile,
+  values: EditProfileValues
+): UpdateOwnProfileInput => ({
+  ...findNameChange(profile, values),
   bio: values.bio.trim(),
   interests: addInterest(values.interests, values.interestDraft),
   localAvatarUri: values.localAvatarUri,
@@ -65,14 +78,14 @@ const findProfileChange = (
   profile: UserProfile,
   values: EditProfileValues
 ): UpdateOwnProfileInput | undefined => {
-  const profileUpdate = toProfileUpdate(values)
+  const profileUpdate = toProfileUpdate(profile, values)
   const isInterestChanged =
     profileUpdate.interests.length !== profile.interests.length ||
     profileUpdate.interests.some((interest, index) => interest !== profile.interests[index])
   const isProfileChanged =
     isInterestChanged ||
     profileUpdate.localAvatarUri !== undefined ||
-    profileUpdate.displayName !== profile.displayName.trim() ||
+    profileUpdate.displayName !== undefined ||
     profileUpdate.bio !== (profile.bio ?? '').trim()
 
   return isProfileChanged ? profileUpdate : undefined

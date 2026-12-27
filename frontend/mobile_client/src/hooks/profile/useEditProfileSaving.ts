@@ -17,8 +17,12 @@ interface SaveHandlers {
   onSaved: () => void
 }
 
-const toProfileOfUser = ({ displayName, bio, avatarUrl }: UserProfile) => ({
-  displayName,
+/** Without a name, `displayName` is the username, which must not become the user's name. */
+const toProfileOfUser = (
+  { displayName, bio, avatarUrl }: UserProfile,
+  isNameChanged: boolean
+) => ({
+  ...(isNameChanged && { displayName }),
   bio,
   ...(avatarUrl && { photoURL: avatarUrl }),
 })
@@ -40,13 +44,14 @@ export const useEditProfileSaving = () => {
     const profileService = ProfileService.getInstance()
     const savingUserId = getSignedInUserId()
     const isAccountSwitched = () => getSignedInUserId() !== savingUserId
+    const isNameChanged = changes.profile?.displayName !== undefined
     let storedUsername: string | undefined
 
     // Once per Save, so the open profiles reload only once.
     const publishStoredChanges = (storedProfile?: UserProfile) => {
       updateUser({
         ...(storedUsername && { username: storedUsername }),
-        ...(storedProfile && toProfileOfUser(storedProfile)),
+        ...(storedProfile && toProfileOfUser(storedProfile, isNameChanged)),
       })
       notifyProfileChanged()
     }

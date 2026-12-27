@@ -2,7 +2,13 @@ import { expect, test, type APIRequestContext, type Page } from '@playwright/tes
 import { editProfileTestIds } from '../../../src/components/profile/edit/editProfileTestIds';
 import { settingsTestIds } from '../../../src/components/profile/settings/settingsTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { FREE_USERNAME, readMarcus, readUsernameOwnerId, reserveUsername } from './editProfileMarcus';
+import {
+  FREE_USERNAME,
+  readMarcus,
+  readUsernameOwnerId,
+  removeMarcusName,
+  reserveUsername,
+} from './editProfileMarcus';
 import { openEditProfile, save } from './editProfilePage';
 import { openOwnProfile } from './profileViewData';
 
@@ -179,6 +185,28 @@ export const describeUsernameChanges = () => {
     await page.waitForTimeout(3000);
     await expect(usernameError(page)).toHaveCount(0);
     await expect(saveButton(page)).toBeEnabled();
+  });
+
+  test('someone without a name does not get their username stored as their name', async ({
+    page,
+    request,
+  }) => {
+    await removeMarcusName(request);
+    await openOwnProfile(page);
+    await page.getByTestId(testIds.profile.editButton).click();
+    await expect(page.getByTestId(editProfileTestIds.nameInput)).toHaveValue('marcusbell');
+
+    await page.getByTestId(editProfileTestIds.bioInput).fill('Writing code now.');
+    await save(page);
+    await expect(page.getByTestId(testIds.profile.bio)).toHaveText('Writing code now.');
+    expect((await readMarcus(request)).displayName).toBeUndefined();
+
+    await page.getByTestId(testIds.profile.editButton).click();
+    await usernameInput(page).fill(FREE_USERNAME);
+    await save(page);
+    await expect(page.getByTestId(testIds.profile.username)).toHaveText(`@${FREE_USERNAME}`);
+    await expect(page.getByRole('heading', { name: FREE_USERNAME, exact: true })).toBeVisible();
+    expect((await readMarcus(request)).displayName).toBeUndefined();
   });
 
   test('changing only the name leaves the username alone', async ({ page, request }) => {
