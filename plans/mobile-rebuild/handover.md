@@ -29,12 +29,10 @@ built: Delete Account (part 6). Appearance and Remove Photo are not built.
 
 - [ ] The full browser suite (`e2e:web`), 242 tests. The last run was stopped at commit `49e2af0`,
       after 220 tests: 214 passed and 6 failed. Nothing newer was tried in a browser.
-- [ ] Five of those failures are in Journeys and have no known cause yet. All are about a lost
-      connection or a refused save, and the screens were built before the data layer's offline
-      changes, so they may be real:
-      `journeyDetail.spec.ts` "a step that can't be saved goes back" and "a delete that gets stuck
-      closes its question"; `newJourney.spec.ts` "a failed save keeps what was typed" and "a
-      discarded journey does not stay" (1 and 2 saves).
+- [ ] All of `e2e_test/web/journey`, because its shared helper changed. Five of the six failures were
+      here (`journeyDetail.spec.ts` and `newJourney.spec.ts`). The cause was found and fixed in
+      `90ff868`: saves now run in transactions, which no longer wait in line behind each other, and
+      the tests held back the wrong requests. The fix has unit tests but has not run in a browser.
 - [ ] `editProfile.spec.ts` "a chosen photo ... is stored without hidden data". The old version
       failed because it expected the unchanged file. The new version has not been run.
 - [ ] `editProfileUsernameTests.ts` "someone without a name does not get their username stored as
@@ -125,7 +123,7 @@ cd test/api-tests && yarn test:firestore
 | Backfill | 9 of 9 pass |
 | Web, iOS and Android bundles | All build |
 | Lint | 0 errors, 8 warnings |
-| Mobile unit tests | 13 of 13 pass |
+| Mobile unit tests | 28 of 28 pass |
 | Mobile typecheck | 0 errors. If it complains about a route, start Expo once: the generated list is old |
 | Web browser tests | Not finished, see "Tests still owed" |
 
