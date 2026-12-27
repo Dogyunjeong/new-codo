@@ -26,7 +26,8 @@ import {
 } from './postQueries.mts';
 import { normalizeHashtags } from './searchText.mts';
 import { toInspirationExcerpt, toValidContent, toValidLinkUrl } from './stepContent.mts';
-import { buildStepDetails, getPhotoUrls } from './stepDetails.mts';
+import { buildStepDetails, getPhotoUrls, toStepDetails } from './stepDetails.mts';
+import { StepInspirationError } from './stepInspirationError.mts';
 import { compareNewestFirst } from './stepPages.mts';
 import type {
   CreateStepRequest,
@@ -105,10 +106,25 @@ export class FirestorePostController extends FirestoreBaseController {
 
   // ----- Changing steps -----
 
+  /**
+   * Everything the result needs is read before or while saving. A read that
+   * failed afterwards would report a saved step as failed, and the app would
+   * then delete its photos and offer to share it again.
+   *
+   * Throws a StepInspirationError when the inspiring step cannot be quoted.
+   */
   public createStep = async (request: CreateStepRequest): Promise<StepDetails> => {
-    const { post } = await this.createPost(request);
-    const [step] = await buildStepDetails(this.ctx, [post]);
-    return step;
+    const author = snapshotToEntity<StoredUser>(
+      await getDoc(doc(this.ctx.db, 'users', requireUid(this.ctx))),
+    );
+    const { post, journey } = await this.saveNewPost(request);
+
+    return toStepDetails(post, {
+      author: author ?? undefined,
+      journey,
+      isLikedByMe: false,
+      isSavedByMe: false,
+    });
   };
 
   public deleteStep = async (stepId: string): Promise<void> => {
@@ -174,6 +190,13 @@ export class FirestorePostController extends FirestoreBaseController {
     fetchPostsByUser(this.ctx, userId);
 
   public createPost = async (request: CreateStepRequest): Promise<{ post: ProgressPost }> => {
+    const { post } = await this.saveNewPost(request);
+    return { post };
+  };
+
+  private saveNewPost = async (
+    request: CreateStepRequest,
+  ): Promise<{ post: ProgressPost; journey: Journey }> => {
     const uid = requireUid(this.ctx);
     const content = toValidContent(request.content);
 
@@ -187,15 +210,25 @@ export class FirestorePostController extends FirestoreBaseController {
     const postRef = doc(collection(this.ctx.db, 'posts'));
     const journeyRef = doc(this.ctx.db, 'journeys', request.journeyId);
 
-    const post = await runTransaction(this.ctx.db, async (transaction) => {
-      const journey = snapshotToEntity<Journey>(await transaction.get(journeyRef));
+    return runTransaction(this.ctx.db, async (transaction) => {
+      const [journeySnapshot, postSnapshot] = await Promise.all([
+        transaction.get(journeyRef),
+        transaction.get(postRef),
+      ]);
+      const journey = snapshotToEntity<Journey>(journeySnapshot);
+      const savedPost = snapshotToEntity<ProgressPost>(postSnapshot);
 
       if (!journey) {
         throw new Error('Journey not found');
       }
 
+      // An earlier try was saved, but its answer got lost.
+      if (savedPost) {
+        return { post: savedPost, journey };
+      }
+
       if (inspiringPost?.isPrivate && !journey.isPrivate) {
-        throw new Error('A public step cannot quote a private one');
+        throw new StepInspirationError('private');
       }
 
       const now = new Date();
@@ -230,10 +263,8 @@ export class FirestorePostController extends FirestoreBaseController {
       });
       transaction.update(doc(this.ctx.db, 'users', uid), { stepsCount: increment(1) });
 
-      return newPost;
+      return { post: newPost, journey: { ...journey, stepsCount: (journey.stepsCount ?? 0) + 1 } };
     });
-
-    return { post };
   };
 
   public updatePost = async (
@@ -260,13 +291,16 @@ export class FirestorePostController extends FirestoreBaseController {
       return null;
     }
 
-    const { post } = await this.getPost(stepId);
+    const [storedPost, hiddenUserIds] = await Promise.all([
+      getEntityIfReadable<ProgressPost>(doc(this.ctx.db, 'posts', stepId)),
+      getHiddenUserIds(this.ctx),
+    ]);
 
-    if (!post) {
-      throw new Error('The inspiring step no longer exists');
+    if (!storedPost || hiddenUserIds.has(storedPost.userId)) {
+      throw new StepInspirationError('missing');
     }
 
-    return post;
+    return storedPost;
   };
 
   private toInspiration = async (

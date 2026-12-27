@@ -80,7 +80,8 @@ export class PostService {
     try {
       return await this.postController.createStep({ ...step, mediaFiles });
     } catch (error) {
-      await mediaController.deletePhotos(mediaFiles);
+      // Not awaited: without a connection it would only hold back the error.
+      void mediaController.deletePhotos(mediaFiles);
       throw error;
     }
   }

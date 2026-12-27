@@ -9,6 +9,7 @@ import {
   type Journey,
   type ProgressPost,
   type StepDetails,
+  type StoredUser,
 } from './types.mts';
 
 export const getPhotoUrls = (post: ProgressPost): string[] =>
@@ -92,6 +93,35 @@ const toStepJourney = (post: ProgressPost, journey: Journey | undefined): StepDe
   };
 };
 
+interface PostSurroundings {
+  author: StoredUser | undefined;
+  journey: Journey | undefined;
+  isLikedByMe: boolean;
+  isSavedByMe: boolean;
+}
+
+/** One step from documents that are already loaded. */
+export const toStepDetails = (
+  post: ProgressPost,
+  { author, journey, isLikedByMe, isSavedByMe }: PostSurroundings,
+): StepDetails => ({
+  id: post.id,
+  author: toAuthorDetails(post.userId, author),
+  journey: toStepJourney(post, journey),
+  content: post.content,
+  photoUrls: getPhotoUrls(post),
+  linkUrl: post.linkUrl,
+  hashtags: post.hashtags ?? [],
+  moment: post.moment ?? null,
+  isMilestone: post.isMilestone ?? false,
+  inspiredBy: post.inspiredBy ?? null,
+  createdAt: post.createdAt,
+  likesCount: post.likesCount ?? 0,
+  commentsCount: post.commentsCount ?? 0,
+  isLikedByMe,
+  isSavedByMe,
+});
+
 /**
  * Turn stored posts into the steps the app shows, in the same order. Authors,
  * journeys, likes and saves are each looked up once for the whole list.
@@ -108,21 +138,12 @@ export const buildStepDetails = async (
     getSavedPostIds(ctx, postIds),
   ]);
 
-  return posts.map((post) => ({
-    id: post.id,
-    author: toAuthorDetails(post.userId, authorsById.get(post.userId)),
-    journey: toStepJourney(post, journeysById.get(post.journeyId)),
-    content: post.content,
-    photoUrls: getPhotoUrls(post),
-    linkUrl: post.linkUrl,
-    hashtags: post.hashtags ?? [],
-    moment: post.moment ?? null,
-    isMilestone: post.isMilestone ?? false,
-    inspiredBy: post.inspiredBy ?? null,
-    createdAt: post.createdAt,
-    likesCount: post.likesCount ?? 0,
-    commentsCount: post.commentsCount ?? 0,
-    isLikedByMe: likedPostIds.has(post.id),
-    isSavedByMe: savedPostIds.has(post.id),
-  }));
+  return posts.map((post) =>
+    toStepDetails(post, {
+      author: authorsById.get(post.userId),
+      journey: journeysById.get(post.journeyId),
+      isLikedByMe: likedPostIds.has(post.id),
+      isSavedByMe: savedPostIds.has(post.id),
+    }),
+  );
 };
