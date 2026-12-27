@@ -1,10 +1,10 @@
 import { UserSummary } from '@base/shared-types'
 import React from 'react'
-import { FlatList, RefreshControl, StyleSheet } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useProfileNavigation } from '../../../hooks/profile/useProfileNavigation'
-import { useTheme } from '../../../hooks/useTheme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { PeopleList } from '../PeopleList'
 import { FollowListEmpty } from './FollowListEmpty'
 import { FollowListTab } from './followListTypes'
 import { FollowPersonRow } from './FollowPersonRow'
@@ -30,7 +30,6 @@ export const FollowPeopleList: React.FC<FollowPeopleListProps> = ({
   onRefresh,
 }) => {
   const navigation = useProfileNavigation()
-  const theme = useTheme()
   const styles = useThemedStyles(createStyles)
 
   const openProfile = (userId: string) => {
@@ -43,11 +42,10 @@ export const FollowPeopleList: React.FC<FollowPeopleListProps> = ({
   }
 
   return (
-    <FlatList
+    <PeopleList
       testID={followTestIds.list}
-      data={people}
-      keyExtractor={(person) => person.userId}
-      renderItem={({ item: person }) => (
+      people={people}
+      renderPerson={(person) => (
         <FollowPersonRow
           person={person}
           isOwnRow={person.userId === ownUserId}
@@ -55,24 +53,17 @@ export const FollowPeopleList: React.FC<FollowPeopleListProps> = ({
           onPress={() => openProfile(person.userId)}
         />
       )}
-      ListEmptyComponent={<FollowListEmpty tab={tab} isOwnList={isOwnList} />}
-      refreshControl={
-        <RefreshControl
-          refreshing={isRefreshing}
-          onRefresh={onRefresh}
-          tintColor={theme.colors.secondaryText}
-        />
-      }
-      contentContainerStyle={styles.content}
+      emptyNotice={<FollowListEmpty tab={tab} isOwnList={isOwnList} />}
+      isRefreshing={isRefreshing}
+      onRefresh={onRefresh}
+      contentStyle={styles.content}
     />
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    // Lets the empty state fill the screen, where it can still be pulled down.
     content: {
-      flexGrow: 1,
-      paddingVertical: theme.spacing.sm,
+      paddingTop: theme.spacing.sm,
     },
   })

@@ -2,12 +2,12 @@ import type { StepDetails } from '@base/shared-types'
 import type { TFunction } from 'i18next'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { formatRelativeTime } from '../../cards/cardDates'
 import { CardPressable } from '../../cards/CardPressable'
-import { Avatar } from '../../common/Avatar'
+import { getCategoryAndTime } from '../../cards/getCategoryAndTime'
+import { AvatarWithName } from '../../people/AvatarWithName'
 
 interface StepDetailAuthorProps {
   step: StepDetails
@@ -29,10 +29,9 @@ const getMomentLabel = (moment: StepDetails['moment'], t: TFunction): string | n
 export const StepDetailAuthor: React.FC<StepDetailAuthorProps> = ({ step, onPress }) => {
   const { t, i18n } = useTranslation()
   const styles = useThemedStyles(createStyles)
-  const { author, journey } = step
+  const { author } = step
   const details = [
-    journey && t(`common.categories.${journey.category}`),
-    formatRelativeTime(step.createdAt, t, i18n.language),
+    ...getCategoryAndTime(step, t, i18n.language),
     getMomentLabel(step.moment, t),
   ].filter(Boolean)
 
@@ -43,11 +42,13 @@ export const StepDetailAuthor: React.FC<StepDetailAuthorProps> = ({ step, onPres
       accessibilityLabel={[author.displayName, ...details].join(', ')}
       accessibilityHint={t('common.cards.openAuthorHint')}
     >
-      <Avatar size="medium" src={author.avatarUrl} name={author.displayName} />
-      <View style={styles.texts}>
-        <Text style={styles.name}>{author.displayName}</Text>
-        <Text style={styles.details}>{details.join(' • ')}</Text>
-      </View>
+      <AvatarWithName
+        name={author.displayName}
+        detail={details.join(' • ')}
+        avatarUrl={author.avatarUrl}
+        avatarSize="medium"
+        isFullTextShown
+      />
     </CardPressable>
   )
 }
@@ -59,16 +60,5 @@ const createStyles = (theme: Theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: theme.spacing.sm,
-    },
-    texts: {
-      flex: 1,
-    },
-    name: {
-      ...theme.typography.body,
-      color: theme.colors.primaryText,
-    },
-    details: {
-      ...theme.typography.caption,
-      color: theme.colors.secondaryText,
     },
   })

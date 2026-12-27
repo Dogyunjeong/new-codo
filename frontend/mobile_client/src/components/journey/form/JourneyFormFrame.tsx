@@ -1,9 +1,6 @@
 import React, { PropsWithChildren, ReactNode } from 'react'
-import { StyleSheet } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { Theme } from '../../../constants/theme'
-import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { ScreenHeader } from '../../common'
+import { ScreenFrame } from '../../common/ScreenFrame'
 import { journeyTestIds } from '../journeyTestIds'
 
 interface JourneyFormFrameProps {
@@ -22,14 +19,8 @@ export const JourneyFormFrame: React.FC<PropsWithChildren<JourneyFormFrameProps>
   submitButton,
   children,
 }) => {
-  const styles = useThemedStyles(createStyles)
-
   return (
-    <SafeAreaView
-      testID={journeyTestIds.form.screen}
-      edges={['top', 'left', 'right']}
-      style={styles.screen}
-    >
+    <ScreenFrame testID={journeyTestIds.form.screen} edges={['top', 'left', 'right']}>
       <ScreenHeader
         testID={HEADER_TEST_ID}
         title={title}
@@ -37,14 +28,6 @@ export const JourneyFormFrame: React.FC<PropsWithChildren<JourneyFormFrameProps>
         rightContent={submitButton}
       />
       {children}
-    </SafeAreaView>
+    </ScreenFrame>
   )
 }
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    screen: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
-  })

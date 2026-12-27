@@ -1,3 +1,4 @@
+import type { StepDetails } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
@@ -6,10 +7,9 @@ import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Avatar } from '../common/Avatar'
 import { getCardColors } from './cardColors'
 import { CardPressable } from './CardPressable'
-import { StepCardData } from './cardTypes'
 
 interface StepInspiredByProps {
-  inspiredBy: NonNullable<StepCardData['inspiredBy']>
+  inspiredBy: NonNullable<StepDetails['inspiredBy']>
   onPress?: () => void
 }
 

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { AuthBrand } from '../../components/auth/AuthBrand'
 import { AuthEmailField } from '../../components/auth/AuthEmailField'
-import { AuthMessageBox } from '../../components/auth/AuthMessageBox'
+import { AuthPasswordField } from '../../components/auth/AuthPasswordField'
 import { AuthScreenFrame } from '../../components/auth/AuthScreenFrame'
 import { AuthSwitchLine } from '../../components/auth/AuthSwitchLine'
 import { authTestIds } from '../../components/auth/authTestIds'
@@ -40,13 +40,13 @@ export const SignupScreen: React.FC<SignupScreenProps> = ({ onLogInPress }) => {
     continueWithGoogle,
     continueWithApple,
   } = useSignUpForm()
-  const message = messageKey && t(messageKey)
 
   return (
-    <AuthScreenFrame message={message} contentStyle={styles.content}>
-      <AuthBrand style={styles.brand} />
-      {message && <AuthMessageBox message={message} />}
-
+    <AuthScreenFrame
+      introduction={<AuthBrand style={styles.brand} />}
+      messageKey={messageKey}
+      contentStyle={styles.content}
+    >
       <View style={styles.fields}>
         <TextField
           ref={registerInput('name')}
@@ -97,11 +97,8 @@ export const SignupScreen: React.FC<SignupScreenProps> = ({ onLogInPress }) => {
             />
           )}
         </View>
-        <TextField
+        <AuthPasswordField
           ref={registerInput('password')}
-          testID={testIds.auth.passwordInput}
-          label={t('auth.fields.password')}
-          isPassword
           value={values.password}
           onChangeText={changeField('password')}
           onBlur={checkFieldOnBlur('password')}
@@ -109,7 +106,6 @@ export const SignupScreen: React.FC<SignupScreenProps> = ({ onLogInPress }) => {
           helperText={t('auth.fields.newPasswordHelp')}
           editable={!isBusy}
           autoComplete="new-password"
-          returnKeyType="go"
           onSubmitEditing={submit}
         />
         <Button

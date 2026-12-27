@@ -5,10 +5,10 @@ import { useAddStepModal } from '../../../contexts/AddStepModalContext'
 import { ProfileOverview, ProfileTabId } from '../../../hooks/profile/profileData'
 import { ProfileData } from '../../../hooks/profile/useProfileData'
 import { useProfileNavigation } from '../../../hooks/profile/useProfileNavigation'
-import { useStepReactions } from '../../../hooks/profile/useStepReactions'
+import { useProfileStepReactions } from '../../../hooks/profile/useProfileStepReactions'
 import { useStepSharing } from '../../../hooks/profile/useStepSharing'
 import { EmptyState, useToast } from '../../common'
-import { getFirstName } from './getFirstName'
+import { getFirstName } from '../../feed/personNames'
 import { OtherProfileTop } from './OtherProfileTop'
 import { OwnProfileTabs } from './OwnProfileTabs'
 import { OwnProfileTop } from './OwnProfileTop'
@@ -39,12 +39,12 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
   const { showToast } = useToast()
   const { showModal: openAddStep } = useAddStepModal()
   const navigation = useProfileNavigation()
-  const { toggleLike, toggleSave } = useStepReactions(profileData)
+  const { toggleLike, toggleSave } = useProfileStepReactions(profileData)
   const { shareStep } = useStepSharing()
 
   const { stepLists, activeTab, openTab } = profileData
   const { profile } = overview
-  const firstName = getFirstName(profile.displayName)
+  const firstName = getFirstName(profile)
   const visibleStepsCount = stepLists.mySteps?.length ?? 0
   const isOwnStep = (step: StepDetails) => isOwnProfile && step.author.userId === profile.userId
 

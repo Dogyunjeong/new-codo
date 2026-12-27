@@ -1,10 +1,10 @@
+import type { StepDetails } from '@base/shared-types'
 import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { testIds } from '../../constants/testIds'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { getCardColors } from './cardColors'
-import { StepCardData } from './cardTypes'
 import { StepCardHeader } from './StepCardHeader'
 import { StepContent } from './StepContent'
 import { StepHashtags } from './StepHashtags'
@@ -17,20 +17,20 @@ import { StepPhotos } from './StepPhotos'
 import { StepReactionCounts } from './StepReactionCounts'
 import { StepRelateButton } from './StepRelateButton'
 
-export interface StepCardProps {
-  step: StepCardData
+interface StepCardProps {
+  step: StepDetails
   /** Opens the step, from its text */
-  onPress?: (step: StepCardData) => void
-  onAuthorPress?: (step: StepCardData) => void
-  onJourneyPress?: (step: StepCardData) => void
-  onHashtagPress?: (step: StepCardData, hashtag: string) => void
-  onPhotoPress?: (step: StepCardData, photoIndex: number) => void
-  onLinkPress?: (step: StepCardData) => void
-  onLikePress?: (step: StepCardData) => void
-  onCommentPress?: (step: StepCardData) => void
-  onRelatePress?: (step: StepCardData) => void
-  onInspiredByPress?: (step: StepCardData) => void
-  onMorePress?: (step: StepCardData) => void
+  onPress?: (step: StepDetails) => void
+  onAuthorPress?: (step: StepDetails) => void
+  onJourneyPress?: (step: StepDetails) => void
+  onHashtagPress?: (step: StepDetails, hashtag: string) => void
+  onPhotoPress?: (step: StepDetails, photoIndex: number) => void
+  onLinkPress?: (step: StepDetails) => void
+  onLikePress?: (step: StepDetails) => void
+  onCommentPress?: (step: StepDetails) => void
+  onRelatePress?: (step: StepDetails) => void
+  onInspiredByPress?: (step: StepDetails) => void
+  onMorePress?: (step: StepDetails) => void
 }
 
 /** A step in a feed. */

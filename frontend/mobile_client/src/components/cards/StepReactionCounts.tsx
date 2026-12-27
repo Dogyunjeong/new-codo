@@ -1,3 +1,4 @@
+import type { StepDetails } from '@base/shared-types'
 import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
@@ -6,12 +7,11 @@ import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { CardPressable } from './CardPressable'
-import { StepCardData } from './cardTypes'
 
 interface StepReactionCountsProps {
-  step: StepCardData
-  onLikePress?: (step: StepCardData) => void
-  onCommentPress?: (step: StepCardData) => void
+  step: StepDetails
+  onLikePress?: (step: StepDetails) => void
+  onCommentPress?: (step: StepDetails) => void
   likeButtonTestID: string
   commentButtonTestID: string
 }

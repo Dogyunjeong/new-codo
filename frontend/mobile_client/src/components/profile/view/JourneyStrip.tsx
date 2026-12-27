@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet } from 'react-native'
 import type { JourneySummary } from '@base/shared-types'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { JourneyCard } from '../../cards'
+import { JourneyCard } from '../../cards/JourneyCard'
 import { profileViewTestIds } from './profileViewTestIds'
 
 interface JourneyStripProps {

@@ -1,13 +1,13 @@
+import type { StepDetails } from '@base/shared-types'
 import { useRouter } from 'expo-router'
 import React, { ReactElement, ReactNode, useState } from 'react'
 import type { JourneyDetail } from '../../../hooks/journey/detail/loadJourneyDetail'
 import type { JourneyDetailController } from '../../../hooks/journey/detail/useJourneyDetail'
 import { useJourneySharing } from '../../../hooks/journey/detail/useJourneySharing'
-import { StepCardData } from '../../cards'
-import { DeleteStepDialog } from './DeleteStepDialog'
+import { DeleteStepFromJourneyDialog } from './DeleteStepFromJourneyDialog'
+import { JourneyStepMenu } from './JourneyStepMenu'
 import { JourneySummaryHeader } from './JourneySummaryHeader'
 import { JourneyTimelineList } from './JourneyTimelineList'
-import { StepMenu } from './StepMenu'
 
 interface JourneyTimelineProps {
   detail: JourneyDetail
@@ -34,10 +34,10 @@ export const JourneyTimeline: React.FC<JourneyTimelineProps> = ({
   const [isDeleteDialogVisible, setIsDeleteDialogVisible] = useState(false)
   const menuStep = steps.find((step) => step.id === menuStepId)
 
-  const openStep = (step: StepCardData) =>
+  const openStep = (step: StepDetails) =>
     router.push({ pathname: '/step/[stepId]', params: { stepId: step.id } })
 
-  const openMenu = (step: StepCardData) => {
+  const openMenu = (step: StepDetails) => {
     setMenuStepId(step.id)
     setIsMenuVisible(true)
   }
@@ -57,7 +57,7 @@ export const JourneyTimeline: React.FC<JourneyTimelineProps> = ({
         onStepMorePress={openMenu}
       />
       {menuStep && (
-        <StepMenu
+        <JourneyStepMenu
           isVisible={isMenuVisible}
           onClose={() => setIsMenuVisible(false)}
           isStepSaved={menuStep.isSavedByMe}
@@ -67,7 +67,7 @@ export const JourneyTimeline: React.FC<JourneyTimelineProps> = ({
         />
       )}
       {areStepsOwn && (
-        <DeleteStepDialog
+        <DeleteStepFromJourneyDialog
           isVisible={isDeleteDialogVisible}
           stepId={menuStepId}
           onClose={() => setIsDeleteDialogVisible(false)}

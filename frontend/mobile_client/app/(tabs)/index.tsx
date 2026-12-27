@@ -2,16 +2,17 @@ import type { StepDetails } from '@base/shared-types'
 import { useScrollToTop } from '@react-navigation/native'
 import { useRouter } from 'expo-router'
 import React, { useCallback, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { FlatList, ListRenderItem, RefreshControl, StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { ScreenFrame } from '../../src/components/common/ScreenFrame'
 import { getFeedBackgroundColor } from '../../src/components/feed/feedColors'
 import { FeedStepCard } from '../../src/components/feed/FeedStepCard'
 import { HomeFeedFooter } from '../../src/components/feed/HomeFeedFooter'
 import { HomeFeedPlaceholder } from '../../src/components/feed/HomeFeedPlaceholder'
 import { HomeFeedTabs } from '../../src/components/feed/HomeFeedTabs'
-import { HomeHeader } from '../../src/components/feed/HomeHeader'
 import { ShareBar } from '../../src/components/feed/ShareBar'
 import { StepMenu } from '../../src/components/feed/StepMenu'
+import { TabHeader } from '../../src/components/navigation/TabHeader'
 import { testIds } from '../../src/constants/testIds'
 import { Theme } from '../../src/constants/theme'
 import { useAddStepModal } from '../../src/contexts/AddStepModalContext'
@@ -27,6 +28,7 @@ import { useThemedStyles } from '../../src/hooks/useThemedStyles'
 const getStepId = (step: StepDetails) => step.id
 
 export default function HomeScreen() {
+  const { t } = useTranslation()
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
   const router = useRouter()
@@ -78,8 +80,8 @@ export default function HomeScreen() {
   )
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top']}>
-      <HomeHeader />
+    <ScreenFrame edges={['top']}>
+      <TabHeader title={t('common.appName')} />
       <FlatList
         ref={listRef}
         testID={testIds.feed.feedList}
@@ -128,16 +130,12 @@ export default function HomeScreen() {
         onClose={() => setMenuStep(null)}
         onAuthorBlocked={moveFocusToNextStep}
       />
-    </SafeAreaView>
+    </ScreenFrame>
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    safeArea: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
     list: {
       flex: 1,
       backgroundColor: getFeedBackgroundColor(theme),

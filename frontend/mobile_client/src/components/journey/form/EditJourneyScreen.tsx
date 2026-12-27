@@ -1,12 +1,9 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { toJourneyFormValues } from '../../../hooks/journey/form/journeyFormValues'
-import {
-  getJourneyHref,
-  MY_JOURNEYS_HREF,
-  useCloseJourneyForm,
-} from '../../../hooks/journey/form/useCloseJourneyForm'
+import { getJourneyHref, MY_JOURNEYS_HREF } from '../../../hooks/journey/form/journeyHrefs'
 import { useJourneyToEdit } from '../../../hooks/journey/form/useJourneyToEdit'
+import { useGoBackOr } from '../../../hooks/useGoBackOr'
 import { EmptyState, ErrorState } from '../../common'
 import { JourneyForm } from './JourneyForm'
 import { JourneyFormFrame } from './JourneyFormFrame'
@@ -19,8 +16,8 @@ interface EditJourneyScreenProps {
 export const EditJourneyScreen: React.FC<EditJourneyScreenProps> = ({ journeyId }) => {
   const { t } = useTranslation()
   const { journeyState, retry } = useJourneyToEdit(journeyId)
-  const closeToJourney = useCloseJourneyForm(getJourneyHref(journeyId))
-  const closeToMyJourneys = useCloseJourneyForm(MY_JOURNEYS_HREF)
+  const closeToJourney = useGoBackOr(getJourneyHref(journeyId))
+  const closeToMyJourneys = useGoBackOr(MY_JOURNEYS_HREF)
   const screenTitle = t('journey.form.edit.screenTitle')
 
   switch (journeyState.status) {

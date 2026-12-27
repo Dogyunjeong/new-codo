@@ -7,7 +7,8 @@ import { MyJourney } from '../../hooks/journey/loadMyJourneys'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { formatLongDate } from '../cards/cardDates'
-import { CardPressable } from '../cards/CardPressable'
+import { JourneyPressable } from '../cards/JourneyPressable'
+import { getJourneyActivityLabel } from './getJourneyActivityLabel'
 import { JourneyActivityBadge } from './JourneyActivityBadge'
 import { JourneyCoverImage } from './JourneyCoverImage'
 import { journeyTestIds } from './journeyTestIds'
@@ -26,7 +27,6 @@ export const MyJourneyCard: React.FC<MyJourneyCardProps> = ({ journey, onPress }
 
   const hasSteps = journey.stepsCount > 0
   const privacy = journey.isPrivate && t('common.cards.privateJourney')
-  const activity = hasSteps && t(`common.cards.journeyActivity.${journey.activity}`)
   const lastStep =
     hasSteps &&
     journey.lastStepAt &&
@@ -36,20 +36,17 @@ export const MyJourneyCard: React.FC<MyJourneyCardProps> = ({ journey, onPress }
     : t('journey.myJourneys.noSteps')
 
   return (
-    <CardPressable
+    <JourneyPressable
       style={cardStyles.card}
       onPress={() => onPress(journey.id)}
-      accessibilityLabel={[
+      labelParts={[
         journey.title,
         privacy,
-        activity,
+        getJourneyActivityLabel(journey, t),
         journey.description,
         lastStep,
         stepsCount,
-      ]
-        .filter(Boolean)
-        .join(', ')}
-      accessibilityHint={t('common.cards.openJourneyHint')}
+      ]}
       testID={journeyTestIds.myJourneys.journeyCard(journey.id)}
     >
       <JourneyCoverImage journey={journey} height={MY_JOURNEY_COVER_HEIGHT} />
@@ -78,7 +75,7 @@ export const MyJourneyCard: React.FC<MyJourneyCardProps> = ({ journey, onPress }
           <Text style={styles.detail}>{stepsCount}</Text>
         </View>
       </View>
-    </CardPressable>
+    </JourneyPressable>
   )
 }
 

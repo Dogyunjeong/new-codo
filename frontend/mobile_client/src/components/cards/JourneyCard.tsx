@@ -1,23 +1,21 @@
+import type { JourneySummary } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { testIds } from '../../constants/testIds'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Pill } from '../common/Pill'
 import { formatShortDate } from './cardDates'
-import { CardPressable } from './CardPressable'
-import { JourneyCardData } from './cardTypes'
 import { JourneyCover } from './JourneyCover'
+import { JourneyPressable } from './JourneyPressable'
 
-export interface JourneyCardProps {
-  journey: JourneyCardData
-  onPress?: (journey: JourneyCardData) => void
-  /** The card is 200 wide unless this sets another width. */
-  style?: StyleProp<ViewStyle>
+interface JourneyCardProps {
+  journey: JourneySummary
+  onPress?: (journey: JourneySummary) => void
 }
 
-export const JourneyCard: React.FC<JourneyCardProps> = ({ journey, onPress, style }) => {
+export const JourneyCard: React.FC<JourneyCardProps> = ({ journey, onPress }) => {
   const { t, i18n } = useTranslation()
   const styles = useThemedStyles(createStyles)
   const activity = t(`common.cards.journeyActivity.${journey.activity}`)
@@ -26,13 +24,10 @@ export const JourneyCard: React.FC<JourneyCardProps> = ({ journey, onPress, styl
   const privacy = journey.isPrivate ? t('common.cards.privateJourney') : ''
 
   return (
-    <CardPressable
-      style={[styles.card, style]}
+    <JourneyPressable
+      style={styles.card}
       onPress={onPress && (() => onPress(journey))}
-      accessibilityLabel={[journey.title, privacy, activity, journey.description, startDate, stepsCount]
-        .filter(Boolean)
-        .join(', ')}
-      accessibilityHint={t('common.cards.openJourneyHint')}
+      labelParts={[journey.title, privacy, activity, journey.description, startDate, stepsCount]}
       testID={testIds.profile.journeyCard(journey.id)}
     >
       <JourneyCover journey={journey} />
@@ -56,7 +51,7 @@ export const JourneyCard: React.FC<JourneyCardProps> = ({ journey, onPress, styl
           <Text style={styles.detail}>{stepsCount}</Text>
         </View>
       </View>
-    </CardPressable>
+    </JourneyPressable>
   )
 }
 

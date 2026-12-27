@@ -1,17 +1,20 @@
 import React from 'react'
-import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 
-export const DiscoverHeader: React.FC = () => {
-  const { t } = useTranslation()
+interface TabHeaderProps {
+  title: string
+}
+
+/** The bold title on top of the Home and Discover tabs. */
+export const TabHeader: React.FC<TabHeaderProps> = ({ title }) => {
   const styles = useThemedStyles(createStyles)
 
   return (
     <View style={styles.header}>
       <Text accessibilityRole="header" style={styles.title}>
-        {t('discover.screenTitle')}
+        {title}
       </Text>
     </View>
   )
@@ -25,6 +28,7 @@ const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing.lg,
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.border,
+      backgroundColor: theme.colors.background,
     },
     title: {
       ...theme.typography.logo,

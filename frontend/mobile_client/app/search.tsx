@@ -1,40 +1,30 @@
 import type { JourneyCategory } from '@base/shared-types'
 import { useRouter } from 'expo-router'
-import { ScrollView, StyleSheet } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
+import { ScrollView } from 'react-native'
 import { ConfirmDialog } from '../src/components/common/ConfirmDialog'
+import { ScreenFrame } from '../src/components/common/ScreenFrame'
 import { SearchAnnouncement } from '../src/components/discover/SearchAnnouncement'
 import { SearchBar } from '../src/components/discover/SearchBar'
 import { SearchContent } from '../src/components/discover/SearchContent'
 import { SearchTabs } from '../src/components/discover/SearchTabs'
-import { Theme } from '../src/constants/theme'
 import { useSearch } from '../src/hooks/discover/useSearch'
 import { useSearchFollows } from '../src/hooks/discover/useSearchFollows'
-import { useThemedStyles } from '../src/hooks/useThemedStyles'
+import { useGoBackOr } from '../src/hooks/useGoBackOr'
 
 export default function SearchScreen() {
   const router = useRouter()
-  const styles = useThemedStyles(createStyles)
   const search = useSearch()
   const { searchText, activeTab } = search
   // Kept here and not in the People tab, so follows survive switching tabs.
   const { searchState, onFollowPress, unfollowDialog } = useSearchFollows(search.searchState)
 
-  const handleCancelPress = () => {
-    if (router.canGoBack()) {
-      router.back()
-      return
-    }
-
-    // A link opened directly in the browser has no earlier screen.
-    router.replace('/(tabs)/discover')
-  }
+  const handleCancelPress = useGoBackOr('/(tabs)/discover')
 
   const handleCategoryPress = (category: JourneyCategory) =>
     router.dismissTo({ pathname: '/(tabs)/discover', params: { category } })
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <ScreenFrame>
       <SearchBar
         text={search.inputText}
         onChangeText={search.changeInputText}
@@ -62,14 +52,6 @@ export default function SearchScreen() {
         />
       </ScrollView>
       <ConfirmDialog {...unfollowDialog} />
-    </SafeAreaView>
+    </ScreenFrame>
   )
 }
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    screen: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
-  })

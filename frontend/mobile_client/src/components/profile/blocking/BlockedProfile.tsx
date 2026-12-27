@@ -7,6 +7,7 @@ import { useFocusAfterBlockDialog } from '../../../hooks/profile/useFocusAfterBl
 import { useUnblockPerson } from '../../../hooks/profile/useUnblockPerson'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { Avatar, Button } from '../../common'
+import { createCenteredStateStyles } from '../../common/centeredStateStyles'
 import { getFirstName, getPersonName } from '../../feed/personNames'
 import { blockingTestIds } from './blockingTestIds'
 
@@ -61,30 +62,17 @@ export const BlockedProfile: React.FC<BlockedProfileProps> = ({ person, isJustBl
   )
 }
 
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
+const createStyles = (theme: Theme) => {
+  const centeredStateStyles = createCenteredStateStyles(theme)
+
+  return StyleSheet.create({
     // Laid out like the shared notices, which have an icon where the photo is.
     content: {
-      flexGrow: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...centeredStateStyles.container,
       gap: theme.spacing.lg,
-      paddingHorizontal: theme.spacing.xxxl,
-      paddingVertical: 48,
     },
-    texts: {
-      alignItems: 'center',
-      gap: theme.spacing.sm,
-      maxWidth: 360,
-    },
-    title: {
-      ...theme.typography.sectionTitle,
-      textAlign: 'center',
-      color: theme.colors.primaryText,
-    },
-    message: {
-      ...theme.typography.body,
-      textAlign: 'center',
-      color: theme.colors.secondaryText,
-    },
+    texts: centeredStateStyles.texts,
+    title: centeredStateStyles.title,
+    message: centeredStateStyles.message,
   })
+}

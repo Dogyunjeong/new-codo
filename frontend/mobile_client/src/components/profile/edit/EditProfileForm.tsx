@@ -2,26 +2,17 @@ import type { UsernameErrorCode } from '@base/shared-api-controllers/firestore'
 import type { UserProfile } from '@base/shared-types'
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native'
-import { Theme } from '../../../constants/theme'
-import { MAX_NAME_LENGTH } from '../../../hooks/profile/editProfileValues'
-import { useEditProfileDiscard } from '../../../hooks/profile/useEditProfileDiscard'
 import { useEditProfileForm } from '../../../hooks/profile/useEditProfileForm'
 import { useEditProfilePhoto } from '../../../hooks/profile/useEditProfilePhoto'
 import { useEditProfileSaving } from '../../../hooks/profile/useEditProfileSaving'
 import { useEditProfileUsername } from '../../../hooks/profile/useEditProfileUsername'
 import { useGoBackToProfile } from '../../../hooks/profile/useGoBackToProfile'
-import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { useUnsavedChangesGuard } from '../../../hooks/useUnsavedChangesGuard'
 import { BottomSheet } from '../../common/BottomSheet'
 import { ConfirmDialog } from '../../common/ConfirmDialog'
-import { TextField } from '../../common/TextField'
 import { useToast } from '../../common/Toast'
-import { EditProfileBio } from './EditProfileBio'
+import { EditProfileFields } from './EditProfileFields'
 import { EditProfileHeader } from './EditProfileHeader'
-import { EditProfilePhoto } from './EditProfilePhoto'
-import { EditProfileTags } from './EditProfileTags'
-import { editProfileTestIds } from './editProfileTestIds'
-import { EditProfileUsername } from './EditProfileUsername'
 import { PhotoSourceMenu } from './PhotoSourceMenu'
 
 interface EditProfileFormProps {
@@ -30,25 +21,25 @@ interface EditProfileFormProps {
 
 export const EditProfileForm: React.FC<EditProfileFormProps> = ({ profile }) => {
   const { t } = useTranslation()
-  const styles = useThemedStyles(createStyles)
   const goBackToProfile = useGoBackToProfile()
   const { showToast } = useToast()
   const [isPhotoSheetVisible, setIsPhotoSheetVisible] = useState(false)
   const isOpenRef = useRef(false)
 
   const form = useEditProfileForm(profile)
-  const { values, changeValues } = form
   const { isSaving, saveChanges } = useEditProfileSaving()
   const { usernameProblem, usernameInputRef, showRefusedUsername } = useEditProfileUsername(
     form.changes.username,
     isSaving
   )
-  const { pickPhoto } = useEditProfilePhoto((localAvatarUri) => changeValues({ localAvatarUri }))
+  const { pickPhoto } = useEditProfilePhoto((localAvatarUri) =>
+    form.changeValues({ localAvatarUri })
+  )
   // Closing while it saves needs no question: without a connection saving can take
   // very long, and it goes on after the screen is closed.
-  const { isAskingToDiscard, keepEditing, discardChanges } = useEditProfileDiscard(
-    form.hasUnsavedChanges && !isSaving
-  )
+  const { isDiscardQuestionVisible, keepEditing, discardChanges } = useUnsavedChangesGuard({
+    hasUnsavedChanges: form.hasUnsavedChanges && !isSaving,
+  })
 
   useEffect(() => {
     isOpenRef.current = true
@@ -95,60 +86,14 @@ export const EditProfileForm: React.FC<EditProfileFormProps> = ({ profile }) => 
         isSaving={isSaving}
         isSaveDisabled={!form.isValid || usernameProblem !== undefined}
       />
-      {/* iOS moves the content itself, see automaticallyAdjustKeyboardInsets. */}
-      <KeyboardAvoidingView
-        behavior="padding"
-        enabled={Platform.OS === 'android'}
-        style={styles.keyboardArea}
-      >
-        <ScrollView
-          automaticallyAdjustKeyboardInsets
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={styles.content}
-        >
-          <EditProfilePhoto
-            photoUri={values.localAvatarUri ?? profile.avatarUrl}
-            name={profile.displayName}
-            isLocked={isSaving}
-            onPress={() => setIsPhotoSheetVisible(true)}
-          />
-          <View style={styles.fields}>
-            <TextField
-              testID={editProfileTestIds.nameInput}
-              label={t('profile.edit.name.label')}
-              value={values.displayName}
-              onChangeText={(displayName) => changeValues({ displayName })}
-              errorMessage={form.isNameMissing ? t('profile.edit.name.missing') : undefined}
-              maxLength={MAX_NAME_LENGTH}
-              autoComplete="name"
-              textContentType="name"
-              autoCapitalize="words"
-              editable={!isSaving}
-            />
-            <EditProfileUsername
-              username={values.username}
-              problem={usernameProblem}
-              isLocked={isSaving}
-              inputRef={usernameInputRef}
-              onChangeUsername={(username) => changeValues({ username })}
-            />
-            <EditProfileBio
-              bio={values.bio}
-              excessLength={form.bioExcessLength}
-              isLocked={isSaving}
-              onChangeBio={(bio) => changeValues({ bio })}
-            />
-            <EditProfileTags
-              interests={values.interests}
-              interestDraft={values.interestDraft}
-              isLocked={isSaving}
-              onChangeInterestDraft={(interestDraft) => changeValues({ interestDraft })}
-              onAddInterest={form.addInterestDraft}
-              onRemoveInterest={form.removeInterest}
-            />
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+      <EditProfileFields
+        profile={profile}
+        form={form}
+        usernameProblem={usernameProblem}
+        usernameInputRef={usernameInputRef}
+        isLocked={isSaving}
+        onPhotoPress={() => setIsPhotoSheetVisible(true)}
+      />
       <BottomSheet
         isVisible={isPhotoSheetVisible}
         onClose={() => setIsPhotoSheetVisible(false)}
@@ -160,7 +105,7 @@ export const EditProfileForm: React.FC<EditProfileFormProps> = ({ profile }) => 
         />
       </BottomSheet>
       <ConfirmDialog
-        isVisible={isAskingToDiscard}
+        isVisible={isDiscardQuestionVisible}
         title={t('profile.edit.discard.title')}
         message={t('profile.edit.discard.message')}
         cancelLabel={t('profile.edit.discard.keepEditing')}
@@ -172,17 +117,3 @@ export const EditProfileForm: React.FC<EditProfileFormProps> = ({ profile }) => 
     </>
   )
 }
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    keyboardArea: {
-      flex: 1,
-    },
-    content: {
-      paddingHorizontal: theme.spacing.lg,
-      paddingBottom: theme.spacing.xxl,
-    },
-    fields: {
-      gap: theme.spacing.xl,
-    },
-  })

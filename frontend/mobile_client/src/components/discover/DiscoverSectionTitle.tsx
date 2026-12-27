@@ -2,6 +2,7 @@ import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { SectionBand } from '../common/SectionBand'
 
 interface DiscoverSectionTitleProps {
   title: string
@@ -17,7 +18,7 @@ export const DiscoverSectionTitle: React.FC<DiscoverSectionTitleProps> = ({
 
   return (
     <View>
-      {hasBandAbove && <View style={styles.band} />}
+      {hasBandAbove && <SectionBand />}
       <Text accessibilityRole="header" aria-level={2} style={styles.title}>
         {title}
       </Text>
@@ -27,10 +28,6 @@ export const DiscoverSectionTitle: React.FC<DiscoverSectionTitleProps> = ({
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    band: {
-      height: 12,
-      backgroundColor: theme.colors.surfaceMuted,
-    },
     title: {
       ...theme.typography.sectionTitle,
       paddingTop: theme.spacing.lg,

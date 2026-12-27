@@ -1,12 +1,13 @@
 import type { UserSummary } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useFocusAfterBlockDialog } from '../../../hooks/profile/useFocusAfterBlockDialog'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { Avatar, Button } from '../../common'
+import { Button } from '../../common'
 import { getPersonName } from '../../feed/personNames'
+import { AvatarWithName } from '../../people/AvatarWithName'
 import { blockingTestIds } from './blockingTestIds'
 
 interface BlockedPersonRowProps {
@@ -35,15 +36,11 @@ export const BlockedPersonRow: React.FC<BlockedPersonRowProps> = ({
       style={styles.row}
       testID={blockingTestIds.personRow(userId)}
     >
-      <Avatar src={avatarUrl} name={name} />
-      <View style={styles.names}>
-        <Text style={styles.displayName} numberOfLines={1}>
-          {name}
-        </Text>
-        <Text style={styles.username} numberOfLines={1}>
-          {t('profile.view.username', { username })}
-        </Text>
-      </View>
+      <AvatarWithName
+        name={name}
+        detail={t('profile.view.username', { username })}
+        avatarUrl={avatarUrl}
+      />
       <Button
         title={t('profile.blocking.unblock')}
         accessibilityLabel={t('profile.blocking.unblockLabel', { name })}
@@ -65,17 +62,6 @@ const createStyles = (theme: Theme) =>
       alignItems: 'center',
       gap: theme.spacing.md,
       paddingHorizontal: theme.spacing.lg,
-    },
-    names: {
-      flex: 1,
-    },
-    displayName: {
-      ...theme.typography.body,
-      color: theme.colors.primaryText,
-    },
-    username: {
-      ...theme.typography.caption,
-      color: theme.colors.secondaryText,
     },
     button: {
       minWidth: 88,

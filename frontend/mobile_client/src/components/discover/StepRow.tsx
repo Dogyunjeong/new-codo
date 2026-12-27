@@ -4,11 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { formatRelativeTime } from '../cards/cardDates'
 import { CardPressable } from '../cards/CardPressable'
-import { Avatar } from '../common/Avatar'
+import { getCategoryAndTime } from '../cards/getCategoryAndTime'
+import { AvatarWithName } from '../people/AvatarWithName'
 
-export interface StepRowProps {
+interface StepRowProps {
   step: StepDetails
   onPress: () => void
   testID?: string
@@ -18,11 +18,8 @@ export interface StepRowProps {
 export const StepRow: React.FC<StepRowProps> = ({ step, onPress, testID }) => {
   const { t, i18n } = useTranslation()
   const styles = useThemedStyles(createStyles)
-  const { author, journey } = step
-  const sharedAt = formatRelativeTime(step.createdAt, t, i18n.language)
-  const categoryAndTime = journey
-    ? [t(`common.categories.${journey.category}`), sharedAt]
-    : [sharedAt]
+  const { author } = step
+  const categoryAndTime = getCategoryAndTime(step, t, i18n.language)
   const text = step.content.trim() || t('discover.photoStep')
 
   return (
@@ -34,15 +31,11 @@ export const StepRow: React.FC<StepRowProps> = ({ step, onPress, testID }) => {
       style={styles.row}
     >
       <View style={styles.author}>
-        <Avatar size="large" src={author.avatarUrl} name={author.displayName} />
-        <View style={styles.authorTexts}>
-          <Text style={styles.authorName} numberOfLines={1}>
-            {author.displayName}
-          </Text>
-          <Text style={styles.categoryAndTime} numberOfLines={1}>
-            {categoryAndTime.join(' • ')}
-          </Text>
-        </View>
+        <AvatarWithName
+          name={author.displayName}
+          detail={categoryAndTime.join(' • ')}
+          avatarUrl={author.avatarUrl}
+        />
       </View>
       <Text style={styles.text} numberOfLines={2}>
         {text}
@@ -61,17 +54,6 @@ const createStyles = (theme: Theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: theme.spacing.md,
-    },
-    authorTexts: {
-      flex: 1,
-    },
-    authorName: {
-      ...theme.typography.body,
-      color: theme.colors.primaryText,
-    },
-    categoryAndTime: {
-      ...theme.typography.caption,
-      color: theme.colors.secondaryText,
     },
     text: {
       ...theme.typography.body,

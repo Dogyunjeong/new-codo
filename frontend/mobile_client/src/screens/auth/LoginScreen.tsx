@@ -3,14 +3,13 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { AuthBrand } from '../../components/auth/AuthBrand'
 import { AuthEmailField } from '../../components/auth/AuthEmailField'
-import { AuthMessageBox } from '../../components/auth/AuthMessageBox'
+import { AuthPasswordField } from '../../components/auth/AuthPasswordField'
 import { AuthScreenFrame } from '../../components/auth/AuthScreenFrame'
 import { AuthSwitchLine } from '../../components/auth/AuthSwitchLine'
 import { authTestIds } from '../../components/auth/authTestIds'
 import { AuthTextLink } from '../../components/auth/AuthTextLink'
 import { ProviderSignInButtons } from '../../components/auth/ProviderSignInButtons'
 import { Button } from '../../components/common/Button'
-import { TextField } from '../../components/common/TextField'
 import { testIds } from '../../constants/testIds'
 import { fontFamilies, Theme } from '../../constants/theme'
 import { useLoginForm } from '../../hooks/auth/useLoginForm'
@@ -42,13 +41,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     continueWithGoogle,
     continueWithApple,
   } = useLoginForm()
-  const message = messageKey && t(messageKey)
 
   return (
-    <AuthScreenFrame message={message} contentStyle={styles.content}>
-      <AuthBrand style={styles.brand} />
-      {message && <AuthMessageBox message={message} />}
-
+    <AuthScreenFrame
+      introduction={<AuthBrand style={styles.brand} />}
+      messageKey={messageKey}
+      contentStyle={styles.content}
+    >
       <AuthEmailField
         ref={registerInput('email')}
         value={email}
@@ -60,17 +59,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
         onSubmitEditing={focusPassword}
       />
       <View>
-        <TextField
+        <AuthPasswordField
           ref={registerInput('password')}
-          testID={testIds.auth.passwordInput}
-          label={t('auth.fields.password')}
-          isPassword
           value={password}
           onChangeText={changePassword}
           errorMessage={fieldErrorKeys.password && t(fieldErrorKeys.password)}
           editable={!isBusy}
           autoComplete="current-password"
-          returnKeyType="go"
           onSubmitEditing={submit}
         />
         <AuthTextLink

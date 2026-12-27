@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { testIds } from '../../../constants/testIds'
 import { ProfileOverview } from '../../../hooks/profile/profileData'
 import { useProfileNavigation } from '../../../hooks/profile/useProfileNavigation'
+import { SectionBand } from '../../common/SectionBand'
+import { getFirstName } from '../../feed/personNames'
 import { FollowButton } from '../follow/FollowButton'
-import { getFirstName } from './getFirstName'
 import { JourneyStrip } from './JourneyStrip'
 import { ProfileIntro } from './ProfileIntro'
-import { SectionBand } from './SectionBand'
 import { SectionTitle } from './SectionTitle'
 
 interface OtherProfileTopProps {
@@ -45,7 +45,7 @@ export const OtherProfileTop: React.FC<OtherProfileTopProps> = ({
         <>
           <SectionTitle
             title={t('profile.view.journeys.title', {
-              firstName: getFirstName(profile.displayName),
+              firstName: getFirstName(profile),
             })}
           />
           <JourneyStrip journeys={journeys} onJourneyPress={navigation.openJourney} />

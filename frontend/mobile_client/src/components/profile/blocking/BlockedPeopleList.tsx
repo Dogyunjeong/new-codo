@@ -1,10 +1,10 @@
 import type { UserSummary } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { FlatList, RefreshControl, StyleSheet, Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 import { Theme } from '../../../constants/theme'
-import { useTheme } from '../../../hooks/useTheme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { PeopleList } from '../PeopleList'
 import { BlockedPeopleEmpty } from './BlockedPeopleEmpty'
 import { BlockedPersonRow } from './BlockedPersonRow'
 import { blockingTestIds } from './blockingTestIds'
@@ -29,47 +29,34 @@ export const BlockedPeopleList: React.FC<BlockedPeopleListProps> = ({
   onUnblockPress,
 }) => {
   const { t } = useTranslation()
-  const theme = useTheme()
   const styles = useThemedStyles(createStyles)
 
   return (
-    <FlatList
+    <PeopleList
       testID={blockingTestIds.peopleList}
       accessibilityLabel={t('profile.blocking.listLabel')}
-      data={people}
-      keyExtractor={(person) => person.userId}
-      renderItem={({ item: person }) => (
+      people={people}
+      renderPerson={(person) => (
         <BlockedPersonRow
           person={person}
           takesFocus={person.userId === focusedUserId}
           onUnblockPress={onUnblockPress}
         />
       )}
-      ListHeaderComponent={
+      listHeader={
         people.length > 0 ? (
           <Text style={styles.explanation}>{t('profile.blocking.explanation')}</Text>
         ) : null
       }
-      ListEmptyComponent={<BlockedPeopleEmpty takesFocus={isSomeoneUnblocked} />}
-      refreshControl={
-        <RefreshControl
-          refreshing={isRefreshing}
-          onRefresh={onRefresh}
-          tintColor={theme.colors.secondaryText}
-        />
-      }
-      contentContainerStyle={styles.content}
+      emptyNotice={<BlockedPeopleEmpty takesFocus={isSomeoneUnblocked} />}
+      isRefreshing={isRefreshing}
+      onRefresh={onRefresh}
     />
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    // Lets the empty state fill the screen, where it can still be pulled down.
-    content: {
-      flexGrow: 1,
-      paddingBottom: theme.spacing.sm,
-    },
     explanation: {
       ...theme.typography.body,
       paddingTop: theme.spacing.lg,

@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { CardPressable } from '../cards/CardPressable'
 import { JourneyCover } from '../cards/JourneyCover'
+import { JourneyPressable } from '../cards/JourneyPressable'
+import { getJourneyActivityLabel } from '../journey/getJourneyActivityLabel'
+import { JourneyActivityBadge } from '../journey/JourneyActivityBadge'
 import type { JourneyWithOwner } from './discoverTypes'
-import { getJourneyActivityLabel } from './getJourneyActivityLabel'
-import { JourneyActivityBadge } from './JourneyActivityBadge'
 
 interface JourneyRowProps extends JourneyWithOwner {
   onPress: () => void
@@ -20,18 +20,15 @@ export const JourneyRow: React.FC<JourneyRowProps> = ({ journey, owner, onPress,
   const stepsCount = t('common.stepsCount', { count: journey.stepsCount })
 
   return (
-    <CardPressable
+    <JourneyPressable
       testID={testID}
       onPress={onPress}
-      accessibilityLabel={[
+      labelParts={[
         journey.title,
         owner.displayName,
         stepsCount,
         getJourneyActivityLabel(journey, t),
-      ]
-        .filter(Boolean)
-        .join(', ')}
-      accessibilityHint={t('common.cards.openJourneyHint')}
+      ]}
       style={styles.row}
     >
       <View style={styles.cover}>
@@ -45,8 +42,8 @@ export const JourneyRow: React.FC<JourneyRowProps> = ({ journey, owner, onPress,
           {[owner.displayName, stepsCount].join(' • ')}
         </Text>
       </View>
-      <JourneyActivityBadge journey={journey} />
-    </CardPressable>
+      <JourneyActivityBadge activity={journey.activity} stepsCount={journey.stepsCount} />
+    </JourneyPressable>
   )
 }
 
