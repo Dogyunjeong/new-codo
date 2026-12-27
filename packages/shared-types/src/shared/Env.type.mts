@@ -147,24 +147,3 @@ export type ServiceEnvMap = {
   'ziririt-feed-service': FeedServiceEnv;
   'ziririt-api-gateway': ApiGatewayEnv;
 };
-
-/**
- * Helper type to get environment by service name
- */
-export type ServiceEnv<T extends keyof ServiceEnvMap> = ServiceEnvMap[T];
-
-/**
- * Type guard to check if environment is for a specific service
- */
-export function isServiceEnv<T extends keyof ServiceEnvMap>(
-  env: BaseEnv,
-  serviceName: T
-): env is ServiceEnvMap[T] {
-  return env.SERVICE_NAME === serviceName;
-}
-
-/**
- * Legacy BaseEnv export for backward compatibility
- * @deprecated Use BaseEnv instead
- */
-export type BaseEnvironment = BaseEnv;

@@ -1,8 +1,8 @@
 import { deleteField, limit, where, type DocumentSnapshot, type UpdateData } from 'firebase/firestore';
 import { lowerCount } from './counts.mts';
 import type { FirestoreContext } from './FirestoreContext.mts';
+import { getPhotoUrls } from './postPhotos.mts';
 import { fetchPosts, newestPostsFirst } from './postQueries.mts';
-import { getPhotoUrls } from './stepDetails.mts';
 import type { Journey, ProgressPost } from './types.mts';
 
 /** What a journey still shows once one of its posts is gone. */

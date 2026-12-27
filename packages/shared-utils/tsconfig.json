@@ -3,8 +3,6 @@
   "compilerOptions": {
     "jsx": "react",
     "baseUrl": ".",
-    "composite": true,
-    "rootDir": "./src",
     "module": "NodeNext" /* Specify what module code is generated. */,
     "moduleResolution": "NodeNext",
     "paths": {
@@ -17,7 +15,10 @@
 
     /* Emit */ /* Specify an output folder for all emitted files. */
     "outDir": "./dist",
+    /* These packages are used as source, never built, so .mts imports are fine. */
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     "typeRoots": ["./src/@types"]
   },
-  "include": ["./src/**/*", "./src/@types", "../server-base/src/utils/getEnvironment.mts"]
+  "include": ["./index.mts", "./src/**/*", "./src/@types"]
 }

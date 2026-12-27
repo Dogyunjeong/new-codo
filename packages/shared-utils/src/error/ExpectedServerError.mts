@@ -35,4 +35,3 @@ class ExpectedServerError extends Error {
 }
 
 export default ExpectedServerError;
-export { HTTP_STATUS };
