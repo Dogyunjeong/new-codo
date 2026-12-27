@@ -34,7 +34,7 @@ iframe { display: block; max-width: 100%; border: 1px solid var(--border); borde
 <div class="frames">
 <article data-screen="home">
 <div class="bar"><h3>Home</h3><a href="home.html">Open</a></div>
-<label>State <select><option value="default">Default</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="empty-following">Empty following</option><option value="error">Error</option><option value="menu">Menu</option></select></label>
+<label>State <select><option value="default">Default</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="empty-following">Empty following</option><option value="error">Error</option><option value="menu">Menu</option><option value="report">Report</option><option value="report-chosen">Report chosen</option><option value="reported">Reported</option><option value="block">Block</option><option value="blocked">Blocked</option></select></label>
 <iframe title="Home" width="390" height="844" loading="lazy"></iframe>
 </article>
 <article data-screen="step-detail">
@@ -59,7 +59,7 @@ iframe { display: block; max-width: 100%; border: 1px solid var(--border); borde
 </article>
 <article data-screen="profile-other">
 <div class="bar"><h3>Profile other</h3><a href="profile-other.html">Open</a></div>
-<label>State <select><option value="default">Default</option><option value="following">Following</option><option value="unfollow">Unfollow</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="error">Error</option><option value="not-found">Not found</option></select></label>
+<label>State <select><option value="default">Default</option><option value="following">Following</option><option value="unfollow">Unfollow</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="error">Error</option><option value="not-found">Not found</option><option value="menu">Menu</option><option value="block">Block</option><option value="blocked">Blocked</option></select></label>
 <iframe title="Profile other" width="390" height="844" loading="lazy"></iframe>
 </article>
 <article data-screen="edit-profile">
@@ -76,6 +76,11 @@ iframe { display: block; max-width: 100%; border: 1px solid var(--border); borde
 <div class="bar"><h3>Settings</h3><a href="settings.html">Open</a></div>
 <label>State <select><option value="default">Default</option><option value="appearance">Appearance</option><option value="password-sent">Password sent</option><option value="logout">Logout</option><option value="delete">Delete</option></select></label>
 <iframe title="Settings" width="390" height="844" loading="lazy"></iframe>
+</article>
+<article data-screen="blocked-people">
+<div class="bar"><h3>Blocked people</h3><a href="blocked-people.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="unblock">Unblock</option><option value="unblocked">Unblocked</option><option value="loading">Loading</option><option value="empty">Empty</option><option value="error">Error</option></select></label>
+<iframe title="Blocked people" width="390" height="844" loading="lazy"></iframe>
 </article>
 </div>
 </section>
@@ -126,6 +131,11 @@ iframe { display: block; max-width: 100%; border: 1px solid var(--border); borde
 <div class="bar"><h3>Signup</h3><a href="signup.html">Open</a></div>
 <label>State <select><option value="default">Default</option><option value="invalid">Invalid</option><option value="taken">Taken</option><option value="loading">Loading</option><option value="offline">Offline</option></select></label>
 <iframe title="Signup" width="390" height="844" loading="lazy"></iframe>
+</article>
+<article data-screen="choose-username">
+<div class="bar"><h3>Choose username</h3><a href="choose-username.html">Open</a></div>
+<label>State <select><option value="default">Default</option><option value="shuffled">Shuffled</option><option value="loading">Loading</option><option value="own">Own</option><option value="invalid">Invalid</option><option value="taken">Taken</option><option value="saving">Saving</option><option value="error">Error</option></select></label>
+<iframe title="Choose username" width="390" height="844" loading="lazy"></iframe>
 </article>
 <article data-screen="forgot-password">
 <div class="bar"><h3>Forgot password</h3><a href="forgot-password.html">Open</a></div>

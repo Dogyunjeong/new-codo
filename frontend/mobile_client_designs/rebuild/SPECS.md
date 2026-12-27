@@ -41,7 +41,7 @@ All values are in the top part of `tokens.css`, with the same names the app them
 | Buttons | `.btn` | At least 44px high, 48px when full width. Disabled buttons keep their label and are announced as disabled. |
 | Sheet | `.sheet` | Slides up over a scrim. Closes by swiping down, tapping the scrim or Android back. A menu sheet has one icon and word per row and ends with Cancel. Focus moves into it and returns to the control that opened it. |
 | Dialog | `.dialog` | Only for confirming something that loses data, or logging out. Cancel left, action right. |
-| Toast | `.toast` | For an action that failed. Sits 16px above the tab bar, or 24px from the bottom on screens without one. Stays 5 seconds, announced politely, may carry one action. |
+| Toast | `.toast` | For an action that failed, or one whose result is not visible on the screen. Sits 16px above the tab bar, or 24px from the bottom on screens without one. Stays 5 seconds, announced politely, may carry one action. |
 | Loading | `.sk` | Skeletons in the shape of the content, never a full screen spinner. The area is announced as `Loading`. No pulse when reduce motion is on. |
 | Empty and error | `.notice` | Icon disc, title, one sentence, at most one button. |
 
@@ -84,6 +84,33 @@ Step 500 characters and 4 photos, comment 200, journey title 100, journey descri
 | Gear on your profile | `settings` |
 | Search field in Discover | `search-results?state=typing` |
 | Signed out | `login`, which leads to `signup` and `forgot-password` |
+| First sign-in with Google or Apple | `choose-username`, then Home |
+| Blocked People in Settings | `blocked-people` |
+
+### Report and Block
+
+**Where.** The ⋮ menu on another person's step is the same everywhere (Home, step detail, their profile, their journey): Save, Share, Report Step, Block {name}, Cancel. Where the step row has its own save and share buttons the menu still shows all of them. Your own steps have neither Report nor Block. The ⋮ in the header of another person's profile has Block {name}, Cancel. Drawn as `home.html` states `menu`, `report`, `report-chosen`, `reported`, `block`, `blocked`, and `profile-other.html` states `menu`, `block`, `blocked`.
+
+**Report.** Choose one reason; Send Report is off until then. On success the sheet changes to `reported`; on failure it stays open, keeps the reason and shows the toast. The reported step stays visible. Reporting the same step again ends in the same `reported` sheet.
+
+**Block.** Always asks first. Then the dialog closes, follows are removed in both directions, and that person's steps leave every list on the screen. From their profile, the profile changes to `blocked`. From step detail or their journey, the app goes back to the previous screen. The toast shows in each case except on the profile. Unblocking does not bring the follows back.
+
+**What a block hides.** Neither person sees the other's profile, journeys, steps or comments in feeds, profiles, Discover, search, follow lists or comments. A quote of a blocked person's step is left out of the card. If you blocked them, their profile shows `blocked`. If they blocked you, you get the normal `not-found` screens, so nothing says that you were blocked. The app does this hiding; the Firestore rules only refuse follows, likes and comments across a block, because they cannot filter lists.
+
+| Where | Text | Data value |
+|---|---|---|
+| Report sheet | Report this step / What is wrong with it? {first name} won't know it was you. / Send Report, Cancel | |
+| Reasons | Spam or scam | `spam` |
+| | Bullying or hate | `bullying` |
+| | Nudity or sexual content | `nudity` |
+| | Violence or dangerous acts | `violence` |
+| | Self-harm or suicide | `selfHarm` |
+| | Something else | `other` |
+| Reported | Thanks for telling us / We will look at this step. You can also block {first name}, so you won't see each other here. / Done, Block {name} | |
+| Block dialog | Block {name}? / You won't see each other's profile, journeys, steps or comments, and you will no longer follow each other. {first name} won't be told. You can unblock people in Settings. / Cancel, Block | |
+| Toasts | You blocked {name}; Couldn't send your report / Try Again; Couldn't block {name} / Try Again | |
+
+**Accessibility.** Reasons are a radiogroup named by the sheet title. The report sheet takes focus on its title, the block dialog on Cancel; both give focus back to ⋮, or to the next step when that card is gone. Announce `Thanks for telling us` and `You blocked {name}`.
 
 ## Home (`home.html`)
 
@@ -98,7 +125,11 @@ Step 500 characters and 4 photos, comment 200, journey title 100, journey descri
 | `empty` | For You with nothing to show, button to New Step |
 | `empty-following` | Following selected, button to Discover |
 | `error` | Notice with Try Again |
-| `menu` | ⋮ sheet on another person's step: Save, Share, Cancel |
+| `menu` | ⋮ sheet on another person's step: Save, Share, Report Step, Block, Cancel |
+| `report`, `report-chosen` | Reasons, before and after choosing one |
+| `reported` | Thanks, with Block as a second choice |
+| `block` | Confirm dialog |
+| `blocked` | Emma's step is gone, toast |
 
 **Interactions**
 
@@ -114,7 +145,7 @@ Step 500 characters and 4 photos, comment 200, journey title 100, journey descri
 | Heart | Like or unlike at once; on failure it goes back and a toast shows |
 | Relate | `new-step.html?state=inspired` with this step |
 | Quote | Step detail of the inspiring step |
-| ⋮ | `menu`. Save closes the sheet; a saved step reads `Remove from Saved`. Share opens the system share sheet. Scrim or Cancel closes |
+| ⋮ | `menu`. Save closes the sheet; a saved step reads `Remove from Saved`. Share opens the system share sheet. Report Step → `report`, Block → `block`, see Report and Block. Scrim or Cancel closes |
 | Pull down / end of list | Refresh / next page |
 
 **Text**
@@ -126,7 +157,7 @@ Step 500 characters and 4 photos, comment 200, journey title 100, journey descri
 | Empty | No steps here yet / Share your first step to get started. / Add Step |
 | Empty Following | Your Following feed is empty / Steps from the people you follow show up here. / Go to Discover |
 | Error | Couldn't load your feed / Check your connection and try again. / Try Again |
-| Sheet | Save, Share, Cancel |
+| Sheet | Save, Share, Report Step, Block {name}, Cancel |
 
 **Accessibility.** Pills are a tablist named `Feed`. Icon controls: `Your profile`, `Add a step`, `More options for {name}'s step`, `Like, 243 likes` (pressed state), `42 comments`. The heart is filled when liked, so colour is not the only sign. The error is announced as an alert. The sheet takes focus and returns it to ⋮. Colour step-up: notice text uses primaryText because it sits on surfaceMuted; `Inspired by` uses primaryText in dark.
 
@@ -286,9 +317,9 @@ The discard sentence names only what is there, for example `Your text will be lo
 ## Profile, other person (`profile-other.html`)
 **Layout** Pushed header 56 with back and `@username`. Then as the own profile, with `Follow` (filled) or `Following` (outlined), 30 high, in place of Edit and gear. `{first name}'s Journey` without View All, band, `{first name}'s Steps` title, step rows. No tabs, no tab bar.
 
-**States** `default` not following. `following` button `Following`, Followers one higher. `unfollow` confirm sheet over it. `loading`. `empty` no bio, no journeys, no steps: one notice. `error`. `not-found` header title `Profile`, no retry.
+**States** `default` not following. `following` button `Following`, Followers one higher. `unfollow` confirm sheet over it. `loading`. `empty` no bio, no journeys, no steps: one notice. `error`. `not-found` header title `Profile`, no retry. `menu` sheet. `block` dialog. `blocked` avatar, one notice and Unblock, no ⋮, no stats, journeys or steps.
 
-**Interactions** Back → previous screen. Follow → `Following` at once, count +1, rolls back with toast `Couldn't follow @{username}`. Following → sheet; Unfollow → `Follow`, count -1; Cancel, scrim tap or swipe down closes it. Following / Followers → follow-list of that person. Step rows as above; ⋮ → Save, Share. Opening your own username leads to the Profile tab.
+**Interactions** Back → previous screen. Follow → `Following` at once, count +1, rolls back with toast `Couldn't follow @{username}`. Following → sheet; Unfollow → `Follow`, count -1; Cancel, scrim tap or swipe down closes it. Following / Followers → follow-list of that person. Step rows as above; ⋮ → the step menu of Home. Opening your own username leads to the Profile tab. ⋮ in the header → `menu`, Block → `block`, then `blocked`, where Unblock works at once and shows the profile as `default`. See Report and Block.
 
 **Text**
 | Where | String |
@@ -297,9 +328,11 @@ The discard sentence names only what is there, for example `Your text will be lo
 | Sheet | Unfollow @emmachen? / Emma's new steps will no longer show in your Following tab. You can follow again at any time. / Unfollow, Cancel |
 | Empty | No steps yet / When Emma shares a journey or a step, it will show here. |
 | Error | Couldn't load this profile / Check your connection and try again. / Try Again |
+| Menu | Block {name}, Cancel |
+| Blocked | You blocked {name} / You don't see each other's profile, journeys, steps or comments. {first name} hasn't been told. / Unblock |
 | Not found | This profile isn't available / The account may have been deleted, or the username may have changed. / Go to Home |
 
-**Accessibility** Button labels `Follow Emma Chen` and `Following Emma Chen. Unfollow`. Announce `Following Emma Chen` / `Unfollowed Emma Chen`. The sheet takes focus on its title and returns it to the button.
+**Accessibility** The ⋮ is `Options for Emma Chen`. Button labels `Follow Emma Chen` and `Following Emma Chen. Unfollow`. Announce `Following Emma Chen` / `Unfollowed Emma Chen`. The sheet takes focus on its title and returns it to the button.
 
 ## Edit Profile (`edit-profile.html`)
 **Layout** Header with ✕ and `Save`. Photo 80 centred with a 32 camera disc, 24 above and below. Fields 20 apart: Name, Username with help line, Bio (grows with its text, counter on the label line), Tags (count on the label line, pills with ✕, input 48 with `Add`).
@@ -342,22 +375,40 @@ The discard sentence names only what is there, for example `Your text will be lo
 **Accessibility** Tablist; button labels carry the name (`Follow Sam Rivera`). The loading-more row is hidden from screen readers.
 
 ## Settings (`settings.html`)
-**Layout** Pushed header. Rows 56, groups with 8 above and below, bands 12 between: Edit Profile, Appearance (value, chevron) | Account: Email (value), Change Password (second line) | Log Out, Delete Account in danger colour.
+**Layout** Pushed header. Rows 56, groups with 8 above and below, bands 12 between: Edit Profile, Appearance (value, chevron) | Account: Email (value), Change Password (second line), Blocked People (chevron) | Log Out, Delete Account in danger colour.
 
 **States** `default`. `appearance` sheet with three radio rows. `password-sent` toast. `logout` dialog. `delete` dialog.
 
-**Interactions** Edit Profile → edit-profile. Appearance → sheet; a choice applies at once, closes the sheet and is kept on the device. Email is not a control. Change Password → sends the email, then the toast; hidden for accounts that only sign in with Google or Apple. Log Out → login. Delete → deletes, then login; if the sign-in is too old, ask to log in again first. Dialog buttons read `Logging Out…` / `Deleting…` while working.
+**Interactions** Edit Profile → edit-profile. Appearance → sheet; a choice applies at once, closes the sheet and is kept on the device. Email is not a control. Blocked People → blocked-people. Change Password → sends the email, then the toast (the link opens the same web page as in Forgot Password); hidden for accounts that only sign in with Google or Apple. Log Out → login. Delete → deletes, then login; if the sign-in is too old, ask to log in again first. Dialog buttons read `Logging Out…` / `Deleting…` while working.
 
 **Text**
 | Where | String |
 |---|---|
-| Rows | Edit Profile, Appearance, Email, Change Password / We'll email you a link to set a new one, Log Out, Delete Account |
+| Rows | Edit Profile, Appearance, Email, Change Password / We'll email you a link to set a new one, Blocked People, Log Out, Delete Account |
 | Appearance | System / Matches your phone, Light, Dark |
 | Toasts | We sent a reset link to {email}; Couldn't send the email / Try Again; Couldn't delete your account / Try Again |
 | Log out | Log out? / You can log back in at any time. Your journeys and steps stay as they are. / Cancel, Log Out |
 | Delete | Delete your account? / Your profile, {n} journeys, {n} steps, photos, comments and saved steps will be deleted for good. This can't be undone. / Cancel, Delete |
 
 **Accessibility** Radiogroup named `Appearance`. Dialogs are alertdialog, focus starts on Cancel. Toasts are announced.
+
+## Blocked People (`blocked-people.html`)
+**Layout** Pushed header with back. One line of explanation, then rows 64: avatar 40, name over username, Unblock 88 x 30. Newest block first. The whole list loads at once, without pages.
+
+**States** `default`. `unblock` dialog. `unblocked` the row is gone, toast. `loading` skeleton rows. `empty`. `error`.
+
+**Interactions** Back → settings. The row itself is not a control. Unblock → dialog; Unblock there removes the row at once, and on failure the row comes back with a toast. After the last row goes, `empty` shows.
+
+**Text**
+| Where | String |
+|---|---|
+| Top | You and the people you block don't see each other's profile, journeys, steps or comments. |
+| Dialog | Unblock {name}? / You can see each other's profile, journeys, steps and comments again. You won't be following each other. / Cancel, Unblock |
+| Toasts | You unblocked {name}; Couldn't unblock {name} / Try Again |
+| Empty | You haven't blocked anyone / To block someone, open their profile and tap the menu at the top. |
+| Error | Couldn't load this list / Check your connection and try again. / Try Again |
+
+**Accessibility** Button labels carry the name (`Unblock Mike Torres`). The dialog starts on Cancel; after unblocking, focus goes to the next row, or to the title when the list is empty.
 
 ## My Journey (`my-journeys.html`)
 **Layout**: root header 52px with title and a secondary New Journey button (32px high, 44px touch). List with 16px padding and gaps. Card: 160px cover, then a 12px padded body with 8px gaps: title 16/24 + lock + badge, description 12/16, last step date and step count. Card fill `surface`, 1px `border`, 8px corners. Tab bar.
@@ -447,7 +498,7 @@ The discard sentence names only what is there, for example `Your text will be lo
 ## Log In (`login.html`)
 **Layout**: 24px sides, no header. Name 28/36 and tagline, fields 16px apart, Forgot password? on the right, Log In 48px, OR line, two 48px buttons, Sign Up line at the bottom. A message box sits above the fields. Scrolls when the keyboard is open.
 **States**: `default` · `invalid` · `wrong` · `loading` all buttons off · `offline`.
-**Interactions**: Log In → Home; the button is always on, empty fields give `invalid` · eye → shows or hides the password · Forgot password? → forgot-password with the typed email · Google and Apple → system sign-in; closing it does nothing · Sign Up → signup.
+**Interactions**: Log In → Home; the button is always on, empty fields give `invalid` · eye → shows or hides the password · Forgot password? → forgot-password with the typed email · Google and Apple → system sign-in; closing it does nothing; the first time with an account → choose-username, otherwise Home · Sign Up → signup.
 
 | Where | Text |
 |---|---|
@@ -463,14 +514,15 @@ The discard sentence names only what is there, for example `Your text will be lo
 **Accessibility**: `Show password` or `Hide password` on the eye. The message box is an alert. After `invalid`, focus goes to the first wrong field. Autofill hints: email, current-password.
 
 ## Sign Up (`signup.html`)
-**Layout**: as Log In with less space on top, four fields, Google and Apple side by side. Every state fits 844px; it scrolls when the keyboard is open.
+**Layout**: as Log In with less space on top, four fields, Google and Apple side by side, one line about terms under them. Every state fits 844px; it scrolls when the keyboard is open.
 **States**: `default` · `invalid` · `taken` · `loading` · `offline`.
-**Interactions**: Sign Up → Home · Log in instead → login with the typed email · Log In → login. A field is checked when it loses focus; username and email in use are checked on Sign Up.
+**Interactions**: Sign Up → Home, with the username typed here · Google and Apple as on Log In · Terms and Privacy Policy → the web page of each, in the in-app browser · Log in instead → login with the typed email · Log In → login. A field is checked when it loses focus; username and email in use are checked on Sign Up.
 
 | Where | Text |
 |---|---|
 | Fields | Name / Username / Email / Password, At least 8 characters |
 | Buttons | Sign Up / Creating account… / Google / Apple |
+| Terms | By signing up you agree to our Terms and Privacy Policy |
 | Bottom | Already have an account? Log In |
 | Field errors | Enter your name. / Use 3 to 30 letters, numbers or underscores. / Enter a full email address, like you@example.com. / Use at least 8 characters. |
 | Email in use | This email already has an account. Log in instead |
@@ -478,6 +530,30 @@ The discard sentence names only what is there, for example `Your text will be lo
 | Offline | You're offline. Connect to the internet to sign up. |
 
 **Accessibility**: Google and Apple are labelled `Continue with Google` and `Continue with Apple`. Autofill hints: name, username, email, new-password. Rest as Log In.
+
+The Terms and Privacy Policy pages do not exist yet. Keep both addresses in one config file; the owner has to provide them before release.
+
+## Choose Username (`choose-username.html`)
+Shows once, after a first sign-in with Google or Apple, when the profile has `isUsernameChosen: false`. Someone who signs up by email typed a username already, which is saved with `chooseUsername`, so they do not see it. Only if that save fails after the account exists does this screen show, in `own`, with the typed name.
+
+**Layout**: no header and no back button. Title 28/36 and one line, a box with three word blocks 48 high and the finished username under them, Shuffle and Type My Own side by side. At the bottom Use This Username 48, a hint and the terms line, because people who come through Log In have not seen it.
+**States**: `default` a name is ready · `shuffled` another one · `loading` skeleton blocks, buttons off · `own` a field in place of the blocks · `invalid` · `taken` · `saving` all off · `error` message box, name kept.
+**The name**: three short English words joined with underscores, like `brave_little_comet`, at most 30 characters. It is made from word lists that hold only friendly words, never from the person's name or email. Only a free name is shown.
+**Interactions**: Shuffle → a new combination; the blocks swap one after another, 80ms apart, or at once when reduce motion is on · Type My Own → `own` with the shown name in the field and the keyboard open · Back to Suggestions → the last suggestion · Use This Username → saves, then Home. If the name was taken in the meantime, a suggestion is replaced with a new one and the message box says so; a typed name gives `taken`. · Closing the app keeps the screen waiting for the next start. Android back leaves the app. · If making a name fails, `own` opens with an empty field.
+
+| Where | Text |
+|---|---|
+| Title | Your username |
+| Line | We made one for you. Keep it, shuffle for another, or type your own. |
+| Line in `own` | This is how people find you and mention you. |
+| Buttons | Shuffle / Type My Own / Back to Suggestions / Use This Username / Saving… |
+| Field | Username / 3 to 30 letters, numbers or underscores |
+| Errors | Use 3 to 30 letters, numbers or underscores. / This username is taken. Try another. / Couldn't save your username. Check your connection and try again. |
+| Reserved name, like admin (not drawn) | This username can't be used. Try another. |
+| Suggestion just taken (box, not drawn) | Someone just took that one. Here is another. |
+| Bottom | You can change it later in Edit Profile. / By signing up you agree to our Terms and Privacy Policy |
+
+**Accessibility**: the blocks are decoration; the line under them is read as `Suggested username: @brave_little_comet` and announced after each shuffle. Field errors are tied to the field.
 
 ## Forgot Password (`forgot-password.html`)
 **Layout**: pushed header, 24px padding, one line of help, email field, 48px button.
@@ -492,6 +568,8 @@ The discard sentence names only what is there, for example `Your text will be lo
 | Sent | Check your email / If jamie@example.com has an account, a reset link is on its way. It can take a few minutes, and it may land in spam. |
 | Resent (toast, not drawn) | Link sent again. |
 | Error | Couldn't send the link. Check your connection and try again. |
+
+**The link in the email** opens the ready-made Firebase web page, where the new password is set. The app has no screen for it and does not handle the link. Afterwards the person goes back to the app and logs in with the new password.
 
 **Accessibility**: the sent message is a status region and takes focus. The error box is an alert.
 
@@ -549,11 +627,14 @@ The discard sentence names only what is there, for example `Your text will be lo
 - Form problems that concern the whole form show in a box above the fields; toasts are for journeys.
 - Log In and Sign Up are never disabled for empty fields; Create is, as the new step screen does.
 - Sign Up puts Google and Apple side by side to fit 844px.
-- Open for the product owner: no line about terms and privacy on Sign Up, no username step after a first Google or Apple sign-in, and no screen for setting the new password from the email link.
+- Report has six fixed reasons and no text field; Block and Unblock ask first with a dialog. Block is not in the danger colour, since it can be undone.
+- Comments have no Report. A person who comments can be blocked from their profile.
+- The username screen shows words as blocks, but a single block cannot be swapped alone; Shuffle changes all three.
+- The terms line also shows on the username screen.
 
-## Open questions for the product owner
+## Decided by the product owner (2026-12-27)
 
-- Report and Block: no ⋮ menu has them, because nothing behind them exists. App stores normally expect both in apps where people publish content.
-- Terms and privacy: Sign Up has no line about them.
-- Username after a first Google or Apple sign-in: no screen asks for it.
-- New password: no screen is drawn for the link in the reset email.
+- Report a step and block a person come before release.
+- Sign Up says `By signing up you agree to our Terms and Privacy Policy`. **Still needed from the owner: the two pages.**
+- After a first Google or Apple sign-in, a short extra screen shows a creative username made from word blocks.
+- The password reset link opens the ready-made Firebase web page.
