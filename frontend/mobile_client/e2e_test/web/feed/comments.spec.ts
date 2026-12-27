@@ -10,7 +10,7 @@ import {
   openStepFromHome,
 } from './support/feedScreen';
 import { expect, test } from './support/feedTest';
-import { refuseQueries } from './support/firestoreTraffic';
+import { cutConnection, refuseQueries } from './support/firestoreTraffic';
 
 /** Firestore makes the comment's id, so a row is found by its text. */
 const COMMENT_ROW_TEST_ID = /^comment-[A-Za-z0-9]{20}$/;
@@ -126,19 +126,20 @@ test.describe('when a comment cannot be sent', () => {
     await signIn(page, follower);
     await openStep(page, authorStep);
     await expect(page.getByTestId(feedTestIds.comments.empty)).toBeVisible();
-    await page.context().setOffline(true);
+    const restoreConnection = await cutConnection(page);
 
     await input.fill('Written in a tunnel');
     await page.getByTestId(feedTestIds.comments.sendButton).click();
 
+    // Firestore gives up after 6 to 10 seconds.
     await expect(page.getByTestId(testIds.common.toast)).toContainText(
       feedTexts.toasts.sendCommentFailed,
-      { timeout: 30_000 },
+      { timeout: 15_000 },
     );
     await expect(input).toHaveValue('Written in a tunnel');
     await expect(getCommentRow(page, 'Written in a tunnel')).toHaveCount(0);
 
-    await page.context().setOffline(false);
+    await restoreConnection();
     await page.getByTestId(feedTestIds.comments.sendButton).click();
     await expect(getCommentRow(page, 'Written in a tunnel')).toHaveCount(1);
     await expect(input).toHaveValue('');

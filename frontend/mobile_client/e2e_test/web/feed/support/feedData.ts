@@ -5,8 +5,9 @@ import {
   deleteCollections,
   deleteDocuments,
   deleteSignIn,
-  writeDocuments,
   type DocumentToWrite,
+  listStepPathsOfUser,
+  writeDocuments,
 } from './emulatorAdmin';
 
 export interface TestPerson extends SignInCredentials {
@@ -223,12 +224,14 @@ export class FeedData {
 
   /** Also removes what the app itself added to this test's people and steps. */
   removeAll = async (): Promise<void> => {
+    const stepPathsOfPeople = await Promise.all(this.userIds.map(listStepPathsOfUser));
     await deleteCollections([
       ...this.stepIds.flatMap((stepId) => [`posts/${stepId}/likes`, `posts/${stepId}/comments`]),
       ...this.userIds.flatMap((userId) => [`users/${userId}/savedSteps`, `users/${userId}/private`]),
     ]);
     await deleteDocuments([
       ...this.stepIds.map((stepId) => `posts/${stepId}`),
+      ...stepPathsOfPeople.flat(),
       ...this.journeyIds.map((journeyId) => `journeys/${journeyId}`),
       ...this.userIds.map((userId) => `users/${userId}`),
       ...this.usernames.map((username) => `usernames/${username}`),
