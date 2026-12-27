@@ -1,7 +1,7 @@
 import type { JourneySummary } from '@base/shared-types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { loadMyJourneys } from './loadMyJourneys'
+import { ProfileService } from '../../services/ProfileService'
 
 export interface MyJourneysState {
   /** Newest first. Empty until they are loaded; a failed reload keeps the ones from before. */
@@ -32,7 +32,7 @@ export const useMyJourneys = (): MyJourneysState => {
     setLoadingStatus('loading')
 
     try {
-      const loadedJourneys = await loadMyJourneys(userId)
+      const loadedJourneys = await ProfileService.getInstance().getJourneySummaries(userId)
 
       if (loadNumber !== latestLoadNumber.current) {
         return null

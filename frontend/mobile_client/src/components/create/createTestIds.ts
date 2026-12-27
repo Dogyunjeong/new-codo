@@ -7,6 +7,7 @@ export const createTestIds = {
   shareButton: testIds.post.submitButton,
   shareError: 'new-step-share-error',
   shareErrorRetryButton: 'new-step-share-error-retry-button',
+  shareErrorRemoveInspirationButton: 'new-step-share-error-remove-inspiration-button',
 
   contentInput: testIds.post.textInput,
   contentCounter: 'new-step-content-counter',
