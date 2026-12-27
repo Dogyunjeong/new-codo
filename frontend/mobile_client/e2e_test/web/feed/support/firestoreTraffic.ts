@@ -1,4 +1,4 @@
-import type { Page, Request } from '@playwright/test';
+import type { Page, Request, Route } from '@playwright/test';
 
 /**
  * Watches and disturbs what the app asks of Firestore. The SDK sends its queries
@@ -7,6 +7,8 @@ import type { Page, Request } from '@playwright/test';
  */
 const LISTEN_CHANNEL = '**/google.firestore.v1.Firestore/Listen/channel**';
 const COMMIT_REQUEST = '**/documents:commit';
+/** Also the reads inside a transaction */
+const TRANSACTION_REQUEST = '**/documents:*';
 
 interface ListenMessage {
   addTarget?: {
@@ -129,9 +131,35 @@ export const holdTransactions = async (page: Page): Promise<() => void> => {
   return releaseTransactions;
 };
 
-/** As without a connection: nothing can be read. */
-export const cutReads = async (page: Page): Promise<() => Promise<void>> => {
-  await page.route(LISTEN_CHANNEL, (route) => route.abort('internetdisconnected'));
+const failWithoutConnection = (route: Route): Promise<void> => route.abort('internetdisconnected');
 
-  return () => page.unroute(LISTEN_CHANNEL);
+/**
+ * Every request to Firestore fails, while the browser still thinks it is online,
+ * as with bad reception. The returned function brings the connection back.
+ */
+export const cutConnection = async (page: Page): Promise<() => Promise<void>> => {
+  await page.route(LISTEN_CHANNEL, failWithoutConnection);
+  await page.route(TRANSACTION_REQUEST, failWithoutConnection);
+
+  return async () => {
+    await page.unroute(LISTEN_CHANNEL, failWithoutConnection);
+    await page.unroute(TRANSACTION_REQUEST, failWithoutConnection);
+  };
+};
+
+/** The connection is there until the app asks for documents of the collection. */
+export const cutConnectionAtQuery = async (page: Page, collectionId: string): Promise<void> => {
+  let isConnectionCut = false;
+
+  await page.route(LISTEN_CHANNEL, (route) => {
+    isConnectionCut ||= readListenMessages(route.request()).some(
+      (message) => getQueriedCollection(message) === collectionId,
+    );
+
+    if (isConnectionCut) {
+      return failWithoutConnection(route);
+    }
+
+    return route.continue();
+  });
 };

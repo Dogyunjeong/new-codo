@@ -133,6 +133,26 @@ const listDocumentPaths = async (collectionPath: string): Promise<string[]> => {
   return documents.map(({ name }) => name.slice(DATABASE_NAME.length + 1));
 };
 
+/** Also finds the steps that the person shared in the app. */
+export const listStepPathsOfUser = async (userId: string): Promise<string[]> => {
+  const response = await sendAsAdmin(`${DOCUMENTS_URL}:runQuery`, 'POST', {
+    structuredQuery: {
+      from: [{ collectionId: 'posts' }],
+      where: {
+        fieldFilter: {
+          field: { fieldPath: 'userId' },
+          op: 'EQUAL',
+          value: { stringValue: userId },
+        },
+      },
+    },
+  });
+  const results = (await response.json()) as { document?: { name: string } }[];
+  return results.flatMap(({ document }) =>
+    document ? [document.name.slice(DATABASE_NAME.length + 1)] : [],
+  );
+};
+
 export const deleteDocuments = async (paths: string[]): Promise<void> => {
   await sendAsAdmin(`${DOCUMENTS_URL}:commit`, 'POST', {
     writes: paths.map((path) => ({ delete: `${DATABASE_NAME}/${path}` })),
