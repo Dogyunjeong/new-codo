@@ -1,150 +1,117 @@
-import { GoogleSignin } from '@react-native-google-signin/google-signin';
-import { User } from 'firebase/auth';
-import { GoogleAuthProvider, linkWithCredential, unlink } from 'firebase/auth';
+import {
+  browserPopupRedirectResolver,
+  GoogleAuthProvider,
+  linkWithCredential,
+  linkWithPopup,
+  OAuthCredential,
+  signInWithCredential,
+  signInWithPopup,
+  unlink,
+  User as FirebaseUser,
+} from 'firebase/auth';
+import { Platform } from 'react-native';
+import { getOAuthConfig } from '../../config/firebase.config';
 import { getFirebaseAuth } from '../firebase/firebase.init';
+import { SignInError } from './SignInError';
+
+/** Loaded only when needed: importing the module crashes a build without its native part. */
+const loadConfiguredGoogleSignin = async () => {
+  const { GoogleSignin } = await import('@react-native-google-signin/google-signin');
+  const { googleWebClientId, googleIosClientId } = getOAuthConfig();
+
+  GoogleSignin.configure({ webClientId: googleWebClientId, iosClientId: googleIosClientId });
+
+  return GoogleSignin;
+};
+
+/** Shows Google's account dialog on iOS and Android. */
+const requestGoogleCredentialOnPhone = async (): Promise<OAuthCredential> => {
+  const GoogleSignin = await loadConfiguredGoogleSignin();
+  await GoogleSignin.hasPlayServices();
+  const response = await GoogleSignin.signIn();
+
+  if (response.type === 'cancelled') {
+    throw new SignInError('cancelled');
+  }
+
+  if (!response.data.idToken) {
+    throw new Error('Google returned no ID token');
+  }
+
+  return GoogleAuthProvider.credential(response.data.idToken);
+};
+
+const signInOnPhone = async (): Promise<FirebaseUser> => {
+  const credential = await requestGoogleCredentialOnPhone();
+  const { user } = await signInWithCredential(getFirebaseAuth(), credential);
+
+  return user;
+};
+
+// The app sets up Firebase Auth without a popup resolver, so the web functions hand it over.
+const signInOnWeb = async (): Promise<FirebaseUser> => {
+  const { user } = await signInWithPopup(
+    getFirebaseAuth(),
+    new GoogleAuthProvider(),
+    browserPopupRedirectResolver,
+  );
+
+  return user;
+};
+
+const linkOnPhone = async (firebaseUser: FirebaseUser): Promise<void> => {
+  const credential = await requestGoogleCredentialOnPhone();
+
+  await linkWithCredential(firebaseUser, credential);
+};
+
+const linkOnWeb = async (firebaseUser: FirebaseUser): Promise<void> => {
+  await linkWithPopup(firebaseUser, new GoogleAuthProvider(), browserPopupRedirectResolver);
+};
+
+const signOutOnPhone = async (): Promise<void> => {
+  const GoogleSignin = await loadConfiguredGoogleSignin();
+
+  await GoogleSignin.signOut();
+};
 
 /**
- * Google Authentication Service
- * Handles Google Sign-In operations and account linking
+ * Google accounts in Firebase Auth.
+ *
+ * The platforms differ because Firebase can open Google's popup only in a
+ * browser. Phones need the native Google module, which returns a credential.
  */
 export class GoogleAuthService {
-  /**
-   * Sign out from Google
-   */
-  static async signOut(): Promise<void> {
-    try {
-      // Check if user is signed in by checking current user
-      const currentUser = await GoogleSignin.getCurrentUser();
-      if (currentUser) {
-        await GoogleSignin.signOut();
-        console.log('Google Sign-Out successful');
-      }
-    } catch (error) {
-      console.error('Google Sign-Out error:', error);
-      // Don't throw - allow Firebase sign-out to continue
+  static signIn(): Promise<FirebaseUser> {
+    if (Platform.OS === 'web') {
+      return signInOnWeb();
     }
+
+    return signInOnPhone();
+  }
+
+  static linkAccount(firebaseUser: FirebaseUser): Promise<void> {
+    if (Platform.OS === 'web') {
+      return linkOnWeb(firebaseUser);
+    }
+
+    return linkOnPhone(firebaseUser);
+  }
+
+  static async unlinkAccount(firebaseUser: FirebaseUser): Promise<void> {
+    await unlink(firebaseUser, GoogleAuthProvider.PROVIDER_ID);
+    await GoogleAuthService.forgetChosenAccount();
   }
 
   /**
-   * Link Google account to existing Firebase user
+   * Makes a phone ask for the Google account again next time. Browsers keep no
+   * choice for us. A failure must not stop the person from signing out.
    */
-  static async linkAccount(currentUser: User): Promise<void> {
-    try {
-      // Check if already linked
-      const hasGoogleProvider = currentUser.providerData.some(
-        (provider) => provider.providerId === 'google.com'
-      );
-      
-      if (hasGoogleProvider) {
-        console.log('Google account already linked');
-        return;
-      }
-
-      // Sign in with Google to get credentials
-      await GoogleSignin.hasPlayServices();
-      const userInfo = await GoogleSignin.signIn();
-      const tokens = await GoogleSignin.getTokens();
-      
-      if (!tokens.idToken) {
-        throw new Error('No ID token received from Google');
-      }
-
-      // Create Google credential
-      const credential = GoogleAuthProvider.credential(tokens.idToken);
-      
-      // Link with current user
-      await linkWithCredential(currentUser, credential);
-      
-      console.log('Google account linked successfully');
-    } catch (error: any) {
-      console.error('Google account linking error:', error);
-      throw new Error(error.message || 'Failed to link Google account');
+  static async forgetChosenAccount(): Promise<void> {
+    if (Platform.OS === 'web') {
+      return;
     }
-  }
 
-  /**
-   * Unlink Google account from Firebase user
-   */
-  static async unlinkAccount(): Promise<void> {
-    try {
-      const auth = getFirebaseAuth();
-      const currentUser = auth.currentUser;
-      
-      if (!currentUser) {
-        throw new Error('No authenticated user');
-      }
-
-      // Check if Google provider is linked
-      const hasGoogleProvider = currentUser.providerData.some(
-        (provider) => provider.providerId === 'google.com'
-      );
-      
-      if (!hasGoogleProvider) {
-        console.log('Google account not linked');
-        return;
-      }
-
-      // Check if user has other providers
-      if (currentUser.providerData.length <= 1) {
-        throw new Error('Cannot unlink the only authentication method');
-      }
-
-      // Unlink Google provider
-      await unlink(currentUser, 'google.com');
-
-      // Sign out from Google if signed in
-      const googleUser = await GoogleSignin.getCurrentUser();
-      if (googleUser) {
-        await GoogleSignin.signOut();
-      }
-      
-      console.log('Google account unlinked successfully');
-    } catch (error: any) {
-      console.error('Google account unlinking error:', error);
-      throw new Error(error.message || 'Failed to unlink Google account');
-    }
-  }
-
-  /**
-   * Revoke Google access (removes app from Google account)
-   */
-  static async revokeAccess(): Promise<void> {
-    try {
-      const currentUser = await GoogleSignin.getCurrentUser();
-      if (currentUser) {
-        await GoogleSignin.revokeAccess();
-        console.log('Google access revoked');
-      }
-    } catch (error) {
-      console.error('Google revoke access error:', error);
-      // Don't throw - this is optional cleanup
-    }
-  }
-
-  /**
-   * Check if Google Play Services are available (Android only)
-   */
-  static async checkPlayServices(): Promise<boolean> {
-    try {
-      await GoogleSignin.hasPlayServices({ showPlayServicesUpdateDialog: true });
-      return true;
-    } catch (error: any) {
-      console.error('Play Services not available:', error);
-      return false;
-    }
-  }
-
-  /**
-   * Get current Google user (if signed in)
-   */
-  static async getCurrentUser(): Promise<any> {
-    try {
-      return await GoogleSignin.getCurrentUser();
-    } catch (error) {
-      console.error('Error getting current Google user:', error);
-      return null;
-    }
+    await signOutOnPhone().catch(() => undefined);
   }
 }
-
-export default GoogleAuthService;

@@ -5,49 +5,11 @@ const REFRESH_TOKEN_KEY = 'refresh_token'
 const USER_KEY = 'user_data'
 
 export class SecureStorage {
-  // Token Management
-  static async setAuthToken(token: string): Promise<void> {
-    try {
-      await keyValueStore.setItemAsync(TOKEN_KEY, token)
-    } catch (error) {
-      console.error('Error storing auth token:', error)
-      throw error
-    }
-  }
-
-  static async getAuthToken(): Promise<string | null> {
-    try {
-      return await keyValueStore.getItemAsync(TOKEN_KEY)
-    } catch (error) {
-      console.error('Error retrieving auth token:', error)
-      return null
-    }
-  }
-
   static async removeAuthToken(): Promise<void> {
     try {
       await keyValueStore.deleteItemAsync(TOKEN_KEY)
     } catch (error) {
       console.error('Error removing auth token:', error)
-    }
-  }
-
-  // Refresh Token Management
-  static async setRefreshToken(token: string): Promise<void> {
-    try {
-      await keyValueStore.setItemAsync(REFRESH_TOKEN_KEY, token)
-    } catch (error) {
-      console.error('Error storing refresh token:', error)
-      throw error
-    }
-  }
-
-  static async getRefreshToken(): Promise<string | null> {
-    try {
-      return await keyValueStore.getItemAsync(REFRESH_TOKEN_KEY)
-    } catch (error) {
-      console.error('Error retrieving refresh token:', error)
-      return null
     }
   }
 
@@ -59,26 +21,6 @@ export class SecureStorage {
     }
   }
 
-  // User Data Management
-  static async setUserData(userData: any): Promise<void> {
-    try {
-      await keyValueStore.setItemAsync(USER_KEY, JSON.stringify(userData))
-    } catch (error) {
-      console.error('Error storing user data:', error)
-      throw error
-    }
-  }
-
-  static async getUserData(): Promise<any | null> {
-    try {
-      const data = await keyValueStore.getItemAsync(USER_KEY)
-      return data ? JSON.parse(data) : null
-    } catch (error) {
-      console.error('Error retrieving user data:', error)
-      return null
-    }
-  }
-
   static async removeUserData(): Promise<void> {
     try {
       await keyValueStore.deleteItemAsync(USER_KEY)
@@ -87,7 +29,7 @@ export class SecureStorage {
     }
   }
 
-  // Clear all auth data
+  /** Firebase keeps the session itself. This removes the tokens and user data that older app versions stored. */
   static async clearAll(): Promise<void> {
     try {
       await Promise.all([
