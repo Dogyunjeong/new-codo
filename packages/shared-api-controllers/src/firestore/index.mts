@@ -11,6 +11,9 @@ export { default as FirestorePostController } from './FirestorePostController.mt
 export { default as FirestoreCommentController } from './FirestoreCommentController.mts';
 export { default as FirestoreReactionController } from './FirestoreReactionController.mts';
 export { default as FirestoreMediaController } from './FirestoreMediaController.mts';
+export { default as FirestoreSafetyController } from './FirestoreSafetyController.mts';
+export { default as FirestoreUsernameController } from './FirestoreUsernameController.mts';
 export { default as FirestoreFeedController } from './FirestoreFeedController.mts';
 
 export type { EnsureUserInput } from './FirestoreAuthController.mts';
+export { UsernameError, type UsernameErrorCode } from './usernameErrors.mts';

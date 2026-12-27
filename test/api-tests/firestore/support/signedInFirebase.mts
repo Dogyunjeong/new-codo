@@ -3,6 +3,11 @@ import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from 'fi
 import { connectFirestoreEmulator, initializeFirestore, type Firestore } from 'firebase/firestore';
 import { connectStorageEmulator, getStorage, type FirebaseStorage } from 'firebase/storage';
 import { deleteTestUserData } from './deleteTestUserData.mts';
+import {
+  AUTH_EMULATOR_PORT,
+  FIRESTORE_EMULATOR_PORT,
+  STORAGE_EMULATOR_PORT,
+} from './emulatorPorts.mts';
 
 const PROJECT_ID = 'demo-ziririt';
 const EMULATOR_HOST = '127.0.0.1';
@@ -35,11 +40,11 @@ export const signInNewUser = async (name: string): Promise<SignedInFirebase> => 
   );
 
   const firebaseAuth = getAuth(app);
-  connectAuthEmulator(firebaseAuth, `http://${EMULATOR_HOST}:9099`, { disableWarnings: true });
+  connectAuthEmulator(firebaseAuth, `http://${EMULATOR_HOST}:${AUTH_EMULATOR_PORT}`, { disableWarnings: true });
   const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
-  connectFirestoreEmulator(db, EMULATOR_HOST, 8085);
+  connectFirestoreEmulator(db, EMULATOR_HOST, FIRESTORE_EMULATOR_PORT);
   const storage = getStorage(app);
-  connectStorageEmulator(storage, EMULATOR_HOST, 9199);
+  connectStorageEmulator(storage, EMULATOR_HOST, STORAGE_EMULATOR_PORT);
 
   const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, 'password123');
 

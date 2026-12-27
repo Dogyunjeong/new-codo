@@ -14,6 +14,7 @@ import type {
   UserProfile,
   UserRelationship,
   UserSummary,
+  UsernameCheck,
 } from '@base/shared-types';
 import { AuthService } from './AuthService';
 
@@ -46,6 +47,10 @@ export class ProfileService {
     return this.apiClientManager.profileController;
   }
 
+  private get usernameController() {
+    return this.apiClientManager.usernameController;
+  }
+
   // ----- Profile -----
 
   /** Null when the user does not exist. */
@@ -73,6 +78,26 @@ export class ProfileService {
       await mediaController.deletePhotos([avatar]);
       throw error;
     }
+  }
+
+  // ----- Username -----
+
+  /** A made-up name that is free now. It is not held until it is chosen. */
+  async suggestUsername(): Promise<string> {
+    return this.usernameController.suggestUsername();
+  }
+
+  /** Works signed out too. */
+  async checkUsername(text: string): Promise<UsernameCheck> {
+    return this.usernameController.checkUsername(text);
+  }
+
+  /**
+   * Also call it when the user keeps the name they have. Returns the name as it is
+   * stored. Throws a UsernameError when it is taken, reserved or invalid.
+   */
+  async chooseUsername(text: string): Promise<string> {
+    return this.usernameController.chooseUsername(text);
   }
 
   // ----- Journeys -----

@@ -10,6 +10,8 @@ export type StepMoment = 'up' | 'down' | null;
 /** A copy of the inspiring step, taken when the new step is created. */
 export interface StepInspiration {
   stepId: string;
+  /** Missing on quotes from before people could block each other. */
+  authorId?: string;
   authorUsername: string;
   authorAvatarUrl?: string;
   excerpt: string;
@@ -35,6 +37,7 @@ export interface StepDetails {
   hashtags: string[];
   moment: StepMoment;
   isMilestone: boolean;
+  /** Also null when the quoted author and the reader are hidden from each other by a block. */
   inspiredBy: StepInspiration | null;
   createdAt: Date;
   likesCount: number;

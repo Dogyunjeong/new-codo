@@ -82,6 +82,7 @@ function RootNavigator() {
           <Stack.Screen name="journey/[journeyId]" />
           <Stack.Screen name="search" />
           <Stack.Screen name="settings" />
+          <Stack.Screen name="blocked-people" />
           <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
           <Stack.Screen name="journey-form" options={{ presentation: 'modal' }} />
         </Stack.Protected>

@@ -6,9 +6,10 @@ import { getStorage } from 'firebase-admin/storage';
 // A project id that starts with "demo-" exists only in the emulators. It is
 // fixed here on purpose: these scripts must have no way to reach a live project.
 const PROJECT_ID = 'demo-ziririt';
-const AUTH_EMULATOR_ADDRESS = '127.0.0.1:9099';
-const FIRESTORE_EMULATOR_ADDRESS = '127.0.0.1:8085';
-const STORAGE_EMULATOR_ADDRESS = '127.0.0.1:9199';
+// Only the port can be changed, for a second set of emulators: the host stays local.
+const AUTH_EMULATOR_ADDRESS = `127.0.0.1:${process.env.AUTH_EMULATOR_PORT ?? 9099}`;
+const FIRESTORE_EMULATOR_ADDRESS = `127.0.0.1:${process.env.FIRESTORE_EMULATOR_PORT ?? 8085}`;
+const STORAGE_EMULATOR_ADDRESS = `127.0.0.1:${process.env.STORAGE_EMULATOR_PORT ?? 9199}`;
 
 export const STORAGE_EMULATOR_URL = `http://${STORAGE_EMULATOR_ADDRESS}`;
 export const STORAGE_BUCKET = `${PROJECT_ID}.appspot.com`;

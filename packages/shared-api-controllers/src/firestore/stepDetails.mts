@@ -1,4 +1,4 @@
-import { collection, collectionGroup, doc, documentId, getDocs, query, where } from 'firebase/firestore';
+import { collection, collectionGroup, doc, documentId, getDocsFromServer, query, where } from 'firebase/firestore';
 import { MAX_IN_FILTER_VALUES, splitIntoChunks } from './chunks.mts';
 import { getEntityIfReadable, getUsersById } from './documentLookups.mts';
 import type { FirestoreContext } from './FirestoreContext.mts';
@@ -41,7 +41,7 @@ const getLikedPostIds = async (ctx: FirestoreContext, postIds: string[]): Promis
 
   const likeChunks = await Promise.all(
     splitIntoChunks(postIds, MAX_IN_FILTER_VALUES).map((postIdChunk) =>
-      getDocs(
+      getDocsFromServer(
         query(
           collectionGroup(ctx.db, 'likes'),
           where('userId', '==', currentUid),
@@ -65,7 +65,7 @@ const getSavedPostIds = async (ctx: FirestoreContext, postIds: string[]): Promis
 
   const savedStepChunks = await Promise.all(
     splitIntoChunks(postIds, MAX_IN_FILTER_VALUES).map((postIdChunk) =>
-      getDocs(
+      getDocsFromServer(
         query(
           collection(ctx.db, 'users', currentUid, 'savedSteps'),
           where(documentId(), 'in', postIdChunk),
