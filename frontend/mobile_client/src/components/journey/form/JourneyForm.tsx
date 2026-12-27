@@ -1,0 +1,119 @@
+import React, { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { Theme } from '../../../constants/theme'
+import { JourneyFormValues } from '../../../hooks/journey/form/journeyFormValues'
+import { useJourneyFormFields } from '../../../hooks/journey/form/useJourneyFormFields'
+import { useJourneySave, useLeaveOnceSaved } from '../../../hooks/journey/form/useJourneySave'
+import { useUnsavedChangesGuard } from '../../../hooks/journey/form/useUnsavedChangesGuard'
+import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { ConfirmDialog } from '../../common'
+import { JourneyFormFields } from './JourneyFormFields'
+import { JourneyFormFrame } from './JourneyFormFrame'
+import { JourneySaveFailedToast } from './JourneySaveFailedToast'
+import { JourneySubmitButton } from './JourneySubmitButton'
+
+interface JourneyFormProps {
+  /** Also names the group of texts in `journey.form` */
+  mode: 'create' | 'edit'
+  /** The journey being edited */
+  journeyId?: string
+  initialValues: JourneyFormValues
+  onClose: () => void
+  onSaved: (journeyId: string) => void
+}
+
+export const JourneyForm: React.FC<JourneyFormProps> = ({
+  mode,
+  journeyId,
+  initialValues,
+  onClose,
+  onSaved,
+}) => {
+  const { t } = useTranslation()
+  const styles = useThemedStyles(createStyles)
+  const insets = useSafeAreaInsets()
+  // The guard and the saver compare with the values from when the form opened.
+  const [openedValues] = useState(initialValues)
+  const fields = useJourneyFormFields(openedValues)
+  const { saveJourney, hideSaveFailure, isSaveFailed, isJourneySaved, isFormLocked, savedJourneyId } =
+    useJourneySave(
+      fields.values,
+      journeyId === undefined ? undefined : { journeyId, values: openedValues }
+    )
+  const { isDiscardQuestionVisible, keepEditing, discardChanges } = useUnsavedChangesGuard({
+    hasUnsavedChanges: fields.hasUnsavedChanges && !isJourneySaved,
+    isSaving: isFormLocked && !isJourneySaved,
+  })
+  useLeaveOnceSaved(savedJourneyId, onSaved)
+
+  const handleSubmit = () => {
+    if (!fields.isReadyToSave) {
+      return
+    }
+
+    // The keyboard would cover the toast if the save fails.
+    Keyboard.dismiss()
+    saveJourney()
+  }
+
+  return (
+    <JourneyFormFrame
+      title={t(`journey.form.${mode}.screenTitle`)}
+      onClose={onClose}
+      submitButton={
+        <JourneySubmitButton
+          title={t(`journey.form.${mode}.${isFormLocked ? 'submitting' : 'submit'}`)}
+          isDisabled={!fields.isReadyToSave || isFormLocked}
+          onPress={handleSubmit}
+        />
+      }
+    >
+      {/* iOS moves the scroll view itself, which also works in a modal that starts
+          below the top of the screen. Android has no such setting. */}
+      <KeyboardAvoidingView
+        behavior="padding"
+        enabled={Platform.OS === 'android'}
+        style={styles.keyboardArea}
+      >
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}
+        >
+          <JourneyFormFields fields={fields} isLocked={isFormLocked} />
+        </ScrollView>
+        {isSaveFailed && (
+          <JourneySaveFailedToast
+            message={t(`journey.form.${mode}.failed`)}
+            isRetryDisabled={!fields.isReadyToSave}
+            onRetry={handleSubmit}
+            onHidden={hideSaveFailure}
+          />
+        )}
+      </KeyboardAvoidingView>
+      <ConfirmDialog
+        isVisible={isDiscardQuestionVisible}
+        title={t(`journey.form.${mode}.discardTitle`)}
+        message={t('journey.form.discard.message')}
+        cancelLabel={t('journey.form.discard.keepEditing')}
+        confirmLabel={t('journey.form.discard.confirm')}
+        isDestructive
+        onCancel={keepEditing}
+        onConfirm={discardChanges}
+      />
+    </JourneyFormFrame>
+  )
+}
+
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    keyboardArea: {
+      flex: 1,
+    },
+    content: {
+      paddingHorizontal: theme.spacing.lg,
+      paddingTop: theme.spacing.xl,
+    },
+  })
