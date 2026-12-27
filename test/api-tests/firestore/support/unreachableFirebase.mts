@@ -1,7 +1,7 @@
 import type { FirestoreContext } from '@base/shared-api-controllers/firestore';
 import { deleteApp, initializeApp } from 'firebase/app';
 import { connectFirestoreEmulator, initializeFirestore } from 'firebase/firestore';
-import { getStorage } from 'firebase/storage';
+import { connectStorageEmulator, getStorage } from 'firebase/storage';
 
 // Nothing listens here, so every request fails as it does without a connection.
 const UNUSED_PORT = 1;
@@ -18,10 +18,12 @@ export const createUnreachableFirebase = (): UnreachableFirebase => {
   );
   const db = initializeFirestore(app, { ignoreUndefinedProperties: true });
   connectFirestoreEmulator(db, '127.0.0.1', UNUSED_PORT);
+  const storage = getStorage(app);
+  connectStorageEmulator(storage, '127.0.0.1', UNUSED_PORT);
 
   return {
     db,
-    storage: getStorage(app),
+    storage,
     getCurrentUid: () => 'offline-user',
     dispose: () => deleteApp(app),
   };

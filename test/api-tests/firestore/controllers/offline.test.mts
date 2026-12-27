@@ -1,6 +1,7 @@
 import {
   FirestoreCommentController,
   FirestoreFeedController,
+  FirestoreMediaController,
   FirestorePostController,
   FirestoreProfileController,
   FirestoreReactionController,
@@ -9,6 +10,7 @@ import {
 import { setLogLevel } from 'firebase/firestore';
 import { afterAll, describe, it } from 'vitest';
 import assert from 'node:assert/strict';
+import { stepRequest } from '../support/journeyWithStep.mts';
 import { createUnreachableFirebase } from '../support/unreachableFirebase.mts';
 
 // Failed connections are expected here; without this the SDK logs each of them.
@@ -17,6 +19,7 @@ setLogLevel('silent');
 const firebase = createUnreachableFirebase();
 const comments = new FirestoreCommentController(firebase);
 const feed = new FirestoreFeedController(firebase);
+const media = new FirestoreMediaController(firebase);
 const posts = new FirestorePostController(firebase);
 const profiles = new FirestoreProfileController(firebase);
 const reactions = new FirestoreReactionController(firebase);
@@ -25,6 +28,8 @@ const safety = new FirestoreSafetyController(firebase);
 afterAll(() => firebase.dispose());
 
 const profileChanges = { displayName: 'Mina', bio: '', interests: [] };
+const newStep = stepRequest('journey');
+const photo = 'data:image/png;base64,iVBORw0KGgo=';
 const newJourney = { title: 'Learn to draw', description: '' };
 
 const lists: [string, () => Promise<unknown>][] = [
@@ -43,6 +48,7 @@ const lists: [string, () => Promise<unknown>][] = [
 ];
 
 const saves: [string, () => Promise<unknown>][] = [
+  ['a step', () => posts.createStep(newStep)],
   ['a comment', () => comments.addComment('step', 'Hello')],
   ['a like', () => reactions.setStepLiked('step', true)],
   ['a saved step', () => reactions.setStepSaved('step', true)],
@@ -62,5 +68,11 @@ describe.concurrent('without a connection', () => {
 
   it.each(saves)('saving %s fails instead of waiting forever', async (_name, save) => {
     await assert.rejects(save(), { code: 'unavailable' });
+  });
+
+  it('uploading photos fails instead of trying for 10 minutes', async () => {
+    await assert.rejects(media.uploadPhotos([photo, photo]), {
+      code: 'storage/retry-limit-exceeded',
+    });
   });
 });

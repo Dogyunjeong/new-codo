@@ -1,3 +1,4 @@
+import { FirestoreMediaController } from '@base/shared-api-controllers/firestore';
 import { describe, expect, it } from 'vitest';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 import { createJourneyWithStep, stepRequest } from '../support/journeyWithStep.mts';
@@ -77,6 +78,17 @@ describe.concurrent('steps', () => {
     expect((await owner.profiles.getJourneySummary(journeyId))?.coverImageUrl).toBeUndefined();
   });
 
+  it('refuses an upload when somebody else signed in before it finished', async () => {
+    const [owner] = await createUsers('owner');
+    const signedInUids = [owner.uid, 'next-user'];
+    const media = new FirestoreMediaController({
+      ...owner,
+      getCurrentUid: () => signedInUids.shift() ?? null,
+    });
+
+    await expect(media.uploadPhotos([PIXEL_PNG])).rejects.toThrow('signed-in user changed');
+  });
+
   it('copies the inspiring step and lists the new one as related', async () => {
     const [inspirer, follower] = await createUsers('inspirer', 'follower');
     const inspirerProfile = await inspirer.profiles.getProfile(inspirer.uid);
@@ -95,6 +107,45 @@ describe.concurrent('steps', () => {
     });
     expect((await follower.posts.getRelatedSteps()).map(({ id }) => id)).toEqual([step.id]);
     expect(await inspirer.posts.getRelatedSteps()).toEqual([]);
+  });
+
+  it('returns a new step exactly as it is read later', async () => {
+    const [owner] = await createUsers('owner');
+    const { journeyId } = await createJourneyWithStep(owner);
+    const { createdAt, ...newStep } = await owner.posts.createStep(
+      stepRequest(journeyId, { hashtags: ['Run'] }),
+    );
+    const { createdAt: storedAt, ...storedStep } = (await owner.posts.getStep(newStep.id)) ?? {};
+
+    expect(newStep).toEqual(storedStep);
+    expect(createdAt).toEqual(storedAt);
+  });
+
+  it('says why an inspiring step cannot be quoted', async () => {
+    const [inspirer, follower] = await createUsers('inspirer', 'follower');
+    const { step: deletedStep } = await createJourneyWithStep(inspirer);
+    const { step: othersPrivateStep } = await createJourneyWithStep(inspirer, { isPrivate: true });
+    const { step: ownPrivateStep, journeyId: privateJourneyId } = await createJourneyWithStep(
+      follower,
+      { isPrivate: true },
+    );
+    const { journeyId: publicJourneyId } = await createJourneyWithStep(follower);
+    await inspirer.posts.deleteStep(deletedStep.id);
+    const quote = (journeyId: string, inspiredFromStepId: string) =>
+      follower.posts.createStep(stepRequest(journeyId, { inspiredFromStepId }));
+
+    await expect(quote(publicJourneyId, deletedStep.id)).rejects.toMatchObject({
+      name: 'StepInspirationError',
+      code: 'missing',
+    });
+    await expect(quote(publicJourneyId, othersPrivateStep.id)).rejects.toMatchObject({
+      code: 'missing',
+    });
+    await expect(quote(publicJourneyId, ownPrivateStep.id)).rejects.toMatchObject({
+      code: 'private',
+    });
+    const privateStep = await quote(privateJourneyId, ownPrivateStep.id);
+    expect(privateStep.inspiredBy?.stepId).toBe(ownPrivateStep.id);
   });
 
   it('refuses text over 500 characters, an empty step, a bad link and a missing journey', async () => {

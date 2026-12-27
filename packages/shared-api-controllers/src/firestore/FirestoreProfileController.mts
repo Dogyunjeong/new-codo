@@ -61,24 +61,29 @@ export class FirestoreProfileController extends FirestoreBaseController {
       throw new Error('Display name is empty');
     }
 
-    await commitWrites(this.ctx, (transaction) => {
-      transaction.update(doc(this.ctx.db, 'users', uid), {
+    const userRef = doc(this.ctx.db, 'users', uid);
+
+    // The result comes from here and not from a read after saving: if that read
+    // failed, the app would delete the new avatar while the profile shows it.
+    return runTransaction(this.ctx.db, async (transaction) => {
+      const user = snapshotToEntity<StoredUser>(await transaction.get(userRef));
+
+      if (!user) {
+        throw new Error('Profile not found');
+      }
+
+      const changes = {
         displayName,
         displayNameLower: toSearchKey(displayName),
         bio: request.bio.trim(),
         interests: request.interests,
-        avatarUrl: request.avatarUrl,
+        avatarUrl: request.avatarUrl ?? user.avatarUrl,
         updatedAt: new Date(),
-      });
+      };
+      transaction.update(userRef, changes);
+
+      return toUserProfile({ ...user, ...changes });
     });
-
-    const profile = await this.getProfile(uid);
-
-    if (!profile) {
-      throw new Error('Profile not found');
-    }
-
-    return profile;
   };
 
   public deleteProfile = async (userId: string): Promise<MutationResult> => {

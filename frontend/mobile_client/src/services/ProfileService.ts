@@ -75,7 +75,8 @@ export class ProfileService {
         avatarUrl: avatar.originalUrl,
       });
     } catch (error) {
-      await mediaController.deletePhotos([avatar]);
+      // Not awaited: without a connection it would only hold back the error.
+      void mediaController.deletePhotos([avatar]);
       throw error;
     }
   }
