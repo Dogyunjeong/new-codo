@@ -1,9 +1,10 @@
 # Team briefs, parts 4 to 10
 
-One brief per remaining part. Read `handover.md` first: it replaces two things below.
+One brief per remaining part. Read `handover.md` first: it replaces three things below.
 
 - "Bring in the branches of parts 1, 2 and 3" is done. All three are on `feat/integration`.
-- `src/services/storage/` now belongs to part 9, which also fixes web sign-in.
+- `src/services/storage/` now belongs to part 9. Web sign-in is already fixed there.
+- English texts are in `src/i18n/locales/en/`, not `src/i18n/en/`.
 
 ## Part 4: Home feed, step detail and comments
 

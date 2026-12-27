@@ -1,4 +1,4 @@
-import * as SecureStore from 'expo-secure-store'
+import { keyValueStore } from './keyValueStore'
 
 const TOKEN_KEY = 'auth_token'
 const REFRESH_TOKEN_KEY = 'refresh_token'
@@ -8,7 +8,7 @@ export class SecureStorage {
   // Token Management
   static async setAuthToken(token: string): Promise<void> {
     try {
-      await SecureStore.setItemAsync(TOKEN_KEY, token)
+      await keyValueStore.setItemAsync(TOKEN_KEY, token)
     } catch (error) {
       console.error('Error storing auth token:', error)
       throw error
@@ -17,7 +17,7 @@ export class SecureStorage {
 
   static async getAuthToken(): Promise<string | null> {
     try {
-      return await SecureStore.getItemAsync(TOKEN_KEY)
+      return await keyValueStore.getItemAsync(TOKEN_KEY)
     } catch (error) {
       console.error('Error retrieving auth token:', error)
       return null
@@ -26,7 +26,7 @@ export class SecureStorage {
 
   static async removeAuthToken(): Promise<void> {
     try {
-      await SecureStore.deleteItemAsync(TOKEN_KEY)
+      await keyValueStore.deleteItemAsync(TOKEN_KEY)
     } catch (error) {
       console.error('Error removing auth token:', error)
     }
@@ -35,7 +35,7 @@ export class SecureStorage {
   // Refresh Token Management
   static async setRefreshToken(token: string): Promise<void> {
     try {
-      await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, token)
+      await keyValueStore.setItemAsync(REFRESH_TOKEN_KEY, token)
     } catch (error) {
       console.error('Error storing refresh token:', error)
       throw error
@@ -44,7 +44,7 @@ export class SecureStorage {
 
   static async getRefreshToken(): Promise<string | null> {
     try {
-      return await SecureStore.getItemAsync(REFRESH_TOKEN_KEY)
+      return await keyValueStore.getItemAsync(REFRESH_TOKEN_KEY)
     } catch (error) {
       console.error('Error retrieving refresh token:', error)
       return null
@@ -53,7 +53,7 @@ export class SecureStorage {
 
   static async removeRefreshToken(): Promise<void> {
     try {
-      await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY)
+      await keyValueStore.deleteItemAsync(REFRESH_TOKEN_KEY)
     } catch (error) {
       console.error('Error removing refresh token:', error)
     }
@@ -62,7 +62,7 @@ export class SecureStorage {
   // User Data Management
   static async setUserData(userData: any): Promise<void> {
     try {
-      await SecureStore.setItemAsync(USER_KEY, JSON.stringify(userData))
+      await keyValueStore.setItemAsync(USER_KEY, JSON.stringify(userData))
     } catch (error) {
       console.error('Error storing user data:', error)
       throw error
@@ -71,7 +71,7 @@ export class SecureStorage {
 
   static async getUserData(): Promise<any | null> {
     try {
-      const data = await SecureStore.getItemAsync(USER_KEY)
+      const data = await keyValueStore.getItemAsync(USER_KEY)
       return data ? JSON.parse(data) : null
     } catch (error) {
       console.error('Error retrieving user data:', error)
@@ -81,7 +81,7 @@ export class SecureStorage {
 
   static async removeUserData(): Promise<void> {
     try {
-      await SecureStore.deleteItemAsync(USER_KEY)
+      await keyValueStore.deleteItemAsync(USER_KEY)
     } catch (error) {
       console.error('Error removing user data:', error)
     }
@@ -112,7 +112,7 @@ export class SecureStorage {
   // Generic item methods for custom keys
   static async setItem(key: string, value: string): Promise<void> {
     try {
-      await SecureStore.setItemAsync(key, value)
+      await keyValueStore.setItemAsync(key, value)
     } catch (error) {
       console.error(`Error storing item ${key}:`, error)
       throw error
@@ -121,7 +121,7 @@ export class SecureStorage {
 
   static async getItem(key: string): Promise<string | null> {
     try {
-      return await SecureStore.getItemAsync(key)
+      return await keyValueStore.getItemAsync(key)
     } catch (error) {
       console.error(`Error retrieving item ${key}:`, error)
       return null
@@ -130,7 +130,7 @@ export class SecureStorage {
 
   static async removeItem(key: string): Promise<void> {
     try {
-      await SecureStore.deleteItemAsync(key)
+      await keyValueStore.deleteItemAsync(key)
     } catch (error) {
       console.error(`Error removing item ${key}:`, error)
     }

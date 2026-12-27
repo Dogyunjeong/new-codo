@@ -22,11 +22,12 @@ follow-list, user, journey and step.
 ## What to do next
 
 1. Push `feat/integration` if the next teams work in the cloud. They only see what is on GitHub.
-2. Fix web sign-in first (part 9), because the browser tests of every other part need to sign in.
-   `src/services/storage/SecureStorage.ts` uses `expo-secure-store`, which has no web version.
-   Give web its own storage in one place and say why.
-3. Run parts 4 to 9. They own different files, so they can run at the same time.
-4. Run part 10, which brings everything together and opens a draft pull request.
+2. Run parts 4 to 9. They own different files, so they can run at the same time.
+3. Run part 10, which brings everything together and opens a draft pull request.
+4. Check the app on a phone, then go live. Both lists are below.
+
+Web sign-in works, so browser tests of every part can sign in.
+`src/services/storage/keyValueStore.ts` picks the storage for each platform.
 
 The full brief for each part is in `plans/mobile-rebuild/team-briefs.md`:
 
@@ -39,7 +40,25 @@ The full brief for each part is in `plans/mobile-rebuild/team-briefs.md`:
 - [ ] Part 10: Bring everything together and check every screen
 
 To continue, open a session in this repo and write, for example: "Read
-plans/mobile-rebuild/handover.md, fix web sign-in, then run part 4."
+plans/mobile-rebuild/handover.md, then run part 4."
+
+### iOS and Android check (after part 10)
+
+Never done so far: the bundles build, but nobody has opened the app on a device or simulator.
+
+- [ ] Add camera and photo library usage texts to `ios/mobileclient/Info.plist`. The texts in
+      `app.json` do not reach it, because the `ios/` folder is tracked. Without them iOS closes
+      the app when it opens the camera.
+- [ ] Run `pod install` and make a new iOS build. Make a new Android build too, because
+      `expo-image-picker` is a new native package.
+- [ ] Try email, Google and Apple sign-in, staying signed in after a restart, and photo upload.
+- [ ] Try a screen reader and large text.
+
+### Going live (needs the user's approval for each step)
+
+- [ ] Indexes, then the backfill on live data, then the rules together with the new app.
+      `data-layer.md` has the exact order under "Before a live deploy", and why it matters.
+      The backfill script reaches only the emulator today, so a live version is still to be written.
 
 ## Decisions already made
 
@@ -77,10 +96,10 @@ cd test/api-tests && yarn test:firestore
 | --- | --- |
 | Firestore rules and controllers | 71 of 71 pass |
 | Backfill | 6 of 6 pass |
-| Web and iOS bundles | Both build |
+| Web and iOS bundles | Both build. Android was not tried |
 | Lint | 0 errors, 26 warnings |
 | Mobile typecheck | 18 errors, all in `AuthService.ts` and `services/auth/` (part 9) |
-| Web browser tests | 2 pass. `signIn.spec.ts` fails because of `SecureStorage.ts` |
+| Web browser tests | 3 of 3 pass: login in light and dark, and sign-in |
 
 Not tested: the app on an iOS or Android device or simulator. iOS needs `pod install`
 and a new build first.
@@ -88,5 +107,15 @@ and a new build first.
 ## Known problems
 
 - A first sign-in can log a Firestore 409 error, because `AuthService.ts` and
-  `AuthContext.tsx` both call `ensureUser` (reported by the app base team; part 9).
+  `AuthContext.tsx` both call `ensureUser` (part 9).
+- Sign-up can lose the display name. From reading the code: `AuthContext.tsx` creates the profile
+  as soon as the account exists, before `EmailAuthService.signUp` has saved the name, and
+  `ensureUser` never updates an existing profile (part 9, fix together with the point above).
+- The Google button does not show on the web login screen. The cause was not looked into (part 9).
+- The danger red `#EF4444` has a contrast of about 3.8:1 with white, below the 4.5:1 that text
+  needs. Suggestion: `#B91C1C` in light and `#FCA5A5` in dark mode (part 10).
+- Home, Discover, My Journey and Profile still show their old, light content in dark mode until
+  parts 4 to 8 replace them.
+- When several test runs share one Mac, start `web:emulator` once first. Otherwise the run that
+  started the server stops it for the others.
 - Open fixes, limits of the security rules and the live deploy order are in `data-layer.md`.
