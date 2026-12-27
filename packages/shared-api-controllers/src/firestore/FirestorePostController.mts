@@ -3,23 +3,18 @@ import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
 import { getHiddenUserIds, toVisiblePosts } from './hiddenUsers.mts';
 import { removePostFromJourney } from './journeyPostRemoval.mts';
 import { snapshotToEntity } from './mappers.mts';
-import { commitWrites } from './onlineWrites.mts';
 import { fetchOwnInspiredPosts, fetchSavedPosts } from './ownPostQueries.mts';
 import { createPostId, getPostFromServer, getStoredPost } from './postLookups.mts';
 import { getPhotosNotInPost } from './postPhotos.mts';
 import { fetchPostsByJourney, fetchPostsByUser } from './postQueries.mts';
 import { savePost } from './postSaving.mts';
-import { normalizeHashtags } from './searchText.mts';
-import { toValidContent } from './stepContent.mts';
 import { buildStepDetails, toStepDetails } from './stepDetails.mts';
-import { withoutQuotesOfDeletedAccounts } from './stepQuotes.mts';
 import type {
   CreateStepRequest,
   FileTypes,
   ProgressPost,
   StepDetails,
   StoredUser,
-  UpdateProgressPostRequest,
 } from './types.mts';
 
 /**
@@ -104,44 +99,6 @@ export class FirestorePostController extends FirestoreBaseController {
 
   public deleteStep = async (stepId: string): Promise<void> =>
     removePostFromJourney(this.ctx, stepId);
-
-  // ----- Stored posts, used by the old screens -----
-
-  /** Null when the post no longer exists or its author is hidden by a block. */
-  public getPost = async (postId: string): Promise<{ post: ProgressPost | null }> => {
-    const visiblePost = await this.getVisiblePost(postId);
-
-    if (!visiblePost) {
-      return { post: null };
-    }
-
-    const [post] = await withoutQuotesOfDeletedAccounts(this.ctx, [visiblePost]);
-    return { post };
-  };
-
-  public getUserPosts = async (userId: string): Promise<ProgressPost[]> =>
-    withoutQuotesOfDeletedAccounts(this.ctx, await fetchPostsByUser(this.ctx, userId));
-
-  public createPost = async (request: CreateStepRequest): Promise<{ post: ProgressPost }> => {
-    const { post } = await savePost(this.ctx, request);
-    return { post };
-  };
-
-  public updatePost = async (
-    postId: string,
-    changes: UpdateProgressPostRequest,
-  ): Promise<{ post: ProgressPost | null }> => {
-    await commitWrites(this.ctx, (transaction) => {
-      transaction.update(doc(this.ctx.db, 'posts', postId), {
-        content: changes.content === undefined ? undefined : toValidContent(changes.content),
-        hashtags: changes.hashtags && normalizeHashtags(changes.hashtags),
-        isMilestone: changes.isMilestone,
-        mediaFiles: changes.mediaFiles,
-        updatedAt: new Date(),
-      });
-    });
-    return this.getPost(postId);
-  };
 
   /** Null when the post no longer exists or its author is hidden by a block. */
   private getVisiblePost = async (postId: string): Promise<ProgressPost | null> => {

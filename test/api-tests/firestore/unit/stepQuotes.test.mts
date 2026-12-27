@@ -1,18 +1,11 @@
 import type { ProgressPost } from '@base/shared-types';
-import type { FirestoreContext } from '@base/shared-api-controllers/firestore';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
+  getQuotedUserIds,
   withoutQuotesOf,
-  withoutQuotesOfDeletedAccounts,
+  withoutQuotesOfMissingUsers,
 } from '../../../../packages/shared-api-controllers/src/firestore/stepQuotes.mts';
-
-const mocks = vi.hoisted(() => ({ getUsersById: vi.fn() }));
-
-vi.mock('../../../../packages/shared-api-controllers/src/firestore/documentLookups.mts', () => ({
-  getUsersById: mocks.getUsersById,
-}));
-
-const ctx = {} as FirestoreContext;
+import type { StoredUser } from '../../../../packages/shared-api-controllers/src/firestore/types.mts';
 
 const createPost = (id: string, quote?: { authorId?: unknown }): ProgressPost =>
   ({
@@ -30,11 +23,6 @@ const oldQuote = createPost('old quote', {});
 const quoteOfMina = createPost('quote of mina', { authorId: 'mina' });
 const quoteOfTheo = createPost('quote of theo', { authorId: 'theo' });
 const posts = [plainPost, oldQuote, quoteOfMina, quoteOfTheo];
-
-beforeEach(() => {
-  vi.resetAllMocks();
-  mocks.getUsersById.mockResolvedValue(new Map([['mina', { id: 'mina' }]]));
-});
 
 describe('leaving out the quotes of some authors', () => {
   it('keeps every post, and the quotes of all others', () => {
@@ -54,27 +42,23 @@ describe('leaving out the quotes of some authors', () => {
 });
 
 describe('leaving out the quotes of deleted accounts', () => {
-  it('looks up all quoted people at once', async () => {
-    const shownPosts = await withoutQuotesOfDeletedAccounts(ctx, posts);
+  it('keeps the quotes of people who were found, and old quotes', () => {
+    const usersById = new Map([['mina', { id: 'mina' } as StoredUser]]);
+    const shownPosts = withoutQuotesOfMissingUsers(posts, usersById);
 
     expect(getQuotingPostIds(shownPosts)).toEqual(['old quote', 'quote of mina']);
-    expect(mocks.getUsersById.mock.calls).toEqual([[ctx, ['mina', 'theo']]]);
+  });
+
+  it('looks up everyone who is quoted', () => {
+    expect(getQuotedUserIds(posts)).toEqual(['mina', 'theo']);
   });
 
   it.each(['', 'a/b', '.', '..', '__name__', 'a'.repeat(129), 5, null, { id: 'mina' }])(
     'does not look up %j, which no user can have as id',
-    async (authorId) => {
+    (authorId) => {
       const forgedQuote = createPost('forged quote', { authorId });
 
-      await withoutQuotesOfDeletedAccounts(ctx, [forgedQuote, quoteOfMina]);
-      expect(mocks.getUsersById.mock.calls).toEqual([[ctx, ['mina']]]);
+      expect(getQuotedUserIds([forgedQuote, quoteOfMina])).toEqual(['mina']);
     },
   );
-
-  it('fails when the lookup fails', async () => {
-    const offline = new Error('No connection');
-    mocks.getUsersById.mockRejectedValueOnce(offline);
-
-    await expect(withoutQuotesOfDeletedAccounts(ctx, posts)).rejects.toBe(offline);
-  });
 });

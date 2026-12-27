@@ -1,5 +1,4 @@
 import type { JourneyCategory } from '../journeys/JourneyCategory.type.mts';
-import type { UploadedMediaFile } from '../shared/File.type.mts';
 import type { StepInspiration, StepMoment } from '../steps/StepDetails.type.mts';
 import type { Post } from './PostBasic.type.mts';
 
@@ -16,11 +15,4 @@ export interface ProgressPost extends Post {
   inspiredBy?: StepInspiration;
   likesCount: number;
   commentsCount: number;
-}
-
-export interface UpdateProgressPostRequest {
-  content?: string;
-  mediaFiles?: UploadedMediaFile[];
-  hashtags?: string[];
-  isMilestone?: boolean;
 }

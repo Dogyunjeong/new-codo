@@ -82,8 +82,8 @@ describe.concurrent('privacy', () => {
     const steps = await reader.posts.getStepsByJourney(journeyId);
     expect(steps).toHaveLength(2);
     expect(steps[0].journey).toMatchObject({ title: 'Evening walks', category: 'mindfulness' });
-    const { post } = await reader.posts.getPost(step.id);
-    expect(post).toMatchObject({
+    const storedPost = await getDoc(doc(reader.db, 'posts', step.id));
+    expect(storedPost.data()).toMatchObject({
       journeyTitle: 'Evening walks',
       journeyCategory: 'mindfulness',
       isPrivate: false,

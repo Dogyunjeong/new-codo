@@ -21,7 +21,6 @@ export type {
   StepPage,
   CreateStepRequest,
   CommentDetails,
-  UpdateProgressPostRequest,
   ReportReason,
   StepReport,
   UserBlock,

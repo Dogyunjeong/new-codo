@@ -1,5 +1,3 @@
-import { getUsersById } from './documentLookups.mts';
-import type { FirestoreContext } from './FirestoreContext.mts';
 import type { ProgressPost, StoredUser } from './types.mts';
 
 /**
@@ -40,10 +38,3 @@ export const withoutQuotesOfMissingUsers = (
   posts: ProgressPost[],
   usersById: Map<string, StoredUser>,
 ): ProgressPost[] => withoutQuotesOf(posts, (authorId) => !usersById.has(authorId));
-
-/** The same for posts whose users nobody looked up yet. */
-export const withoutQuotesOfDeletedAccounts = async (
-  ctx: FirestoreContext,
-  posts: ProgressPost[],
-): Promise<ProgressPost[]> =>
-  withoutQuotesOfMissingUsers(posts, await getUsersById(ctx, getQuotedUserIds(posts)));

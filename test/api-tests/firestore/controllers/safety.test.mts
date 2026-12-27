@@ -245,11 +245,6 @@ describe('what a block hides in all places', () => {
       'stepsByUser',
       'stepsByJourney',
       'step',
-      'oldPost',
-      'oldUserPosts',
-      'oldTimeline',
-      'oldUserFeed',
-      'oldHashtagFeed',
       'searchUsers',
       'searchJourneys',
       'comments',
@@ -292,11 +287,10 @@ describe.concurrent('what a block hides', () => {
     expect((await reader.feed.search(hashtag)).steps.map(({ id }) => id)).not.toContain(step.id);
 
     await reader.safety.blockUser(loud.uid);
-    const [search, careerFeed, explore, hashtagFeed] = await Promise.all([
+    const [search, careerFeed, explore] = await Promise.all([
       reader.feed.search(hashtag),
       reader.feed.getCategoryFeed('career'),
       reader.feed.getExplore(),
-      reader.feed.getHashtagFeed(hashtag, 1, 5),
     ]);
 
     expect(search.steps.map(({ id }) => id)).toEqual([step.id]);
@@ -304,7 +298,6 @@ describe.concurrent('what a block hides', () => {
     expect(careerFeed.steps.map(({ id }) => id)).toContain(step.id);
     expect(explore.journeys.length).toBeGreaterThan(0);
     expect(explore.journeys.every(({ userId }) => userId !== loud.uid)).toBe(true);
-    expect(hashtagFeed.posts.map(({ id }) => id)).toEqual([step.id]);
   });
 
   it('fails offline instead of answering as if no one is blocked', async () => {
@@ -348,8 +341,9 @@ describe.concurrent('what a block hides', () => {
     expect(await reader.posts.getRelatedSteps()).toMatchObject([
       { id: ownStep.id, inspiredBy: null },
     ]);
-    const { posts } = await reader.feed.getUserFeed(follower.uid);
-    expect(posts[0].inspiredBy).toBeUndefined();
+    expect(await reader.posts.getStepsByUser(follower.uid)).toMatchObject([
+      { id: step.id, inspiredBy: null },
+    ]);
     expect((await follower.posts.getStep(step.id))?.inspiredBy?.authorId).toBe(inspirer.uid);
     await expect(
       reader.posts.createStep(stepRequest(journeyId, { inspiredFromStepId: inspiringStep.id })),

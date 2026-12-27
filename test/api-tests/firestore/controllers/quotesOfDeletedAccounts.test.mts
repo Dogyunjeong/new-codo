@@ -121,7 +121,8 @@ it.each(['a/b', '..', '__name__', 5, { id: 'nobody' }])(
     expect(await reader.posts.getStepsByJourney(journeyId)).toMatchObject([
       { id: step.id, inspiredBy: null },
     ]);
-    const { posts } = await reader.feed.getUserFeed(forger.uid);
-    expect(posts.map(({ id, inspiredBy }) => [id, inspiredBy])).toEqual([[step.id, undefined]]);
+    expect(await reader.posts.getStepsByUser(forger.uid)).toMatchObject([
+      { id: step.id, inspiredBy: null },
+    ]);
   },
 );

@@ -1,4 +1,4 @@
-import type { ProgressPost, StepDetails } from '@base/shared-types';
+import type { StepDetails } from '@base/shared-types';
 import type { EmulatorUser } from './emulatorUser.mts';
 
 interface StepsToLoad {
@@ -8,10 +8,8 @@ interface StepsToLoad {
   hashtag: string;
 }
 
-type LoadedStep = StepDetails | ProgressPost;
-
 /** Other tests fill these with newer or more liked steps, so they may miss a visible one. */
-export const CROWDED_STEP_PLACES = ['forYou', 'category', 'exploreSteps', 'oldHomeFeed'];
+export const CROWDED_STEP_PLACES = ['forYou', 'category', 'exploreSteps'];
 
 const loadOneByOne = <T,>(
   stepIds: string[],
@@ -30,19 +28,13 @@ const loadOneByOne = <T,>(
 export const loadStepsByPlace = async (
   { feed, posts }: EmulatorUser,
   { authorId, journeyId, stepIds, hashtag }: StepsToLoad,
-): Promise<Record<string, LoadedStep[]>> => ({
+): Promise<Record<string, StepDetails[]>> => ({
   // One at a time, to go easy on the emulator.
   searchSteps: (await feed.search(hashtag)).steps,
   saved: await posts.getSavedSteps(),
   stepsByUser: await posts.getStepsByUser(authorId),
   stepsByJourney: await posts.getStepsByJourney(journeyId),
   step: await loadOneByOne(stepIds, posts.getStep),
-  oldPost: await loadOneByOne(stepIds, async (stepId) => (await posts.getPost(stepId)).post),
-  oldUserPosts: await posts.getUserPosts(authorId),
-  oldTimeline: (await feed.getJourneyTimeline(journeyId)).posts,
-  oldUserFeed: (await feed.getUserFeed(authorId)).posts,
-  oldHashtagFeed: (await feed.getHashtagFeed(hashtag)).posts,
-  oldHomeFeed: (await feed.getHomeFeed(1, 50)).posts,
   forYou: (await feed.getForYouFeed()).steps,
   category: (await feed.getCategoryFeed('health')).steps,
   exploreSteps: (await feed.getExplore()).popularSteps,
