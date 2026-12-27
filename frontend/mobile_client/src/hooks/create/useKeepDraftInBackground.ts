@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { AppState } from 'react-native'
-import type { NewStepFormValues } from '../../components/create/newStepTypes'
+import type { NewStepDraft } from '../../components/create/newStepTypes'
 import { keepNewStepDraft } from './newStepDraftStorage'
 
 interface UseKeepDraftInBackgroundOptions {
   userId: string
-  draft: NewStepFormValues
+  draft: NewStepDraft
   isEnabled: boolean
 }
 

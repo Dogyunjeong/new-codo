@@ -11,19 +11,19 @@ import { isShareFailureSolved, ShareFailure, toShareFailure } from './shareFailu
 
 interface UseShareStepOptions {
   userId: string
+  /** The same for every try, or the step can be saved twice */
+  stepId: string
   journeyId: string | null
   values: NewStepFormValues
 }
 
-export const useShareStep = ({ userId, journeyId, values }: UseShareStepOptions) => {
+export const useShareStep = ({ userId, stepId, journeyId, values }: UseShareStepOptions) => {
   const { t } = useTranslation()
   const { showToast } = useToast()
   const { notifyStepCreated, hideModal } = useAddStepModal()
   const [isSharing, setIsSharing] = useState(false)
   const [isStepShared, setIsStepShared] = useState(false)
   const [lastFailure, setLastFailure] = useState<ShareFailure | null>(null)
-  // One id for every try: a try that seemed to fail may have saved the step.
-  const [stepId] = useState(() => PostService.getInstance().createStepId())
   // A second tap can come before the state above is rendered.
   const isSharingRef = useRef(false)
   const inspirationStepId = values.inspiration?.stepId

@@ -6,7 +6,7 @@ import type { NewStepFormValues } from '../../components/create/newStepTypes'
 import { useShareStep } from './useShareStep'
 
 const { postService, modal, showToast, clearNewStepDraft } = vi.hoisted(() => ({
-  postService: { createStepId: vi.fn(), createStep: vi.fn() },
+  postService: { createStep: vi.fn() },
   modal: { notifyStepCreated: vi.fn(), hideModal: vi.fn() },
   showToast: vi.fn(),
   clearNewStepDraft: vi.fn(),
@@ -38,7 +38,7 @@ const openForm = (): ReturnType<typeof useShareStep> => {
   const opened: ReturnType<typeof useShareStep>[] = []
 
   const Form = () => {
-    opened.push(useShareStep({ userId: 'me', journeyId: 'journey-1', values }))
+    opened.push(useShareStep({ userId: 'me', stepId: 'step-1', journeyId: 'journey-1', values }))
     return null
   }
 
@@ -53,7 +53,6 @@ describe('useShareStep', () => {
   beforeEach(() => {
     vi.resetAllMocks()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    postService.createStepId.mockReturnValueOnce('step-1').mockReturnValueOnce('step-2')
   })
 
   it('keeps one step id when sharing is tried again', async () => {
@@ -68,15 +67,6 @@ describe('useShareStep', () => {
     expect(getSentStepIds()).toEqual(['step-1', 'step-1'])
     expect(clearNewStepDraft).toHaveBeenCalledWith('me')
     expect(modal.hideModal).toHaveBeenCalledTimes(1)
-  })
-
-  it('uses a new step id each time the form is opened', async () => {
-    postService.createStep.mockResolvedValue({})
-
-    await openForm().shareStep()
-    await openForm().shareStep()
-
-    expect(getSentStepIds()).toEqual(['step-1', 'step-2'])
   })
 
   it('sends a step once when Share is tapped twice', async () => {
