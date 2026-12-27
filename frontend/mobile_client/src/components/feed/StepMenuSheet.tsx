@@ -70,6 +70,7 @@ export const StepMenuSheet: React.FC<StepMenuSheetProps> = ({
       {!isOwnStep && (
         <StepMenuRow
           iconName="flag"
+          isIconFilled={false}
           label={t('feed.stepMenu.report')}
           onPress={onReportPress}
           testID={feedTestIds.stepMenu.reportButton}
