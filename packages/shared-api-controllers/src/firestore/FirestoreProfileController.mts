@@ -37,6 +37,22 @@ import {
 import { getHeldReservationRef } from './usernameReservations.mts';
 import { toUserProfile } from './userMappers.mts';
 
+const toNameChanges = (
+  typedName: string | undefined,
+): Partial<Pick<StoredUser, 'displayName' | 'displayNameLower'>> => {
+  if (typedName === undefined) {
+    return {};
+  }
+
+  const displayName = typedName.trim();
+
+  if (!displayName) {
+    throw new Error('Display name is empty');
+  }
+
+  return { displayName, displayNameLower: toSearchKey(displayName) };
+};
+
 /** Profiles, journeys and who follows whom. */
 export class FirestoreProfileController extends FirestoreBaseController {
   // ----- Profile -----
@@ -55,11 +71,7 @@ export class FirestoreProfileController extends FirestoreBaseController {
 
   public updateOwnProfile = async (request: UpdateOwnProfileRequest): Promise<UserProfile> => {
     const uid = requireUid(this.ctx);
-    const displayName = request.displayName.trim();
-
-    if (!displayName) {
-      throw new Error('Display name is empty');
-    }
+    const nameChanges = toNameChanges(request.displayName);
 
     const userRef = doc(this.ctx.db, 'users', uid);
 
@@ -73,8 +85,7 @@ export class FirestoreProfileController extends FirestoreBaseController {
       }
 
       const changes = {
-        displayName,
-        displayNameLower: toSearchKey(displayName),
+        ...nameChanges,
         bio: request.bio.trim(),
         interests: request.interests,
         avatarUrl: request.avatarUrl ?? user.avatarUrl,

@@ -48,6 +48,16 @@ export const readMarcus = async (request: APIRequestContext): Promise<StoredFiel
   return fields;
 };
 
+/** As for someone who signed up without a name. `restoreMarcus` puts the name back. */
+export const removeMarcusName = async (request: APIRequestContext): Promise<void> => {
+  const updateMask = 'updateMask.fieldPaths=displayName&updateMask.fieldPaths=displayNameLower';
+  const response = await request.patch(`${MARCUS_DOCUMENT_URL}?${updateMask}`, {
+    headers: EMULATOR_OWNER_HEADERS,
+    data: { fields: { displayNameLower: SEEDED_FIELDS.username } },
+  });
+  expect(response.ok()).toBe(true);
+};
+
 export const readMarcusPhotoUrl = async (request: APIRequestContext): Promise<string> =>
   (await readMarcus(request)).avatarUrl.stringValue ?? '';
 
