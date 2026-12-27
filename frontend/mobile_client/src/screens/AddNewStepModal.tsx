@@ -1,113 +1,58 @@
-import React, { useState } from 'react'
-import {
-  View,
-  ScrollView,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  Modal,
-} from 'react-native'
-import { CreateStepHeader } from '../components/create/CreateStepHeader'
-import { JourneySelector } from '../components/create/JourneySelector'
-import { StepContentInput } from '../components/create/StepContentInput'
-import { MediaToolbar } from '../components/create/MediaToolbar'
-import { MomentSelector, MomentType } from '../components/create/MomentSelector'
-import { InspirationSection } from '../components/create/InspirationSection'
-import { ReminderNote } from '../components/create/ReminderNote'
-import { theme } from '../constants/theme'
+import React, { useEffect, useState } from 'react'
+import { NewStepOpening } from '../components/create/NewStepOpening'
 import { useAddStepModal } from '../contexts/AddStepModalContext'
+import { useAuth } from '../contexts/AuthContext'
 
-const ignorePress = () => {}
-
-/**
- * Opened from any screen with `showModal()` from `useAddStepModal()`.
- * TODO(New Step team): save the step, then call `notifyStepCreated()` and
- * `hideModal()`. Until then Share stays off, so nobody loses a step they wrote.
- */
-export const AddNewStepModal: React.FC = () => {
-  const { isModalVisible, hideModal } = useAddStepModal()
-  const [content, setContent] = useState('')
-  const [selectedMoment, setSelectedMoment] = useState<MomentType>(null)
-
-  const handleClose = () => {
-    setContent('')
-    setSelectedMoment(null)
-    hideModal()
-  }
-
-  return (
-    <Modal
-      visible={isModalVisible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={handleClose}
-    >
-      <View style={styles.container}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-          style={styles.keyboardAvoid}
-        >
-          <CreateStepHeader
-            onClose={handleClose}
-            onShare={ignorePress}
-            shareEnabled={false}
-          />
-          
-          <ScrollView
-            style={styles.scrollView}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-          >
-            <JourneySelector
-              journeyTitle="Your Hero's Journey"
-              journeySubtitle="Personal growth journey"
-              onPress={ignorePress}
-            />
-            
-            <StepContentInput
-              value={content}
-              onChangeText={setContent}
-              placeholder="What step would you add?"
-            />
-            
-            <MediaToolbar
-              onCamera={ignorePress}
-              onVideo={ignorePress}
-              onLink={ignorePress}
-              onGallery={ignorePress}
-            />
-            
-            <MomentSelector
-              selectedMoment={selectedMoment}
-              onSelectMoment={setSelectedMoment}
-            />
-            
-            <InspirationSection
-              onAddInspiration={ignorePress}
-            />
-            
-            <ReminderNote />
-            
-            <View style={styles.bottomSpacer} />
-          </ScrollView>
-        </KeyboardAvoidingView>
-      </View>
-    </Modal>
-  )
+interface OpeningCount {
+  wasVisible: boolean
+  openingNumber: number
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  keyboardAvoid: {
-    flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  bottomSpacer: {
-    height: 50,
-  },
-})
+/** Goes up by one each time the modal opens. */
+const useOpeningNumber = (isModalVisible: boolean): number => {
+  const [count, setCount] = useState<OpeningCount>({ wasVisible: false, openingNumber: 0 })
+
+  // Set during the render, so the previous opening's text is never on screen.
+  if (count.wasVisible !== isModalVisible) {
+    setCount({
+      wasVisible: isModalVisible,
+      openingNumber: isModalVisible ? count.openingNumber + 1 : count.openingNumber,
+    })
+  }
+
+  return count.openingNumber
+}
+
+interface UserNewStepModalProps {
+  userId: string
+}
+
+const UserNewStepModal: React.FC<UserNewStepModalProps> = ({ userId }) => {
+  const { isModalVisible, hideModal } = useAddStepModal()
+  const openingNumber = useOpeningNumber(isModalVisible)
+
+  // The context outlives a sign-out. Without this the modal would open by itself
+  // for the next person who signs in.
+  useEffect(() => hideModal, [hideModal])
+
+  if (openingNumber === 0) {
+    return null
+  }
+
+  return <NewStepOpening key={openingNumber} userId={userId} />
+}
+
+/**
+ * Opened from any screen with `showModal()` from `useAddStepModal()`. It stays
+ * mounted for the whole session, so the keys below give every person and every
+ * opening a fresh form.
+ */
+export const AddNewStepModal: React.FC = () => {
+  const { user } = useAuth()
+
+  if (!user) {
+    return null
+  }
+
+  return <UserNewStepModal key={user.userId} userId={user.userId} />
+}
