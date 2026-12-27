@@ -19,19 +19,46 @@ export const countRealUserTotals = async (firestore, userId) => {
   return { stepsCount, journeysCount, followersCount, followingCount };
 };
 
-export const readRealJourneyTotals = async (firestore, journeyId) => {
-  const journeyPosts = firestore.collection('posts').where('journeyId', '==', journeyId);
-  const [stepsCount, newestPosts] = await Promise.all([
-    countMatches(journeyPosts),
-    journeyPosts.orderBy('createdAt', 'desc').limit(1).get(),
-  ]);
-  const newestCreatedAt = newestPosts.docs[0]?.get('createdAt');
+const getPhotoUrls = (post) =>
+  (post.get('mediaFiles') ?? [])
+    .filter((mediaFile) => mediaFile.type === 'image')
+    .map((mediaFile) => mediaFile.originalUrl ?? mediaFile.gcsUrl)
+    .filter(Boolean);
 
-  if (newestCreatedAt instanceof Timestamp) {
-    return { stepsCount, lastStepAt: newestCreatedAt };
+/** The newest step photo, as in the app. A journey without photos keeps what it has. */
+const readCover = (newestPostsFirst) => {
+  const [coverImageUrl] = newestPostsFirst.flatMap(getPhotoUrls);
+
+  if (!coverImageUrl) {
+    return {};
   }
 
-  return { stepsCount, lastStepAt: null };
+  return { coverImageUrl };
+};
+
+const readLastStepAt = (newestPostsFirst) => {
+  const newestCreatedAt = newestPostsFirst[0]?.get('createdAt');
+
+  if (newestCreatedAt instanceof Timestamp) {
+    return newestCreatedAt;
+  }
+
+  return null;
+};
+
+/** Everything a journey copies from its steps: their number, the last date and the cover. */
+export const readRealJourneyTotals = async (firestore, journeyId) => {
+  const journeyPosts = firestore.collection('posts').where('journeyId', '==', journeyId);
+  const [stepsCount, { docs: newestPostsFirst }] = await Promise.all([
+    countMatches(journeyPosts),
+    journeyPosts.orderBy('createdAt', 'desc').select('createdAt', 'mediaFiles').get(),
+  ]);
+
+  return {
+    stepsCount,
+    lastStepAt: readLastStepAt(newestPostsFirst),
+    ...readCover(newestPostsFirst),
+  };
 };
 
 export const countRealPostTotals = async (firestore, postId) => {

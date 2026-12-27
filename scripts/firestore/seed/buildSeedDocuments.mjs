@@ -88,19 +88,6 @@ const buildAccount = (person, dates) => ({
   data: { email: person.email, updatedAt: dates.daysBeforeNow(person.joinedDaysAgo) },
 });
 
-/** The first photo of a journey is its cover, as in the app. */
-const getCoverImageUrl = (journey, userId, dates) => {
-  const firstStepWithPhoto = steps
-    .filter((step) => step.journey === journey.key && step.photos)
-    .toSorted((first, second) => dates.stepDate(first) - dates.stepDate(second))[0];
-
-  if (!firstStepWithPhoto) {
-    return undefined;
-  }
-
-  return describeSeedPhotoFile(userId, firstStepWithPhoto.photos[0]).downloadUrl;
-};
-
 const buildJourney = (journey, dates) => {
   const userId = toSeedId(findByKey(people, journey.owner).key);
   const createdAt = dates.daysBeforeNow(journey.startedDaysAgo);
@@ -122,7 +109,6 @@ const buildJourney = (journey, dates) => {
       category: journey.category,
       emoji: journey.emoji,
       color: journey.color,
-      coverImageUrl: getCoverImageUrl(journey, userId, dates),
       isPrivate: journey.isPrivate ?? false,
       createdAt,
       updatedAt: new Date(newestStepTime),

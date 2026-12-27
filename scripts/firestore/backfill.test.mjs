@@ -61,6 +61,14 @@ const usersCount = usersWithUnusableNames.length + 2;
 const createdAt = Timestamp.fromDate(new Date('2025-03-01T10:00:00Z'));
 const newerPostCreatedAt = Timestamp.fromDate(new Date('2025-04-01T10:00:00Z'));
 
+const createPhoto = (name) => ({
+  type: 'image',
+  originalUrl: `https://example.com/${name}.png`,
+  gcsUrl: `https://example.com/${name}.png`,
+});
+const oldPhoto = createPhoto('old');
+const newPhoto = createPhoto('new');
+
 const createOldUser = (id, fields) => ({
   id,
   isPrivate: false,
@@ -146,6 +154,8 @@ const oldDocuments = {
   [`journeys/${publicJourneyId}`]: createOldJourney(publicJourneyId, {
     title: 'My Garden',
     isPrivate: false,
+    // The cover used to be the first photo; now it is the newest.
+    coverImageUrl: oldPhoto.originalUrl,
   }),
   [`journeys/${unmarkedJourneyId}`]: createOldJourney(unmarkedJourneyId, {
     title: 'Diary',
@@ -154,12 +164,14 @@ const oldDocuments = {
   [`journeys/${emptyJourneyId}`]: createOldJourney(emptyJourneyId, {
     title: 'Empty',
     isPrivate: false,
+    coverImageUrl: oldPhoto.originalUrl,
     stepsCount: 7,
   }),
   [`posts/${olderPostId}`]: createOldPost(olderPostId, {
     journeyId: publicJourneyId,
     hashtags: ['Garden', '#SPRING', 'garden', ' ', 'First Bloom'],
     likesCount: 12,
+    mediaFiles: [oldPhoto],
   }),
   [`posts/${olderPostId}/likes/${friendId}`]: {
     userId: friendId,
@@ -181,6 +193,7 @@ const oldDocuments = {
   [`posts/${newerPostId}`]: createOldPost(newerPostId, {
     journeyId: publicJourneyId,
     createdAt: newerPostCreatedAt,
+    mediaFiles: [newPhoto, oldPhoto],
   }),
   [`posts/${hiddenPostId}`]: createOldPost(hiddenPostId, {
     journeyId: publicJourneyId,
@@ -334,11 +347,13 @@ test('applying brings every old document to the data contract', async () => {
     titleLower: 'my garden',
     stepsCount: 3,
     lastStepAt: newerPostCreatedAt,
+    coverImageUrl: newPhoto.originalUrl,
   });
   assert.equal(documents[`journeys/${unmarkedJourneyId}`].isPrivate, true);
   assert.equal(documents[`journeys/${unmarkedJourneyId}`].category, 'other');
   assert.equal(documents[`journeys/${emptyJourneyId}`].stepsCount, 0);
   assert.equal(documents[`journeys/${emptyJourneyId}`].lastStepAt, null);
+  assert.equal(documents[`journeys/${emptyJourneyId}`].coverImageUrl, oldPhoto.originalUrl);
 
   assert.deepEqual(documents[`posts/${olderPostId}`], {
     ...oldDocuments[`posts/${olderPostId}`],

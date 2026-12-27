@@ -33,7 +33,7 @@ Test accounts: `jamie@`, `priya@`, `marcus@`, `sofia@` and `theo@example.com`, p
 ## What the screens should expect
 
 - Hashtags come back lowercase with their `#`.
-- The first photo of a journey becomes its cover.
+- A journey's cover is its newest step photo: the first photo of the last step that has one.
 - Replies stay when their parent comment is deleted.
 - `getStep`, `getProfile` and `getJourneySummary` return `null` when the item is gone.
   Opening someone else's private content throws a permission error.

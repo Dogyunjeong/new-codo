@@ -134,7 +134,10 @@ export class FirestorePostController extends FirestoreBaseController {
       return;
     }
 
-    const latestRemainingPost = await this.getLatestPostOfJourney(post, stepId);
+    const [latestRemainingPost, newestRemainingPhotoUrl] = await Promise.all([
+      this.getLatestPostOfJourney(post, stepId),
+      this.getNewestRemainingPhotoUrl(post),
+    ]);
     await deleteCommentsAndLikes(this.ctx, stepId);
 
     const postRef = doc(this.ctx.db, 'posts', stepId);
@@ -167,7 +170,7 @@ export class FirestorePostController extends FirestoreBaseController {
         stepsCount: lowerCount(journeySnapshot, 'stepsCount'),
         lastStepAt: latestRemainingPost?.createdAt ?? null,
         updatedAt: new Date(),
-        ...(isCoverDeleted && { coverImageUrl: deleteField() }),
+        ...(isCoverDeleted && { coverImageUrl: newestRemainingPhotoUrl ?? deleteField() }),
       });
     });
 
@@ -258,8 +261,8 @@ export class FirestorePostController extends FirestoreBaseController {
         stepsCount: increment(1),
         lastStepAt: now,
         updatedAt: now,
-        // The first photo of a journey becomes its cover.
-        coverImageUrl: journey.coverImageUrl ?? getPhotoUrls(newPost)[0],
+        // The cover is always the newest step photo.
+        coverImageUrl: getPhotoUrls(newPost)[0] ?? journey.coverImageUrl,
       });
       transaction.update(doc(this.ctx.db, 'users', uid), { stepsCount: increment(1) });
 
@@ -335,6 +338,27 @@ export class FirestorePostController extends FirestoreBaseController {
       limit(2),
     );
     return latestPosts.find((post) => post.id !== excludedPostId);
+  };
+
+  /**
+   * The journey's cover once the given post is gone. Firestore cannot search for
+   * posts with photos, so this loads the whole journey, but only when the post has
+   * photos: without any it cannot hold the cover.
+   */
+  private getNewestRemainingPhotoUrl = async (
+    deletedPost: ProgressPost,
+  ): Promise<string | undefined> => {
+    if (getPhotoUrls(deletedPost).length === 0) {
+      return undefined;
+    }
+
+    const posts = await fetchPosts(
+      this.ctx,
+      where('userId', '==', deletedPost.userId),
+      where('journeyId', '==', deletedPost.journeyId),
+      ...newestPostsFirst,
+    );
+    return posts.filter((post) => post.id !== deletedPost.id).flatMap(getPhotoUrls)[0];
   };
 }
 
