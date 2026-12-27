@@ -1,6 +1,7 @@
 import type { StepDetails } from '@base/shared-types'
-import React, { useRef, useState } from 'react'
+import React from 'react'
 import { useTranslation } from 'react-i18next'
+import { useDialogConfirmation } from '../../hooks/feed/useDialogConfirmation'
 import { useStepActions } from '../../hooks/feed/useStepActions'
 import { ConfirmDialog } from '../common/ConfirmDialog'
 import { feedTestIds } from './feedTestIds'
@@ -20,27 +21,12 @@ export const DeleteStepDialog: React.FC<DeleteStepDialogProps> = ({
 }) => {
   const { t } = useTranslation()
   const { deleteStep } = useStepActions()
-  const isDeletingRef = useRef(false)
-  const [isDeleting, setIsDeleting] = useState(false)
-
-  const handleConfirm = async () => {
-    // A second press can come before the button is disabled, or while the dialog fades out.
-    if (!isVisible || isDeletingRef.current) {
-      return
-    }
-
-    isDeletingRef.current = true
-    setIsDeleting(true)
-    const isDeleted = await deleteStep(step)
-    isDeletingRef.current = false
-    setIsDeleting(false)
-    // Also after a failure: the toast that explains it would be behind the dialog.
-    onClose()
-
-    if (isDeleted) {
-      onDeleted?.()
-    }
-  }
+  const { isConfirming, confirm } = useDialogConfirmation({
+    isDialogVisible: isVisible,
+    runConfirmedAction: () => deleteStep(step),
+    closeDialog: onClose,
+    onSucceeded: onDeleted,
+  })
 
   return (
     <ConfirmDialog
@@ -49,8 +35,8 @@ export const DeleteStepDialog: React.FC<DeleteStepDialogProps> = ({
       message={t('feed.deleteStep.message')}
       confirmLabel={t('feed.deleteStep.confirm')}
       isDestructive
-      isConfirming={isDeleting}
-      onConfirm={handleConfirm}
+      isConfirming={isConfirming}
+      onConfirm={confirm}
       onCancel={onClose}
       testID={feedTestIds.deleteStepDialog}
     />

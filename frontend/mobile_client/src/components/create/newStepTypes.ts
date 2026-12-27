@@ -3,6 +3,9 @@ import type { StepInspiration, StepMoment } from '@base/shared-types'
 export const STEP_CONTENT_MAX_LENGTH = 500
 export const STEP_PHOTOS_MAX_COUNT = 4
 
+/** What opens on top of the form to choose or type something */
+export type NewStepPicker = 'journey' | 'link' | 'inspiration'
+
 /** Everything the person has filled in */
 export interface NewStepFormValues {
   journeyId: string | null

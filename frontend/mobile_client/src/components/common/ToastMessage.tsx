@@ -7,6 +7,7 @@ import { testIds } from '../../constants/testIds'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { createToastStyles } from './toastStyles'
 
 export type ToastVariant = 'success' | 'error' | 'info'
 
@@ -94,33 +95,22 @@ export const ToastMessage: React.FC<ToastMessageProps> = ({ message, variant, on
   )
 }
 
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
+const createStyles = (theme: Theme) => {
+  const toastStyles = createToastStyles(theme)
+
+  return StyleSheet.create({
     position: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      alignItems: 'center',
-      paddingHorizontal: theme.spacing.lg,
+      ...toastStyles.position,
       // The toast has nothing to press, so everything under it stays usable.
       pointerEvents: 'none',
     },
     toast: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      width: '100%',
-      maxWidth: 480,
-      minHeight: 48,
+      ...toastStyles.box,
+      ...toastStyles.boxWidth,
       paddingHorizontal: theme.spacing.lg,
       paddingVertical: theme.spacing.md,
-      borderRadius: theme.borderRadius.lg,
-      backgroundColor: theme.colors.primary,
       ...theme.shadows.lg,
     },
-    message: {
-      ...theme.typography.body,
-      flex: 1,
-      color: theme.colors.onPrimary,
-    },
+    message: toastStyles.message,
   })
+}

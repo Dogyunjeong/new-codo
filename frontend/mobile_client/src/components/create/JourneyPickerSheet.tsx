@@ -1,10 +1,11 @@
 import type { JourneySummary } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { BottomSheet } from '../common/BottomSheet'
+import { SheetRow } from '../common/SheetRow'
 import { createTestIds } from './createTestIds'
 import { JourneyOption } from './JourneyOption'
 import { JourneyTile } from './JourneyTile'
@@ -58,33 +59,22 @@ export const JourneyPickerSheet: React.FC<JourneyPickerSheetProps> = ({
         ))}
       </View>
 
-      <Pressable
+      <SheetRow
+        pressedLook="faded"
         testID={createTestIds.newJourneyButton}
         onPress={handleCreateJourney}
         accessibilityRole="button"
         accessibilityLabel={t('create.journey.new')}
-        style={({ pressed }) => [styles.newJourney, pressed && styles.pressed]}
       >
         <JourneyTile />
         <Text style={styles.newJourneyTitle}>{t('create.journey.new')}</Text>
-      </Pressable>
+      </SheetRow>
     </BottomSheet>
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    newJourney: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      minHeight: 56,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.sm,
-    },
-    pressed: {
-      opacity: 0.7,
-    },
     newJourneyTitle: {
       ...theme.typography.body,
       flex: 1,

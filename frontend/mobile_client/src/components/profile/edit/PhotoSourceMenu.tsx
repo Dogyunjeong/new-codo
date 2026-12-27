@@ -1,11 +1,13 @@
 import { FontAwesome6 } from '@expo/vector-icons'
-import React, { useEffect, useRef } from 'react'
+import React, { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { PhotoSource } from '../../../hooks/profile/useEditProfilePhoto'
 import { useTheme } from '../../../hooks/useTheme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { SheetClosedObserver } from '../../common/SheetClosedObserver'
+import { SheetRow } from '../../common/SheetRow'
 import { editProfileTestIds } from './editProfileTestIds'
 
 interface PhotoSourceMenuProps {
@@ -33,8 +35,6 @@ export const PhotoSourceMenu: React.FC<PhotoSourceMenuProps> = ({
   const styles = useThemedStyles(createStyles)
   const handOverChoiceRef = useRef(() => {})
 
-  useEffect(() => () => handOverChoiceRef.current(), [])
-
   const handleSourcePress = (source: PhotoSource) => {
     handOverChoiceRef.current = () => onSourceChosen(source)
     onCloseSheet()
@@ -42,19 +42,20 @@ export const PhotoSourceMenu: React.FC<PhotoSourceMenuProps> = ({
 
   return (
     <View>
+      <SheetClosedObserver onClosed={() => handOverChoiceRef.current()} />
       {PHOTO_SOURCES.map(({ source, iconName, labelKey }) => (
-        <Pressable
+        <SheetRow
           key={source}
+          pressedLook="faded"
           testID={editProfileTestIds.photoSourceButton(source)}
           onPress={() => handleSourcePress(source)}
           accessibilityRole="button"
-          style={({ pressed }) => [styles.row, pressed && styles.pressed]}
         >
           <View style={styles.icon}>
             <FontAwesome6 name={iconName} size={18} color={theme.colors.primaryText} solid />
           </View>
           <Text style={styles.label}>{t(labelKey)}</Text>
-        </Pressable>
+        </SheetRow>
       ))}
     </View>
   )
@@ -62,17 +63,6 @@ export const PhotoSourceMenu: React.FC<PhotoSourceMenuProps> = ({
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      minHeight: 56,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.sm,
-    },
-    pressed: {
-      opacity: 0.7,
-    },
     icon: {
       alignItems: 'center',
       width: 24,

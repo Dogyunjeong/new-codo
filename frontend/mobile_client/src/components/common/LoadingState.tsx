@@ -5,6 +5,7 @@ import { testIds } from '../../constants/testIds'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { createCenteredStateStyles } from './centeredStateStyles'
 
 export interface LoadingStateProps {
   /** Shown under the spinner. Screen readers hear "Loading…" without it. */
@@ -35,19 +36,14 @@ export const LoadingState: React.FC<LoadingStateProps> = ({
   )
 }
 
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
+const createStyles = (theme: Theme) => {
+  const centeredStateStyles = createCenteredStateStyles(theme)
+
+  return StyleSheet.create({
     container: {
-      flexGrow: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...centeredStateStyles.container,
       gap: theme.spacing.md,
-      paddingHorizontal: theme.spacing.xxxl,
-      paddingVertical: 48,
     },
-    message: {
-      ...theme.typography.body,
-      textAlign: 'center',
-      color: theme.colors.secondaryText,
-    },
+    message: centeredStateStyles.message,
   })
+}

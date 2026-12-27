@@ -1,11 +1,12 @@
 import type { StepDetails } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { formatRelativeTime } from '../cards/cardDates'
 import { Avatar } from '../common/Avatar'
+import { SheetRow } from '../common/SheetRow'
 import { createTestIds } from './createTestIds'
 
 interface InspirationOptionProps {
@@ -23,12 +24,13 @@ export const InspirationOption: React.FC<InspirationOptionProps> = ({ step, onSe
     .join(' • ')
 
   return (
-    <Pressable
+    <SheetRow
+      pressedLook="faded"
       testID={createTestIds.inspirationOption(step.id)}
       onPress={() => onSelect(step)}
       accessibilityRole="button"
       accessibilityLabel={[step.author.displayName, details, step.content].filter(Boolean).join('. ')}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+      style={styles.row}
     >
       <Avatar size="medium" src={step.author.avatarUrl} name={step.author.displayName} />
       <View style={styles.texts}>
@@ -43,22 +45,14 @@ export const InspirationOption: React.FC<InspirationOptionProps> = ({ step, onSe
           </Text>
         )}
       </View>
-    </Pressable>
+    </SheetRow>
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     row: {
-      flexDirection: 'row',
       alignItems: 'flex-start',
-      gap: theme.spacing.md,
-      minHeight: 56,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.sm,
-    },
-    pressed: {
-      opacity: 0.7,
     },
     texts: {
       flex: 1,

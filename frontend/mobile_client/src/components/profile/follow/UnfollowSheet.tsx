@@ -3,9 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { FollowPerson } from '../../../hooks/profile/useFollowButton'
+import { useTheme } from '../../../hooks/useTheme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { BottomSheet, Button } from '../../common'
-import { getFirstName } from '../view/getFirstName'
+import { getFirstName } from '../../feed/personNames'
 import { followTestIds } from './followTestIds'
 
 interface UnfollowSheetProps {
@@ -13,6 +14,10 @@ interface UnfollowSheetProps {
   isVisible: boolean
   onConfirm: () => void
   onClose: () => void
+  spaceBelowMessage?: 'sm' | 'md'
+  testID?: string
+  confirmButtonTestID?: string
+  cancelButtonTestID?: string
 }
 
 export const UnfollowSheet: React.FC<UnfollowSheetProps> = ({
@@ -20,32 +25,35 @@ export const UnfollowSheet: React.FC<UnfollowSheetProps> = ({
   isVisible,
   onConfirm,
   onClose,
+  spaceBelowMessage = 'md',
+  testID = followTestIds.unfollowSheet,
+  confirmButtonTestID = followTestIds.confirmUnfollowButton,
+  cancelButtonTestID = followTestIds.cancelUnfollowButton,
 }) => {
   const { t } = useTranslation()
+  const theme = useTheme()
   const styles = useThemedStyles(createStyles)
 
   return (
     <BottomSheet
-      testID={followTestIds.unfollowSheet}
+      testID={testID}
       isVisible={isVisible}
       onClose={onClose}
       title={t('profile.follow.unfollowSheet.title', { username: person.username })}
     >
       <View style={styles.content}>
-        <Text style={styles.message}>
-          {t('profile.follow.unfollowSheet.message', {
-            firstName: getFirstName(person.displayName),
-          })}
+        <Text style={[styles.message, { marginBottom: theme.spacing[spaceBelowMessage] }]}>
+          {t('profile.follow.unfollowSheet.message', { firstName: getFirstName(person) })}
         </Text>
         <Button
-          testID={followTestIds.confirmUnfollowButton}
+          testID={confirmButtonTestID}
           title={t('profile.follow.unfollowSheet.confirm')}
           size="large"
           fullWidth
           onPress={onConfirm}
         />
         <Button
-          testID={followTestIds.cancelUnfollowButton}
+          testID={cancelButtonTestID}
           title={t('common.actions.cancel')}
           variant="ghost"
           size="large"
@@ -65,7 +73,6 @@ const createStyles = (theme: Theme) =>
     },
     message: {
       ...theme.typography.body,
-      marginBottom: theme.spacing.md,
       color: theme.colors.secondaryText,
     },
   })

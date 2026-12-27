@@ -4,10 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../contexts/AuthContext'
 import { useStepActions } from '../../hooks/feed/useStepActions'
 import { BottomSheet } from '../common/BottomSheet'
+import { MenuRow } from '../common/MenuRow'
+import { SheetClosedObserver } from '../common/SheetClosedObserver'
 import { feedTestIds } from './feedTestIds'
-import { ModalGoneSignal } from './ModalGoneSignal'
 import { getPersonName } from './personNames'
-import { StepMenuRow } from './StepMenuRow'
 
 interface StepMenuSheetProps {
   step: StepDetails
@@ -53,9 +53,9 @@ export const StepMenuSheet: React.FC<StepMenuSheetProps> = ({
       title={t('feed.stepMenu.title')}
       testID={feedTestIds.stepMenu.sheet}
     >
-      <ModalGoneSignal onModalGone={onGone} />
+      <SheetClosedObserver onClosed={onGone} />
       {!isOwnStep && (
-        <StepMenuRow
+        <MenuRow
           iconName="bookmark"
           isIconFilled={step.isSavedByMe}
           label={t(step.isSavedByMe ? 'feed.stepMenu.removeFromSaved' : 'feed.stepMenu.save')}
@@ -64,7 +64,7 @@ export const StepMenuSheet: React.FC<StepMenuSheetProps> = ({
         />
       )}
       {!isShareHidden && (
-        <StepMenuRow
+        <MenuRow
           iconName="share-nodes"
           label={t('feed.stepMenu.share')}
           onPress={handleSharePress}
@@ -72,7 +72,7 @@ export const StepMenuSheet: React.FC<StepMenuSheetProps> = ({
         />
       )}
       {!isOwnStep && (
-        <StepMenuRow
+        <MenuRow
           iconName="flag"
           isIconFilled={false}
           label={t('feed.stepMenu.report')}
@@ -81,7 +81,7 @@ export const StepMenuSheet: React.FC<StepMenuSheetProps> = ({
         />
       )}
       {!isOwnStep && (
-        <StepMenuRow
+        <MenuRow
           iconName="ban"
           label={t('feed.stepMenu.block', { name: getPersonName(step.author) })}
           onPress={onBlockPress}
@@ -89,7 +89,7 @@ export const StepMenuSheet: React.FC<StepMenuSheetProps> = ({
         />
       )}
       {isOwnStep && (
-        <StepMenuRow
+        <MenuRow
           iconName="trash-can"
           label={t('feed.stepMenu.delete')}
           isDestructive
@@ -97,7 +97,7 @@ export const StepMenuSheet: React.FC<StepMenuSheetProps> = ({
           testID={feedTestIds.stepMenu.deleteButton}
         />
       )}
-      <StepMenuRow
+      <MenuRow
         iconName="xmark"
         label={t('feed.stepMenu.cancel')}
         onPress={onClose}

@@ -2,8 +2,8 @@ import React, { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { testIds } from '../../../constants/testIds'
 import { BottomSheet } from '../../common/BottomSheet'
-import { OptionsSheetRow } from './OptionsSheetRow'
-import { SheetClosedObserver } from './SheetClosedObserver'
+import { MenuRow } from '../../common/MenuRow'
+import { SheetClosedObserver } from '../../common/SheetClosedObserver'
 
 export interface SheetOption {
   label: string
@@ -55,7 +55,7 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
     <BottomSheet isVisible={isVisible} title={title} onClose={onClose}>
       <SheetClosedObserver onClosed={handleClosed} />
       {options.map((option) => (
-        <OptionsSheetRow
+        <MenuRow
           key={option.testID}
           label={option.label}
           iconName={option.iconName}
@@ -64,7 +64,7 @@ export const OptionsSheet: React.FC<OptionsSheetProps> = ({
           testID={option.testID}
         />
       ))}
-      <OptionsSheetRow
+      <MenuRow
         label={t('common.actions.cancel')}
         iconName="xmark"
         onPress={onClose}

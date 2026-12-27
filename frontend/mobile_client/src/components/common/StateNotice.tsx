@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { createCenteredStateStyles } from './centeredStateStyles'
 
 interface StateNoticeProps {
   iconName: string
@@ -47,15 +48,13 @@ export const StateNotice: React.FC<StateNoticeProps> = ({
   )
 }
 
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
+const createStyles = (theme: Theme) => {
+  const centeredStateStyles = createCenteredStateStyles(theme)
+
+  return StyleSheet.create({
     container: {
-      flexGrow: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
+      ...centeredStateStyles.container,
       gap: theme.spacing.lg,
-      paddingHorizontal: theme.spacing.xxxl,
-      paddingVertical: 48,
     },
     // The border keeps the disc visible on white and on grey screens.
     iconDisc: {
@@ -69,19 +68,10 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors.background,
     },
     texts: {
-      alignItems: 'center',
-      gap: theme.spacing.sm,
+      ...centeredStateStyles.texts,
       width: '100%',
-      maxWidth: 360,
     },
-    title: {
-      ...theme.typography.sectionTitle,
-      textAlign: 'center',
-      color: theme.colors.primaryText,
-    },
-    message: {
-      ...theme.typography.body,
-      textAlign: 'center',
-      color: theme.colors.secondaryText,
-    },
+    title: centeredStateStyles.title,
+    message: centeredStateStyles.message,
   })
+}

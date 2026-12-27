@@ -11,6 +11,7 @@ import { getCardColors } from '../cards/cardColors'
 import { StepInspiredBy } from '../cards/StepInspiredBy'
 import { IconButton } from '../common/IconButton'
 import { createTestIds } from './createTestIds'
+import { StepQuestion } from './StepQuestion'
 
 interface InspirationSectionProps {
   inspiration: StepInspiration | null
@@ -99,24 +100,12 @@ export const InspirationSection: React.FC<InspirationSectionProps> = ({
   }
 
   return (
-    <View style={styles.section}>
-      <Text style={styles.question}>{t('create.inspiration.question')}</Text>
-      {renderContent()}
-    </View>
+    <StepQuestion question={t('create.inspiration.question')}>{renderContent()}</StepQuestion>
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    section: {
-      gap: theme.spacing.md,
-      paddingHorizontal: theme.spacing.lg,
-      paddingTop: theme.spacing.lg,
-    },
-    question: {
-      ...theme.typography.body,
-      color: theme.colors.primaryText,
-    },
     row: {
       flexDirection: 'row',
       alignItems: 'center',
