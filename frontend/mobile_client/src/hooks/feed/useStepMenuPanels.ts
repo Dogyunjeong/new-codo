@@ -52,8 +52,10 @@ export const useStepMenuPanels = (isOpen: boolean) => {
   const handlePanelGone = useCallback(
     () =>
       setPanelState((currentState) => {
+        // Not `currentState`: React queues even a result that changes nothing, and
+        // can apply it after the reset above. The menu would open on the old panel.
         if (!currentState.nextPanel) {
-          return currentState
+          return FIRST_PANEL
         }
 
         return { panel: currentState.nextPanel, nextPanel: null }

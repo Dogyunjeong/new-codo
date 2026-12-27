@@ -1,0 +1,287 @@
+import type { Page } from '@playwright/test';
+import { feedTestIds } from '../../../src/components/feed/feedTestIds';
+import { testIds } from '../../../src/constants/testIds';
+import { common as commonTexts } from '../../../src/i18n/locales/en/common';
+import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
+import { signIn } from '../helpers/signIn';
+import { doesDocumentExist } from './support/emulatorAdmin';
+import type { TestPerson, TestStep } from './support/feedData';
+import {
+  expectToast,
+  getQuoteOf,
+  getStepCard,
+  openFeedTab,
+  openFollowingTab,
+  openStep,
+  openStepFromHome,
+  openStepMenuOnHome,
+} from './support/feedScreen';
+import { expect, test as feedTest } from './support/feedTest';
+import { refuseTransactions } from './support/firestoreTraffic';
+
+interface BlockFixtures {
+  authorSteps: TestStep[];
+  /** Another person the follower follows. */
+  friend: TestPerson;
+  /** By `friend`, and quotes the first of `authorSteps`. */
+  quotingStep: TestStep;
+}
+
+const test = feedTest.extend<BlockFixtures>({
+  // New and in one category, so that category's feed shows all of them on its first page.
+  authorSteps: async ({ feedData, author }, provide) => {
+    const journey = await feedData.createJourney(author, { category: 'healing' });
+    await provide(await feedData.createSteps(journey, { count: 2, newestAt: new Date() }));
+  },
+
+  friend: async ({ feedData, follower }, provide) => {
+    const friend = await feedData.createPerson('Frankie Friend');
+    await feedData.follow(follower, friend);
+    await provide(friend);
+  },
+
+  quotingStep: async ({ feedData, author, authorSteps, friend }, provide) => {
+    const journey = await feedData.createJourney(friend, { category: 'healing' });
+    const [quotingStep] = await feedData.createSteps(journey, {
+      newestAt: new Date(),
+      inspiredBy: { step: authorSteps[0], author },
+    });
+    await provide(quotingStep);
+  },
+});
+
+const withName = (text: string, { displayName }: TestPerson): string =>
+  text.replace('{{name}}', displayName);
+
+const blockInOpenDialog = async (page: Page, person: TestPerson): Promise<void> => {
+  const dialog = page.getByTestId(feedTestIds.blockPersonDialog);
+  await expect(dialog).toContainText(withName(feedTexts.blockPerson.title, person));
+  await dialog.getByTestId(testIds.common.confirmButton).click();
+  await expect(dialog).toHaveCount(0);
+};
+
+const blockFromOpenMenu = async (page: Page, person: TestPerson): Promise<void> => {
+  await page.getByTestId(feedTestIds.stepMenu.blockButton).click();
+  await blockInOpenDialog(page, person);
+};
+
+const doesBlockExist = (blocker: TestPerson, blocked: TestPerson): Promise<boolean> =>
+  doesDocumentExist(`blocks/${blocker.userId}_${blocked.userId}`);
+
+const doesFollowExist = (follower: TestPerson, following: TestPerson): Promise<boolean> =>
+  doesDocumentExist(`follows/${follower.userId}_${following.userId}`);
+
+const expectBlockedToast = (page: Page, person: TestPerson): Promise<void> =>
+  expectToast(page, withName(feedTexts.toasts.blocked, person));
+
+const expectNoStepsOf = (page: Page, steps: TestStep[]): Promise<void[]> =>
+  Promise.all(steps.map((step) => expect(getStepCard(page, step)).toHaveCount(0)));
+
+test('Block in the menu asks first, then takes every step and quote of that person away', async ({
+  page,
+  follower,
+  author,
+  authorSteps,
+  quotingStep,
+}) => {
+  await signIn(page, follower);
+  await openFollowingTab(page);
+  await expect(getStepCard(page, authorSteps[1])).toBeVisible();
+  await expect(getQuoteOf(getStepCard(page, quotingStep), author)).toBeVisible();
+
+  await openStepMenuOnHome(page, authorSteps[0]);
+  await page.getByTestId(feedTestIds.stepMenu.blockButton).click();
+  await expect(page.getByTestId(feedTestIds.stepMenu.sheet)).toHaveCount(0);
+  await expect(getStepCard(page, authorSteps[0])).toHaveCount(1);
+  await blockInOpenDialog(page, author);
+
+  await expectBlockedToast(page, author);
+  await expectNoStepsOf(page, authorSteps);
+  await expect(getStepCard(page, quotingStep)).toBeVisible();
+  await expect(getQuoteOf(page, author)).toHaveCount(0);
+});
+
+test('Block in the thanks sheet takes the steps and quotes away too', async ({
+  page,
+  follower,
+  author,
+  authorSteps,
+  quotingStep,
+}) => {
+  await signIn(page, follower);
+  await openFollowingTab(page);
+  await openStepMenuOnHome(page, authorSteps[0]);
+  await page.getByTestId(feedTestIds.stepMenu.reportButton).click();
+  await page.getByTestId(feedTestIds.reportStep.reason('spam')).click();
+  await page.getByTestId(feedTestIds.reportStep.sendButton).click();
+
+  await page.getByTestId(feedTestIds.reportStep.blockButton).click();
+  await expect(page.getByTestId(feedTestIds.reportStep.reportedSheet)).toHaveCount(0);
+  await blockInOpenDialog(page, author);
+
+  await expectBlockedToast(page, author);
+  await expectNoStepsOf(page, authorSteps);
+  await expect(getStepCard(page, quotingStep)).toBeVisible();
+  await expect(getQuoteOf(page, author)).toHaveCount(0);
+});
+
+test('after a reload the blocked person stays away and is no longer followed', async ({
+  page,
+  follower,
+  author,
+  authorSteps,
+  quotingStep,
+}) => {
+  await signIn(page, follower);
+  await openFollowingTab(page);
+  await openStepMenuOnHome(page, authorSteps[0]);
+  await blockFromOpenMenu(page, author);
+  await expectBlockedToast(page, author);
+
+  await page.reload();
+  await openFollowingTab(page);
+  await expect(getStepCard(page, quotingStep)).toBeVisible();
+  await expect(getQuoteOf(page, author)).toHaveCount(0);
+  await expectNoStepsOf(page, authorSteps);
+
+  // Not following would be enough to hide them above, but not here.
+  await openFeedTab(page, commonTexts.categories.healing);
+  await expect(getStepCard(page, quotingStep)).toBeVisible();
+  await expect(getQuoteOf(page, author)).toHaveCount(0);
+  await expectNoStepsOf(page, authorSteps);
+
+  expect(await doesBlockExist(follower, author)).toBe(true);
+  expect(await doesFollowExist(follower, author)).toBe(false);
+});
+
+test('Cancel in the block dialog changes nothing', async ({
+  page,
+  follower,
+  author,
+  authorSteps,
+  quotingStep,
+}) => {
+  await signIn(page, follower);
+  await openFollowingTab(page);
+  await openStepMenuOnHome(page, authorSteps[0]);
+  await page.getByTestId(feedTestIds.stepMenu.blockButton).click();
+  const dialog = page.getByTestId(feedTestIds.blockPersonDialog);
+
+  await dialog.getByTestId(testIds.common.cancelButton).click();
+
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId(feedTestIds.stepMenu.sheet)).toHaveCount(0);
+  await expect(page.getByTestId(testIds.common.toast)).toHaveCount(0);
+  await expect(getStepCard(page, authorSteps[0])).toBeVisible();
+  await expect(getStepCard(page, authorSteps[1])).toBeVisible();
+  await expect(getQuoteOf(getStepCard(page, quotingStep), author)).toBeVisible();
+  expect(await doesBlockExist(follower, author)).toBe(false);
+});
+
+test('Block in step detail goes back to Home without that person', async ({
+  page,
+  follower,
+  author,
+  authorSteps,
+  quotingStep,
+}) => {
+  await signIn(page, follower);
+  await openFollowingTab(page);
+  await openStepFromHome(page, authorSteps[0]);
+
+  await page.getByTestId(feedTestIds.stepDetail.moreButton).click();
+  await blockFromOpenMenu(page, author);
+
+  await expectBlockedToast(page, author);
+  await expect(page.getByTestId(feedTestIds.stepDetail.content)).toHaveCount(0);
+  await expect(getStepCard(page, quotingStep)).toBeVisible();
+  await expectNoStepsOf(page, authorSteps);
+  await expect(getQuoteOf(page, author)).toHaveCount(0);
+});
+
+test('Block in a step that was opened from a link leads to Home', async ({
+  page,
+  follower,
+  author,
+  authorSteps,
+}) => {
+  await signIn(page, follower);
+  await openStep(page, authorSteps[0]);
+
+  await page.getByTestId(feedTestIds.stepDetail.moreButton).click();
+  await blockFromOpenMenu(page, author);
+
+  await expectBlockedToast(page, author);
+  await expect(page.getByTestId(testIds.feed.feedList)).toBeVisible();
+  await expect(page.getByTestId(feedTestIds.stepDetail.content)).toHaveCount(0);
+});
+
+test.describe('comments of a blocked person', () => {
+  test.beforeEach(async ({ page, feedData, follower, author, friend, quotingStep }) => {
+    await feedData.createComment(author, quotingStep, 'By the person to block');
+    await feedData.createComment(friend, quotingStep, 'By the friend');
+    await signIn(page, follower);
+  });
+
+  test('leave the open step at once, with the quote', async ({ page, author, quotingStep }) => {
+    await openStep(page, quotingStep);
+    await expect(page.getByText('By the person to block')).toBeVisible();
+
+    // The quote leads to the person's own step, with this one still open behind it.
+    await getQuoteOf(page, author).click();
+    await expect(page.getByTestId(feedTestIds.stepDetail.moreButton).last()).toBeVisible();
+    await expect(page).not.toHaveURL(new RegExp(`${quotingStep.stepId}$`));
+    await page.getByTestId(feedTestIds.stepDetail.moreButton).last().click();
+    await blockFromOpenMenu(page, author);
+
+    await expectBlockedToast(page, author);
+    await expect(page).toHaveURL(new RegExp(`${quotingStep.stepId}$`));
+    await expect(page.getByText('By the friend')).toBeVisible();
+    await expect(page.getByText('By the person to block')).toHaveCount(0);
+    await expect(getQuoteOf(page, author)).toHaveCount(0);
+  });
+
+  test('are not there when the step is opened later', async ({
+    page,
+    author,
+    authorSteps,
+    quotingStep,
+  }) => {
+    await openFollowingTab(page);
+    await openStepMenuOnHome(page, authorSteps[0]);
+    await blockFromOpenMenu(page, author);
+    await expectBlockedToast(page, author);
+
+    await openStepFromHome(page, quotingStep);
+
+    await expect(page.getByText('By the friend')).toBeVisible();
+    await expect(page.getByText('By the person to block')).toHaveCount(0);
+    await expect(getQuoteOf(page, author)).toHaveCount(0);
+  });
+});
+
+test.describe('when the server refuses a block', () => {
+  test.use({ isConsoleErrorExpected: true });
+
+  test('a toast says so and nothing changes', async ({
+    page,
+    follower,
+    author,
+    authorSteps,
+    quotingStep,
+  }) => {
+    await signIn(page, follower);
+    await openFollowingTab(page);
+    await openStepMenuOnHome(page, authorSteps[0]);
+    await refuseTransactions(page);
+
+    await blockFromOpenMenu(page, author);
+
+    await expectToast(page, withName(feedTexts.toasts.blockFailed, author));
+    await expect(getStepCard(page, authorSteps[0])).toBeVisible();
+    await expect(getStepCard(page, authorSteps[1])).toBeVisible();
+    await expect(getQuoteOf(getStepCard(page, quotingStep), author)).toBeVisible();
+    expect(await doesBlockExist(follower, author)).toBe(false);
+    expect(await doesFollowExist(follower, author)).toBe(true);
+  });
+});
