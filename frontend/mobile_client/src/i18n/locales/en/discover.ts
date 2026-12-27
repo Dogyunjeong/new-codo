@@ -1,4 +1,70 @@
 export const discover = {
   screenTitle: 'Discover',
-  searchTitle: 'Search',
+  searchBar: 'Search journeys, people, steps',
+  categoriesLabel: 'Category',
+  allCategories: 'All',
+  sections: {
+    journeys: 'Journeys to Explore',
+    people: 'People to Follow',
+    popularSteps: 'Popular Steps',
+    recentSteps: 'Recent Steps',
+  },
+  journeyOwner: 'by {{name}}',
+  personLine: '@{{username}}',
+  personLineWithCategory: '@{{username}} • {{category}}',
+  personLineYou: '@{{username}} • You',
+  follow: 'Follow',
+  following: 'Following',
+  followLabel: 'Follow {{name}}',
+  unfollowLabel: 'Unfollow {{name}}',
+  followFailed: 'Couldn’t follow {{name}}',
+  unfollowFailed: 'Couldn’t unfollow {{name}}',
+  unfollowDialog: {
+    title: 'Unfollow {{name}}?',
+    message: 'Their steps will no longer show up in your Following feed.',
+    confirm: 'Unfollow',
+  },
+  photoStep: 'Shared a photo',
+  loadedCategory: 'Showing {{category}}',
+  refreshFailed: 'Couldn’t refresh Discover',
+  empty: {
+    title: 'Nothing in {{category}} yet',
+    titleAll: 'Nothing to discover yet',
+    message: 'No one has shared a public journey here. Yours could be the first.',
+    action: 'New Journey',
+  },
+  errorTitle: 'Couldn’t load Discover',
+  search: {
+    placeholder: 'Journeys, people, steps',
+    fieldLabel: 'Search',
+    clear: 'Clear search',
+    tabs: {
+      journeys: 'Journeys',
+      people: 'People',
+      steps: 'Steps',
+    },
+    start: {
+      title: 'Search {{appName}}',
+      message:
+        'Type how a name or journey title begins, or a step’s hashtag, like #burnout.',
+      categories: 'Or explore a category',
+    },
+    empty: {
+      journeys: {
+        title: 'No journeys for “{{query}}”',
+        message: 'Check the spelling, try another word, or look under People or Steps.',
+      },
+      people: {
+        title: 'No people for “{{query}}”',
+        message: 'Check the spelling, try another word, or look under Journeys or Steps.',
+      },
+      steps: {
+        title: 'No steps for “{{query}}”',
+        message: 'Steps are found by hashtag. Try another one, or look under Journeys or People.',
+      },
+    },
+    resultsCount_one: '{{count}} result',
+    resultsCount_other: '{{count}} results',
+    errorTitle: 'Couldn’t load results',
+  },
 } as const
