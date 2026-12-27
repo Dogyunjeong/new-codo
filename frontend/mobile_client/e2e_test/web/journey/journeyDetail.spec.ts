@@ -276,7 +276,7 @@ test.describe('without a connection', () => {
     await moreButton.click();
     await expect(saveMenuItem).toHaveAccessibleName('Save');
 
-    const lateWrite = page.waitForResponse(/Firestore\/Write\/channel/);
+    const lateWrite = page.waitForResponse(FIRESTORE_COMMITS);
     releaseFirestoreWrites();
     const savedStepPath = `users/${reader.userId}/savedSteps/${step.stepId}`;
     await lateWrite;

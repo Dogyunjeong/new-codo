@@ -4,7 +4,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { ProfileService } from '../../../services/ProfileService'
 import { isPermissionDenied } from '../isPermissionDenied'
 import { failWhenTooSlow } from '../failWhenTooSlow'
-import { getJourneyWriteQueue } from './journeyWriteQueue'
+import { getWriteQueue } from '../writeQueue'
 
 export type JourneyToEditState =
   | { status: 'loading' }
@@ -44,7 +44,7 @@ const loadJourneyToEdit = async (
   try {
     // Until a discarded save is undone, Firestore shows the values that will go away.
     await failWhenTooSlow(
-      getJourneyWriteQueue(journeyId).waitUntilEmpty(),
+      getWriteQueue(`journeys/${journeyId}`).waitUntilEmpty(),
       EARLIER_WRITES_TIMEOUT_MS
     )
     const journey = await findOwnJourney(journeyId, userId)

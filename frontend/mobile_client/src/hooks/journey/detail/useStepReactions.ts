@@ -3,29 +3,11 @@ import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../../components/common/Toast'
 import { PostService } from '../../../services/PostService'
-import { failWhenTooSlow } from '../failWhenTooSlow'
+import { saveStepSaved } from './saveStepSaved'
 import { useOptimisticFlags } from './useOptimisticFlags'
 
 const saveStepLiked = (stepId: string, isLiked: boolean): Promise<void> =>
   PostService.getInstance().setStepLiked(stepId, isLiked)
-
-const SAVE_TIMEOUT_MS = 10_000
-
-/**
- * Without a connection this write waits instead of failing, and is still sent
- * later. So after a failure the opposite is written behind it, and the step ends
- * up as the screen shows it.
- */
-const saveStepSaved = async (stepId: string, isSaved: boolean): Promise<void> => {
-  const postService = PostService.getInstance()
-
-  try {
-    await failWhenTooSlow(postService.setStepSaved(stepId, isSaved), SAVE_TIMEOUT_MS)
-  } catch (error) {
-    postService.setStepSaved(stepId, !isSaved).catch(() => undefined)
-    throw error
-  }
-}
 
 const getLikesCount = (step: StepDetails, isLikedByMe: boolean): number =>
   Math.max(0, step.likesCount + Number(isLikedByMe) - Number(step.isLikedByMe))

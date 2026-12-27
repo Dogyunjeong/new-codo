@@ -1,11 +1,11 @@
-export interface JourneyWriteQueue {
+export interface WriteQueue {
   /** Starts `write` once everything added earlier has ended, and settles as it does. */
   add: <Result>(write: () => Promise<Result>) => Promise<Result>
   /** Resolves once everything added so far has ended, also when some of it failed. */
   waitUntilEmpty: () => Promise<void>
 }
 
-export const createJourneyWriteQueue = (): JourneyWriteQueue => {
+export const createWriteQueue = (): WriteQueue => {
   let previousWrites: Promise<void> = Promise.resolve()
 
   const add = <Result>(write: () => Promise<Result>): Promise<Result> => {
@@ -22,20 +22,20 @@ export const createJourneyWriteQueue = (): JourneyWriteQueue => {
   return { add, waitUntilEmpty: () => previousWrites }
 }
 
-const queuesByJourneyId = new Map<string, JourneyWriteQueue>()
+const queuesByDocumentPath = new Map<string, WriteQueue>()
 
 /**
- * The same queue for every form that edits this journey. Writes can outlive their
- * form, and the undo of a closed form must not replace what a newer form saved.
+ * The same queue for everyone who writes this document. A write can outlive its
+ * screen, and its undo must not replace what was saved after it.
  */
-export const getJourneyWriteQueue = (journeyId: string): JourneyWriteQueue => {
-  const existingQueue = queuesByJourneyId.get(journeyId)
+export const getWriteQueue = (documentPath: string): WriteQueue => {
+  const existingQueue = queuesByDocumentPath.get(documentPath)
 
   if (existingQueue) {
     return existingQueue
   }
 
-  const newQueue = createJourneyWriteQueue()
-  queuesByJourneyId.set(journeyId, newQueue)
+  const newQueue = createWriteQueue()
+  queuesByDocumentPath.set(documentPath, newQueue)
   return newQueue
 }

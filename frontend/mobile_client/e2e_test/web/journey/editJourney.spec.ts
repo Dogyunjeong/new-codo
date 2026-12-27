@@ -85,7 +85,7 @@ test('closing asks before it discards the changes', async ({ page }) => {
 test.describe('when the connection is lost while a private journey is made public', () => {
   test.use({ allowedConsoleErrors: LOST_CONNECTION_ERRORS });
 
-  /** Leaves the form open after the timeout, with the save still waiting in Firestore. */
+  /** Leaves the form open after the timeout, with the save still on its way. */
   const makePublicUntilTimeout = async (page: Page) => {
     const owner = await createTestPerson('Paula Private');
     const step = createTestStep('Only for me', hoursAgo(3));
@@ -144,8 +144,8 @@ test.describe('when the connection is lost while a private journey is made publi
     await page.getByTestId(journeyTestIds.form.privateOption).click();
     await discardForm(page);
     await page.getByTestId(journeyTestIds.detail.menuButton).click();
-    // Until the undo, the journey counts as public here. Its Share option moves the others.
-    await expect(page.getByTestId(journeyTestIds.detail.menuShare)).toBeVisible();
+    // The late save has not arrived, so the journey is still private here.
+    await expect(page.getByTestId(journeyTestIds.detail.menuShare)).toBeHidden();
     await page.getByTestId(journeyTestIds.detail.menuEdit).click();
     releaseFirestoreWrites();
 
