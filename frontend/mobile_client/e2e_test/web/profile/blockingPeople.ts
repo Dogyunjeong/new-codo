@@ -1,9 +1,9 @@
 import { expect, type APIRequestContext } from '@playwright/test';
+import { AUTH_EMULATOR_URL } from '../auth/helpers/emulatorAddresses';
+import { DOCUMENTS_PATH, DOCUMENTS_URL } from './profileEmulators';
 
 const PROJECT = 'demo-ziririt';
-const DOCUMENTS_PATH = `projects/${PROJECT}/databases/(default)/documents`;
-const DOCUMENTS_URL = `http://127.0.0.1:8685/v1/${DOCUMENTS_PATH}`;
-const AUTH_URL = 'http://127.0.0.1:9699/identitytoolkit.googleapis.com/v1';
+const AUTH_URL = `${AUTH_EMULATOR_URL}/identitytoolkit.googleapis.com/v1`;
 
 /** The emulators let this token past the security rules. */
 const ADMIN_HEADERS = { Authorization: 'Bearer owner' };

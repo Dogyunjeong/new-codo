@@ -1,5 +1,6 @@
 import { expect, type APIRequestContext } from '@playwright/test';
 import type { SignInCredentials } from '../helpers/signIn';
+import { DOCUMENTS_URL } from './profileEmulators';
 
 /** The only seeded person whose data the Edit Profile tests change. */
 export const MARCUS_CREDENTIALS: SignInCredentials = {
@@ -7,8 +8,6 @@ export const MARCUS_CREDENTIALS: SignInCredentials = {
   password: 'password123',
 };
 
-const DOCUMENTS_URL =
-  'http://127.0.0.1:8685/v1/projects/demo-ziririt/databases/(default)/documents';
 const MARCUS_ID = 'demoseed-marcus';
 const MARCUS_DOCUMENT_URL = `${DOCUMENTS_URL}/users/${MARCUS_ID}`;
 

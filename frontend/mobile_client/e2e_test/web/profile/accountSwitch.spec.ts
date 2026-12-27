@@ -7,8 +7,8 @@ import { signIn } from '../helpers/signIn';
 import { createTestPerson, deleteTestPeople, type TestPerson } from './blockingPeople';
 import { openEditProfile, save } from './editProfilePage';
 import { openOwnProfile, readDocument } from './profileViewData';
+import { PHOTO_REQUESTS, PHOTOS_URL } from './profileEmulators';
 
-const PHOTO_UPLOAD_URL = /:9799\/v0\/b\//;
 
 const PHOTO_FILE = {
   name: 'portrait.png',
@@ -20,7 +20,6 @@ const PHOTO_FILE = {
   ),
 };
 
-const PHOTOS_URL = 'http://127.0.0.1:9799/v0/b/demo-ziririt.appspot.com/o';
 
 /** The emulator skips the security rules for this token. */
 const EMULATOR_OWNER_HEADERS = { Authorization: 'Bearer owner' };
@@ -64,7 +63,7 @@ test('a save that ends after logging in as someone else leaves them alone', asyn
     const uploadMayPass = new Promise<void>((resolve) => {
       letUploadThrough = resolve;
     });
-    await page.route(PHOTO_UPLOAD_URL, async (route) => {
+    await page.route(PHOTO_REQUESTS, async (route) => {
       await uploadMayPass;
       await route.continue();
     });
@@ -83,7 +82,7 @@ test('a save that ends after logging in as someone else leaves them alone', asyn
 
     const uploadEnded = page.waitForResponse(
       (response) =>
-        PHOTO_UPLOAD_URL.test(response.url()) && response.request().method() === 'GET',
+        PHOTO_REQUESTS.test(response.url()) && response.request().method() === 'GET',
     );
     letUploadThrough();
     await uploadEnded;

@@ -1,8 +1,7 @@
 import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import { testIds } from '../../../src/constants/testIds';
+import { DOCUMENTS_PATH, DOCUMENTS_URL } from './profileEmulators';
 
-const DOCUMENTS_PATH = 'projects/demo-ziririt/databases/(default)/documents';
-const DOCUMENTS_URL = `http://127.0.0.1:8685/v1/${DOCUMENTS_PATH}`;
 
 /** The emulator lets this token past the security rules. */
 const ADMIN_HEADERS = { Authorization: 'Bearer owner' };

@@ -13,6 +13,7 @@ import {
 } from './editProfileMarcus';
 import { openEditProfile, save } from './editProfilePage';
 import { describeUsernameChanges } from './editProfileUsernameTests';
+import { FIRESTORE_REQUESTS, PHOTO_REQUESTS } from './profileEmulators';
 
 const PHOTO_FILE = {
   name: 'portrait.png',
@@ -24,8 +25,6 @@ const PHOTO_FILE = {
   ),
 };
 
-const PHOTO_UPLOAD_URL = /:9799\/v0\/b\//;
-const FIRESTORE_URL = /:8685\//;
 
 const chooseFile = async (page: Page, file: Parameters<FileChooser['setFiles']>[0]) => {
   await page.getByTestId(editProfileTestIds.changePhotoButton).click();
@@ -209,14 +208,14 @@ test('closing with changes asks first', async ({ page }) => {
 });
 
 test('a profile that could not be loaded can be tried again', async ({ page }) => {
-  await page.route(FIRESTORE_URL, (route) => route.abort());
+  await page.route(FIRESTORE_REQUESTS, (route) => route.abort());
   await page.goto('/edit-profile');
 
   // Firestore itself tries for about 10 seconds before it gives up.
   await expect(page.getByTestId(testIds.common.errorView)).toBeVisible({ timeout: 40_000 });
   await expect(page.getByTestId(editProfileTestIds.saveButton)).toHaveCount(0);
 
-  await page.unroute(FIRESTORE_URL);
+  await page.unroute(FIRESTORE_REQUESTS);
   await page.getByTestId(testIds.common.retryButton).click();
   await expect(page.getByTestId(editProfileTestIds.nameInput)).toHaveValue('Marcus Bell');
 });
@@ -232,7 +231,7 @@ test('a failed save says so and keeps what was typed', async ({ page, request })
   const uploadIsRefused = new Promise<void>((resolve) => {
     refuseUpload = resolve;
   });
-  await page.route(PHOTO_UPLOAD_URL, async (route) => {
+  await page.route(PHOTO_REQUESTS, async (route) => {
     await uploadIsRefused;
     await route.fulfill({
       status: 403,
@@ -252,7 +251,7 @@ test('a failed save says so and keeps what was typed', async ({ page, request })
   await expect(shownPhoto(page)).toHaveAttribute('src', /^data:image\/png/);
   expect((await readMarcus(request)).displayName.stringValue).toBe('Marcus Bell');
 
-  await page.unroute(PHOTO_UPLOAD_URL);
+  await page.unroute(PHOTO_REQUESTS);
   await save(page);
   await expect(nameInput).toBeHidden();
   expect((await readMarcus(request)).displayName.stringValue).toBe('Marcus Bellweather');
