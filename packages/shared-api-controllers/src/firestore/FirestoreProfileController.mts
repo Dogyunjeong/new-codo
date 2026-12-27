@@ -12,12 +12,13 @@ import {
 import { lowerCount } from './counts.mts';
 import { getUserSummaries } from './documentLookups.mts';
 import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
+import { removeFollow } from './followRemoval.mts';
 import { getHiddenUserIds } from './hiddenUsers.mts';
 import { toJourneySummary } from './journeyMappers.mts';
 import { updateJourneyAndItsPosts } from './journeyPostSync.mts';
 import { snapshotToEntity, snapshotsToEntities } from './mappers.mts';
 import { commitWrites } from './onlineWrites.mts';
-import { deletePostsOfUser } from './postDeletion.mts';
+import { deletePhotoFiles, deletePostsOfUser } from './postDeletion.mts';
 import { fetchPosts } from './postQueries.mts';
 import { toBlockId, toFollowId } from './relationIds.mts';
 import { toSearchKey } from './searchText.mts';
@@ -34,7 +35,6 @@ import {
   type UserRelationship,
   type UserSummary,
 } from './types.mts';
-import { getHeldReservationRef } from './usernameReservations.mts';
 import { toUserProfile } from './userMappers.mts';
 
 const toNameChanges = (
@@ -95,34 +95,6 @@ export class FirestoreProfileController extends FirestoreBaseController {
 
       return toUserProfile({ ...user, ...changes });
     });
-  };
-
-  public deleteProfile = async (userId: string): Promise<MutationResult> => {
-    const userRef = doc(this.ctx.db, 'users', userId);
-
-    await runTransaction(this.ctx.db, async (transaction) => {
-      const user = snapshotToEntity<StoredUser>(await transaction.get(userRef));
-
-      if (!user) {
-        return;
-      }
-
-      const reservationRef = await getHeldReservationRef(
-        this.ctx,
-        transaction,
-        userId,
-        user.username,
-      );
-
-      transaction.delete(doc(userRef, 'private', 'account'));
-      transaction.delete(userRef);
-
-      if (reservationRef) {
-        transaction.delete(reservationRef);
-      }
-    });
-
-    return { success: true };
   };
 
   // ----- Journeys -----
@@ -267,6 +239,7 @@ export class FirestoreProfileController extends FirestoreBaseController {
       where('journeyId', '==', journeyId),
     );
     await deletePostsOfUser(this.ctx, journey.userId, posts);
+    await deletePhotoFiles(this.ctx, posts);
 
     const journeyRef = doc(this.ctx.db, 'journeys', journeyId);
     const userRef = doc(this.ctx.db, 'users', journey.userId);
@@ -361,34 +334,8 @@ export class FirestoreProfileController extends FirestoreBaseController {
     });
   };
 
-  public unfollowUser = async (targetUserId: string): Promise<void> => {
-    const uid = requireUid(this.ctx);
-    const followRef = doc(this.ctx.db, 'follows', toFollowId(uid, targetUserId));
-    const userRef = doc(this.ctx.db, 'users', uid);
-    const targetUserRef = doc(this.ctx.db, 'users', targetUserId);
-
-    await runTransaction(this.ctx.db, async (transaction) => {
-      const [existingFollow, user, targetUser] = await Promise.all([
-        transaction.get(followRef),
-        transaction.get(userRef),
-        transaction.get(targetUserRef),
-      ]);
-
-      if (!existingFollow.exists()) {
-        return;
-      }
-
-      transaction.delete(followRef);
-      transaction.update(userRef, { followingCount: lowerCount(user, 'followingCount') });
-
-      // The other user may have deleted their account.
-      if (targetUser.exists()) {
-        transaction.update(targetUserRef, {
-          followersCount: lowerCount(targetUser, 'followersCount'),
-        });
-      }
-    });
-  };
+  public unfollowUser = async (targetUserId: string): Promise<void> =>
+    removeFollow(this.ctx, requireUid(this.ctx), targetUserId);
 
   private getVisibleUserSummaries = async (userIds: string[]): Promise<UserSummary[]> => {
     const hiddenUserIds = await getHiddenUserIds(this.ctx);

@@ -14,13 +14,13 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { describe, expect, it } from 'vitest';
+import { patchAsAdmin } from '../support/adminAccess.mts';
 import {
   createJourney,
   expectAllowed,
   expectRefused,
   newJourney,
   newPost,
-  patchAsAdmin,
   signInMember,
   writePost,
   type StoredDocument,

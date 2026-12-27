@@ -11,6 +11,8 @@ interface SettingsActionRowProps {
   onPress: () => void
   /** Adds an arrow, for a row that opens another screen */
   opensScreen?: boolean
+  /** Red, for something that can't be undone */
+  isDestructive?: boolean
   /** Ignores presses while the row's action runs */
   isBusy?: boolean
   testID: string
@@ -21,6 +23,7 @@ export const SettingsActionRow: React.FC<SettingsActionRowProps> = ({
   description,
   onPress,
   opensScreen = false,
+  isDestructive = false,
   isBusy = false,
   testID,
 }) => {
@@ -42,7 +45,7 @@ export const SettingsActionRow: React.FC<SettingsActionRowProps> = ({
       ]}
     >
       <View style={styles.texts}>
-        <Text style={styles.label}>{label}</Text>
+        <Text style={[styles.label, isDestructive && styles.destructiveLabel]}>{label}</Text>
         {description && <Text style={styles.description}>{description}</Text>}
       </View>
       {opensScreen && (

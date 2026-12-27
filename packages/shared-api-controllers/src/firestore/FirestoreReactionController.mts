@@ -1,7 +1,7 @@
 import { doc, increment, runTransaction } from 'firebase/firestore';
-import { lowerCount } from './counts.mts';
 import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
 import { commitWrites } from './onlineWrites.mts';
+import { removeReaction } from './reactionRemoval.mts';
 import { PostType } from './types.mts';
 
 /**
@@ -58,22 +58,8 @@ export class FirestoreReactionController extends FirestoreBaseController {
   };
 
   private unlikeStep = async (stepId: string): Promise<void> => {
-    const postRef = doc(this.ctx.db, 'posts', stepId);
-    const likeRef = doc(postRef, 'likes', requireUid(this.ctx));
-
-    await runTransaction(this.ctx.db, async (transaction) => {
-      const [like, post] = await Promise.all([
-        transaction.get(likeRef),
-        transaction.get(postRef),
-      ]);
-
-      if (!like.exists()) {
-        return;
-      }
-
-      transaction.delete(likeRef);
-      transaction.update(postRef, { likesCount: lowerCount(post, 'likesCount') });
-    });
+    const likeRef = doc(this.ctx.db, 'posts', stepId, 'likes', requireUid(this.ctx));
+    await removeReaction(this.ctx, likeRef, 'likesCount');
   };
 }
 

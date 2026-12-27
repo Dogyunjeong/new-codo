@@ -4,6 +4,8 @@ import {
   linkWithCredential,
   linkWithPopup,
   OAuthCredential,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   signInWithCredential,
   signInWithPopup,
   unlink,
@@ -75,6 +77,22 @@ const signOutOnPhone = async (): Promise<void> => {
   await GoogleSignin.signOut();
 };
 
+const reauthenticateOnPhone = async (firebaseUser: FirebaseUser): Promise<void> => {
+  // Without this the phone may reuse the account of the last try, also when it was the wrong one.
+  await signOutOnPhone().catch(() => undefined);
+  const credential = await requestGoogleCredentialOnPhone();
+
+  await reauthenticateWithCredential(firebaseUser, credential);
+};
+
+const reauthenticateOnWeb = async (firebaseUser: FirebaseUser): Promise<void> => {
+  await reauthenticateWithPopup(
+    firebaseUser,
+    new GoogleAuthProvider(),
+    browserPopupRedirectResolver,
+  );
+};
+
 /**
  * Google accounts in Firebase Auth.
  *
@@ -88,6 +106,15 @@ export class GoogleAuthService {
     }
 
     return signInOnPhone();
+  }
+
+  /** Signs the same person in again, to prove who is holding the device. */
+  static reauthenticate(firebaseUser: FirebaseUser): Promise<void> {
+    if (Platform.OS === 'web') {
+      return reauthenticateOnWeb(firebaseUser);
+    }
+
+    return reauthenticateOnPhone(firebaseUser);
   }
 
   static linkAccount(firebaseUser: FirebaseUser): Promise<void> {

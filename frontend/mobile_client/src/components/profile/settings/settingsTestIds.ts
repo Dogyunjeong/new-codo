@@ -6,4 +6,5 @@ export const settingsTestIds = {
   blockedPeopleRow: 'settings-blocked-people-row',
   versionRow: 'settings-version-row',
   logOutRow: 'settings-log-out-row',
+  deleteAccountRow: 'settings-delete-account-row',
 } as const

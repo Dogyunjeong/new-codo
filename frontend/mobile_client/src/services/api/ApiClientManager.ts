@@ -9,6 +9,7 @@
  */
 
 import {
+  FirestoreAccountDeletionController,
   FirestoreAuthController,
   FirestoreProfileController,
   FirestorePostController,
@@ -49,6 +50,7 @@ export class ApiClientManager {
   private _mediaController: FirestoreMediaController;
   private _safetyController: FirestoreSafetyController;
   private _usernameController: FirestoreUsernameController;
+  private _accountDeletionController: FirestoreAccountDeletionController;
 
   private onAuthError: AuthErrorHandler | null = null;
   private onTokenRefreshSuccess: TokenRefreshSuccessHandler | null = null;
@@ -71,6 +73,7 @@ export class ApiClientManager {
     this._mediaController = new FirestoreMediaController(context, removePhotoMetadata);
     this._safetyController = new FirestoreSafetyController(context);
     this._usernameController = new FirestoreUsernameController(context);
+    this._accountDeletionController = new FirestoreAccountDeletionController(context);
   }
 
   static getInstance(): ApiClientManager {
@@ -172,6 +175,10 @@ export class ApiClientManager {
 
   get usernameController(): FirestoreUsernameController {
     return this._usernameController;
+  }
+
+  get accountDeletionController(): FirestoreAccountDeletionController {
+    return this._accountDeletionController;
   }
 }
 

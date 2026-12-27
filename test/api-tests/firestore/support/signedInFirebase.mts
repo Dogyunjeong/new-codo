@@ -1,5 +1,10 @@
 import { deleteApp, initializeApp } from 'firebase/app';
-import { connectAuthEmulator, createUserWithEmailAndPassword, getAuth } from 'firebase/auth';
+import {
+  connectAuthEmulator,
+  createUserWithEmailAndPassword,
+  getAuth,
+  signInWithEmailAndPassword,
+} from 'firebase/auth';
 import { connectFirestoreEmulator, initializeFirestore, type Firestore } from 'firebase/firestore';
 import { connectStorageEmulator, getStorage, type FirebaseStorage } from 'firebase/storage';
 import { deleteTestUserData } from './deleteTestUserData.mts';
@@ -11,6 +16,7 @@ import {
 
 const PROJECT_ID = 'demo-ziririt';
 const EMULATOR_HOST = '127.0.0.1';
+const PASSWORD = 'password123';
 
 export interface SignedInFirebase {
   uid: string;
@@ -46,7 +52,7 @@ export const signInNewUser = async (name: string): Promise<SignedInFirebase> => 
   const storage = getStorage(app);
   connectStorageEmulator(storage, EMULATOR_HOST, STORAGE_EMULATOR_PORT);
 
-  const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, 'password123');
+  const { user } = await createUserWithEmailAndPassword(firebaseAuth, email, PASSWORD);
 
   return {
     uid: user.uid,
@@ -59,4 +65,12 @@ export const signInNewUser = async (name: string): Promise<SignedInFirebase> => 
       await deleteTestUserData(user.uid);
     },
   };
+};
+
+/** Let the app of one user use the account of another, as after a sign-in in another tab. */
+export const switchAccount = async (
+  firebase: SignedInFirebase,
+  account: SignedInFirebase,
+): Promise<void> => {
+  await signInWithEmailAndPassword(getAuth(firebase.db.app), account.email, PASSWORD);
 };

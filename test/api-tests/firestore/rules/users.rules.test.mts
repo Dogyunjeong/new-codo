@@ -16,12 +16,12 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { describe, it } from 'vitest';
+import { patchAsAdmin } from '../support/adminAccess.mts';
 import {
   expectAllowed,
   expectRefused,
   followMember,
   newProfile,
-  patchAsAdmin,
   signInMember,
   signInWithoutProfile,
   unfollowMember,

@@ -7,17 +7,14 @@ import {
   setLogLevel,
   writeBatch,
   type DocumentData,
+  type DocumentReference,
   type Firestore,
 } from 'firebase/firestore';
 import { afterAll } from 'vitest';
-import { FIRESTORE_EMULATOR_PORT } from '../support/emulatorPorts.mts';
 import { signInNewUser, type SignedInFirebase } from '../support/signedInFirebase.mts';
 
 // Refused requests are expected here; without this the SDK logs each of them.
 setLogLevel('silent');
-
-const ADMIN_DOCUMENTS_URL =
-  `http://127.0.0.1:${FIRESTORE_EMULATOR_PORT}/v1/projects/demo-ziririt/databases/(default)/documents`;
 
 export interface StoredDocument extends DocumentData {
   id: string;
@@ -72,6 +69,14 @@ export const writeProfile = (
     userId: member.uid,
     createdAt: new Date(),
   });
+  return batch.commit();
+};
+
+/** A profile can only be deleted together with the reservation of its username. */
+export const deleteProfile = (member: SignedInFirebase): Promise<void> => {
+  const batch = writeBatch(member.db);
+  batch.delete(doc(member.db, 'users', member.uid));
+  batch.delete(doc(member.db, 'usernames', newProfile(member.uid).username));
   return batch.commit();
 };
 
@@ -213,6 +218,51 @@ export const deleteComment = (
   return batch.commit();
 };
 
+// ----- Saved steps, reports and blocks -----
+
+export const savedStepRef = (member: SignedInFirebase, stepId: string): DocumentReference =>
+  doc(member.db, 'users', member.uid, 'savedSteps', stepId);
+
+export const saveStep = (member: SignedInFirebase, stepId: string): Promise<void> =>
+  setDoc(savedStepRef(member, stepId), { stepId, createdAt: new Date() });
+
+export const reportId = (reporter: SignedInFirebase, post: StoredDocument): string =>
+  `${reporter.uid}_${post.id}`;
+
+export const writeReport = (
+  reporter: SignedInFirebase,
+  post: StoredDocument,
+  overrides: DocumentData = {},
+  documentId = reportId(reporter, post),
+): Promise<void> =>
+  setDoc(doc(reporter.db, 'reports', documentId), {
+    id: documentId,
+    reporterId: reporter.uid,
+    stepId: post.id,
+    reportedUserId: post.userId,
+    reason: 'spam',
+    createdAt: new Date(),
+    ...overrides,
+  });
+
+export const blockRef = (
+  caller: SignedInFirebase,
+  blockerId: string,
+  blockedId: string,
+): DocumentReference => doc(caller.db, 'blocks', `${blockerId}_${blockedId}`);
+
+export const writeBlock = (
+  blocker: SignedInFirebase,
+  blockedId: string,
+  overrides: DocumentData = {},
+): Promise<void> =>
+  setDoc(blockRef(blocker, blocker.uid, blockedId), {
+    blockerId: blocker.uid,
+    blockedId,
+    createdAt: new Date(),
+    ...overrides,
+  });
+
 // ----- Follows -----
 
 export interface FollowCountChanges {
@@ -257,33 +307,4 @@ export const unfollowMember = (
     followersCount: increment(changes.followersCount),
   });
   return batch.commit();
-};
-
-// ----- Documents from before today's rules -----
-
-/**
- * Change a document past the rules, with the emulator's admin token, to get the
- * old shapes the rules no longer let anyone write. Fields set to null are removed.
- */
-export const patchAsAdmin = async (
-  documentPath: string,
-  changes: Record<string, string | null>,
-): Promise<void> => {
-  const fieldNames = Object.keys(changes);
-  const updateMask = fieldNames.map((name) => `updateMask.fieldPaths=${name}`).join('&');
-  const fields = Object.fromEntries(
-    fieldNames
-      .filter((name) => changes[name] !== null)
-      .map((name) => [name, { stringValue: changes[name] }]),
-  );
-
-  const response = await fetch(`${ADMIN_DOCUMENTS_URL}/${documentPath}?${updateMask}`, {
-    method: 'PATCH',
-    headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' },
-    body: JSON.stringify({ fields }),
-  });
-
-  if (!response.ok) {
-    throw new Error(`Could not patch ${documentPath}: ${await response.text()}`);
-  }
 };

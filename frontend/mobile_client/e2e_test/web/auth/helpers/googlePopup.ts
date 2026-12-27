@@ -10,7 +10,7 @@ export const openGooglePopup = async (page: Page): Promise<Page> => {
 };
 
 /** The auth emulator shows its own page in place of Google's. */
-const addGoogleAccountInPopup = async (
+export const addGoogleAccountInPopup = async (
   popup: Page,
   { email, displayName }: TestPerson,
 ): Promise<void> => {

@@ -84,6 +84,15 @@ export const SettingsContent: React.FC = () => {
             onPress={askToLogOut}
           />
         </SettingsGroup>
+        <SettingsGroup>
+          <SettingsActionRow
+            testID={settingsTestIds.deleteAccountRow}
+            label={t('profile.deleteAccount.title')}
+            isDestructive
+            opensScreen
+            onPress={() => router.push('/delete-account')}
+          />
+        </SettingsGroup>
       </ScrollView>
       <ConfirmDialog
         isVisible={isAskingToLogOut}

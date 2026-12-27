@@ -28,6 +28,7 @@ import {
   POSTS_TO_LOAD_PER_PAGE,
   toPostPage,
 } from './stepPages.mts';
+import { withoutQuotesOfDeletedAccounts } from './stepQuotes.mts';
 import type {
   Journey,
   JourneyCategory,
@@ -164,24 +165,22 @@ export class FirestoreFeedController extends FirestoreBaseController {
       onlyPublicPosts,
       ...newestPostsFirst,
     );
-    return { posts: this.paginate(this.rankForHome(posts), page, pageSize) };
+    return this.toNumberedPage(this.rankForHome(posts), page, pageSize);
   };
 
   public getJourneyTimeline = async (
     journeyId: string,
     page = 1,
     pageSize = 20,
-  ): Promise<{ posts: ProgressPost[] }> => ({
-    posts: this.paginate(await fetchPostsByJourney(this.ctx, journeyId), page, pageSize),
-  });
+  ): Promise<{ posts: ProgressPost[] }> =>
+    this.toNumberedPage(await fetchPostsByJourney(this.ctx, journeyId), page, pageSize);
 
   public getUserFeed = async (
     userId: string,
     page = 1,
     pageSize = 20,
-  ): Promise<{ posts: ProgressPost[] }> => ({
-    posts: this.paginate(await fetchPostsByUser(this.ctx, userId), page, pageSize),
-  });
+  ): Promise<{ posts: ProgressPost[] }> =>
+    this.toNumberedPage(await fetchPostsByUser(this.ctx, userId), page, pageSize);
 
   public getHashtagFeed = async (
     hashtag: string,
@@ -192,7 +191,7 @@ export class FirestoreFeedController extends FirestoreBaseController {
       fetchPosts(this.ctx, ...this.hashtagConstraints(hashtag)),
       getHiddenUserIds(this.ctx),
     ]);
-    return { posts: this.paginate(toVisiblePosts(posts, hiddenUserIds), page, pageSize) };
+    return this.toNumberedPage(toVisiblePosts(posts, hiddenUserIds), page, pageSize);
   };
 
   // Serverless: nothing to invalidate, queries are always live.
@@ -288,9 +287,14 @@ export class FirestoreFeedController extends FirestoreBaseController {
     );
   };
 
-  private paginate = <T,>(items: T[], page: number, pageSize: number): T[] => {
+  private toNumberedPage = async (
+    posts: ProgressPost[],
+    page: number,
+    pageSize: number,
+  ): Promise<{ posts: ProgressPost[] }> => {
     const start = (page - 1) * pageSize;
-    return items.slice(start, start + pageSize);
+    const pagePosts = posts.slice(start, start + pageSize);
+    return { posts: await withoutQuotesOfDeletedAccounts(this.ctx, pagePosts) };
   };
 }
 

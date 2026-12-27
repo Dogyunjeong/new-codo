@@ -4,13 +4,14 @@ import {
   linkWithCredential,
   OAuthCredential,
   OAuthProvider,
+  reauthenticateWithCredential,
   signInWithCredential,
   unlink,
   User as FirebaseUser,
 } from 'firebase/auth';
 import { getFirebaseAuth } from '../firebase/firebase.init';
 
-const APPLE_PROVIDER_ID = 'apple.com';
+export const APPLE_PROVIDER_ID = 'apple.com';
 const NONCE_LENGTH = 32;
 const NONCE_CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-._';
 
@@ -18,6 +19,8 @@ interface AppleCredential {
   oauthCredential: OAuthCredential;
   /** Apple gives the name only the first time a person signs in to this app. */
   displayName?: string;
+  /** Works once and for five minutes. Needed to take back the app's access to the Apple account. */
+  authorizationCode: string | null;
 }
 
 export interface AppleSignInResult {
@@ -48,7 +51,7 @@ const requestAppleCredential = async (): Promise<AppleCredential> => {
     Crypto.CryptoDigestAlgorithm.SHA256,
     rawNonce,
   );
-  const { identityToken, fullName } = await AppleAuthentication.signInAsync({
+  const { identityToken, fullName, authorizationCode } = await AppleAuthentication.signInAsync({
     requestedScopes: [
       AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
       AppleAuthentication.AppleAuthenticationScope.EMAIL,
@@ -66,6 +69,7 @@ const requestAppleCredential = async (): Promise<AppleCredential> => {
       rawNonce,
     }),
     displayName: toDisplayName(fullName),
+    authorizationCode,
   };
 };
 
@@ -76,6 +80,15 @@ export class AppleAuthService {
     const { user } = await signInWithCredential(getFirebaseAuth(), oauthCredential);
 
     return { firebaseUser: user, displayName };
+  }
+
+  /** Signs the same person in again and returns Apple's authorization code. */
+  static async reauthenticate(firebaseUser: FirebaseUser): Promise<string | null> {
+    const { oauthCredential, authorizationCode } = await requestAppleCredential();
+
+    await reauthenticateWithCredential(firebaseUser, oauthCredential);
+
+    return authorizationCode;
   }
 
   static async linkAccount(firebaseUser: FirebaseUser): Promise<void> {

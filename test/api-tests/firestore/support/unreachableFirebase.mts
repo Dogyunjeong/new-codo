@@ -6,7 +6,10 @@ import { connectStorageEmulator, getStorage } from 'firebase/storage';
 // Nothing listens here, so every request fails as it does without a connection.
 const UNUSED_PORT = 1;
 
+const UID = 'offline-user';
+
 export interface UnreachableFirebase extends FirestoreContext {
+  uid: string;
   dispose: () => Promise<void>;
 }
 
@@ -22,9 +25,10 @@ export const createUnreachableFirebase = (): UnreachableFirebase => {
   connectStorageEmulator(storage, '127.0.0.1', UNUSED_PORT);
 
   return {
+    uid: UID,
     db,
     storage,
-    getCurrentUid: () => 'offline-user',
+    getCurrentUid: () => UID,
     dispose: () => deleteApp(app),
   };
 };

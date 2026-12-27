@@ -12,6 +12,7 @@ import {
 import { describe, it } from 'vitest';
 import type { SignedInFirebase } from '../support/signedInFirebase.mts';
 import {
+  deleteProfile,
   expectAllowed,
   expectRefused,
   newProfile,
@@ -128,12 +129,9 @@ describe.concurrent('usernames', () => {
 
   it('lets a user leave only together with their name', async () => {
     const member = await signInMember('leaver');
-    const batch = writeBatch(member.db);
-    batch.delete(profileDoc(member));
-    batch.delete(usernameDoc(member, firstUsernameOf(member)));
 
     await expectRefused(deleteDoc(profileDoc(member)));
-    await expectAllowed(batch.commit());
+    await expectAllowed(deleteProfile(member));
   });
 
   it.each(['ab', 'a'.repeat(31), 'Upper_Case', 'with space', 'dot.name', 'naïve', 'admin', 'ziririt'])(

@@ -18,6 +18,7 @@ export const auth = {
     emailInvalid: 'Enter a full email address, like you@example.com.',
     emailInUse: 'This email already has an account.',
     passwordMissing: 'Enter your password.',
+    passwordWrong: 'That password is wrong. Try again.',
     passwordTooShort: 'Use at least 8 characters.',
     passwordTooWeak: 'This password is too easy to guess. Try a longer one.',
   },

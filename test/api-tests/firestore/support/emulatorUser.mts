@@ -1,4 +1,5 @@
 import {
+  FirestoreAccountDeletionController,
   FirestoreAuthController,
   FirestoreCommentController,
   FirestoreFeedController,
@@ -13,6 +14,7 @@ import { keepPhotoUnchanged } from './keepPhotoUnchanged.mts';
 import { signInNewUser, type SignedInFirebase } from './signedInFirebase.mts';
 
 export interface EmulatorUser extends SignedInFirebase {
+  accountDeletion: FirestoreAccountDeletionController;
   auth: FirestoreAuthController;
   comments: FirestoreCommentController;
   feed: FirestoreFeedController;
@@ -32,6 +34,7 @@ export const createEmulatorUser = async (name: string): Promise<EmulatorUser> =>
 
   return {
     ...firebase,
+    accountDeletion: new FirestoreAccountDeletionController(firebase),
     auth,
     comments: new FirestoreCommentController(firebase),
     feed: new FirestoreFeedController(firebase),

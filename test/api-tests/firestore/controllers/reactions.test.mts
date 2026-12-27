@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { deleteAsAdmin } from '../support/adminAccess.mts';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 import { createJourneyWithStep } from '../support/journeyWithStep.mts';
 
@@ -100,10 +101,10 @@ describe.concurrent('likes, saves, comments and follows', () => {
     await expect(follower.profiles.followUser(follower.uid)).rejects.toThrow('yourself');
   });
 
-  it('unfollows someone who deleted their account', async () => {
+  it('unfollows someone whose profile is already gone', async () => {
     const [follower, followed] = await createUsers('follower', 'followed');
     await follower.profiles.followUser(followed.uid);
-    await followed.profiles.deleteProfile(followed.uid);
+    await deleteAsAdmin(`users/${followed.uid}`);
 
     await follower.profiles.unfollowUser(followed.uid);
     expect((await follower.profiles.getProfile(follower.uid))?.followingCount).toBe(0);

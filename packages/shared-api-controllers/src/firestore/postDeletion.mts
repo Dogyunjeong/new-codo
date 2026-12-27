@@ -1,8 +1,8 @@
-import { collection, getDocsFromServer, runTransaction, doc } from 'firebase/firestore';
-import { MAX_BATCH_WRITES, runInSequence, splitIntoChunks } from './chunks.mts';
+import { collection, doc, getDocsFromServer } from 'firebase/firestore';
+import { MAX_BATCH_WRITES, runFewAtOnce, runInSequence, splitIntoChunks } from './chunks.mts';
 import { lowerCount } from './counts.mts';
 import type { FirestoreContext } from './FirestoreContext.mts';
-import { commitWrites } from './onlineWrites.mts';
+import { deleteDocuments, runSignedInTransaction, updateDocuments } from './onlineWrites.mts';
 import { deleteStoredPhotos } from './storedPhotos.mts';
 import type { ProgressPost } from './types.mts';
 
@@ -16,12 +16,9 @@ export const deleteCommentsAndLikes = async (
     getDocsFromServer(collection(ctx.db, 'posts', postId, 'likes')),
   ]);
 
-  await runInSequence(
-    splitIntoChunks([...comments.docs, ...likes.docs], MAX_BATCH_WRITES),
-    (documents) =>
-      commitWrites(ctx, (transaction) => {
-        documents.forEach((document) => transaction.delete(document.ref));
-      }),
+  await deleteDocuments(
+    ctx,
+    [...comments.docs, ...likes.docs].map(({ ref }) => ref),
   );
 };
 
@@ -33,26 +30,40 @@ export const deletePhotoFiles = async (
   await deleteStoredPhotos(ctx, posts.flatMap((post) => post.mediaFiles ?? []));
 };
 
-/** Delete all given posts of one user and lower that user's step count to match. */
+/** From then on only their author can read, like or comment on these posts. */
+export const hidePosts = async (ctx: FirestoreContext, posts: ProgressPost[]): Promise<void> =>
+  updateDocuments(
+    ctx,
+    posts
+      .filter((post) => post.isPrivate === false)
+      .map((post) => ({ ref: doc(ctx.db, 'posts', post.id), changes: { isPrivate: true } })),
+  );
+
+/**
+ * Delete all given posts of one user, with their comments and likes, and lower
+ * that user's step count to match. Leaves the photo files.
+ */
 export const deletePostsOfUser = async (
   ctx: FirestoreContext,
   userId: string,
   posts: ProgressPost[],
 ): Promise<void> => {
-  await Promise.all(posts.map((post) => deleteCommentsAndLikes(ctx, post.id)));
+  await runFewAtOnce(posts, (post) => deleteCommentsAndLikes(ctx, post.id));
 
   const userRef = doc(ctx.db, 'users', userId);
 
   await runInSequence(splitIntoChunks(posts, MAX_BATCH_WRITES), async (postChunk) => {
-    await runTransaction(ctx.db, async (transaction) => {
+    await runSignedInTransaction(ctx, async (transaction) => {
       const user = await transaction.get(userRef);
 
       postChunk.forEach((post) => transaction.delete(doc(ctx.db, 'posts', post.id)));
-      transaction.update(userRef, {
-        stepsCount: lowerCount(user, 'stepsCount', postChunk.length),
-      });
+
+      // Someone whose account is partly deleted has no profile any more.
+      if (user.exists()) {
+        transaction.update(userRef, {
+          stepsCount: lowerCount(user, 'stepsCount', postChunk.length),
+        });
+      }
     });
   });
-
-  await deletePhotoFiles(ctx, posts);
 };

@@ -1,5 +1,6 @@
 import { updateProfile, User as FirebaseUser } from 'firebase/auth';
 import { ApiClientManager } from '../api/ApiClientManager';
+import { assertLoginExists } from './loginExistence';
 import { clearPendingProfile, readPendingProfile } from './pendingProfile';
 import { AuthProvider, AuthUser, SignedInUser } from './types';
 
@@ -53,6 +54,7 @@ export const loadSignedInUser = async (firebaseUser: FirebaseUser): Promise<Load
     displayName: firebaseUser.displayName,
     photoURL: firebaseUser.photoURL,
     emailVerified: firebaseUser.emailVerified,
+    assertLoginExists: () => assertLoginExists(firebaseUser),
   });
 
   // Profiles from before this step have no value and keep the name they have.

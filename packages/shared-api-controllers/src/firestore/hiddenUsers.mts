@@ -1,5 +1,6 @@
 import { collection, getDocsFromServer, query, where } from 'firebase/firestore';
 import type { FirestoreContext } from './FirestoreContext.mts';
+import { withoutQuotesOf } from './stepQuotes.mts';
 import type { ProgressPost, UserBlock } from './types.mts';
 
 /**
@@ -27,18 +28,9 @@ export const getHiddenUserIds = async (ctx: FirestoreContext): Promise<Set<strin
   ]);
 };
 
-const withoutHiddenQuote = (post: ProgressPost, hiddenUserIds: Set<string>): ProgressPost => {
-  const quotedAuthorId = post.inspiredBy?.authorId;
-
-  if (!quotedAuthorId || !hiddenUserIds.has(quotedAuthorId)) {
-    return post;
-  }
-
-  return { ...post, inspiredBy: undefined };
-};
-
 /** Leaves out the posts of hidden people, and their words quoted in posts of others. */
 export const toVisiblePosts = (posts: ProgressPost[], hiddenUserIds: Set<string>): ProgressPost[] =>
-  posts
-    .filter((post) => !hiddenUserIds.has(post.userId))
-    .map((post) => withoutHiddenQuote(post, hiddenUserIds));
+  withoutQuotesOf(
+    posts.filter((post) => !hiddenUserIds.has(post.userId)),
+    (authorId) => hiddenUserIds.has(authorId),
+  );

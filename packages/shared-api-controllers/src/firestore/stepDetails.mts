@@ -2,6 +2,7 @@ import { collection, collectionGroup, doc, documentId, getDocsFromServer, query,
 import { MAX_IN_FILTER_VALUES, splitIntoChunks } from './chunks.mts';
 import { getEntityIfReadable, getUsersById } from './documentLookups.mts';
 import type { FirestoreContext } from './FirestoreContext.mts';
+import { getQuotedUserIds, withoutQuotesOfMissingUsers } from './stepQuotes.mts';
 import { toAuthorDetails } from './userMappers.mts';
 import {
   DEFAULT_JOURNEY_CATEGORY,
@@ -123,24 +124,25 @@ export const toStepDetails = (
 });
 
 /**
- * Turn stored posts into the steps the app shows, in the same order. Authors,
- * journeys, likes and saves are each looked up once for the whole list.
+ * Turn stored posts into the steps the app shows, in the same order. People (authors
+ * and quoted ones), journeys, likes and saves are each looked up once for the whole list.
  */
 export const buildStepDetails = async (
   ctx: FirestoreContext,
   posts: ProgressPost[],
 ): Promise<StepDetails[]> => {
   const postIds = posts.map((post) => post.id);
-  const [authorsById, journeysById, likedPostIds, savedPostIds] = await Promise.all([
-    getUsersById(ctx, posts.map((post) => post.userId)),
+  const userIds = [...posts.map((post) => post.userId), ...getQuotedUserIds(posts)];
+  const [usersById, journeysById, likedPostIds, savedPostIds] = await Promise.all([
+    getUsersById(ctx, userIds),
     getJourneysById(ctx, posts.map((post) => post.journeyId)),
     getLikedPostIds(ctx, postIds),
     getSavedPostIds(ctx, postIds),
   ]);
 
-  return posts.map((post) =>
+  return withoutQuotesOfMissingUsers(posts, usersById).map((post) =>
     toStepDetails(post, {
-      author: authorsById.get(post.userId),
+      author: usersById.get(post.userId),
       journey: journeysById.get(post.journeyId),
       isLikedByMe: likedPostIds.has(post.id),
       isSavedByMe: savedPostIds.has(post.id),

@@ -29,6 +29,7 @@ import { toInspirationExcerpt, toValidContent, toValidLinkUrl } from './stepCont
 import { buildStepDetails, getPhotoUrls, toStepDetails } from './stepDetails.mts';
 import { StepInspirationError } from './stepInspirationError.mts';
 import { compareNewestFirst } from './stepPages.mts';
+import { withoutQuotesOfDeletedAccounts } from './stepQuotes.mts';
 import type {
   CreateStepRequest,
   Journey,
@@ -51,7 +52,7 @@ export class FirestorePostController extends FirestoreBaseController {
    * Throws when it is someone else's private step.
    */
   public getStep = async (stepId: string): Promise<StepDetails | null> => {
-    const { post } = await this.getPost(stepId);
+    const post = await this.getVisiblePost(stepId);
 
     if (!post) {
       return null;
@@ -181,16 +182,18 @@ export class FirestorePostController extends FirestoreBaseController {
 
   /** Null when the post no longer exists or its author is hidden by a block. */
   public getPost = async (postId: string): Promise<{ post: ProgressPost | null }> => {
-    const [storedPost, hiddenUserIds] = await Promise.all([
-      this.getStoredPost(postId),
-      getHiddenUserIds(this.ctx),
-    ]);
-    const [post = null] = toVisiblePosts(storedPost ? [storedPost] : [], hiddenUserIds);
+    const visiblePost = await this.getVisiblePost(postId);
+
+    if (!visiblePost) {
+      return { post: null };
+    }
+
+    const [post] = await withoutQuotesOfDeletedAccounts(this.ctx, [visiblePost]);
     return { post };
   };
 
   public getUserPosts = async (userId: string): Promise<ProgressPost[]> =>
-    fetchPostsByUser(this.ctx, userId);
+    withoutQuotesOfDeletedAccounts(this.ctx, await fetchPostsByUser(this.ctx, userId));
 
   public createPost = async (request: CreateStepRequest): Promise<{ post: ProgressPost }> => {
     const { post } = await this.saveNewPost(request);
@@ -289,6 +292,16 @@ export class FirestorePostController extends FirestoreBaseController {
   private getStoredPost = async (postId: string): Promise<ProgressPost | null> =>
     snapshotToEntity<ProgressPost>(await getDoc(doc(this.ctx.db, 'posts', postId)));
 
+  /** Null when the post no longer exists or its author is hidden by a block. */
+  private getVisiblePost = async (postId: string): Promise<ProgressPost | null> => {
+    const [storedPost, hiddenUserIds] = await Promise.all([
+      this.getStoredPost(postId),
+      getHiddenUserIds(this.ctx),
+    ]);
+    const [visiblePost = null] = toVisiblePosts(storedPost ? [storedPost] : [], hiddenUserIds);
+    return visiblePost;
+  };
+
   private getInspiringPost = async (stepId: string | undefined): Promise<ProgressPost | null> => {
     if (!stepId) {
       return null;
@@ -317,11 +330,16 @@ export class FirestorePostController extends FirestoreBaseController {
       await getDoc(doc(this.ctx.db, 'users', inspiringPost.userId)),
     );
 
+    // Whoever deletes their account takes their steps with them.
+    if (!author) {
+      throw new StepInspirationError('missing');
+    }
+
     return {
       stepId: inspiringPost.id,
       authorId: inspiringPost.userId,
-      authorUsername: author?.username ?? '',
-      authorAvatarUrl: author?.avatarUrl,
+      authorUsername: author.username ?? '',
+      authorAvatarUrl: author.avatarUrl,
       excerpt: toInspirationExcerpt(inspiringPost.content),
     };
   };

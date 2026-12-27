@@ -1,6 +1,7 @@
 import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
+  reauthenticateWithCredential,
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
@@ -60,6 +61,13 @@ export class EmailAuthService {
     const { user } = await signInWithEmailAndPassword(getFirebaseAuth(), email, password);
 
     return user;
+  }
+
+  /** Signs the same person in again, to prove who is holding the device. */
+  static async reauthenticate(firebaseUser: FirebaseUser, password: string): Promise<void> {
+    const credential = EmailAuthProvider.credential(firebaseUser.email ?? '', password);
+
+    await reauthenticateWithCredential(firebaseUser, credential);
   }
 
   /** Resolves normally for an unknown email, so it does not reveal who has an account. */

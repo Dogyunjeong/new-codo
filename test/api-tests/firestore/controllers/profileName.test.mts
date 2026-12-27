@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { patchAsAdmin } from '../rules/rulesFixtures.mts';
+import { patchAsAdmin } from '../support/adminAccess.mts';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 
 const createUsers = setUpEmulatorUsers();

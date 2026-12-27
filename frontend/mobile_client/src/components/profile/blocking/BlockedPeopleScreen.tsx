@@ -1,11 +1,11 @@
 import type { UserSummary } from '@base/shared-types'
-import { useRouter } from 'expo-router'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Theme } from '../../../constants/theme'
 import { useBlockedPeople } from '../../../hooks/profile/useBlockedPeople'
+import { useGoBackToSettings } from '../../../hooks/profile/useGoBackToSettings'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { ConfirmDialog, ErrorState, ScreenHeader } from '../../common'
 import { getPersonName } from '../../feed/personNames'
@@ -24,7 +24,7 @@ const findNeighbour = (
 
 export const BlockedPeopleScreen: React.FC = () => {
   const { t } = useTranslation()
-  const router = useRouter()
+  const goBackToSettings = useGoBackToSettings()
   const styles = useThemedStyles(createStyles)
   const { blockedPeople, hasLoadFailed, retry, isRefreshing, refresh, unblock } =
     useBlockedPeople()
@@ -33,16 +33,6 @@ export const BlockedPeopleScreen: React.FC = () => {
   const [isAskingToUnblock, setIsAskingToUnblock] = useState(false)
   const [isSomeoneUnblocked, setIsSomeoneUnblocked] = useState(false)
   const [focusedUserId, setFocusedUserId] = useState<string>()
-
-  const handleBackPress = () => {
-    if (router.canGoBack()) {
-      router.back()
-      return
-    }
-
-    // A link opened directly in the browser has no earlier screen.
-    router.replace('/settings')
-  }
 
   const askToUnblock = (person: UserSummary) => {
     setPersonToUnblock(person)
@@ -95,7 +85,7 @@ export const BlockedPeopleScreen: React.FC = () => {
       <ScreenHeader
         testID={blockingTestIds.peopleHeader}
         title={t('profile.blocking.title')}
-        onBackPress={handleBackPress}
+        onBackPress={goBackToSettings}
       />
       {renderPeople()}
       <ConfirmDialog

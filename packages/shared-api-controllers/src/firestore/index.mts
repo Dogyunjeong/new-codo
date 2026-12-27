@@ -14,7 +14,9 @@ export { default as FirestoreMediaController } from './FirestoreMediaController.
 export { default as FirestoreSafetyController } from './FirestoreSafetyController.mts';
 export { default as FirestoreUsernameController } from './FirestoreUsernameController.mts';
 export { default as FirestoreFeedController } from './FirestoreFeedController.mts';
+export { default as FirestoreAccountDeletionController } from './FirestoreAccountDeletionController.mts';
 
 export type { EnsureUserInput } from './FirestoreAuthController.mts';
+export { AccountChangedError, AccountDeletionUnfinishedError } from './accountDeletionErrors.mts';
 export { UsernameError, type UsernameErrorCode } from './usernameErrors.mts';
 export { StepInspirationError, type StepInspirationErrorCode } from './stepInspirationError.mts';

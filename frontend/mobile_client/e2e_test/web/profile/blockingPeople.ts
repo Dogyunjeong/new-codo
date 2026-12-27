@@ -52,7 +52,7 @@ const toFirestoreValue = (value: DocumentValue): Record<string, unknown> => {
   }
 };
 
-const writeDocument = async (
+export const writeDocument = async (
   request: APIRequestContext,
   documentPath: string,
   data: DocumentData,

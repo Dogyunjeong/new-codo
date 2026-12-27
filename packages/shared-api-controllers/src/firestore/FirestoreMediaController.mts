@@ -5,14 +5,9 @@ import {
   requireUid,
   type FirestoreContext,
 } from './FirestoreContext.mts';
+import { getMediaFolderPath, limitStorageRetries } from './mediaFolder.mts';
 import { deleteStoredPhotos } from './storedPhotos.mts';
 import { FileTypes } from './types.mts';
-
-/**
- * How long Storage starts new tries after a failed one. Firebase's own limit for
- * uploads is 10 minutes. An upload that is slow but running is not cut off.
- */
-const MAX_RETRY_TIME_IN_MS = 10_000;
 
 const DEFAULT_PHOTO_TYPE = 'image/jpeg';
 
@@ -48,14 +43,14 @@ export class FirestoreMediaController extends FirestoreBaseController {
     private readonly removePhotoMetadata: RemovePhotoMetadata,
   ) {
     super(ctx);
-    ctx.storage.maxUploadRetryTime = MAX_RETRY_TIME_IN_MS;
-    ctx.storage.maxOperationRetryTime = MAX_RETRY_TIME_IN_MS;
+    limitStorageRetries(ctx.storage);
   }
 
   /** Throws when somebody else signed in meanwhile, so their data never gets this photo. */
   public uploadPhoto = async (localPhotoUri: string): Promise<FileTypes.UploadedMediaFile> => {
     const uid = requireUid(this.ctx);
-    const storageKey = `media/${uid}/${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const fileName = `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const storageKey = `${getMediaFolderPath(uid)}/${fileName}`;
     const photoRef = storageRef(this.ctx.storage, storageKey);
 
     const cleanPhotoUri = await this.removePhotoMetadata(localPhotoUri);

@@ -1,9 +1,11 @@
 import { disableNetwork, doc, getDoc } from 'firebase/firestore';
 import { describe, expect, it } from 'vitest';
 import type { JourneyCategory } from '@base/shared-types';
+import { deleteAsAdmin } from '../support/adminAccess.mts';
 import type { EmulatorUser } from '../support/emulatorUser.mts';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 import { createJourneyWithStep, stepRequest } from '../support/journeyWithStep.mts';
+import { CROWDED_STEP_PLACES, loadStepsByPlace } from '../support/stepsByPlace.mts';
 
 const createUsers = setUpEmulatorUsers();
 const permissionDenied = { code: 'permission-denied' };
@@ -145,11 +147,11 @@ describe.concurrent('blocking someone', () => {
     expect((await first.posts.getStep(secondStep.id))?.id).toBe(secondStep.id);
   });
 
-  it('works for someone who deleted their account, and refuses oneself', async () => {
+  it('works for someone whose profile is already gone, and refuses oneself', async () => {
     const [blocker, blocked] = await createUsers('blocker', 'blocked');
     await blocker.profiles.followUser(blocked.uid);
     await blocked.profiles.followUser(blocker.uid);
-    await blocked.profiles.deleteProfile(blocked.uid);
+    await deleteAsAdmin(`users/${blocked.uid}`);
 
     await blocker.safety.blockUser(blocked.uid);
     expect(await getCounts(blocker)).toEqual([0, 0]);
@@ -169,7 +171,9 @@ describe.concurrent('blocking someone', () => {
   });
 });
 
-describe.concurrent('what a block hides', () => {
+// Not concurrent: its feeds find steps of the other tests, and the emulator breaks the
+// connection when a query finds a document that is written at the same moment.
+describe('what a block hides in all places', () => {
   it('hides both people from each other everywhere, and from no one else', async () => {
     const [blocker, blocked, witness] = await createUsers('blocker', 'blocked', 'witness');
     const hashtag = `tag${witness.uid}`.toLowerCase();
@@ -200,18 +204,22 @@ describe.concurrent('what a block hides', () => {
       author: EmulatorUser,
       { journeyId, step }: typeof ofBlocker,
     ): Promise<string[]> => {
-      const { feed, posts, profiles, comments } = reader;
-      // One at a time: many queries at once can break the connection to the emulator.
+      const { feed, profiles, comments } = reader;
+      const stepsByPlace = await loadStepsByPlace(reader, {
+        authorId: author.uid,
+        journeyId,
+        stepIds: [step.id],
+        hashtag,
+      });
+      // One at a time, to go easy on the emulator.
       const explore = await feed.getExplore();
-      const byHashtag = await feed.search(hashtag);
       const byName = await feed.search(`Name ${author.uid}`);
       const byTitle = await feed.search(`Morning runs ${author.uid}`);
       const idsByPlace: Record<string, (string | undefined)[]> = {
-        forYou: (await feed.getForYouFeed()).steps.map(({ author: { userId } }) => userId),
-        category: (await feed.getCategoryFeed('health')).steps.map(({ id }) => id),
-        exploreSteps: explore.popularSteps.map(({ id }) => id),
+        ...Object.fromEntries(
+          Object.entries(stepsByPlace).map(([place, steps]) => [place, steps.map(({ id }) => id)]),
+        ),
         exploreJourneys: explore.journeys.map(({ id }) => id),
-        searchSteps: byHashtag.steps.map(({ id }) => id),
         searchUsers: byName.users.map(({ userId }) => userId),
         searchJourneys: byTitle.journeys.map(({ id }) => id),
         comments: (await comments.getComments(ofWitness.step.id)).map(
@@ -219,18 +227,9 @@ describe.concurrent('what a block hides', () => {
         ),
         followers: (await profiles.getFollowers(witness.uid)).map(({ userId }) => userId),
         following: (await profiles.getFollowing(witness.uid)).map(({ userId }) => userId),
-        saved: (await posts.getSavedSteps()).map(({ id }) => id),
-        stepsByUser: (await posts.getStepsByUser(author.uid)).map(({ id }) => id),
-        stepsByJourney: (await posts.getStepsByJourney(journeyId)).map(({ id }) => id),
         journeys: (await profiles.getJourneySummaries(author.uid)).map(({ id }) => id),
-        step: [(await posts.getStep(step.id))?.id],
         journey: [(await profiles.getJourneySummary(journeyId))?.id],
-        oldPost: [(await posts.getPost(step.id)).post?.id],
         oldJourney: [(await profiles.getJourney(journeyId)).journey?.id],
-        oldHomeFeed: (await feed.getHomeFeed(1, 50)).posts.map(({ id }) => id),
-        oldTimeline: (await feed.getJourneyTimeline(journeyId)).posts.map(({ id }) => id),
-        oldUserFeed: (await feed.getUserFeed(author.uid)).posts.map(({ id }) => id),
-        oldHashtagFeed: (await feed.getHashtagFeed(hashtag)).posts.map(({ id }) => id),
       };
       const idsOfAuthor = [author.uid, journeyId, step.id];
 
@@ -239,26 +238,26 @@ describe.concurrent('what a block hides', () => {
       );
     };
 
-    // Other tests fill these with newer or more liked steps, so they may miss a visible one.
-    const crowdedPlaces = ['forYou', 'category', 'exploreSteps', 'exploreJourneys', 'oldHomeFeed'];
+    const crowdedPlaces = [...CROWDED_STEP_PLACES, 'exploreJourneys'];
     const certainPlaces = [
       'searchSteps',
+      'saved',
+      'stepsByUser',
+      'stepsByJourney',
+      'step',
+      'oldPost',
+      'oldUserPosts',
+      'oldTimeline',
+      'oldUserFeed',
+      'oldHashtagFeed',
       'searchUsers',
       'searchJourneys',
       'comments',
       'followers',
       'following',
-      'saved',
-      'stepsByUser',
-      'stepsByJourney',
       'journeys',
-      'step',
       'journey',
-      'oldPost',
       'oldJourney',
-      'oldTimeline',
-      'oldUserFeed',
-      'oldHashtagFeed',
     ];
     const withoutCrowded = (places: string[]) =>
       places.filter((place) => !crowdedPlaces.includes(place));
@@ -278,7 +277,9 @@ describe.concurrent('what a block hides', () => {
       ofWitness.step.id,
     ]);
   }, EVERYWHERE_TIMEOUT_MS);
+});
 
+describe.concurrent('what a block hides', () => {
   it('loads on past the steps of a blocked person', async () => {
     const [quiet, loud, reader] = await createUsers('quiet', 'loud', 'reader');
     const hashtag = `tag${reader.uid}`.toLowerCase();

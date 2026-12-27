@@ -1,4 +1,5 @@
 import {
+  FirestoreAccountDeletionController,
   FirestoreCommentController,
   FirestoreFeedController,
   FirestoreMediaController,
@@ -10,6 +11,7 @@ import {
 import { setLogLevel } from 'firebase/firestore';
 import { afterAll, describe, it } from 'vitest';
 import assert from 'node:assert/strict';
+import { deleteMediaFolder } from '../../../../packages/shared-api-controllers/src/firestore/mediaFolder.mts';
 import { stepRequest } from '../support/journeyWithStep.mts';
 import { keepPhotoUnchanged } from '../support/keepPhotoUnchanged.mts';
 import { createUnreachableFirebase } from '../support/unreachableFirebase.mts';
@@ -18,6 +20,7 @@ import { createUnreachableFirebase } from '../support/unreachableFirebase.mts';
 setLogLevel('silent');
 
 const firebase = createUnreachableFirebase();
+const accountDeletion = new FirestoreAccountDeletionController(firebase);
 const comments = new FirestoreCommentController(firebase);
 const feed = new FirestoreFeedController(firebase);
 const media = new FirestoreMediaController(firebase, keepPhotoUnchanged);
@@ -59,6 +62,9 @@ const saves: [string, () => Promise<unknown>][] = [
   ['a report', () => safety.reportStep('step', 'spam')],
   ['a block', () => safety.blockUser('someone')],
   ['an unblock', () => safety.unblockUser('someone')],
+  ['the deletion of an account', () => accountDeletion.deleteAccountData(firebase.uid)],
+  ['a removed deletion mark', () => accountDeletion.removeDeletionMark(firebase.uid)],
+  ['a restored deletion mark', () => accountDeletion.restoreDeletionMark(firebase.uid)],
 ];
 
 // A save that waits for the connection never settles, and fails by timeout.
@@ -69,6 +75,10 @@ describe.concurrent('without a connection', () => {
 
   it.each(saves)('saving %s fails instead of waiting forever', async (_name, save) => {
     await assert.rejects(save(), { code: 'unavailable' });
+  });
+
+  it('deleting all photos of a user fails like everything else', async () => {
+    await assert.rejects(deleteMediaFolder(firebase, firebase.uid), { code: 'unavailable' });
   });
 
   it('uploading photos fails instead of trying for 10 minutes', async () => {

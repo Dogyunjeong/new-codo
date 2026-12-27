@@ -1,3 +1,4 @@
+import { AccountDeletionUnfinishedError } from '@base/shared-api-controllers/firestore';
 import { deleteUser, signOut, User as FirebaseUser } from 'firebase/auth';
 import { i18next } from '../i18n';
 import { AppleAuthService } from './auth/AppleAuthService';
@@ -10,8 +11,15 @@ import {
   readPendingProfile,
   rememberPendingProfile,
 } from './auth/pendingProfile';
+import { isLoginGoneError } from './auth/loginExistence';
 import { loadSignedInUser, toAuthUser } from './auth/signedInUser';
 import { SignInError } from './auth/SignInError';
+import {
+  forgetStartedDeletion,
+  isContentDeleted,
+  readStartedDeletion,
+  rememberStartedDeletion,
+} from './auth/startedDeletion';
 import { toSignInError, withSignInErrors } from './auth/toSignInError';
 import {
   AuthProvider,
@@ -31,6 +39,8 @@ export interface Session {
   /** False when only the Firebase account is known, because the profile could not be loaded. */
   isProfileLoaded: boolean;
   failedSignUpUsername: FailedSignUpUsername | null;
+  /** True when deleting this account began and did not end. Only finishing it or signing out is left. */
+  isDeletionUnfinished: boolean;
 }
 
 export const isCurrentAccount = (firebaseUser: FirebaseUser): boolean =>
@@ -46,17 +56,74 @@ const getCurrentAccount = (): FirebaseUser => {
   return currentUser;
 };
 
-const openSession = async (firebaseUser: FirebaseUser): Promise<Session> => {
+/** This account has no profile any more, so there is none to load and no username to choose. */
+const createUnfinishedDeletionSession = (firebaseUser: FirebaseUser): Session => ({
+  firebaseUser,
+  user: toAuthUser(firebaseUser),
+  isUsernameChosen: true,
+  isProfileLoaded: true,
+  failedSignUpUsername: null,
+  isDeletionUnfinished: true,
+});
+
+const loadProfileSession = async (firebaseUser: FirebaseUser): Promise<Session> => {
   const loadedProfile = await loadSignedInUser(firebaseUser);
+  // The profile is still whole, so the deletion never reached the server.
+  await forgetStartedDeletion(firebaseUser.uid);
+
+  return {
+    firebaseUser,
+    ...loadedProfile,
+    isProfileLoaded: true,
+    failedSignUpUsername: null,
+    isDeletionUnfinished: false,
+  };
+};
+
+const loadSessionOrUnfinishedDeletion = async (firebaseUser: FirebaseUser): Promise<Session> => {
+  // Only the login is left. Loading the profile now could create a new one.
+  if (isContentDeleted(await readStartedDeletion(firebaseUser.uid))) {
+    return createUnfinishedDeletionSession(firebaseUser);
+  }
+
+  try {
+    return await loadProfileSession(firebaseUser);
+  } catch (error) {
+    if (!(error instanceof AccountDeletionUnfinishedError)) {
+      throw error;
+    }
+
+    // Started on another device perhaps, so a start without a connection has to know it too.
+    await rememberStartedDeletion(firebaseUser.uid, 'started');
+
+    return createUnfinishedDeletionSession(firebaseUser);
+  }
+};
+
+const signOutOfFirebase = (): Promise<void> => signOut(getFirebaseAuth());
+
+/** Another device deleted the login. Trying again can't help, and Firebase may not have noticed yet. */
+const leaveGoneLogin = async (firebaseUser: FirebaseUser): Promise<void> => {
+  if (isCurrentAccount(firebaseUser)) {
+    await signOutOfFirebase();
+  }
+};
+
+const openSession = async (firebaseUser: FirebaseUser): Promise<Session> => {
+  const session = await loadSessionOrUnfinishedDeletion(firebaseUser).catch(async (error) => {
+    if (isLoginGoneError(error)) {
+      await leaveGoneLogin(firebaseUser);
+    }
+
+    throw error;
+  });
 
   if (!isCurrentAccount(firebaseUser)) {
     throw new SignInError('cancelled');
   }
 
-  return { firebaseUser, ...loadedProfile, isProfileLoaded: true, failedSignUpUsername: null };
+  return session;
 };
-
-const signOutOfFirebase = (): Promise<void> => signOut(getFirebaseAuth());
 
 /**
  * Removes the account again, so the person can sign up once more with the same
@@ -187,6 +254,7 @@ export class AuthService {
         isUsernameChosen: (await readPendingProfile(firebaseUser.uid)) === null,
         isProfileLoaded: false,
         failedSignUpUsername: null,
+        isDeletionUnfinished: (await readStartedDeletion(firebaseUser.uid)) !== null,
       };
     }
   }

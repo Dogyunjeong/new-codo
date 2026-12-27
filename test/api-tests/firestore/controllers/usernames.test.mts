@@ -16,7 +16,7 @@ import {
 } from '../../../../packages/shared-api-controllers/src/firestore/usernameReservations.mts';
 import { isUsernameValid } from '../../../../packages/shared-api-controllers/src/firestore/usernameText.mts';
 import usernameWords from '../../../../packages/shared-api-controllers/src/firestore/usernameWords.json';
-import { patchAsAdmin } from '../rules/rulesFixtures.mts';
+import { patchAsAdmin } from '../support/adminAccess.mts';
 import type { EmulatorUser } from '../support/emulatorUser.mts';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 import { signInNewUser, type SignedInFirebase } from '../support/signedInFirebase.mts';
@@ -305,33 +305,5 @@ describe.concurrent('a user from before unique usernames', () => {
     await expect(user.usernames.chooseUsername(sharedName)).rejects.toMatchObject({ code: 'taken' });
     await user.usernames.chooseUsername(newUsername('fresh'));
     expect(await readOwnerId(user, sharedName)).toBe(holder.uid);
-  });
-});
-
-describe.concurrent('deleting an account', () => {
-  it('frees the username for somebody else', async () => {
-    const [leaver, other] = await createUsers('leaver', 'other');
-    const username = await readUsername(leaver);
-    await leaver.profiles.deleteProfile(leaver.uid);
-
-    expect((await other.usernames.checkUsername(username)).status).toBe('available');
-    expect(await other.usernames.chooseUsername(username)).toBe(username);
-    expect(await readOwnerId(other, username)).toBe(other.uid);
-  });
-
-  it.each(['', 'a/b', '__old__', null])('works with the unusable old name %j', async (oldName) => {
-    const user = await createOldUser(oldName);
-    await user.profiles.deleteProfile(user.uid);
-
-    expect(await user.profiles.getProfile(user.uid)).toBeNull();
-  });
-
-  it('leaves the reservation of somebody who shares the name', async () => {
-    const [holder] = await createUsers('holder');
-    const sharedName = await readUsername(holder);
-    const user = await createOldUser(sharedName);
-    await user.profiles.deleteProfile(user.uid);
-
-    expect(await readOwnerId(holder, sharedName)).toBe(holder.uid);
   });
 });

@@ -18,3 +18,12 @@ export const saveLastUsedJourneyId = async (userId: string, journeyId: string): 
     // It only preselects a journey next time, so failing to save it must not disturb sharing.
   }
 }
+
+/** Never throws: an id that stays behind must not disturb deleting the account. */
+export const clearLastUsedJourneyId = async (userId: string): Promise<void> => {
+  try {
+    await AsyncStorage.removeItem(getStorageKey(userId))
+  } catch (error) {
+    console.error('[LastUsedJourney] Failed to clear the journey:', error)
+  }
+}

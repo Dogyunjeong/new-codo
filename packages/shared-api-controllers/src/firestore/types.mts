@@ -64,6 +64,17 @@ export interface StoredUser {
   updatedAt: Date;
 }
 
+/** Stored in `users/{uid}/private/account`, which only the user can read. */
+export interface StoredAccount {
+  /** Null when the user signed up without sharing one. */
+  email?: string | null;
+  updatedAt?: Date;
+  /** Set once the user began to delete their account. From then on there is no way back. */
+  deletionStartedAt?: Date;
+  /** For firestore.rules: the own comment that the same write deletes from a private post. */
+  deletedCommentId?: string;
+}
+
 export interface MutationResult {
   success: boolean;
 }

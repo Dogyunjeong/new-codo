@@ -6,6 +6,12 @@ export type SignInErrorCode =
   | 'offline'
   | 'tooManyAttempts'
   | 'cancelled'
+  /** Another Google or Apple account than the one that is signed in. */
+  | 'wrongAccount'
+  /** Firebase deletes a login only shortly after the person signed in. */
+  | 'signInTooOld'
+  /** Meanwhile somebody else, or nobody, is signed in. */
+  | 'accountChanged'
   | 'usernameTaken'
   | 'usernameNotAllowed'
   | 'unknown';

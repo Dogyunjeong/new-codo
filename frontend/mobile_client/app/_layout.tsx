@@ -60,7 +60,7 @@ const useIsSessionRestored = () => {
 
 function RootNavigator() {
   const styles = useThemedStyles(createStyles)
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, isDeletionUnfinished } = useAuth()
   const isSessionRestored = useIsSessionRestored()
 
   if (!isSessionRestored) {
@@ -86,7 +86,11 @@ function RootNavigator() {
           <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
           <Stack.Screen name="journey-form" options={{ presentation: 'modal' }} />
         </Stack.Protected>
-        <Stack.Protected guard={!isAuthenticated}>
+        {/* The only screen of an account that is partly deleted. It stays open when deleting stops halfway. */}
+        <Stack.Protected guard={isAuthenticated || isDeletionUnfinished}>
+          <Stack.Screen name="delete-account" />
+        </Stack.Protected>
+        <Stack.Protected guard={!isAuthenticated && !isDeletionUnfinished}>
           <Stack.Screen name="auth" />
         </Stack.Protected>
         <Stack.Screen name="+not-found" />

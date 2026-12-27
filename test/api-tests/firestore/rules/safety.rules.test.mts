@@ -8,58 +8,26 @@ import {
   setDoc,
   updateDoc,
   where,
-  type DocumentData,
 } from 'firebase/firestore';
 import { describe, it } from 'vitest';
 import type { SignedInFirebase } from '../support/signedInFirebase.mts';
 import {
   addComment,
+  blockRef,
   createPost,
   expectAllowed,
   expectRefused,
   followMember,
   likePost,
+  reportId,
   signInMember,
   unlikePost,
-  type StoredDocument,
+  writeBlock,
+  writeReport,
 } from './rulesFixtures.mts';
 
 const signInMembers = (...names: string[]): Promise<SignedInFirebase[]> =>
   Promise.all(names.map(signInMember));
-
-const reportId = (reporter: SignedInFirebase, post: StoredDocument): string =>
-  `${reporter.uid}_${post.id}`;
-
-const writeReport = (
-  reporter: SignedInFirebase,
-  post: StoredDocument,
-  overrides: DocumentData = {},
-  documentId = reportId(reporter, post),
-): Promise<void> =>
-  setDoc(doc(reporter.db, 'reports', documentId), {
-    id: documentId,
-    reporterId: reporter.uid,
-    stepId: post.id,
-    reportedUserId: post.userId,
-    reason: 'spam',
-    createdAt: new Date(),
-    ...overrides,
-  });
-
-const blockRef = (caller: SignedInFirebase, blockerId: string, blockedId: string) =>
-  doc(caller.db, 'blocks', `${blockerId}_${blockedId}`);
-
-const writeBlock = (
-  blocker: SignedInFirebase,
-  blockedId: string,
-  overrides: DocumentData = {},
-): Promise<void> =>
-  setDoc(blockRef(blocker, blocker.uid, blockedId), {
-    blockerId: blocker.uid,
-    blockedId,
-    createdAt: new Date(),
-    ...overrides,
-  });
 
 describe.concurrent('reports', () => {
   it('lets a reader report a step once, and read only that report', async () => {

@@ -14,6 +14,8 @@ rules_version = '2';
 //  - commentsCount, followingCount, stepsCount and journeysCount have no such
 //    path (nothing in the write names the comment, follow, post or journey), so
 //    they are only limited in size: one up at a time and never below 0.
+//    In a post the caller cannot read, commentsCount goes down only together with
+//    their own comment, which their private account names.
 //
 // Usernames are unique because usernames/{username} can exist only once. It is
 // written and deleted together with the username in the user document.
@@ -21,6 +23,12 @@ rules_version = '2';
 // Blocks: rules stop two people from following, liking and commenting across a
 // block. They cannot filter a list by another document, so hiding what the two
 // people wrote from each other is up to the app.
+//
+// Deleting an account is up to the app too, so everything a person stored must be
+// deletable by them. The exceptions are the blocks against them and all reports.
+// Their other devices stay signed in for up to an hour after the login is deleted, so
+// without a user document nobody can create anything, only delete. The private account
+// is the exception: it marks a deletion that is not finished.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -32,6 +40,11 @@ service cloud.firestore {
 
     function isCaller(uid) {
       return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Always the same document, so it takes one lookup however much a batch creates.
+    function callerHasProfile() {
+      return existsAfter(userPath(request.auth.uid));
     }
 
     // ----- Changes -----
@@ -113,6 +126,14 @@ service cloud.firestore {
 
     function likePath(postId, uid) {
       return /databases/$(database)/documents/posts/$(postId)/likes/$(uid);
+    }
+
+    function commentPath(postId, commentId) {
+      return /databases/$(database)/documents/posts/$(postId)/comments/$(commentId);
+    }
+
+    function accountPath(uid) {
+      return /databases/$(database)/documents/users/$(uid)/private/account;
     }
 
     function followPath(followerId, followingId) {
@@ -242,7 +263,8 @@ service cloud.firestore {
       }
 
       match /savedSteps/{stepId} {
-        allow read, write: if isCaller(uid);
+        allow read, delete: if isCaller(uid);
+        allow create, update: if isCaller(uid) && callerHasProfile();
       }
     }
 
@@ -276,7 +298,9 @@ service cloud.firestore {
       // A missing journey reads as "not found" instead of "permission denied".
       allow get: if resource == null || canRead(resource.data);
       allow list: if canRead(resource.data);
-      allow create: if isOwnedByCaller(request.resource.data) && isNewJourneyValid();
+      allow create: if isOwnedByCaller(request.resource.data)
+        && isNewJourneyValid()
+        && callerHasProfile();
       allow update: if isOwnedByCaller(resource.data) && isJourneyUpdateValid();
       allow delete: if isOwnedByCaller(resource.data);
 
@@ -299,10 +323,13 @@ service cloud.firestore {
       // A missing post reads as "not found" instead of "permission denied".
       allow get: if resource == null || canRead(resource.data);
       allow list: if canRead(resource.data);
-      allow create: if isOwnedByCaller(request.resource.data) && isNewPostValid();
+      allow create: if isOwnedByCaller(request.resource.data)
+        && isNewPostValid()
+        && callerHasProfile();
       allow update: if isOwnPostEditValid()
         || isLikesCountUpdateValid()
-        || isCommentsCountUpdateValid();
+        || isCommentsCountUpdateValid()
+        || isOwnQuoteRemovalValid();
       allow delete: if isOwnedByCaller(resource.data);
 
       function isContentValid() {
@@ -389,9 +416,32 @@ service cloud.firestore {
 
       function isCommentsCountUpdateValid() {
         return isSignedIn()
-          && canRead(resource.data)
           && changedKeys().hasOnly(['commentsCount'])
+          && (isCommentsCountMovedByReader() || isCommentsCountTiedToDeletedComment());
+      }
+
+      function isCommentsCountMovedByReader() {
+        return canRead(resource.data)
           && (countGoesOneUp('commentsCount') || countGoesOneDown('commentsCount'));
+      }
+
+      // For a comment on a post that became private since, taken back when its author
+      // deletes their account. The comment rules make sure that it is their own.
+      function isCommentsCountTiedToDeletedComment() {
+        return docIsDeletedNow(commentPath(postId, commentNamedByCaller()))
+          && docCountGoesOneDown(postPath(postId), 'commentsCount');
+      }
+
+      function commentNamedByCaller() {
+        return getAfter(accountPath(request.auth.uid)).data.deletedCommentId;
+      }
+
+      // Someone quoted in another person's public post can take their words out of it.
+      function isOwnQuoteRemovalValid() {
+        return isCaller(resource.data.inspiredBy.authorId)
+          && canRead(resource.data)
+          && changedKeys().hasOnly(['inspiredBy'])
+          && !('inspiredBy' in request.resource.data);
       }
 
       // Comments and likes are readable exactly when their post is. Without the post
@@ -400,6 +450,7 @@ service cloud.firestore {
         allow read: if canReadPost(postId);
         allow create: if isOwnedByCaller(request.resource.data)
           && isNewCommentValid()
+          && callerHasProfile()
           && canReactToPost(postId);
         allow update: if isOwnedByCaller(resource.data)
           && isCommentEditValid()
@@ -422,6 +473,7 @@ service cloud.firestore {
         allow read: if canReadPost(postId);
         allow create: if isCaller(likerId)
           && isNewLikeValid()
+          && callerHasProfile()
           && canReactToPost(postId)
           && docCountGoesOneUp(postPath(postId), 'likesCount');
         // The post owner clears all likes, uncounted, right before deleting the post.
@@ -435,8 +487,12 @@ service cloud.firestore {
       }
     }
 
-    // The caller's own likes across all posts (collection group query).
+    // The caller's own likes and comments across all posts (collection group queries).
     match /{postDocument=**}/likes/{likerId} {
+      allow list: if isOwnedByCaller(resource.data);
+    }
+
+    match /{postDocument=**}/comments/{commentId} {
       allow list: if isOwnedByCaller(resource.data);
     }
 
@@ -466,7 +522,10 @@ service cloud.firestore {
       // Both sides read it, because the app hides them from each other.
       allow get: if isSignedIn() && (resource == null || isOneOfTheTwo());
       allow list: if isOneOfTheTwo();
-      allow create: if isNewBlockValid(request.resource.data.blockerId, request.resource.data.blockedId);
+      allow create: if isNewBlockValid(request.resource.data.blockerId, request.resource.data.blockedId)
+        && callerHasProfile();
+      // Never the blocked person, not even to delete their account: that would let
+      // anybody get around a block.
       allow delete: if isCaller(resource.data.blockerId);
 
       function isOneOfTheTwo() {
@@ -485,9 +544,11 @@ service cloud.firestore {
     // ----- Reports -----
 
     // Read by the people who run the app, in the Firebase console. One per person and step.
+    // Nobody can delete one, so reports outlive the accounts of both people.
     match /reports/{reportId} {
       allow get: if isSignedIn() && (resource == null || isCaller(resource.data.reporterId));
       allow create: if isCaller(request.resource.data.reporterId)
+        && callerHasProfile()
         && isNewReportValid(get(postPath(request.resource.data.stepId)).data);
 
       function isNewReportValid(post) {

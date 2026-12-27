@@ -16,13 +16,13 @@ import {
   type QueryConstraint,
 } from 'firebase/firestore';
 import { describe, expect, it } from 'vitest';
+import { patchAsAdmin } from '../support/adminAccess.mts';
 import {
   createJourney,
   createPost,
   expectAllowed,
   expectRefused,
   newPost,
-  patchAsAdmin,
   signInMember,
   writePost,
 } from './rulesFixtures.mts';

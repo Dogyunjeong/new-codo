@@ -7,11 +7,11 @@ import {
   query,
   runTransaction,
 } from 'firebase/firestore';
-import { lowerCount } from './counts.mts';
 import { getUsersById } from './documentLookups.mts';
 import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
 import { getHiddenUserIds } from './hiddenUsers.mts';
 import { snapshotsToEntities } from './mappers.mts';
+import { removeReaction } from './reactionRemoval.mts';
 import { toValidContent } from './stepContent.mts';
 import { PostType, type Comment, type CommentDetails } from './types.mts';
 import { toAuthorDetails } from './userMappers.mts';
@@ -80,22 +80,8 @@ export class FirestoreCommentController extends FirestoreBaseController {
 
   /** Deletes one comment. Replies to it stay, and stay counted. */
   public deleteComment = async (stepId: string, commentId: string): Promise<void> => {
-    const postRef = doc(this.ctx.db, 'posts', stepId);
-    const commentRef = doc(postRef, 'comments', commentId);
-
-    await runTransaction(this.ctx.db, async (transaction) => {
-      const [comment, post] = await Promise.all([
-        transaction.get(commentRef),
-        transaction.get(postRef),
-      ]);
-
-      if (!comment.exists()) {
-        return;
-      }
-
-      transaction.delete(commentRef);
-      transaction.update(postRef, { commentsCount: lowerCount(post, 'commentsCount') });
-    });
+    const commentRef = doc(this.ctx.db, 'posts', stepId, 'comments', commentId);
+    await removeReaction(this.ctx, commentRef, 'commentsCount');
   };
 
   private buildCommentDetails = async (comments: Comment[]): Promise<CommentDetails[]> => {

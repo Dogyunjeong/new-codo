@@ -24,6 +24,9 @@ export const createSettingsRowStyles = (theme: Theme) =>
       ...theme.typography.body,
       color: theme.colors.primaryText,
     },
+    destructiveLabel: {
+      color: theme.colors.danger,
+    },
     description: {
       ...theme.typography.caption,
       color: theme.colors.secondaryText,

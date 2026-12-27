@@ -1,29 +1,7 @@
-import {
-  collection,
-  doc,
-  getDocsFromServer,
-  query,
-  where,
-  type DocumentData,
-  type DocumentReference,
-  type UpdateData,
-} from 'firebase/firestore';
-import { MAX_BATCH_WRITES, runInSequence, splitIntoChunks } from './chunks.mts';
+import { collection, doc, getDocsFromServer, query, where } from 'firebase/firestore';
 import type { FirestoreContext } from './FirestoreContext.mts';
-import { commitWrites } from './onlineWrites.mts';
+import { updateDocuments, type PlannedUpdate } from './onlineWrites.mts';
 import type { Journey } from './types.mts';
-
-interface PlannedUpdate {
-  ref: DocumentReference;
-  changes: UpdateData<DocumentData>;
-}
-
-const commitInBatches = async (ctx: FirestoreContext, updates: PlannedUpdate[]): Promise<void> =>
-  runInSequence(splitIntoChunks(updates, MAX_BATCH_WRITES), (updateChunk) =>
-    commitWrites(ctx, (transaction) => {
-      updateChunk.forEach(({ ref, changes }) => transaction.update(ref, changes));
-    }),
-  );
 
 /** Posts are public only while their journey is, so going private hides posts first. */
 const orderForPrivacy = (
@@ -64,13 +42,13 @@ export const updateJourneyAndItsPosts = async (
   const posts = await getDocsFromServer(postsOfJourney);
   const postUpdates = posts.docs.map((post) => ({ ref: post.ref, changes: copiedJourneyFields }));
   const journeyUpdate = { ref: doc(ctx.db, 'journeys', journey.id), changes: { ...journeyChanges } };
-  await commitInBatches(ctx, orderForPrivacy(journeyUpdate, postUpdates, updatedJourney.isPrivate));
+  await updateDocuments(ctx, orderForPrivacy(journeyUpdate, postUpdates, updatedJourney.isPrivate));
 
   // A step added from another device during the save still has the old privacy.
   const missedPosts = await getDocsFromServer(
     query(postsOfJourney, where('isPrivate', '==', !updatedJourney.isPrivate)),
   );
-  await commitInBatches(
+  await updateDocuments(
     ctx,
     missedPosts.docs.map((post) => ({ ref: post.ref, changes: copiedJourneyFields })),
   );

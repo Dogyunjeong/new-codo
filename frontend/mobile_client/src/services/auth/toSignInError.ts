@@ -47,6 +47,13 @@ const toSignInErrorCode = (errorCode: string | null): SignInErrorCode => {
     case 'auth/user-cancelled':
     case 'ERR_REQUEST_CANCELED':
       return 'cancelled';
+    case 'auth/user-mismatch':
+      return 'wrongAccount';
+    case 'auth/requires-recent-login':
+      return 'signInTooOld';
+    // The data layer's AccountChangedError.
+    case 'account-changed':
+      return 'accountChanged';
     default:
       return 'unknown';
   }

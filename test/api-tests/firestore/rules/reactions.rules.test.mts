@@ -14,6 +14,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { describe, expect, it } from 'vitest';
+import { patchAsAdmin } from '../support/adminAccess.mts';
 import {
   addComment,
   createPost,
@@ -23,7 +24,6 @@ import {
   likePost,
   newComment,
   newLike,
-  patchAsAdmin,
   signInMember,
   unlikePost,
 } from './rulesFixtures.mts';

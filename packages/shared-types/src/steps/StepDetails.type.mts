@@ -37,7 +37,10 @@ export interface StepDetails {
   hashtags: string[];
   moment: StepMoment;
   isMilestone: boolean;
-  /** Also null when the quoted author and the reader are hidden from each other by a block. */
+  /**
+   * Also null when the quoted author has no profile any more, or when a block hides
+   * them and the reader from each other. A quote without `authorId` is always shown.
+   */
   inspiredBy: StepInspiration | null;
   createdAt: Date;
   likesCount: number;
