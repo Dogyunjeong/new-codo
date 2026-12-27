@@ -1,236 +1,144 @@
-import React, { useState, useEffect, useCallback } from 'react'
-import { useFocusEffect } from '@react-navigation/native'
-import {
-  View,
-  Text,
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  TouchableOpacity,
-  StatusBar,
-  ActivityIndicator,
-} from 'react-native'
+import type { StepDetails } from '@base/shared-types'
+import { useScrollToTop } from '@react-navigation/native'
+import { useRouter } from 'expo-router'
+import React, { useCallback, useRef, useState } from 'react'
+import { FlatList, ListRenderItem, RefreshControl, StyleSheet, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Ionicons } from '@expo/vector-icons'
-import { StoryBar } from '../../src/components/feed/StoryBar'
-import { TabBar } from '../../src/components/common/TabBar'
-import { PostCard, PostData } from '../../src/components/feed/PostCard'
+import { getFeedBackgroundColor } from '../../src/components/feed/feedColors'
+import { FeedStepCard } from '../../src/components/feed/FeedStepCard'
+import { HomeFeedFooter } from '../../src/components/feed/HomeFeedFooter'
+import { HomeFeedPlaceholder } from '../../src/components/feed/HomeFeedPlaceholder'
+import { HomeFeedTabs } from '../../src/components/feed/HomeFeedTabs'
+import { HomeHeader } from '../../src/components/feed/HomeHeader'
+import { ShareBar } from '../../src/components/feed/ShareBar'
+import { StepMenu } from '../../src/components/feed/StepMenu'
+import { testIds } from '../../src/constants/testIds'
+import { Theme } from '../../src/constants/theme'
 import { useAddStepModal } from '../../src/contexts/AddStepModalContext'
-import { theme } from '../../src/constants/theme'
-import { FeedService } from '../../src/services/FeedService'
 import { useAuth } from '../../src/contexts/AuthContext'
-import { mapRawPostsToPostData } from '../../src/utils/postMapper'
+import { HomeFeedId } from '../../src/hooks/feed/homeFeeds'
+import { useHomeFeed } from '../../src/hooks/feed/useHomeFeed'
+import { useStepActions } from '../../src/hooks/feed/useStepActions'
+import { useStepCreated } from '../../src/hooks/feed/useStepCreated'
+import { useTheme } from '../../src/hooks/useTheme'
+import { useThemedStyles } from '../../src/hooks/useThemedStyles'
 
-
-const tabs = [
-  { id: 'for-you', label: 'For You' },
-  { id: 'following', label: 'Following' },
-  { id: 'career', label: 'Career' },
-  { id: 'healing', label: 'Healing' },
-]
+const getStepId = (step: StepDetails) => step.id
 
 export default function HomeScreen() {
-  const [activeTab, setActiveTab] = useState('for-you')
-  const [refreshing, setRefreshing] = useState(false)
-  const [isFeedLoading, setIsFeedLoading] = useState(false)
-  const [feedError, setFeedError] = useState<string | null>(null)
-  const [posts, setPosts] = useState<PostData[]>([])
+  const theme = useTheme()
+  const styles = useThemedStyles(createStyles)
+  const router = useRouter()
+  const { user } = useAuth()
   const { showModal } = useAddStepModal()
-  const { user, isAuthenticated } = useAuth()
-  const feedService = FeedService.getInstance()
+  const stepActions = useStepActions()
+  const { feed, selectFeed, reloadFeed, refreshFeed, loadNextPage } = useHomeFeed()
+  const [menuStep, setMenuStep] = useState<StepDetails | null>(null)
+  const listRef = useRef<FlatList<StepDetails>>(null)
 
-  const loadPosts = useCallback(async (withLoading: boolean = true) => {
-    try {
-      if (withLoading) {
-        setIsFeedLoading(true)
-      }
-      setFeedError(null)
+  // Pressing the Home tab again
+  useScrollToTop(listRef)
 
-      const fetchedPosts = await feedService.getHomeFeed()
-      setPosts(mapRawPostsToPostData(fetchedPosts))
-    } catch (error) {
-      console.error('Failed to load posts:', error)
-      setPosts([])
-      setFeedError(error instanceof Error ? error.message : 'Failed to load feed')
-    } finally {
-      if (withLoading) {
-        setIsFeedLoading(false)
-      }
-    }
-  }, [feedService])
-
-  useEffect(() => {
-    // Only load posts if user is authenticated
-    if (isAuthenticated) {
-      loadPosts()
-      return
-    }
-    setPosts([])
-    setFeedError(null)
-  }, [isAuthenticated, loadPosts])
-
-  // Reload posts when screen comes into focus (e.g., after creating a post)
-  useFocusEffect(
-    useCallback(() => {
-      // Only load posts if user is authenticated
-      if (isAuthenticated) {
-        loadPosts()
-      }
-    }, [isAuthenticated, loadPosts])
+  const scrollToTop = useCallback(
+    () => listRef.current?.scrollToOffset({ offset: 0, animated: false }),
+    [],
   )
 
-  const handleRefresh = async () => {
-    setRefreshing(true)
-    await loadPosts(false)
-    setRefreshing(false)
+  const handleStepCreated = useCallback(() => {
+    scrollToTop()
+    refreshFeed()
+  }, [refreshFeed, scrollToTop])
+
+  useStepCreated(handleStepCreated)
+
+  const handleFeedPress = (feedId: HomeFeedId) => {
+    scrollToTop()
+
+    if (feedId !== feed.feedId) {
+      selectFeed(feedId)
+    }
   }
 
-  const renderEmptyState = () => {
-    if (isFeedLoading) {
-      return (
-        <View style={styles.emptyState}>
-          <ActivityIndicator size="small" color={theme.colors.primary} />
-          <Text style={styles.emptyText}>Loading feed...</Text>
-        </View>
-      )
+  const handleEndReached = () => {
+    // After a failure only the Try Again button loads more, or the list would keep trying.
+    if (feed.nextPageStatus === 'idle') {
+      loadNextPage()
     }
-
-    if (feedError) {
-      return (
-        <View style={styles.emptyState}>
-          <Text style={styles.errorTitle}>Couldn&apos;t load feed</Text>
-          <Text style={styles.errorText}>{feedError}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={() => loadPosts()}>
-            <Text style={styles.retryButtonText}>Retry</Text>
-          </TouchableOpacity>
-        </View>
-      )
-    }
-
-    return (
-      <View style={styles.emptyState}>
-        <Text style={styles.emptyText}>No posts yet</Text>
-      </View>
-    )
   }
 
-  const renderHeader = () => (
-    <>
-      <View style={styles.header}>
-        <Text style={styles.logo}>HeroJourney</Text>
-        <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.headerButton}>
-            <Ionicons name="notifications-outline" size={24} color={theme.colors.primaryText} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.headerButton}>
-            <Ionicons name="mail-outline" size={24} color={theme.colors.primaryText} />
-          </TouchableOpacity>
-        </View>
+  const renderStep = useCallback<ListRenderItem<StepDetails>>(
+    ({ item: step }) => (
+      <View style={styles.step}>
+        <FeedStepCard step={step} stepActions={stepActions} onMorePress={setMenuStep} />
       </View>
-      
-      <StoryBar
-        userAvatar={user?.photoURL || undefined}
-        userName={user?.displayName || user?.email?.split('@')[0]}
-        onAddStep={() => showModal()}
-      />
-      
-      <TabBar
-        tabs={tabs}
-        activeTab={activeTab}
-        onTabPress={setActiveTab}
-        scrollable={true}
-      />
-    </>
-  )
-
-  const renderPost = ({ item }: { item: PostData }) => (
-    <PostCard
-      post={item}
-      onLike={() => {}}
-      onComment={() => {}}
-      onRelate={() => {}}
-      onUserPress={() => {}}
-      onMorePress={() => {}}
-    />
+    ),
+    [stepActions, styles],
   )
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
-      
+    <SafeAreaView style={styles.safeArea} edges={['top']}>
+      <HomeHeader />
       <FlatList
-        data={posts}
-        keyExtractor={(item, index) => item.id || `post-${index}`}
-        renderItem={renderPost}
-        ListHeaderComponent={renderHeader}
-        ListEmptyComponent={renderEmptyState}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={theme.colors.primary}
+        ref={listRef}
+        testID={testIds.feed.feedList}
+        style={styles.list}
+        data={feed.steps}
+        keyExtractor={getStepId}
+        renderItem={renderStep}
+        ListHeaderComponent={
+          <View style={styles.listHeader}>
+            <ShareBar
+              avatarUrl={user?.photoURL ?? undefined}
+              userName={user?.displayName ?? user?.username}
+              onAvatarPress={() => router.navigate('/profile')}
+              onAddStepPress={showModal}
+            />
+            <HomeFeedTabs selectedFeedId={feed.feedId} onFeedPress={handleFeedPress} />
+          </View>
+        }
+        ListEmptyComponent={
+          <HomeFeedPlaceholder
+            feed={feed}
+            onRetry={reloadFeed}
+            onAddStepPress={showModal}
+            onDiscoverPress={() => router.navigate('/discover')}
           />
         }
+        ListFooterComponent={
+          <HomeFeedFooter nextPageStatus={feed.nextPageStatus} onRetry={loadNextPage} />
+        }
+        refreshControl={
+          <RefreshControl
+            testID={testIds.feed.refreshControl}
+            refreshing={feed.isRefreshing}
+            onRefresh={refreshFeed}
+            tintColor={theme.colors.primaryText}
+          />
+        }
+        onEndReached={handleEndReached}
+        onEndReachedThreshold={1}
         showsVerticalScrollIndicator={false}
       />
+      <StepMenu step={menuStep} onClose={() => setMenuStep(null)} />
     </SafeAreaView>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    backgroundColor: theme.colors.background,
-  },
-  logo: {
-    ...theme.typography.logo,
-    color: theme.colors.primaryText,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    gap: theme.spacing.lg,
-  },
-  headerButton: {
-    padding: theme.spacing.xs,
-  },
-  emptyState: {
-    paddingVertical: theme.spacing.xxl,
-    paddingHorizontal: theme.spacing.xl,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptyText: {
-    ...theme.typography.body,
-    color: theme.colors.secondaryText,
-    marginTop: theme.spacing.sm,
-  },
-  errorTitle: {
-    ...theme.typography.sectionTitle,
-    color: theme.colors.primaryText,
-    marginBottom: theme.spacing.xs,
-  },
-  errorText: {
-    ...theme.typography.body,
-    color: theme.colors.secondaryText,
-    textAlign: 'center',
-    marginBottom: theme.spacing.md,
-  },
-  retryButton: {
-    backgroundColor: theme.colors.primary,
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.sm,
-    borderRadius: theme.borderRadius.full,
-  },
-  retryButtonText: {
-    ...theme.typography.button,
-    color: theme.colors.white,
-  },
-})
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    safeArea: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+    list: {
+      flex: 1,
+      backgroundColor: getFeedBackgroundColor(theme),
+    },
+    listHeader: {
+      paddingBottom: theme.spacing.md,
+    },
+    step: {
+      paddingHorizontal: theme.spacing.lg,
+      paddingBottom: theme.spacing.xxl,
+    },
+  })
