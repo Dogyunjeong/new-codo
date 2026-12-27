@@ -35,8 +35,8 @@ The full brief for each part is in `plans/mobile-rebuild/team-briefs.md`:
 - [x] Part 5: New Step
 - [ ] Part 6: Profiles, editing, follow lists and settings
 - [ ] Part 7: My Journey, journey timeline and journey form
-- [ ] Part 8: Discover and search
-- [ ] Part 9: Login, signup and password reset
+- [x] Part 8: Discover and search
+- [x] Part 9: Login, signup and password reset
 - [ ] Part 10: Bring everything together and check every screen
 
 To continue, open a session in this repo and write, for example: "Read
@@ -98,7 +98,7 @@ cd test/api-tests && yarn test:firestore
 | Backfill | 6 of 6 pass |
 | Web and iOS bundles | Both build. Android was not tried |
 | Lint | 0 errors, 26 warnings |
-| Mobile typecheck | 18 errors, all in `AuthService.ts` and `services/auth/` (part 9) |
+| Mobile typecheck | 0 errors since part 9 was merged |
 | Web browser tests | 3 of 3 pass: login in light and dark, and sign-in |
 
 Not tested: the app on an iOS or Android device or simulator. iOS needs `pod install`
@@ -106,12 +106,6 @@ and a new build first.
 
 ## Known problems
 
-- A first sign-in can log a Firestore 409 error, because `AuthService.ts` and
-  `AuthContext.tsx` both call `ensureUser` (part 9).
-- Sign-up can lose the display name. From reading the code: `AuthContext.tsx` creates the profile
-  as soon as the account exists, before `EmailAuthService.signUp` has saved the name, and
-  `ensureUser` never updates an existing profile (part 9, fix together with the point above).
-- The Google button does not show on the web login screen. The cause was not looked into (part 9).
 - Sheets show a handle but do not close by swiping down yet, and they fade in instead of sliding
   up. `SPECS.md` asks for both (`BottomSheet.tsx`, part 10).
 - Part 10 must check two things with the real screens, because the New Step tests used stand-ins:
@@ -119,8 +113,18 @@ and a new build first.
   journey form and comes back with the new journey chosen.
 - On a very busy Mac some Firestore and browser tests time out. Run those files again on their own
   before looking for a bug.
-- Home, Discover, My Journey and Profile still show their old, light content in dark mode until
-  parts 4 to 8 replace them.
+- The Terms and Privacy Policy addresses are still empty in `src/config/legalLinks.ts`. The owner
+  has to provide them.
+- Each screen team made its own `SkeletonBlock`. Share one (part 10).
+- `formatRelativeTime` shows older dates as "Dec 10, 2026"; `SPECS.md` wants the full month (part 10).
+- `ProfileService.getFollowing` reads the profile of every followed person. Discover needs only the
+  ids, so an ids-only read would save many reads.
+- `e2e_test/web/auth/helpers/signOutThroughUseAuth.ts` stands in for the Log Out button. Use the
+  real button once settings is merged (part 10).
+- All storage emulators on one Mac share a temp folder, so stopping one deletes the photos of the
+  others. Start each with its own: `TMPDIR=<own folder> firebase emulators:start ...`.
+- Home, My Journey and Profile still show their old, light content in dark mode until parts 4, 6
+  and 7 replace them.
 - When several test runs share one Mac, start `web:emulator` once first. Otherwise the run that
   started the server stops it for the others.
 - Open fixes, limits of the security rules and the live deploy order are in `data-layer.md`.
