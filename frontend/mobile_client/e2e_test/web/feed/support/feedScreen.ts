@@ -43,6 +43,18 @@ export const openStepFromHome = async (page: Page, { stepId, content }: TestStep
   await expect(page.getByTestId(feedTestIds.stepDetail.content)).toContainText(content);
 };
 
+/** Both presses reach the button before the app has drawn anything new. */
+export const pressTwiceAtOnce = (button: Locator): Promise<void> =>
+  button.evaluate((element: HTMLElement) => {
+    element.click();
+    element.click();
+  });
+
+/** Sheets and dialogs take a second to fade, so that a test can act while they do. */
+export const slowDownFades = async (page: Page): Promise<void> => {
+  await page.addStyleTag({ content: '* { animation-duration: 1s !important; }' });
+};
+
 export const goBackFromStep = (page: Page): Promise<void> =>
   page.getByTestId(`${feedTestIds.stepDetail.header}-back-button`).click();
 

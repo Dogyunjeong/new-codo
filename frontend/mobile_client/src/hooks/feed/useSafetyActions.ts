@@ -1,12 +1,10 @@
-import type { AuthorDetails, REPORT_REASONS } from '@base/shared-types'
+import type { AuthorDetails, ReportReason } from '@base/shared-types'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getPersonName } from '../../components/feed/personNames'
 import { useToast } from '../../components/common/Toast'
 import { SafetyService } from '../../services/SafetyService'
 import { publishStepChange } from './stepChanges'
-
-export type ReportReason = (typeof REPORT_REASONS)[number]
 
 interface BlockPersonOptions {
   isSuccessToastHidden?: boolean

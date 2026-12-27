@@ -1,9 +1,9 @@
-import { REPORT_REASONS, type StepDetails } from '@base/shared-types'
+import { REPORT_REASONS, type ReportReason, type StepDetails } from '@base/shared-types'
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
-import { ReportReason, useSafetyActions } from '../../hooks/feed/useSafetyActions'
+import { useSafetyActions } from '../../hooks/feed/useSafetyActions'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
 import { feedTestIds } from './feedTestIds'
@@ -12,12 +12,15 @@ import { ReportReasonRow } from './ReportReasonRow'
 
 interface ReportReasonsFormProps {
   step: StepDetails
+  /** False while the sheet fades out with this form still in it */
+  isSheetOpen: boolean
   onReported: () => void
   onCancel: () => void
 }
 
 export const ReportReasonsForm: React.FC<ReportReasonsFormProps> = ({
   step,
+  isSheetOpen,
   onReported,
   onCancel,
 }) => {
@@ -26,25 +29,29 @@ export const ReportReasonsForm: React.FC<ReportReasonsFormProps> = ({
   const { reportStep } = useSafetyActions()
   const [chosenReason, setChosenReason] = useState<ReportReason | null>(null)
   const [sendStatus, setSendStatus] = useState<'idle' | 'sending' | 'failed'>('idle')
-  const isFormOpen = useRef(true)
+  const isSendingRef = useRef(false)
+  const isFormOpen = useRef(isSheetOpen)
 
   useEffect(() => {
-    isFormOpen.current = true
+    isFormOpen.current = isSheetOpen
 
     return () => {
       isFormOpen.current = false
     }
-  }, [])
+  }, [isSheetOpen])
 
   const handleSendPress = async () => {
-    if (!chosenReason) {
+    // The ref also stops a second press that comes before the button is disabled.
+    if (!chosenReason || isSendingRef.current) {
       return
     }
 
+    isSendingRef.current = true
     setSendStatus('sending')
     const isReported = await reportStep(step.id, chosenReason)
+    isSendingRef.current = false
 
-    // The sheet can be closed while the report is on its way.
+    // The sheet can be closed while the report is on its way, and even show another step's menu.
     if (!isFormOpen.current) {
       return
     }

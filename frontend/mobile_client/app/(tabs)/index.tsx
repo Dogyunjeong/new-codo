@@ -17,6 +17,7 @@ import { Theme } from '../../src/constants/theme'
 import { useAddStepModal } from '../../src/contexts/AddStepModalContext'
 import { useAuth } from '../../src/contexts/AuthContext'
 import { HomeFeedId } from '../../src/hooks/feed/homeFeeds'
+import { useFocusAfterBlock } from '../../src/hooks/feed/useFocusAfterBlock'
 import { useHomeFeed } from '../../src/hooks/feed/useHomeFeed'
 import { useStepActions } from '../../src/hooks/feed/useStepActions'
 import { useStepCreated } from '../../src/hooks/feed/useStepCreated'
@@ -34,6 +35,7 @@ export default function HomeScreen() {
   const stepActions = useStepActions()
   const { feed, selectFeed, reloadFeed, refreshFeed, loadNextPage } = useHomeFeed()
   const [menuStep, setMenuStep] = useState<StepDetails | null>(null)
+  const { feedTabsRef, setStepView, moveFocusToNextStep } = useFocusAfterBlock(feed, menuStep)
   const listRef = useRef<FlatList<StepDetails>>(null)
 
   // Pressing the Home tab again
@@ -68,11 +70,11 @@ export default function HomeScreen() {
 
   const renderStep = useCallback<ListRenderItem<StepDetails>>(
     ({ item: step }) => (
-      <View style={styles.step}>
+      <View ref={(view) => setStepView(step.id, view)} collapsable={false} style={styles.step}>
         <FeedStepCard step={step} stepActions={stepActions} onMorePress={setMenuStep} />
       </View>
     ),
-    [stepActions, styles],
+    [setStepView, stepActions, styles],
   )
 
   return (
@@ -93,7 +95,9 @@ export default function HomeScreen() {
               onAvatarPress={() => router.navigate('/profile')}
               onAddStepPress={showModal}
             />
-            <HomeFeedTabs selectedFeedId={feed.feedId} onFeedPress={handleFeedPress} />
+            <View ref={feedTabsRef} collapsable={false}>
+              <HomeFeedTabs selectedFeedId={feed.feedId} onFeedPress={handleFeedPress} />
+            </View>
           </View>
         }
         ListEmptyComponent={
@@ -119,7 +123,11 @@ export default function HomeScreen() {
         onEndReachedThreshold={1}
         showsVerticalScrollIndicator={false}
       />
-      <StepMenu step={menuStep} onClose={() => setMenuStep(null)} />
+      <StepMenu
+        step={menuStep}
+        onClose={() => setMenuStep(null)}
+        onAuthorBlocked={moveFocusToNextStep}
+      />
     </SafeAreaView>
   )
 }

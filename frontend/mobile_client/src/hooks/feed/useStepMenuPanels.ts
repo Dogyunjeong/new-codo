@@ -20,12 +20,12 @@ const FIRST_PANEL: PanelState = { panel: 'menu', nextPanel: null }
  * covers the app without being visible, and nothing can be pressed anymore. So
  * a panel only opens after `handlePanelGone`: the earlier one has really left.
  */
-export const useStepMenuPanels = (isOpen: boolean) => {
+export const useStepMenuPanels = (isOpen: boolean, stepId?: string) => {
   const [panelState, setPanelState] = useState(FIRST_PANEL)
-  const [wasOpen, setWasOpen] = useState(isOpen)
+  const [lastMenu, setLastMenu] = useState({ isOpen, stepId })
 
-  if (isOpen !== wasOpen) {
-    setWasOpen(isOpen)
+  if (isOpen !== lastMenu.isOpen || stepId !== lastMenu.stepId) {
+    setLastMenu({ isOpen, stepId })
 
     // Not on closing, because the panel would change while it fades out.
     if (isOpen) {
@@ -34,6 +34,7 @@ export const useStepMenuPanels = (isOpen: boolean) => {
   }
 
   const { panel, nextPanel } = panelState
+  const isChangingPanel = isOpen && nextPanel !== null
   const isPanelVisible = isOpen && nextPanel === null
 
   /** Closes this panel, and then opens the other one. */
@@ -63,5 +64,12 @@ export const useStepMenuPanels = (isOpen: boolean) => {
     [],
   )
 
-  return { panel, isPanelVisible, openAfterThisPanel, showReported, handlePanelGone }
+  return {
+    panel,
+    isPanelVisible,
+    isChangingPanel,
+    openAfterThisPanel,
+    showReported,
+    handlePanelGone,
+  }
 }

@@ -12,6 +12,7 @@ import { StepMenuRow } from './StepMenuRow'
 interface StepMenuSheetProps {
   step: StepDetails
   isVisible: boolean
+  isShareHidden: boolean
   onClose: () => void
   onGone: () => void
   onReportPress: () => void
@@ -22,6 +23,7 @@ interface StepMenuSheetProps {
 export const StepMenuSheet: React.FC<StepMenuSheetProps> = ({
   step,
   isVisible,
+  isShareHidden,
   onClose,
   onGone,
   onReportPress,
@@ -61,12 +63,14 @@ export const StepMenuSheet: React.FC<StepMenuSheetProps> = ({
           testID={feedTestIds.stepMenu.saveButton}
         />
       )}
-      <StepMenuRow
-        iconName="share-nodes"
-        label={t('feed.stepMenu.share')}
-        onPress={handleSharePress}
-        testID={feedTestIds.stepMenu.shareButton}
-      />
+      {!isShareHidden && (
+        <StepMenuRow
+          iconName="share-nodes"
+          label={t('feed.stepMenu.share')}
+          onPress={handleSharePress}
+          testID={feedTestIds.stepMenu.shareButton}
+        />
+      )}
       {!isOwnStep && (
         <StepMenuRow
           iconName="flag"

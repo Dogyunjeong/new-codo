@@ -10,6 +10,7 @@ import {
   openFollowingTab,
   openStep,
   openStepFromHome,
+  pressTwiceAtOnce,
 } from './support/feedScreen';
 import { expect, test } from './support/feedTest';
 
@@ -18,13 +19,6 @@ const getAuthorButton = (container: Locator, { displayName }: TestPerson): Locat
 
 const getShownStepAuthor = (page: Page, author: TestPerson): Locator =>
   getAuthorButton(page.getByTestId(feedTestIds.stepDetail.content), author);
-
-/** Both presses reach the button before the app has drawn the next screen. */
-const pressTwiceAtOnce = (button: Locator): Promise<void> =>
-  button.evaluate((element: HTMLElement) => {
-    element.click();
-    element.click();
-  });
 
 const expectProfileTabOpen = async (page: Page, { username }: TestPerson): Promise<void> => {
   await expect(page).toHaveURL(/\/profile$/);

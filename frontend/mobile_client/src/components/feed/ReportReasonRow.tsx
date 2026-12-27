@@ -1,9 +1,9 @@
+import type { ReportReason } from '@base/shared-types'
 import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
-import { ReportReason } from '../../hooks/feed/useSafetyActions'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { feedTestIds } from './feedTestIds'
@@ -14,16 +14,44 @@ interface ReportReasonRowProps {
   onPress: (reason: ReportReason) => void
 }
 
+interface BrowserKeyEvent {
+  key: string
+  preventDefault: () => void
+}
+
+/**
+ * In the browser, react-native-web presses a radio button only on Enter, while
+ * people expect Space, which would scroll the sheet. Phones have no such keys.
+ */
+const chooseWithSpaceKey = (choose: () => void) => {
+  if (Platform.OS !== 'web') {
+    return {}
+  }
+
+  return {
+    onKeyDown: (event: BrowserKeyEvent) => {
+      if (event.key !== ' ') {
+        return
+      }
+
+      event.preventDefault()
+      choose()
+    },
+  }
+}
+
 export const ReportReasonRow: React.FC<ReportReasonRowProps> = ({ reason, isChosen, onPress }) => {
   const { t } = useTranslation()
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
   const label = t(`feed.reportStep.reasons.${reason}`)
+  const chooseReason = () => onPress(reason)
 
   return (
     <Pressable
       testID={feedTestIds.reportStep.reason(reason)}
-      onPress={() => onPress(reason)}
+      onPress={chooseReason}
+      {...chooseWithSpaceKey(chooseReason)}
       accessibilityRole="radio"
       accessibilityLabel={label}
       aria-checked={isChosen}

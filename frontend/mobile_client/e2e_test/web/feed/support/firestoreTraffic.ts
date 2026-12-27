@@ -46,6 +46,21 @@ export const countQueries = (page: Page, collectionId: string): (() => number) =
   return () => queriesCount;
 };
 
+/** The returned function tells how often the app asked to save in the collection so far. */
+export const countSaves = (page: Page, collectionId: string): (() => number) => {
+  let savesCount = 0;
+
+  page.on('request', (request) => {
+    const isSave = request.url().endsWith('/documents:commit') && request.method() === 'POST';
+
+    if (isSave && request.postData()?.includes(`/documents/${collectionId}/`)) {
+      savesCount += 1;
+    }
+  });
+
+  return () => savesCount;
+};
+
 /**
  * Points queries on the collection at one that no security rule allows, so the
  * server really refuses them. The returned function lets them through again.
@@ -97,6 +112,21 @@ export const refuseTransactions = async (page: Page): Promise<() => Promise<void
   );
 
   return () => page.unroute(COMMIT_REQUEST);
+};
+
+/** Transactions wait on their way to the server until the returned function is called. */
+export const holdTransactions = async (page: Page): Promise<() => void> => {
+  let releaseTransactions = () => {};
+  const release = new Promise<void>((resolve) => {
+    releaseTransactions = resolve;
+  });
+
+  await page.route(COMMIT_REQUEST, async (route) => {
+    await release;
+    await route.continue();
+  });
+
+  return releaseTransactions;
 };
 
 /** As without a connection: nothing can be read. */

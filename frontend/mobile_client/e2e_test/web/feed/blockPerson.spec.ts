@@ -8,6 +8,7 @@ import { doesDocumentExist } from './support/emulatorAdmin';
 import type { TestPerson, TestStep } from './support/feedData';
 import {
   expectToast,
+  getFeedTab,
   getQuoteOf,
   getStepCard,
   openFeedTab,
@@ -15,9 +16,10 @@ import {
   openStep,
   openStepFromHome,
   openStepMenuOnHome,
+  pressTwiceAtOnce,
 } from './support/feedScreen';
 import { expect, test as feedTest } from './support/feedTest';
-import { refuseTransactions } from './support/firestoreTraffic';
+import { countSaves, refuseTransactions } from './support/firestoreTraffic';
 
 interface BlockFixtures {
   authorSteps: TestStep[];
@@ -176,6 +178,65 @@ test('Cancel in the block dialog changes nothing', async ({
   await expect(getStepCard(page, authorSteps[1])).toBeVisible();
   await expect(getQuoteOf(getStepCard(page, quotingStep), author)).toBeVisible();
   expect(await doesBlockExist(follower, author)).toBe(false);
+});
+
+test.describe('after a block with the keyboard', () => {
+  const blockWithKeyboard = async (page: Page, step: TestStep): Promise<void> => {
+    const pressEnterOn = async (testId: string) => {
+      await page.getByTestId(testId).focus();
+      await page.keyboard.press('Enter');
+    };
+    await pressEnterOn(testIds.feed.moreButton(step.stepId));
+    await pressEnterOn(feedTestIds.stepMenu.blockButton);
+    await expect(page.getByTestId(feedTestIds.blockPersonDialog)).toBeVisible();
+    await pressEnterOn(testIds.common.confirmButton);
+    await expect(page.getByTestId(feedTestIds.blockPersonDialog)).toHaveCount(0);
+  };
+
+  test('the focus is on the next step’s menu button', async ({
+    page,
+    follower,
+    authorSteps,
+    quotingStep,
+  }) => {
+    await signIn(page, follower);
+    await openFollowingTab(page);
+    await expect(getStepCard(page, quotingStep)).toBeVisible();
+
+    await blockWithKeyboard(page, authorSteps[0]);
+
+    await expect(page.getByTestId(testIds.feed.moreButton(quotingStep.stepId))).toBeFocused();
+  });
+
+  test('the focus is on the feed’s tab when no step is left', async ({
+    page,
+    follower,
+    authorSteps,
+  }) => {
+    await signIn(page, follower);
+    await openFollowingTab(page);
+
+    await blockWithKeyboard(page, authorSteps[0]);
+
+    await expect(getFeedTab(page, feedTexts.tabs.following)).toBeFocused();
+  });
+});
+
+test('a double press on Block saves it once', async ({ page, follower, author, authorSteps }) => {
+  await signIn(page, follower);
+  await openFollowingTab(page);
+  await openStepMenuOnHome(page, authorSteps[0]);
+  await page.getByTestId(feedTestIds.stepMenu.blockButton).click();
+  const confirmButton = page
+    .getByTestId(feedTestIds.blockPersonDialog)
+    .getByTestId(testIds.common.confirmButton);
+  const getSavesCount = countSaves(page, 'blocks');
+
+  await pressTwiceAtOnce(confirmButton);
+
+  await expectBlockedToast(page, author);
+  await expect(confirmButton).toHaveCount(0);
+  expect(getSavesCount()).toBe(1);
 });
 
 test('Block in step detail goes back to Home without that person', async ({
