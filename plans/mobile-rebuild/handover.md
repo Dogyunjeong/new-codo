@@ -52,6 +52,10 @@ Never done so far: the bundles build, but nobody has opened the app on a device 
 - [ ] Run `pod install` and make a new iOS build. Make a new Android build too, because
       `expo-image-picker` is a new native package.
 - [ ] Try email, Google and Apple sign-in, staying signed in after a restart, and photo upload.
+- [ ] Upload a photo taken with location on, as a step photo and as an avatar, download it again and
+      check that the location is gone. `src/services/photos/removePhotoMetadata.ts` redraws every
+      photo before the upload. That was checked in a browser and with the iOS image functions in a
+      simulator, not in the app on a phone.
 - [ ] Try a screen reader and large text.
 
 ### Going live (needs the user's approval for each step)

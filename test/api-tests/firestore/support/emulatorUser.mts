@@ -9,6 +9,7 @@ import {
   FirestoreSafetyController,
   FirestoreUsernameController,
 } from '@base/shared-api-controllers/firestore';
+import { keepPhotoUnchanged } from './keepPhotoUnchanged.mts';
 import { signInNewUser, type SignedInFirebase } from './signedInFirebase.mts';
 
 export interface EmulatorUser extends SignedInFirebase {
@@ -34,7 +35,7 @@ export const createEmulatorUser = async (name: string): Promise<EmulatorUser> =>
     auth,
     comments: new FirestoreCommentController(firebase),
     feed: new FirestoreFeedController(firebase),
-    media: new FirestoreMediaController(firebase),
+    media: new FirestoreMediaController(firebase, keepPhotoUnchanged),
     posts: new FirestorePostController(firebase),
     profiles: new FirestoreProfileController(firebase),
     reactions: new FirestoreReactionController(firebase),

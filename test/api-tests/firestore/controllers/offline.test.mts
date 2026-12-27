@@ -11,6 +11,7 @@ import { setLogLevel } from 'firebase/firestore';
 import { afterAll, describe, it } from 'vitest';
 import assert from 'node:assert/strict';
 import { stepRequest } from '../support/journeyWithStep.mts';
+import { keepPhotoUnchanged } from '../support/keepPhotoUnchanged.mts';
 import { createUnreachableFirebase } from '../support/unreachableFirebase.mts';
 
 // Failed connections are expected here; without this the SDK logs each of them.
@@ -19,7 +20,7 @@ setLogLevel('silent');
 const firebase = createUnreachableFirebase();
 const comments = new FirestoreCommentController(firebase);
 const feed = new FirestoreFeedController(firebase);
-const media = new FirestoreMediaController(firebase);
+const media = new FirestoreMediaController(firebase, keepPhotoUnchanged);
 const posts = new FirestorePostController(firebase);
 const profiles = new FirestoreProfileController(firebase);
 const reactions = new FirestoreReactionController(firebase);

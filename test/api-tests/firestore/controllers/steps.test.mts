@@ -2,6 +2,7 @@ import { FirestoreMediaController } from '@base/shared-api-controllers/firestore
 import { describe, expect, it } from 'vitest';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 import { createJourneyWithStep, stepRequest } from '../support/journeyWithStep.mts';
+import { keepPhotoUnchanged } from '../support/keepPhotoUnchanged.mts';
 
 const createUsers = setUpEmulatorUsers();
 
@@ -78,13 +79,35 @@ describe.concurrent('steps', () => {
     expect((await owner.profiles.getJourneySummary(journeyId))?.coverImageUrl).toBeUndefined();
   });
 
+  it('uploads the copy without hidden data, never the photo itself', async () => {
+    const [owner] = await createUsers('owner');
+    const media = new FirestoreMediaController(owner, async () => PIXEL_PNG);
+    const photoWithLocation = `data:image/jpeg;base64,${btoa('GPS 52.5, 13.4')}`;
+    const [{ originalUrl }] = await media.uploadPhotos([photoWithLocation]);
+
+    const response = await fetch(originalUrl);
+    expect(response.headers.get('content-type')).toBe('image/png');
+    expect(Buffer.from(await response.arrayBuffer()).toString('base64')).toBe(
+      PIXEL_PNG.split(',')[1],
+    );
+  });
+
+  it('uploads nothing when the hidden data cannot be removed', async () => {
+    const [owner] = await createUsers('owner');
+    const media = new FirestoreMediaController(owner, async () => {
+      throw new Error('This photo cannot be read');
+    });
+
+    await expect(media.uploadPhotos([PIXEL_PNG])).rejects.toThrow('cannot be read');
+  });
+
   it('refuses an upload when somebody else signed in before it finished', async () => {
     const [owner] = await createUsers('owner');
     const signedInUids = [owner.uid, 'next-user'];
-    const media = new FirestoreMediaController({
-      ...owner,
-      getCurrentUid: () => signedInUids.shift() ?? null,
-    });
+    const media = new FirestoreMediaController(
+      { ...owner, getCurrentUid: () => signedInUids.shift() ?? null },
+      keepPhotoUnchanged,
+    );
 
     await expect(media.uploadPhotos([PIXEL_PNG])).rejects.toThrow('signed-in user changed');
   });

@@ -34,9 +34,19 @@ const getPhotoType = (localPhotoUri: string, blob: Blob): string => {
   return PHOTO_TYPES_BY_EXTENSION[extension] ?? DEFAULT_PHOTO_TYPE;
 };
 
-/** Uploads photos to `media/{uid}/` in Firebase Storage. */
+/** Returns the address of a copy without location or other hidden data. */
+export type RemovePhotoMetadata = (localPhotoUri: string) => Promise<string>;
+
+/**
+ * Uploads photos to `media/{uid}/` in Firebase Storage. Other people can open them,
+ * so every photo first goes through `removePhotoMetadata`, which the app provides
+ * because each platform needs its own way to redraw a photo.
+ */
 export class FirestoreMediaController extends FirestoreBaseController {
-  constructor(ctx: FirestoreContext) {
+  constructor(
+    ctx: FirestoreContext,
+    private readonly removePhotoMetadata: RemovePhotoMetadata,
+  ) {
     super(ctx);
     ctx.storage.maxUploadRetryTime = MAX_RETRY_TIME_IN_MS;
     ctx.storage.maxOperationRetryTime = MAX_RETRY_TIME_IN_MS;
@@ -48,9 +58,10 @@ export class FirestoreMediaController extends FirestoreBaseController {
     const storageKey = `media/${uid}/${Date.now()}-${Math.random().toString(36).slice(2)}`;
     const photoRef = storageRef(this.ctx.storage, storageKey);
 
-    const response = await fetch(localPhotoUri);
+    const cleanPhotoUri = await this.removePhotoMetadata(localPhotoUri);
+    const response = await fetch(cleanPhotoUri);
     const blob = await response.blob();
-    await uploadBytes(photoRef, blob, { contentType: getPhotoType(localPhotoUri, blob) });
+    await uploadBytes(photoRef, blob, { contentType: getPhotoType(cleanPhotoUri, blob) });
     const downloadUrl = await getDownloadURL(photoRef);
 
     if (this.ctx.getCurrentUid() !== uid) {

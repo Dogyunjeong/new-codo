@@ -25,6 +25,7 @@ import {
   getStorageInstance,
   getFirebaseAuth,
 } from '../firebase/firebase.init';
+import { removePhotoMetadata } from '../photos/removePhotoMetadata';
 import { SecureStorage } from '../storage/SecureStorage';
 
 interface TokenRefreshResult {
@@ -67,7 +68,7 @@ export class ApiClientManager {
     this._profileController = new FirestoreProfileController(context);
     this._commentController = new FirestoreCommentController(context);
     this._reactionController = new FirestoreReactionController(context);
-    this._mediaController = new FirestoreMediaController(context);
+    this._mediaController = new FirestoreMediaController(context, removePhotoMetadata);
     this._safetyController = new FirestoreSafetyController(context);
     this._usernameController = new FirestoreUsernameController(context);
   }
