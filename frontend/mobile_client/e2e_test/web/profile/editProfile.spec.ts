@@ -80,11 +80,16 @@ test('an edited name, bio and tags are still there after a reload', async ({ pag
   expect(consoleErrors).toEqual([]);
 });
 
-test('a chosen photo shows right away and is stored with Save', async ({ page, request }) => {
+test('a chosen photo shows right away and is stored without hidden data', async ({ page, request }) => {
   await openEditProfile(page);
   const originalPhotoUrl = await readMarcusPhotoUrl(request);
 
-  await chooseFile(page, PHOTO_FILE);
+  // Bytes after the end of a PNG are ignored, so the picture still opens.
+  const hiddenData = Buffer.from('GPS 52.52, 13.405');
+  await chooseFile(page, {
+    ...PHOTO_FILE,
+    buffer: Buffer.concat([PHOTO_FILE.buffer, hiddenData]),
+  });
   await expect(shownPhoto(page)).toHaveAttribute('src', /^data:image\/png/);
   expect(await readMarcusPhotoUrl(request)).toBe(originalPhotoUrl);
   await save(page);
@@ -93,7 +98,8 @@ test('a chosen photo shows right away and is stored with Save', async ({ page, r
   const newPhotoUrl = await readMarcusPhotoUrl(request);
   expect(newPhotoUrl).not.toBe(originalPhotoUrl);
   const storedPhoto = await request.get(newPhotoUrl);
-  expect(await storedPhoto.body()).toEqual(PHOTO_FILE.buffer);
+  expect(storedPhoto.headers()['content-type']).toBe('image/png');
+  expect((await storedPhoto.body()).includes(hiddenData)).toBe(false);
 
   await page.goto('/edit-profile');
   await expect(shownPhoto(page)).toHaveAttribute('src', newPhotoUrl);

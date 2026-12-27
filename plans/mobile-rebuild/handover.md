@@ -7,8 +7,8 @@ passes its checks in a running app.
 
 ## Where things stand
 
-Parts 1 to 3 of 10 are committed on `feat/integration`. They are local commits: nothing
-is pushed and nothing is deployed.
+Parts 1 to 9 of 10 are merged and pushed on `feat/integration`. Nothing is deployed. Still being
+built: Delete Account (part 6). Appearance and Remove Photo are not built.
 
 | Part | Result | Where |
 | --- | --- | --- |
@@ -16,31 +16,47 @@ is pushed and nothing is deployed.
 | 2. Data | Types, Firestore access, rules, test data, tests | `plans/mobile-rebuild/data-layer.md` |
 | 3. App base | Theme, shared components, translations, routes, web preview | `frontend/mobile_client/` |
 
-These routes are still placeholders: settings, edit-profile, search, journey-form,
-follow-list, user, journey and step.
-
 ## What to do next
 
-1. Push `feat/integration` if the next teams work in the cloud. They only see what is on GitHub.
-2. Run parts 4 to 9. They own different files, so they can run at the same time.
-3. Run part 10, which brings everything together and opens a draft pull request.
+1. Merge Delete Account when it is ready. Until everything is built, check merges with typecheck,
+   lint, builds and quick unit tests only. The user decided this: write unit tests now, keep
+   browser tests few, and run everything at the end.
+2. Run the tests that are still owed, listed below.
+3. Finish part 10 and open a draft pull request.
 4. Check the app on a phone, then go live. Both lists are below.
+
+### Tests still owed (run them when everything is built)
+
+- [ ] The full browser suite (`e2e:web`), 242 tests. The last run was stopped at commit `49e2af0`,
+      after 220 tests: 214 passed and 6 failed. Nothing newer was tried in a browser.
+- [ ] Five of those failures are in Journeys and have no known cause yet. All are about a lost
+      connection or a refused save, and the screens were built before the data layer's offline
+      changes, so they may be real:
+      `journeyDetail.spec.ts` "a step that can't be saved goes back" and "a delete that gets stuck
+      closes its question"; `newJourney.spec.ts` "a failed save keeps what was typed" and "a
+      discarded journey does not stay" (1 and 2 saves).
+- [ ] `editProfile.spec.ts` "a chosen photo ... is stored without hidden data". The old version
+      failed because it expected the unchanged file. The new version has not been run.
+- [ ] `editProfileUsernameTests.ts` "someone without a name does not get their username stored as
+      their name". Never passed yet: it was not run since the fix.
+- [ ] The full Firestore suite. It last passed (166 tests) before the profile name fix; after that
+      fix only part of it ran.
 
 Web sign-in works, so browser tests of every part can sign in.
 `src/services/storage/keyValueStore.ts` picks the storage for each platform.
 
 The full brief for each part is in `plans/mobile-rebuild/team-briefs.md`:
 
-- [ ] Part 4: Home feed, step detail and comments
+- [x] Part 4: Home feed, step detail and comments
 - [x] Part 5: New Step
-- [ ] Part 6: Profiles, editing, follow lists and settings
-- [ ] Part 7: My Journey, journey timeline and journey form
+- [x] Part 6: Profiles, editing, follow lists and settings
+- [x] Part 7: My Journey, journey timeline and journey form
 - [x] Part 8: Discover and search
 - [x] Part 9: Login, signup and password reset
 - [ ] Part 10: Bring everything together and check every screen
 
 To continue, open a session in this repo and write, for example: "Read
-plans/mobile-rebuild/handover.md, then run part 4."
+plans/mobile-rebuild/handover.md, then run the owed tests and part 10."
 
 ### iOS and Android check (after part 10)
 
@@ -90,6 +106,7 @@ Checks:
 ```bash
 yarn workspace mobile_client typecheck
 yarn workspace mobile_client lint
+cd frontend/mobile_client && npx vitest run src   # unit tests
 yarn workspace mobile_client e2e:web
 cd test/api-tests && yarn test:firestore
 ```
@@ -98,12 +115,13 @@ cd test/api-tests && yarn test:firestore
 
 | Check | Result |
 | --- | --- |
-| Firestore rules and controllers | 71 of 71 pass |
-| Backfill | 6 of 6 pass |
-| Web and iOS bundles | Both build. Android was not tried |
-| Lint | 0 errors, 26 warnings |
-| Mobile typecheck | 0 errors since part 9 was merged |
-| Web browser tests | 3 of 3 pass: login in light and dark, and sign-in |
+| Firestore rules and controllers | 166 of 166 passed before the profile name fix |
+| Backfill | 9 of 9 pass |
+| Web, iOS and Android bundles | All build |
+| Lint | 0 errors, 8 warnings |
+| Mobile unit tests | 13 of 13 pass |
+| Mobile typecheck | 0 errors. If it complains about a route, start Expo once: the generated list is old |
+| Web browser tests | Not finished, see "Tests still owed" |
 
 Not tested: the app on an iOS or Android device or simulator. iOS needs `pod install`
 and a new build first.
@@ -127,8 +145,14 @@ and a new build first.
   real button once settings is merged (part 10).
 - All storage emulators on one Mac share a temp folder, so stopping one deletes the photos of the
   others. Start each with its own: `TMPDIR=<own folder> firebase emulators:start ...`.
-- Home, My Journey and Profile still show their old, light content in dark mode until parts 4, 6
-  and 7 replace them.
+- Leftovers from the merge, all for part 10: the journey timeline has its own `StepMenu` and should
+  use `components/feed/StepMenu` (with `isShareHidden` for private journeys); `OtherProfileMenu.tsx`
+  needs the full-size View while `isChangingPanel` is true, or a fast double click reaches the
+  profile behind; `hooks/feed/shareText.ts` and `hooks/profile/shareText.ts` are near duplicates;
+  `components/profile/JourneyCard.tsx` can go if nothing imports it.
+- After an unblock, a step screen that stayed open hides that person's comments until it is opened
+  again (`useStepComments.ts`).
+- `Toast` has no action button, so toasts offer no "Try Again" as `SPECS.md` asks.
 - When several test runs share one Mac, start `web:emulator` once first. Otherwise the run that
   started the server stops it for the others.
 - Open fixes, limits of the security rules and the live deploy order are in `data-layer.md`.
