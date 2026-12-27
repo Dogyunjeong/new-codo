@@ -61,7 +61,7 @@ export const Button: React.FC<ButtonProps> = ({
 }) => {
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
-  const contentColor = theme.colors[CONTENT_COLORS[variant]]
+  const contentColor = theme.colors[disabled ? 'primaryText' : CONTENT_COLORS[variant]]
   const isInactive = disabled || loading
 
   return (
@@ -142,7 +142,8 @@ const createStyles = (theme: Theme) =>
       opacity: 0.7,
     },
     disabled: {
-      opacity: 0.5,
+      backgroundColor: theme.colors.surfaceMuted,
+      opacity: 0.6,
     },
     content: {
       flexDirection: 'row',

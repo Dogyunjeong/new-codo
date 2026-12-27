@@ -32,7 +32,7 @@ Web sign-in works, so browser tests of every part can sign in.
 The full brief for each part is in `plans/mobile-rebuild/team-briefs.md`:
 
 - [ ] Part 4: Home feed, step detail and comments
-- [ ] Part 5: New Step
+- [x] Part 5: New Step
 - [ ] Part 6: Profiles, editing, follow lists and settings
 - [ ] Part 7: My Journey, journey timeline and journey form
 - [ ] Part 8: Discover and search
@@ -46,9 +46,9 @@ plans/mobile-rebuild/handover.md, then run part 4."
 
 Never done so far: the bundles build, but nobody has opened the app on a device or simulator.
 
-- [ ] Add camera and photo library usage texts to `ios/mobileclient/Info.plist`. The texts in
-      `app.json` do not reach it, because the `ios/` folder is tracked. Without them iOS closes
-      the app when it opens the camera.
+- [x] Camera and photo library usage texts are in `ios/mobileclient/Info.plist`. When you change
+      them in `app.json`, change them there too: the `ios/` folder is tracked, so Expo does not
+      copy them. Still try both on a phone.
 - [ ] Run `pod install` and make a new iOS build. Make a new Android build too, because
       `expo-image-picker` is a new native package.
 - [ ] Try email, Google and Apple sign-in, staying signed in after a restart, and photo upload.
@@ -112,8 +112,13 @@ and a new build first.
   as soon as the account exists, before `EmailAuthService.signUp` has saved the name, and
   `ensureUser` never updates an existing profile (part 9, fix together with the point above).
 - The Google button does not show on the web login screen. The cause was not looked into (part 9).
-- The danger red `#EF4444` has a contrast of about 3.8:1 with white, below the 4.5:1 that text
-  needs. Suggestion: `#B91C1C` in light and `#FCA5A5` in dark mode (part 10).
+- Sheets show a handle but do not close by swiping down yet, and they fade in instead of sliding
+  up. `SPECS.md` asks for both (`BottomSheet.tsx`, part 10).
+- Part 10 must check two things with the real screens, because the New Step tests used stand-ins:
+  Relate on Home opens New Step with that step filled in, and New Journey in New Step opens the
+  journey form and comes back with the new journey chosen.
+- On a very busy Mac some Firestore and browser tests time out. Run those files again on their own
+  before looking for a bug.
 - Home, Discover, My Journey and Profile still show their old, light content in dark mode until
   parts 4 to 8 replace them.
 - When several test runs share one Mac, start `web:emulator` once first. Otherwise the run that

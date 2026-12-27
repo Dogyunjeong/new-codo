@@ -80,7 +80,7 @@ const createStyles = (theme: Theme) =>
       maxWidth: 400,
       padding: theme.spacing.xxl,
       borderRadius: theme.borderRadius.xxl,
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.sheet,
     },
     title: {
       ...theme.typography.screenHeader,

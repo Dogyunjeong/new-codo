@@ -4,6 +4,7 @@ import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { getJourneyCategoryIcon } from '../journey/journeyCategoryIcons'
 import { JourneyCardData } from './cardTypes'
 
 interface JourneyCoverProps {
@@ -13,7 +14,7 @@ interface JourneyCoverProps {
 const DEFAULT_COVER_COLOR = '#374151'
 const ON_COVER_COLOR = '#FFFFFF'
 
-/** The journey's photo, or its color and emoji when it has none. */
+/** The journey's photo, or its emoji or category icon when it has none. */
 export const JourneyCover: React.FC<JourneyCoverProps> = ({ journey }) => {
   const styles = useThemedStyles(createStyles)
 
@@ -22,7 +23,7 @@ export const JourneyCover: React.FC<JourneyCoverProps> = ({ journey }) => {
       {!!journey.coverImageUrl && <Image style={styles.photo} source={journey.coverImageUrl} contentFit="cover" />}
       {!journey.coverImageUrl && !!journey.emoji && <Text style={styles.emoji}>{journey.emoji}</Text>}
       {!journey.coverImageUrl && !journey.emoji && (
-        <FontAwesome6 name="mountain" size={40} color={ON_COVER_COLOR} solid />
+        <FontAwesome6 name={getJourneyCategoryIcon(journey.category)} size={40} color={ON_COVER_COLOR} solid />
       )}
 
       {journey.isPrivate && (

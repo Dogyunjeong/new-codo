@@ -6,6 +6,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { getJourneyCategoryIcon } from '../journey/journeyCategoryIcons'
 
 interface JourneyTileProps {
   /** Without it the tile shows a plus, for making a new journey. */
@@ -14,7 +15,7 @@ interface JourneyTileProps {
 
 const ON_JOURNEY_COLOR = '#FFFFFF'
 
-/** A journey's photo, emoji or color as a small square at the start of a row. */
+/** A journey's photo, emoji or category icon as a small square at the start of a row. */
 export const JourneyTile: React.FC<JourneyTileProps> = ({ journey }) => {
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
@@ -27,7 +28,7 @@ export const JourneyTile: React.FC<JourneyTileProps> = ({ journey }) => {
     )
   }
 
-  const { coverImageUrl, emoji, color } = journey
+  const { category, coverImageUrl, emoji, color } = journey
 
   return (
     <View style={[styles.tile, !!color && { backgroundColor: color }]} aria-hidden>
@@ -39,7 +40,7 @@ export const JourneyTile: React.FC<JourneyTileProps> = ({ journey }) => {
       )}
       {!coverImageUrl && !emoji && (
         <FontAwesome6
-          name="mountain"
+          name={getJourneyCategoryIcon(category)}
           size={16}
           color={color ? ON_JOURNEY_COLOR : theme.colors.primaryText}
           solid
