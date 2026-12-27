@@ -113,3 +113,34 @@ test.describe('when comments cannot load', () => {
     await expect(errorState).toHaveCount(0);
   });
 });
+
+test.describe('when a comment cannot be sent', () => {
+  test.use({ isConsoleErrorExpected: true });
+
+  test('without a connection a toast says so, and the text stays', async ({
+    page,
+    follower,
+    authorStep,
+  }) => {
+    const input = page.getByTestId(feedTestIds.comments.input);
+    await signIn(page, follower);
+    await openStep(page, authorStep);
+    await expect(page.getByTestId(feedTestIds.comments.empty)).toBeVisible();
+    await page.context().setOffline(true);
+
+    await input.fill('Written in a tunnel');
+    await page.getByTestId(feedTestIds.comments.sendButton).click();
+
+    await expect(page.getByTestId(testIds.common.toast)).toContainText(
+      feedTexts.toasts.sendCommentFailed,
+      { timeout: 30_000 },
+    );
+    await expect(input).toHaveValue('Written in a tunnel');
+    await expect(getCommentRow(page, 'Written in a tunnel')).toHaveCount(0);
+
+    await page.context().setOffline(false);
+    await page.getByTestId(feedTestIds.comments.sendButton).click();
+    await expect(getCommentRow(page, 'Written in a tunnel')).toHaveCount(1);
+    await expect(input).toHaveValue('');
+  });
+});

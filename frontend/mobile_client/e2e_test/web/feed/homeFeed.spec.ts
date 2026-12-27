@@ -5,7 +5,7 @@ import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
 import { signIn } from '../helpers/signIn';
 import { getFeedTab, getStepCard, openFeedTab, openFollowingTab } from './support/feedScreen';
 import { expect, test } from './support/feedTest';
-import { countQueries, refuseQueries } from './support/firestoreTraffic';
+import { countQueries, cutReads, refuseQueries } from './support/firestoreTraffic';
 
 const STEPS_PER_PAGE = 20;
 
@@ -94,6 +94,26 @@ test('Following is empty for a person who follows no one, and leads to Discover'
 
 test.describe('when the feed cannot load', () => {
   test.use({ isConsoleErrorExpected: true });
+
+  test('without a connection Following shows an error, not an empty feed', async ({
+    page,
+    follower,
+    authorStep,
+  }) => {
+    await signIn(page, follower);
+    const restoreReads = await cutReads(page);
+
+    await openFollowingTab(page);
+    const errorState = page.getByTestId(feedTestIds.home.error);
+    await expect(errorState).toContainText(feedTexts.error.title, { timeout: 30_000 });
+    await expect(page.getByTestId(feedTestIds.home.empty)).toHaveCount(0);
+
+    await restoreReads();
+    await expect(async () => {
+      await errorState.getByTestId(testIds.common.retryButton).click({ timeout: 1000 });
+      await expect(getStepCard(page, authorStep)).toBeVisible({ timeout: 5000 });
+    }).toPass({ timeout: 60_000 });
+  });
 
   test('shows an error, and Try Again brings the steps', async ({ page, follower, authorStep }) => {
     await signIn(page, follower);

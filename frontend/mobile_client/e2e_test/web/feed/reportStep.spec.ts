@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
+import { testIds } from '../../../src/constants/testIds';
 import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
 import { signIn } from '../helpers/signIn';
 import { readTextField } from './support/emulatorAdmin';
@@ -10,9 +11,11 @@ import {
   openFollowingTab,
   openStep,
   openStepMenuOnHome,
+  pressTwiceAtOnce,
+  slowDownFades,
 } from './support/feedScreen';
 import { expect, test } from './support/feedTest';
-import { refuseTransactions } from './support/firestoreTraffic';
+import { countSaves, holdTransactions, refuseTransactions } from './support/firestoreTraffic';
 
 const { reportStep: reportTestIds, stepMenu: menuTestIds } = feedTestIds;
 const { reportStep: reportTexts, toasts: toastTexts } = feedTexts;
@@ -58,6 +61,19 @@ test('Send Report is off until a reason is chosen, and only one can be', async (
   await page.getByRole('radio', { name: reportTexts.reasons.selfHarm }).click();
   await expect(checkedReasons).toHaveCount(1);
   await expect(checkedReasons).toHaveAccessibleName(reportTexts.reasons.selfHarm);
+});
+
+test('Space chooses a reason', async ({ page, follower, authorStep }) => {
+  const reason = page.getByTestId(reportTestIds.reason('nudity'));
+  await signIn(page, follower);
+  await openFollowingTab(page);
+  await openReportOnHome(page, authorStep);
+
+  await reason.focus();
+  await page.keyboard.press('Space');
+
+  await expect(reason).toHaveAttribute('aria-checked', 'true');
+  await expect(page.getByTestId(reportTestIds.sendButton)).toBeEnabled();
 });
 
 test('a sent report ends in the thanks sheet, and the step stays', async ({
@@ -117,6 +133,104 @@ test('reporting the same step again ends in the same thanks sheet', async ({
   await reportOnHome('other');
   // The first report counts.
   expect(await readReportedReason(follower, authorStep)).toBe('spam');
+});
+
+test('the next report starts without the thanks of the last one', async ({
+  page,
+  feedData,
+  follower,
+  author,
+}) => {
+  const [firstStep, secondStep] = await feedData.createSteps(await feedData.createJourney(author), {
+    count: 2,
+  });
+  await signIn(page, follower);
+  await openFollowingTab(page);
+  await openReportOnHome(page, firstStep);
+  await page.getByTestId(reportTestIds.reason('spam')).click();
+  await page.getByTestId(reportTestIds.sendButton).click();
+  await expectReported(page);
+  await page.getByTestId(reportTestIds.doneButton).click();
+  await expect(page.getByTestId(reportTestIds.reportedSheet)).toHaveCount(0);
+
+  await openReportOnHome(page, secondStep);
+
+  await expect(page.getByText(reportTexts.reported.title)).toHaveCount(0);
+});
+
+test('a double press on Send Report sends it once', async ({ page, follower, authorStep }) => {
+  await signIn(page, follower);
+  await openFollowingTab(page);
+  await openReportOnHome(page, authorStep);
+  await page.getByTestId(reportTestIds.reason('spam')).click();
+  const getSavesCount = countSaves(page, 'reports');
+
+  await pressTwiceAtOnce(page.getByTestId(reportTestIds.sendButton));
+
+  await expectReported(page);
+  expect(getSavesCount()).toBe(1);
+});
+
+test('a second click right after Report Step does not reach the card behind the menu', async ({
+  page,
+  feedData,
+  follower,
+  author,
+}) => {
+  const other = await feedData.createPerson('Sasha Stranger');
+  await feedData.follow(follower, other);
+  const [otherStep] = await feedData.createSteps(await feedData.createJourney(other), {
+    newestAt: new Date(),
+  });
+  const [authorStep] = await feedData.createSteps(await feedData.createJourney(author));
+  await signIn(page, follower);
+  await openFollowingTab(page);
+  await expect(getStepCard(page, authorStep)).toBeVisible();
+  const otherMoreButton = await page
+    .getByTestId(testIds.feed.moreButton(otherStep.stepId))
+    .boundingBox();
+  await openStepMenuOnHome(page, authorStep);
+  await slowDownFades(page);
+
+  // By position, like a finger: it presses whatever is on top there while the menu fades out.
+  await page.getByTestId(menuTestIds.reportButton).click();
+  await page.mouse.click(otherMoreButton!.x + 22, otherMoreButton!.y + 22);
+
+  await expect(page.getByTestId(reportTestIds.sheet)).toContainText(author.displayName.split(' ')[0]);
+  await expect(page.getByTestId(reportTestIds.sheet)).not.toContainText('Sasha');
+});
+
+test('an answer after the sheet was closed leaves the menu of the next step alone', async ({
+  page,
+  feedData,
+  follower,
+  author,
+}) => {
+  const [firstStep, secondStep] = await feedData.createSteps(await feedData.createJourney(author), {
+    count: 2,
+  });
+  const press = (testId: string) =>
+    page.getByTestId(testId).evaluate((element: HTMLElement) => element.click());
+  await signIn(page, follower);
+  await openFollowingTab(page);
+  await openReportOnHome(page, firstStep);
+  await page.getByTestId(reportTestIds.reason('spam')).click();
+  const releaseTransactions = await holdTransactions(page);
+  await page.getByTestId(reportTestIds.sendButton).click();
+  await slowDownFades(page);
+
+  // Without waiting, so that the menu opens while the report sheet is still fading out.
+  await press(reportTestIds.cancelButton);
+  await press(testIds.feed.moreButton(secondStep.stepId));
+  releaseTransactions();
+
+  // Not only at the end: the thanks must not even show for a moment.
+  const thanksForWrongStep = page
+    .getByTestId(reportTestIds.reportedSheet)
+    .waitFor({ state: 'attached', timeout: 2500 });
+  await expect(thanksForWrongStep).rejects.toThrow();
+  expect(await readReportedReason(follower, firstStep)).toBe('spam');
+  await expect(page.getByTestId(menuTestIds.sheet)).toBeVisible();
 });
 
 test('Cancel sends nothing and forgets the reason', async ({ page, follower, authorStep }) => {

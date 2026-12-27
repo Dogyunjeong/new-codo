@@ -1,5 +1,6 @@
 import type { StepDetails } from '@base/shared-types'
 import React, { useState } from 'react'
+import { StyleSheet, View } from 'react-native'
 import { useStepMenuPanels } from '../../hooks/feed/useStepMenuPanels'
 import { BlockPersonDialog } from './BlockPersonDialog'
 import { DeleteStepDialog } from './DeleteStepDialog'
@@ -11,8 +12,10 @@ interface StepMenuProps {
   step: StepDetails | null
   onClose: () => void
   onDeleted?: () => void
-  /** For a screen that is about the author and has to close after a block */
+  /** For what the screen itself must do, such as closing when it is about the author */
   onAuthorBlocked?: () => void
+  /** For the steps of a private journey */
+  isShareHidden?: boolean
 }
 
 /** Keeps the last step, so the menu doesn't go empty while it fades out. */
@@ -36,10 +39,17 @@ export const StepMenu: React.FC<StepMenuProps> = ({
   onClose,
   onDeleted,
   onAuthorBlocked,
+  isShareHidden = false,
 }) => {
   const shownStep = useLastStep(step)
-  const { panel, isPanelVisible, openAfterThisPanel, showReported, handlePanelGone } =
-    useStepMenuPanels(step !== null)
+  const {
+    panel,
+    isPanelVisible,
+    isChangingPanel,
+    openAfterThisPanel,
+    showReported,
+    handlePanelGone,
+  } = useStepMenuPanels(step !== null, step?.id)
 
   if (!shownStep) {
     return null
@@ -49,9 +59,13 @@ export const StepMenu: React.FC<StepMenuProps> = ({
 
   return (
     <>
+      {/* In the browser a closing sheet lets presses through, and a double click would reach the
+          screen behind it. */}
+      {isChangingPanel && <View style={StyleSheet.absoluteFill} />}
       <StepMenuSheet
         step={shownStep}
         isVisible={isPanelVisible && panel === 'menu'}
+        isShareHidden={isShareHidden}
         onClose={onClose}
         onGone={handlePanelGone}
         onReportPress={() => openAfterThisPanel('report')}

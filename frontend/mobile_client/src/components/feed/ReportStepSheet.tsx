@@ -1,13 +1,10 @@
 import type { StepDetails } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { useScreenReaderAnnouncement } from '../../hooks/feed/step-detail/useScreenReaderAnnouncement'
 import { BottomSheet } from '../common/BottomSheet'
 import { feedTestIds } from './feedTestIds'
 import { ModalGoneSignal } from './ModalGoneSignal'
-import { ReportReasonsForm } from './ReportReasonsForm'
-import { ScreenReaderAnnouncement } from './step-detail/ScreenReaderAnnouncement'
-import { StepReportedNotice } from './StepReportedNotice'
+import { ReportStepContent } from './ReportStepContent'
 
 interface ReportStepSheetProps {
   step: StepDetails
@@ -30,13 +27,6 @@ export const ReportStepSheet: React.FC<ReportStepSheetProps> = ({
   onBlockPress,
 }) => {
   const { t } = useTranslation()
-  const { announcement, announce } = useScreenReaderAnnouncement()
-
-  const handleReported = () => {
-    onReported()
-    // The sheet is already open, so screen readers don't read its new title by themselves.
-    announce(t('feed.reportStep.reported.title'))
-  }
 
   return (
     <BottomSheet
@@ -46,11 +36,14 @@ export const ReportStepSheet: React.FC<ReportStepSheetProps> = ({
       testID={isReported ? feedTestIds.reportStep.reportedSheet : feedTestIds.reportStep.sheet}
     >
       <ModalGoneSignal onModalGone={onGone} />
-      <ScreenReaderAnnouncement announcement={announcement} />
-      {!isReported && <ReportReasonsForm step={step} onReported={handleReported} onCancel={onClose} />}
-      {isReported && (
-        <StepReportedNotice author={step.author} onDonePress={onClose} onBlockPress={onBlockPress} />
-      )}
+      <ReportStepContent
+        step={step}
+        isSheetOpen={isVisible}
+        isReported={isReported}
+        onClose={onClose}
+        onReported={onReported}
+        onBlockPress={onBlockPress}
+      />
     </BottomSheet>
   )
 }

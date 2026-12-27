@@ -60,6 +60,7 @@ const toStoredInspiration = ({ step, author }: NonNullable<StepOptions['inspired
 /** Makes people and steps that belong to one test alone, and removes them again. */
 export class FeedData {
   private readonly userIds: string[] = [];
+  private readonly usernames: string[] = [];
   private readonly journeyIds: string[] = [];
   private readonly stepIds: string[] = [];
   private readonly followPaths: string[] = [];
@@ -80,6 +81,7 @@ export class FeedData {
     const password = 'password123';
     const userId = await createSignIn(email, password);
     this.userIds.push(userId);
+    this.usernames.push(username);
     const now = new Date();
 
     await writeDocuments([
@@ -88,6 +90,7 @@ export class FeedData {
         data: {
           id: userId,
           username,
+          isUsernameChosen: true,
           displayName,
           displayNameLower: displayName.toLowerCase(),
           bio: '',
@@ -101,6 +104,7 @@ export class FeedData {
           updatedAt: now,
         },
       },
+      { path: `usernames/${username}`, data: { userId, createdAt: now } },
       { path: `users/${userId}/private/account`, data: { email, updatedAt: now } },
     ]);
 
@@ -227,6 +231,7 @@ export class FeedData {
       ...this.stepIds.map((stepId) => `posts/${stepId}`),
       ...this.journeyIds.map((journeyId) => `journeys/${journeyId}`),
       ...this.userIds.map((userId) => `users/${userId}`),
+      ...this.usernames.map((username) => `usernames/${username}`),
       ...this.followPaths,
       ...this.getSafetyPaths(),
     ]);
