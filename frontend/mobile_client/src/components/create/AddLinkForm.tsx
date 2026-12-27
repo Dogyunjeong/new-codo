@@ -5,6 +5,7 @@ import { Theme } from '../../constants/theme'
 import { parseLinkUrl } from '../../hooks/create/linkUrl'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
+import { createDialogButtonRowStyles } from '../common/dialogButtonRowStyles'
 import { TextField } from '../common/TextField'
 import { createTestIds } from './createTestIds'
 
@@ -23,6 +24,7 @@ export const AddLinkForm: React.FC<AddLinkFormProps> = ({
 }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
+  const buttonRowStyles = useThemedStyles(createDialogButtonRowStyles)
   const [typedText, setTypedText] = useState(initialLinkUrl ?? '')
   // The hint turns into an error only after Return or leaving the field, not while typing.
   const [isTypingFinished, setIsTypingFinished] = useState(false)
@@ -60,20 +62,20 @@ export const AddLinkForm: React.FC<AddLinkFormProps> = ({
         returnKeyType="done"
         containerStyle={styles.field}
       />
-      <View style={styles.buttons}>
+      <View style={buttonRowStyles.row}>
         <Button
           testID={createTestIds.linkCancelButton}
           title={t('common.actions.cancel')}
           variant="outline"
           onPress={onCancel}
-          style={styles.button}
+          style={buttonRowStyles.button}
         />
         <Button
           testID={createTestIds.linkConfirmButton}
           title={t('create.link.confirm')}
           disabled={!linkUrl}
           onPress={handleConfirm}
-          style={styles.button}
+          style={buttonRowStyles.button}
         />
       </View>
     </>
@@ -84,16 +86,5 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     field: {
       marginTop: theme.spacing.lg,
-    },
-    // Long labels move the second button to its own line.
-    buttons: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: theme.spacing.md,
-      marginTop: theme.spacing.xxl,
-    },
-    button: {
-      flexGrow: 1,
-      flexBasis: 110,
     },
   })

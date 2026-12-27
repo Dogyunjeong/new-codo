@@ -1,8 +1,8 @@
-import { StepCardData } from './cardTypes'
+import type { StepDetails } from '@base/shared-types'
 
 export type StepKind = 'breakthrough' | 'victory' | 'challenge' | 'step'
 
-type StepFeeling = Pick<StepCardData, 'isMilestone' | 'moment'>
+type StepFeeling = Pick<StepDetails, 'isMilestone' | 'moment'>
 
 const STEP_KIND_ICONS = {
   breakthrough: 'trophy',
@@ -22,7 +22,7 @@ export const getStepKindIcon = (stepKind: StepKind) => STEP_KIND_ICONS[stepKind]
 
 export const getStepKindLabelKey = (stepKind: StepKind) => STEP_KIND_LABEL_KEYS[stepKind]
 
-const getMomentKinds = (moment: StepCardData['moment']): StepKind[] => {
+const getMomentKinds = (moment: StepDetails['moment']): StepKind[] => {
   switch (moment) {
     case 'up':
       return ['victory']

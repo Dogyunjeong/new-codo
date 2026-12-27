@@ -20,3 +20,4 @@ export type { EnsureUserInput } from './FirestoreAuthController.mts';
 export { AccountChangedError, AccountDeletionUnfinishedError } from './accountDeletionErrors.mts';
 export { UsernameError, type UsernameErrorCode } from './usernameErrors.mts';
 export { StepInspirationError, type StepInspirationErrorCode } from './stepInspirationError.mts';
+export { isStepSaveRefused } from './stepSaveRefusal.mts';

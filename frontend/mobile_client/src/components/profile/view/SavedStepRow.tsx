@@ -1,14 +1,12 @@
 import React from 'react'
-import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
-import { testIds } from '../../../constants/testIds'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { CardIconButton } from '../../cards/CardIconButton'
+import { ICON_BUTTON_SIDE_SPACE } from '../../cards/CardIconButton'
+import { StepActionsRow } from '../../cards/StepActionsRow'
 import { StepCardHeader } from '../../cards/StepCardHeader'
 import { StepContent } from '../../cards/StepContent'
 import { StepPhotos } from '../../cards/StepPhotos'
-import { StepReactionCounts } from '../../cards/StepReactionCounts'
 import { profileViewTestIds } from './profileViewTestIds'
 import { StepExtras } from './StepExtras'
 import { StepRowProps } from './stepRowActions'
@@ -24,7 +22,6 @@ export const SavedStepRow: React.FC<SavedStepRowProps> = ({
   actions,
   isAuthorPressable,
 }) => {
-  const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
   const openStep = () => actions.onStepPress(step.id)
 
@@ -48,37 +45,16 @@ export const SavedStepRow: React.FC<SavedStepRowProps> = ({
         onInspirationPress={actions.onStepPress}
       />
 
-      <View style={styles.actions}>
-        <StepReactionCounts
-          step={step}
-          onLikePress={actions.onLikePress}
-          onCommentPress={openStep}
-          likeButtonTestID={testIds.timeline.likeButton(step.id)}
-          commentButtonTestID={testIds.timeline.commentButton(step.id)}
-        />
-        <View style={styles.saveAndShare}>
-          <CardIconButton
-            iconName="bookmark"
-            isIconFilled={step.isSavedByMe}
-            onPress={() => actions.onSavePress(step)}
-            accessibilityLabel={t('common.cards.save')}
-            isSelected={step.isSavedByMe}
-            testID={testIds.timeline.saveButton(step.id)}
-          />
-          <CardIconButton
-            iconName="share-nodes"
-            onPress={() => actions.onSharePress(step)}
-            accessibilityLabel={t('common.cards.share')}
-            testID={testIds.timeline.shareButton(step.id)}
-          />
-        </View>
-      </View>
+      <StepActionsRow
+        step={step}
+        onLikePress={actions.onLikePress}
+        onCommentPress={openStep}
+        onSavePress={actions.onSavePress}
+        onSharePress={actions.onSharePress}
+      />
     </View>
   )
 }
-
-/** Lines a 16px icon up with the row's edge while its press area stays 44px wide. */
-const ICON_BUTTON_SIDE_SPACE = (44 - 16) / 2
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -90,17 +66,6 @@ const createStyles = (theme: Theme) =>
     // The shared header brings the spacing of a card, which this row does not have.
     header: {
       marginLeft: -theme.spacing.md,
-      marginRight: -ICON_BUTTON_SIDE_SPACE,
-    },
-    actions: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      // The 44px press areas already leave space above the icons.
-      marginTop: -theme.spacing.md,
-    },
-    saveAndShare: {
-      flexDirection: 'row',
       marginRight: -ICON_BUTTON_SIDE_SPACE,
     },
   })

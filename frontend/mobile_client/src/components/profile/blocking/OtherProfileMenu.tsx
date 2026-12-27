@@ -3,10 +3,10 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStepMenuPanels } from '../../../hooks/feed/useStepMenuPanels'
 import { BottomSheet } from '../../common'
+import { MenuRow } from '../../common/MenuRow'
+import { SheetClosedObserver } from '../../common/SheetClosedObserver'
 import { BlockPersonDialog } from '../../feed/BlockPersonDialog'
-import { ModalGoneSignal } from '../../feed/ModalGoneSignal'
 import { getPersonName } from '../../feed/personNames'
-import { StepMenuRow } from '../../feed/StepMenuRow'
 import { blockingTestIds } from './blockingTestIds'
 
 interface OtherProfileMenuProps {
@@ -34,14 +34,14 @@ export const OtherProfileMenu: React.FC<OtherProfileMenuProps> = ({
         title={t('profile.blocking.menu.title')}
         testID={blockingTestIds.menu}
       >
-        <ModalGoneSignal onModalGone={handlePanelGone} />
-        <StepMenuRow
+        <SheetClosedObserver onClosed={handlePanelGone} />
+        <MenuRow
           iconName="ban"
           label={t('profile.blocking.menu.block', { name: getPersonName(person) })}
           onPress={() => openAfterThisPanel('block')}
           testID={blockingTestIds.menuBlockButton}
         />
-        <StepMenuRow
+        <MenuRow
           iconName="xmark"
           label={t('common.actions.cancel')}
           onPress={onClose}

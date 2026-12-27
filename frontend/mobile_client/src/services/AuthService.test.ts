@@ -104,8 +104,8 @@ describe('an account that the server says is partly deleted', () => {
 });
 
 describe('an account whose content this device deleted', () => {
-  it.each(['contentDeleted', 'loginDeletionSent'])('gets no new profile (%s)', async (record) => {
-    mocks.storedValues.set(RECORD_KEY, record);
+  it('gets no new profile', async () => {
+    mocks.storedValues.set(RECORD_KEY, 'contentDeleted');
 
     await expect(authService.restoreSession(firebaseUser)).resolves.toMatchObject({
       isDeletionUnfinished: true,

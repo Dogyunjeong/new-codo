@@ -14,6 +14,9 @@ interface CardIconButtonProps {
   style?: StyleProp<ViewStyle>
 }
 
+/** Between the 16px icon and the edge of its 44px press area; pulls the icon to a card's edge. */
+export const ICON_BUTTON_SIDE_SPACE = (44 - 16) / 2
+
 export const CardIconButton: React.FC<CardIconButtonProps> = ({
   iconName,
   isIconFilled = true,

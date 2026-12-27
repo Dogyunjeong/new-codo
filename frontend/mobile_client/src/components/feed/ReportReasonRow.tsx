@@ -2,10 +2,11 @@ import type { ReportReason } from '@base/shared-types'
 import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Platform, StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { SheetRow } from '../common/SheetRow'
 import { feedTestIds } from './feedTestIds'
 
 interface ReportReasonRowProps {
@@ -48,14 +49,14 @@ export const ReportReasonRow: React.FC<ReportReasonRowProps> = ({ reason, isChos
   const chooseReason = () => onPress(reason)
 
   return (
-    <Pressable
+    <SheetRow
+      pressedLook="highlighted"
       testID={feedTestIds.reportStep.reason(reason)}
       onPress={chooseReason}
       {...chooseWithSpaceKey(chooseReason)}
       accessibilityRole="radio"
       accessibilityLabel={label}
       aria-checked={isChosen}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <Text style={styles.label}>{label}</Text>
       <View style={styles.mark}>
@@ -63,23 +64,12 @@ export const ReportReasonRow: React.FC<ReportReasonRowProps> = ({ reason, isChos
           <FontAwesome6 name="check" size={16} color={theme.colors.primaryText} solid />
         )}
       </View>
-    </Pressable>
+    </SheetRow>
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      minHeight: 56,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.sm,
-    },
-    pressed: {
-      backgroundColor: theme.colors.surfaceMuted,
-    },
     label: {
       ...theme.typography.body,
       flex: 1,

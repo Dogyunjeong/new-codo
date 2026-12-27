@@ -2,7 +2,6 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text } from 'react-native'
 import { AuthEmailField } from '../../components/auth/AuthEmailField'
-import { AuthMessageBox } from '../../components/auth/AuthMessageBox'
 import { AuthScreenFrame } from '../../components/auth/AuthScreenFrame'
 import { authTestIds } from '../../components/auth/authTestIds'
 import { ResetLinkSentNotice } from '../../components/auth/ResetLinkSentNotice'
@@ -33,7 +32,6 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
     submit,
     resend,
   } = useForgotPasswordForm()
-  const message = messageKey && t(messageKey)
   const header = (
     <ScreenHeader
       testID={authTestIds.forgotPasswordHeader}
@@ -56,9 +54,12 @@ export const ForgotPasswordScreen: React.FC<ForgotPasswordScreenProps> = ({
   }
 
   return (
-    <AuthScreenFrame header={header} message={message} contentStyle={styles.content}>
-      <Text style={styles.help}>{t('auth.forgotPassword.help')}</Text>
-      {message && <AuthMessageBox message={message} />}
+    <AuthScreenFrame
+      header={header}
+      introduction={<Text style={styles.help}>{t('auth.forgotPassword.help')}</Text>}
+      messageKey={messageKey}
+      contentStyle={styles.content}
+    >
       <AuthEmailField
         ref={registerInput('email')}
         value={email}

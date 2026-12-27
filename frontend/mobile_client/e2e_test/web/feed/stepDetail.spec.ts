@@ -5,7 +5,7 @@ import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
 import { signIn } from '../helpers/signIn';
 import { openStep } from './support/feedScreen';
 import { expect, test } from './support/feedTest';
-import { cutReads } from './support/firestoreTraffic';
+import { cutConnection } from './support/firestoreTraffic';
 
 const expectStepNotFound = async (page: Page): Promise<void> => {
   const notFound = page.getByTestId(feedTestIds.stepDetail.notFound);
@@ -60,14 +60,14 @@ test.describe('when the step cannot be read', () => {
     authorStep,
   }) => {
     await signIn(page, follower);
-    const restoreReads = await cutReads(page);
+    const restoreConnection = await cutConnection(page);
 
     await page.goto(`/step/${authorStep.stepId}`);
     const errorState = page.getByTestId(feedTestIds.stepDetail.error);
     await expect(errorState).toContainText(feedTexts.stepDetail.error.title, { timeout: 30_000 });
     await expect(page.getByTestId(feedTestIds.comments.input)).toHaveCount(0);
 
-    await restoreReads();
+    await restoreConnection();
     await expect(async () => {
       await errorState.getByTestId(testIds.common.retryButton).click({ timeout: 1000 });
       await expect(page.getByTestId(feedTestIds.stepDetail.content)).toContainText(

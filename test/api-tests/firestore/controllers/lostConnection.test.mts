@@ -1,10 +1,18 @@
-import { afterEach, expect, it, vi } from 'vitest';
+import type { CreateStepRequest } from '@base/shared-types';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { EmulatorUser } from '../support/emulatorUser.mts';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
-import { stepRequest } from '../support/journeyWithStep.mts';
+import { createJourneyWithStep, stepRequest } from '../support/journeyWithStep.mts';
+import { toPhotos, toPhotoUrl } from '../support/photos.mts';
 
-const connection = vi.hoisted(() => ({ endsAfterSaving: false, isLost: false }));
+const connection = vi.hoisted(() => ({
+  endsAfterSaving: false,
+  isAnswerLost: false,
+  isLost: false,
+}));
 
-// The real SDK, except that the connection can end right after something was saved.
+// The real SDK, except that the connection can end right after something was saved,
+// before or after the app hears that it was.
 vi.mock('firebase/firestore', async (importOriginal) => {
   const firestore = await importOriginal<typeof import('firebase/firestore')>();
 
@@ -21,10 +29,16 @@ vi.mock('firebase/firestore', async (importOriginal) => {
   return {
     ...firestore,
     getDoc: failWhenLost(firestore.getDoc),
+    getDocFromServer: failWhenLost(firestore.getDocFromServer),
     getDocsFromServer: failWhenLost(firestore.getDocsFromServer),
     runTransaction: async (...args: Parameters<typeof firestore.runTransaction>) => {
       const result = await firestore.runTransaction(...args);
       connection.isLost = connection.endsAfterSaving;
+
+      if (connection.isAnswerLost) {
+        throw new Error('answer lost');
+      }
+
       return result;
     },
   };
@@ -34,6 +48,7 @@ const createUsers = setUpEmulatorUsers();
 
 afterEach(() => {
   connection.endsAfterSaving = false;
+  connection.isAnswerLost = false;
   connection.isLost = false;
 });
 
@@ -48,6 +63,124 @@ it('reports a step as saved when the connection ends right after saving it', asy
   expect(step).toMatchObject({
     author: { userId: owner.uid, displayName: 'owner' },
     journey: { journeyId: journey.id, stepsCount: 1 },
+  });
+});
+
+/** Saves the step, but the app only hears that it failed. */
+const shareWithLostAnswer = async (owner: EmulatorUser, request: CreateStepRequest) => {
+  connection.isAnswerLost = true;
+  await expect(owner.posts.createStep(request)).rejects.toThrow('answer lost');
+  connection.isAnswerLost = false;
+};
+
+describe('trying again after a step was saved but the answer got lost', () => {
+  it('saves the step once, with the text and photos of the last try', async () => {
+    const [owner] = await createUsers('owner');
+    const { journey } = await owner.profiles.createJourney({ title: 'Runs', description: '' });
+    const firstTry = stepRequest(journey.id, {
+      stepId: owner.posts.createStepId(),
+      content: 'Ran five.',
+      linkUrl: 'https://example.com',
+      mediaFiles: toPhotos('first'),
+    });
+
+    await shareWithLostAnswer(owner, firstTry);
+    const step = await owner.posts.createStep({
+      ...firstTry,
+      content: 'Ran six.',
+      linkUrl: undefined,
+      mediaFiles: toPhotos('second'),
+    });
+
+    const storedSteps = await owner.posts.getStepsByJourney(journey.id);
+    expect(storedSteps).toHaveLength(1);
+    expect(storedSteps[0]).toMatchObject({
+      id: firstTry.stepId,
+      content: 'Ran six.',
+      photoUrls: [toPhotoUrl('second')],
+    });
+    expect(storedSteps[0].linkUrl).toBeUndefined();
+    expect(step.journey?.stepsCount).toBe(1);
+    expect(await owner.profiles.getJourneySummary(journey.id)).toMatchObject({
+      stepsCount: 1,
+      coverImageUrl: toPhotoUrl('second'),
+    });
+    expect((await owner.profiles.getProfile(owner.uid))?.stepsCount).toBe(1);
+  });
+
+  it('goes back to the cover before it when the photos were removed', async () => {
+    const [owner] = await createUsers('owner');
+    const { journey } = await owner.profiles.createJourney({ title: 'Runs', description: '' });
+    await owner.posts.createStep(stepRequest(journey.id, { mediaFiles: toPhotos('older') }));
+    const firstTry = stepRequest(journey.id, {
+      stepId: owner.posts.createStepId(),
+      mediaFiles: toPhotos('removed'),
+    });
+
+    await shareWithLostAnswer(owner, firstTry);
+    await owner.posts.createStep({ ...firstTry, mediaFiles: [] });
+
+    expect(await owner.profiles.getJourneySummary(journey.id)).toMatchObject({
+      stepsCount: 2,
+      coverImageUrl: toPhotoUrl('older'),
+    });
+  });
+
+  it('moves the step when another journey was chosen', async () => {
+    const [owner] = await createUsers('owner');
+    const [{ journey: firstJourney }, { journey: chosenJourney }] = await Promise.all([
+      owner.profiles.createJourney({ title: 'Runs', description: '' }),
+      owner.profiles.createJourney({ title: 'Swims', description: '', isPrivate: true }),
+    ]);
+    const firstTry = stepRequest(firstJourney.id, {
+      stepId: owner.posts.createStepId(),
+      mediaFiles: toPhotos('moved'),
+    });
+
+    await shareWithLostAnswer(owner, firstTry);
+    await owner.posts.createStep({ ...firstTry, journeyId: chosenJourney.id });
+
+    expect(await owner.posts.getStepsByJourney(firstJourney.id)).toEqual([]);
+    expect(await owner.posts.getStepsByJourney(chosenJourney.id)).toHaveLength(1);
+    const [firstSummary, chosenSummary] = await Promise.all([
+      owner.profiles.getJourneySummary(firstJourney.id),
+      owner.profiles.getJourneySummary(chosenJourney.id),
+    ]);
+    expect(firstSummary?.stepsCount).toBe(0);
+    expect(firstSummary?.coverImageUrl).toBeUndefined();
+    expect(chosenSummary).toMatchObject({ stepsCount: 1, coverImageUrl: toPhotoUrl('moved') });
+    expect((await owner.profiles.getProfile(owner.uid))?.stepsCount).toBe(1);
+  });
+
+  it('takes over a removed inspiration and keeps the likes', async () => {
+    const [owner, reader] = await createUsers('owner', 'reader');
+    const { journey } = await owner.profiles.createJourney({ title: 'Runs', description: '' });
+    const { step: inspiringStep } = await createJourneyWithStep(reader);
+    const stepId = owner.posts.createStepId();
+    const firstTry = stepRequest(journey.id, { stepId, inspiredFromStepId: inspiringStep.id });
+
+    await shareWithLostAnswer(owner, firstTry);
+    await reader.reactions.setStepLiked(stepId, true);
+    await owner.posts.createStep({ ...firstTry, inspiredFromStepId: undefined });
+
+    expect(await owner.posts.getStep(stepId)).toMatchObject({ inspiredBy: null, likesCount: 1 });
+    expect(await owner.posts.getRelatedSteps()).toEqual([]);
+  });
+
+  it('knows which photos the saved step shows', async () => {
+    const [owner] = await createUsers('owner');
+    const { journey } = await owner.profiles.createJourney({ title: 'Runs', description: '' });
+    const stepId = owner.posts.createStepId();
+    const [usedPhoto, unusedPhoto] = toPhotos('used', 'unused');
+    const photos = [usedPhoto, unusedPhoto];
+
+    expect(await owner.posts.getPhotosNotInStep(stepId, photos)).toEqual(photos);
+
+    await shareWithLostAnswer(owner, stepRequest(journey.id, { stepId, mediaFiles: [usedPhoto] }));
+    expect(await owner.posts.getPhotosNotInStep(stepId, photos)).toEqual([unusedPhoto]);
+
+    connection.isLost = true;
+    await expect(owner.posts.getPhotosNotInStep(stepId, photos)).rejects.toThrow('connection lost');
   });
 });
 

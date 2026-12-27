@@ -1,12 +1,11 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Modal, StyleSheet, Text, View } from 'react-native'
-import { useReducedMotion } from 'react-native-reanimated'
+import { View } from 'react-native'
 import { testIds } from '../../constants/testIds'
-import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from './Button'
-import { ModalBackdrop } from './ModalBackdrop'
+import { createDialogButtonRowStyles } from './dialogButtonRowStyles'
+import { DialogFrame } from './DialogFrame'
 
 export interface ConfirmDialogProps {
   isVisible: boolean
@@ -39,10 +38,9 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   testID = testIds.common.confirmDialog,
 }) => {
   const { t } = useTranslation()
-  const styles = useThemedStyles(createStyles)
-  const isReducedMotion = useReducedMotion()
+  const buttonRowStyles = useThemedStyles(createDialogButtonRowStyles)
 
-  const handleCancel = () => {
+  const handleDismiss = () => {
     if (isConfirming) {
       return
     }
@@ -51,86 +49,31 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
   }
 
   return (
-    <Modal
-      visible={isVisible}
-      transparent
-      statusBarTranslucent
-      navigationBarTranslucent
-      animationType={isReducedMotion ? 'none' : 'fade'}
-      onRequestClose={handleCancel}
-      accessibilityLabel={title}
+    <DialogFrame
+      isVisible={isVisible}
+      title={title}
+      message={message}
+      onDismiss={handleDismiss}
+      testID={testID}
     >
-      <View style={styles.screen}>
-        <View
-          testID={testID}
-          accessibilityViewIsModal
-          onAccessibilityEscape={handleCancel}
-          style={styles.dialog}
-        >
-          <Text accessibilityRole="header" style={styles.title}>
-            {title}
-          </Text>
-          {message && <Text style={styles.message}>{message}</Text>}
-          <View style={styles.buttons}>
-            <Button
-              testID={testIds.common.cancelButton}
-              title={cancelLabel ?? t('common.actions.cancel')}
-              variant="outline"
-              disabled={isConfirming}
-              onPress={onCancel}
-              style={styles.button}
-            />
-            <Button
-              testID={testIds.common.confirmButton}
-              title={confirmLabel}
-              variant={isDestructive ? 'danger' : 'primary'}
-              loading={isConfirming}
-              onPress={onConfirm}
-              style={styles.button}
-            />
-          </View>
-        </View>
-        <ModalBackdrop onPress={handleCancel} />
+      <View style={buttonRowStyles.row}>
+        <Button
+          testID={testIds.common.cancelButton}
+          title={cancelLabel ?? t('common.actions.cancel')}
+          variant="outline"
+          disabled={isConfirming}
+          onPress={onCancel}
+          style={buttonRowStyles.button}
+        />
+        <Button
+          testID={testIds.common.confirmButton}
+          title={confirmLabel}
+          variant={isDestructive ? 'danger' : 'primary'}
+          loading={isConfirming}
+          onPress={onConfirm}
+          style={buttonRowStyles.button}
+        />
       </View>
-    </Modal>
+    </DialogFrame>
   )
 }
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    screen: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: theme.spacing.xxxl,
-    },
-    dialog: {
-      width: '100%',
-      maxWidth: 400,
-      padding: theme.spacing.xxl,
-      borderRadius: theme.borderRadius.xxl,
-      backgroundColor: theme.colors.sheet,
-    },
-    title: {
-      ...theme.typography.screenHeader,
-      textAlign: 'center',
-      color: theme.colors.primaryText,
-    },
-    message: {
-      ...theme.typography.body,
-      marginTop: theme.spacing.sm,
-      textAlign: 'center',
-      color: theme.colors.secondaryText,
-    },
-    // Long labels move the second button to its own line.
-    buttons: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: theme.spacing.md,
-      marginTop: theme.spacing.xxl,
-    },
-    button: {
-      flexGrow: 1,
-      flexBasis: 110,
-    },
-  })

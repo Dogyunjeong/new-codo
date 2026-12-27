@@ -2,12 +2,7 @@ import React, { createContext, ReactNode, useContext, useEffect, useRef, useStat
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
 import { useTranslation } from 'react-i18next';
 import { clearAccountFromDevice } from '../hooks/profile/clearAccountFromDevice';
-import {
-  checkLoginAfterFailedIdentity,
-  deleteAccountForGood,
-  DeletedAccount,
-  LoginAfterFailedIdentity,
-} from '../services/auth/accountDeletion';
+import { deleteAccountForGood, DeletedAccount } from '../services/auth/accountDeletion';
 import { AccountDeletionError } from '../services/auth/AccountDeletionError';
 import { BiometricAuthService } from '../services/auth/BiometricAuthService';
 import type { ConfirmedIdentity } from '../services/auth/identityConfirmation';
@@ -81,8 +76,6 @@ interface AuthContextType {
    * true, unless it could not even start.
    */
   deleteAccount: (confirmedIdentity: ConfirmedIdentity) => Promise<DeletedAccount>;
-  /** For when `confirmIdentity` failed: signs out if this login no longer exists. */
-  leaveIfLoginIsGone: (checkedFirebaseUser: FirebaseUser) => Promise<LoginAfterFailedIdentity>;
   // Linked providers
   linkProvider: (provider: AuthProviderType) => Promise<void>;
   unlinkProvider: (provider: AuthProviderType) => Promise<void>;
@@ -260,11 +253,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const forgetDeletedAccount = async (userId: string) => {
-    setSession((currentSession) => withoutSessionOf(currentSession, userId));
-    await clearAccountFromDevice(userId);
-  };
-
   const deleteAccount = async (confirmedIdentity: ConfirmedIdentity) => {
     // Not the session's: another tab may have switched the account since the person confirmed.
     const { userId } = confirmedIdentity;
@@ -272,7 +260,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     try {
       const deletedAccount = await deleteAccountForGood(confirmedIdentity);
-      await forgetDeletedAccount(userId);
+      setSession((currentSession) => withoutSessionOf(currentSession, userId));
+      await clearAccountFromDevice(userId);
 
       return deletedAccount;
     } catch (error) {
@@ -286,25 +275,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     } finally {
       setIsDeletingAccount(false);
     }
-  };
-
-  const leaveIfLoginIsGone = async (checkedFirebaseUser: FirebaseUser) => {
-    const login = await checkLoginAfterFailedIdentity(checkedFirebaseUser);
-
-    if (login === 'exists') {
-      return login;
-    }
-
-    // Firebase signs out by itself for most reasons, but not for all.
-    if (isCurrentAccount(checkedFirebaseUser)) {
-      await authService.signOut();
-    }
-
-    if (login === 'deleted') {
-      await forgetDeletedAccount(checkedFirebaseUser.uid);
-    }
-
-    return login;
   };
 
   const refreshSession = () => authService.refreshSession();
@@ -350,7 +320,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         chooseUsername,
         isDeletionUnfinished,
         deleteAccount,
-        leaveIfLoginIsGone,
         firebaseUser,
         signInWithEmail,
         signUpWithEmail,

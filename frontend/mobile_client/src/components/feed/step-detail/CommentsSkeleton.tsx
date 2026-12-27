@@ -1,34 +1,27 @@
 import React from 'react'
-import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { SkeletonBlock } from '../SkeletonBlock'
+import { SkeletonBlock } from '../../common/SkeletonBlock'
+import { SkeletonLoadingArea } from '../../common/SkeletonLoadingArea'
 
 const ROW_KEYS = ['first', 'second', 'third']
 
 export const CommentsSkeleton: React.FC = () => {
-  const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
 
   return (
-    <View
-      style={styles.rows}
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={t('common.loading')}
-      aria-busy
-    >
+    <SkeletonLoadingArea style={styles.rows}>
       {ROW_KEYS.map((rowKey) => (
         <View key={rowKey} style={styles.row}>
-          <SkeletonBlock width={32} height={32} borderRadius={16} />
+          <SkeletonBlock width={32} height={32} radius="full" />
           <View style={styles.texts}>
             <SkeletonBlock width={120} height={12} />
             <SkeletonBlock width="90%" height={12} />
           </View>
         </View>
       ))}
-    </View>
+    </SkeletonLoadingArea>
   )
 }
 

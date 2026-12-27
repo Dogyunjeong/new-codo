@@ -5,6 +5,7 @@ import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { IconButton } from './IconButton'
+import { TextFieldFooter } from './TextFieldFooter'
 
 export interface TextFieldProps extends TextInputProps {
   label?: string
@@ -49,8 +50,10 @@ export const TextField: React.FC<TextFieldProps> = ({
   const [typedText, setTypedText] = useState(defaultValue ?? '')
 
   const message = errorMessage || helperText
-  const characterCount = (value ?? typedText).length
-  const isCharacterCountShown = showCharacterCount && maxLength !== undefined
+  const characterCount =
+    showCharacterCount && maxLength !== undefined
+      ? { used: (value ?? typedText).length, maxLength }
+      : undefined
   const passwordInputProps: TextInputProps = isPassword
     ? { secureTextEntry: !isPasswordVisible, autoCapitalize: 'none', autoCorrect: false }
     : {}
@@ -114,28 +117,13 @@ export const TextField: React.FC<TextFieldProps> = ({
         )}
       </View>
 
-      {(message || isCharacterCountShown) && (
-        <View style={styles.footer}>
-          <Text
-            key={errorMessage ? 'error' : 'helper'}
-            id={messageId}
-            testID={errorMessage && testID && `${testID}-error`}
-            accessibilityRole={errorMessage ? 'alert' : undefined}
-            aria-live={errorMessage ? 'polite' : undefined}
-            style={[styles.message, Boolean(errorMessage) && styles.errorMessage]}
-          >
-            {message}
-          </Text>
-          {isCharacterCountShown && (
-            <Text
-              style={styles.characterCount}
-              accessibilityLabel={t('common.characterCount', { used: characterCount, maxLength })}
-            >
-              {`${characterCount}/${maxLength}`}
-            </Text>
-          )}
-        </View>
-      )}
+      <TextFieldFooter
+        messageId={messageId}
+        message={message}
+        isError={Boolean(errorMessage)}
+        fieldTestID={testID}
+        characterCount={characterCount}
+      />
     </View>
   )
 }
@@ -185,23 +173,5 @@ const createStyles = (theme: Theme) =>
       minHeight: 96,
       lineHeight: 22,
       textAlignVertical: 'top',
-    },
-    footer: {
-      flexDirection: 'row',
-      justifyContent: 'space-between',
-      gap: theme.spacing.md,
-      marginTop: theme.spacing.sm,
-    },
-    message: {
-      ...theme.typography.caption,
-      flex: 1,
-      color: theme.colors.secondaryText,
-    },
-    errorMessage: {
-      color: theme.colors.danger,
-    },
-    characterCount: {
-      ...theme.typography.caption,
-      color: theme.colors.secondaryText,
     },
   })

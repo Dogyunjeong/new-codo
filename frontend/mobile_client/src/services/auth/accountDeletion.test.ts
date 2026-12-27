@@ -1,6 +1,6 @@
 import type { User as FirebaseUser } from 'firebase/auth';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { checkLoginAfterFailedIdentity, deleteAccountForGood } from './accountDeletion';
+import { deleteAccountForGood, leaveEndedSession } from './accountDeletion';
 
 const mocks = vi.hoisted(() => {
   const steps: string[] = [];
@@ -63,7 +63,6 @@ const DELETION_STEPS = [
   'deleteAccountData',
   'remember contentDeleted',
   'removeDeletionMark',
-  'remember loginDeletionSent',
   'deleteUser',
 ];
 
@@ -144,8 +143,6 @@ describe('a step that fails', () => {
       'deleteAccountData',
       'remember contentDeleted',
       'removeDeletionMark',
-      'remember loginDeletionSent',
-      'remember contentDeleted',
       'restoreDeletionMark',
     ]);
     expect(mocks.restoreDeletionMark).toHaveBeenCalledWith('robin');
@@ -173,27 +170,42 @@ describe('a step that fails', () => {
   });
 });
 
-describe('a login deletion whose answer was lost', () => {
-  beforeEach(() => {
-    mocks.deleteUser.mockRejectedValueOnce({ code: 'auth/network-request-failed' });
+describe('a session that ended while deleting', () => {
+  // A password changed elsewhere and a lost answer look the same.
+  it.each([
+    ['auth/user-token-expired', 'auth/user-token-expired'],
+    ['auth/network-request-failed', 'auth/user-token-expired'],
+    ['auth/network-request-failed', 'auth/invalid-refresh-token'],
+  ])('signs out and stays unfinished (%s, then %s)', async (deletionCode, refreshCode) => {
+    mocks.deleteUser.mockRejectedValueOnce({ code: deletionCode });
+    mocks.getIdToken.mockRejectedValueOnce({ code: refreshCode });
+
+    await expect(deleteAccountForGood(withoutAppleCode)).rejects.toMatchObject({
+      failedStep: 'login',
+      reason: 'sessionEnded',
+    });
+
+    expect(mocks.getIdToken).toHaveBeenCalledWith(true);
+    expect(mocks.steps.slice(-2)).toEqual(['restoreDeletionMark', 'signOut']);
+    expect(mocks.rememberStartedDeletion).toHaveBeenLastCalledWith('robin', 'contentDeleted');
   });
 
-  it.each(['auth/user-token-expired', 'auth/invalid-refresh-token'])(
-    'counts as finished when the login is gone (%s)',
-    async (code) => {
-      mocks.getIdToken.mockRejectedValueOnce({ code });
+  it('is still the reason when Firebase has signed out by itself', async () => {
+    mocks.deleteUser.mockImplementationOnce(async () => {
+      mocks.auth.currentUser = null;
+      throw { code: 'auth/user-token-expired' };
+    });
+    mocks.getIdToken.mockRejectedValueOnce({ code: 'auth/user-token-expired' });
 
-      await expect(deleteAccountForGood(withoutAppleCode)).resolves.toEqual({
-        isAppleAccessLeft: false,
-      });
+    await expect(deleteAccountForGood(withoutAppleCode)).rejects.toMatchObject({
+      reason: 'sessionEnded',
+    });
 
-      expect(mocks.getIdToken).toHaveBeenCalledWith(true);
-      expect(mocks.restoreDeletionMark).not.toHaveBeenCalled();
-      expect(mocks.signOut).toHaveBeenCalledOnce();
-    },
-  );
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
 
-  it('stays open, and remembered as sent, while nobody can tell', async () => {
+  it('is not assumed without a connection', async () => {
+    mocks.deleteUser.mockRejectedValueOnce({ code: 'auth/network-request-failed' });
     mocks.getIdToken.mockRejectedValueOnce({ code: 'auth/network-request-failed' });
 
     await expect(deleteAccountForGood(withoutAppleCode)).rejects.toMatchObject({
@@ -201,7 +213,7 @@ describe('a login deletion whose answer was lost', () => {
       reason: 'offline',
     });
 
-    expect(mocks.steps.slice(-2)).toEqual(['remember loginDeletionSent', 'restoreDeletionMark']);
+    expect(mocks.signOut).not.toHaveBeenCalled();
   });
 });
 
@@ -252,31 +264,56 @@ describe('an account that was switched in another tab', () => {
     expect(mocks.rememberStartedDeletion.mock.calls.map(([userId]) => userId)).toEqual([
       'robin',
       'robin',
-      'robin',
     ]);
   });
 });
 
-describe('checkLoginAfterFailedIdentity', () => {
-  it('finds a login that still exists', async () => {
-    await expect(checkLoginAfterFailedIdentity(emailUser)).resolves.toBe('exists');
-  });
-
-  it('does not take a missing connection for a missing login', async () => {
-    mocks.storedDeletion.value = 'loginDeletionSent';
+describe('leaveEndedSession', () => {
+  it('stays after a mistyped password when the login deletion never arrived', async () => {
+    mocks.deleteUser.mockRejectedValueOnce({ code: 'auth/network-request-failed' });
     mocks.getIdToken.mockRejectedValueOnce({ code: 'auth/network-request-failed' });
+    mocks.restoreDeletionMark.mockRejectedValueOnce({ code: 'unavailable' });
+    await expect(deleteAccountForGood(withoutAppleCode)).rejects.toMatchObject({
+      reason: 'offline',
+    });
+    mocks.storedDeletion.value = 'contentDeleted';
+    mocks.steps.length = 0;
 
-    await expect(checkLoginAfterFailedIdentity(emailUser)).resolves.toBe('exists');
+    await expect(leaveEndedSession(emailUser)).resolves.toBe(false);
+
+    // The first try could not put the mark back.
+    expect(mocks.steps).toEqual(['restoreDeletionMark']);
   });
 
-  it.each([
-    ['loginDeletionSent', 'deleted'],
-    ['contentDeleted', 'signedOut'],
-    [null, 'signedOut'],
-  ])('with %s on the device, a missing login means %s', async (storedDeletion, login) => {
-    mocks.storedDeletion.value = storedDeletion;
+  it('signs out when the password was changed elsewhere', async () => {
+    mocks.storedDeletion.value = 'contentDeleted';
     mocks.getIdToken.mockRejectedValueOnce({ code: 'auth/user-token-expired' });
 
-    await expect(checkLoginAfterFailedIdentity(emailUser)).resolves.toBe(login);
+    await expect(leaveEndedSession(emailUser)).resolves.toBe(true);
+
+    expect(mocks.steps).toEqual(['restoreDeletionMark', 'signOut']);
+  });
+
+  it('never marks an account that nobody began to delete', async () => {
+    await expect(leaveEndedSession(emailUser)).resolves.toBe(false);
+
+    expect(mocks.steps).toEqual([]);
+  });
+
+  it('stays without a connection', async () => {
+    mocks.getIdToken.mockRejectedValueOnce({ code: 'auth/network-request-failed' });
+
+    await expect(leaveEndedSession(emailUser)).resolves.toBe(false);
+
+    expect(mocks.signOut).not.toHaveBeenCalled();
+  });
+
+  it('does not sign out somebody else', async () => {
+    mocks.auth.currentUser = otherUser;
+    mocks.getIdToken.mockRejectedValueOnce({ code: 'auth/user-token-expired' });
+
+    await expect(leaveEndedSession(emailUser)).resolves.toBe(true);
+
+    expect(mocks.signOut).not.toHaveBeenCalled();
   });
 });

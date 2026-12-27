@@ -1,37 +1,30 @@
 import React from 'react'
-import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { SkeletonBlock } from '../../common/SkeletonBlock'
+import { SkeletonLoadingArea } from '../../common/SkeletonLoadingArea'
 import { followTestIds } from './followTestIds'
 
 const SKELETON_ROW_KEYS = Array.from({ length: 8 }, (_, rowIndex) => `skeleton-${rowIndex}`)
 
 /** Eight empty person rows, in the shape of FollowPersonRow. */
 export const FollowListSkeleton: React.FC = () => {
-  const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
 
   return (
-    <View
-      testID={followTestIds.loading}
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={t('common.loading')}
-      aria-busy
-      style={styles.list}
-    >
+    <SkeletonLoadingArea testID={followTestIds.loading} style={styles.list}>
       {SKELETON_ROW_KEYS.map((rowKey) => (
         <View key={rowKey} style={styles.row}>
-          <View style={[styles.block, styles.avatar]} />
+          <SkeletonBlock isStill width={40} height={40} radius="full" />
           <View style={styles.names}>
-            <View style={[styles.block, styles.displayName]} />
-            <View style={[styles.block, styles.username]} />
+            <SkeletonBlock isStill width={112} height={14} radius="sm" />
+            <SkeletonBlock isStill width={88} height={12} radius="sm" />
           </View>
-          <View style={[styles.block, styles.button]} />
+          <SkeletonBlock isStill width={88} height={32} radius="lg" />
         </View>
       ))}
-    </View>
+    </SkeletonLoadingArea>
   )
 }
 
@@ -49,30 +42,8 @@ const createStyles = (theme: Theme) =>
       gap: theme.spacing.md,
       paddingHorizontal: theme.spacing.lg,
     },
-    block: {
-      borderRadius: theme.borderRadius.sm,
-      backgroundColor: theme.colors.border,
-    },
-    avatar: {
-      width: 40,
-      height: 40,
-      borderRadius: theme.borderRadius.full,
-    },
     names: {
       flex: 1,
       gap: theme.spacing.sm,
-    },
-    displayName: {
-      width: 112,
-      height: 14,
-    },
-    username: {
-      width: 88,
-      height: 12,
-    },
-    button: {
-      width: 88,
-      height: 32,
-      borderRadius: theme.borderRadius.lg,
     },
   })

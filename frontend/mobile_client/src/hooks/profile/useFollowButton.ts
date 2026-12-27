@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { AccessibilityInfo } from 'react-native'
 import { useToast } from '../../components/common'
-import { useOnFollowChange } from './followChanges'
+import { useOnFollowChange } from './followChangeEvents'
 import { saveFollowChange } from './saveFollowChange'
 
 export interface FollowPerson {

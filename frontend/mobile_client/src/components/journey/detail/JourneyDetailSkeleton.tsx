@@ -1,45 +1,38 @@
 import React from 'react'
-import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { JourneySkeletonBlock } from '../JourneySkeletonBlock'
+import { SkeletonAvatarWithLines } from '../../common/SkeletonAvatarWithLines'
+import { SkeletonBlock } from '../../common/SkeletonBlock'
+import { SkeletonLoadingArea } from '../../common/SkeletonLoadingArea'
 import { journeyTestIds } from '../journeyTestIds'
 import { JOURNEY_COVER_HEIGHT } from './journeyDetailSizes'
 import { JourneyStepSkeleton } from './JourneyStepSkeleton'
 
 export const JourneyDetailSkeleton: React.FC = () => {
-  const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
 
   return (
     <ScrollView scrollEnabled={false}>
-      <View
-        testID={journeyTestIds.detail.loading}
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityLabel={t('common.loading')}
-        aria-busy
-      >
-        <JourneySkeletonBlock width="100%" height={JOURNEY_COVER_HEIGHT} borderRadius={0} />
+      <SkeletonLoadingArea testID={journeyTestIds.detail.loading}>
+        <SkeletonBlock width="100%" height={JOURNEY_COVER_HEIGHT} radius="none" />
         <View style={styles.summary}>
-          <JourneySkeletonBlock width="64%" height={24} />
-          <JourneySkeletonBlock width="80%" height={12} />
-          <JourneySkeletonBlock width="92%" height={14} />
+          <SkeletonBlock width="64%" height={24} />
+          <SkeletonBlock width="80%" height={12} />
+          <SkeletonBlock width="92%" height={14} />
         </View>
-        <View style={styles.owner}>
-          <JourneySkeletonBlock width={40} height={40} borderRadius={20} />
-          <View style={styles.ownerTexts}>
-            <JourneySkeletonBlock width={104} height={14} />
-            <JourneySkeletonBlock width={80} height={12} />
-          </View>
-        </View>
+        <SkeletonAvatarWithLines
+          avatarSize={40}
+          firstLine={{ width: 104, height: 14 }}
+          secondLine={{ width: 80, height: 12 }}
+          style={styles.owner}
+        />
         <View style={styles.band} />
         <View style={styles.steps}>
           <JourneyStepSkeleton />
           <JourneyStepSkeleton />
         </View>
-      </View>
+      </SkeletonLoadingArea>
     </ScrollView>
   )
 }
@@ -53,15 +46,9 @@ const createStyles = (theme: Theme) =>
       paddingBottom: theme.spacing.sm,
     },
     owner: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
       minHeight: 56,
       paddingHorizontal: theme.spacing.lg,
       paddingVertical: theme.spacing.sm,
-    },
-    ownerTexts: {
-      gap: theme.spacing.sm,
     },
     band: {
       height: theme.spacing.md,

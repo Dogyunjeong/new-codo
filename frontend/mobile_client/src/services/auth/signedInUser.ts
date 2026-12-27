@@ -1,6 +1,6 @@
 import { updateProfile, User as FirebaseUser } from 'firebase/auth';
 import { ApiClientManager } from '../api/ApiClientManager';
-import { assertLoginExists } from './loginExistence';
+import { assertLoginExists } from './endedSession';
 import { clearPendingProfile, readPendingProfile } from './pendingProfile';
 import { AuthProvider, AuthUser, SignedInUser } from './types';
 

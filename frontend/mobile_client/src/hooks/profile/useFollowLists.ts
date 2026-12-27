@@ -1,90 +1,20 @@
-import { UserSummary } from '@base/shared-types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/common'
 import { useAuth } from '../../contexts/AuthContext'
-import { ProfileService } from '../../services/ProfileService'
 import { StepChange, useStepChanges } from '../feed/stepChanges'
-import { FollowChange, useOnFollowChange } from './followChanges'
+import { useLoadTracker } from '../loading/useLoadTracker'
+import { FollowChange, useOnFollowChange } from './followChangeEvents'
+import {
+  applyFollowChange,
+  FollowLists,
+  loadFollowLists,
+  removePersonFromFollowLists,
+} from './followLists'
 import { getRunningFollowChanges } from './saveFollowChange'
 import { useOnPersonUnblocked } from './unblockChanges'
 
 type FollowListsStatus = 'loading' | 'ready' | 'error' | 'notFound'
-
-interface LoadedFollowLists {
-  username: string
-  following: UserSummary[]
-  followers: UserSummary[]
-  /** Everyone the signed-in user follows, whoever's lists these are */
-  followedUserIds: ReadonlySet<string>
-}
-
-const getUserIds = (people: UserSummary[]) => people.map((person) => person.userId)
-
-const loadIsHiddenByBlock = async (
-  userId: string,
-  ownUserId: string | undefined,
-): Promise<boolean> => {
-  if (userId === ownUserId) {
-    return false
-  }
-
-  const { isBlockedByMe, isBlockingMe } = await ProfileService.getInstance().getRelationship(userId)
-  return isBlockedByMe || isBlockingMe
-}
-
-/**
- * Null when the person whose lists these are does not exist. Also null across a
- * block, because someone who was blocked must not be able to tell.
- */
-const loadFollowLists = async (
-  userId: string,
-  ownUserId: string | undefined,
-): Promise<LoadedFollowLists | null> => {
-  const profileService = ProfileService.getInstance()
-  const followingRequest = profileService.getFollowing(userId)
-  const ownFollowingRequest =
-    ownUserId && ownUserId !== userId ? profileService.getFollowing(ownUserId) : followingRequest
-
-  const [profile, following, followers, ownFollowing, isHiddenByBlock] = await Promise.all([
-    profileService.getProfile(userId),
-    followingRequest,
-    profileService.getFollowers(userId),
-    ownFollowingRequest,
-    loadIsHiddenByBlock(userId, ownUserId),
-  ])
-
-  if (!profile || isHiddenByBlock) {
-    return null
-  }
-
-  return {
-    username: profile.username,
-    following,
-    followers,
-    followedUserIds: new Set(getUserIds(ownFollowing)),
-  }
-}
-
-const applyFollowChange = (
-  followedUserIds: ReadonlySet<string>,
-  { userId, isFollowing }: FollowChange,
-): ReadonlySet<string> => {
-  const changedUserIds = new Set(followedUserIds)
-
-  if (isFollowing) {
-    return changedUserIds.add(userId)
-  }
-
-  changedUserIds.delete(userId)
-  return changedUserIds
-}
-
-const removePerson = (lists: LoadedFollowLists, personUserId: string): LoadedFollowLists => ({
-  ...lists,
-  following: lists.following.filter((person) => person.userId !== personUserId),
-  followers: lists.followers.filter((person) => person.userId !== personUserId),
-})
 
 /** The people someone follows and is followed by, and whom of them the signed-in user follows. */
 export const useFollowLists = (userId: string) => {
@@ -95,10 +25,10 @@ export const useFollowLists = (userId: string) => {
   const isOwnList = userId === ownUserId
 
   const [status, setStatus] = useState<FollowListsStatus>('loading')
-  const [lists, setLists] = useState<LoadedFollowLists | null>(null)
+  const [lists, setLists] = useState<FollowLists | null>(null)
   const [isRefreshing, setIsRefreshing] = useState(false)
 
-  const latestLoadNumberRef = useRef(0)
+  const loadTracker = useLoadTracker()
   // A load can read the server just before a tap is saved. Its answer is then
   // older than the tap, so the taps that were still being saved when it started,
   // and those made since, are applied on top of it.
@@ -118,14 +48,13 @@ export const useFollowLists = (userId: string) => {
   /** Runs `onFailed` only when no newer load has started. */
   const load = useCallback(
     async (onFailed: () => void) => {
-      latestLoadNumberRef.current += 1
-      const loadNumber = latestLoadNumberRef.current
+      const isLatestLoad = loadTracker.startLoad()
       followChangesNewerThanLoadRef.current = getRunningFollowChanges()
 
       try {
         const loadedLists = await loadFollowLists(userId, ownUserId)
 
-        if (loadNumber !== latestLoadNumberRef.current) {
+        if (!isLatestLoad()) {
           return
         }
 
@@ -144,12 +73,12 @@ export const useFollowLists = (userId: string) => {
         })
         setStatus('ready')
       } catch {
-        if (loadNumber === latestLoadNumberRef.current) {
+        if (isLatestLoad()) {
           onFailed()
         }
       }
     },
-    [ownUserId, userId],
+    [loadTracker, ownUserId, userId],
   )
 
   const loadFromStart = useCallback(() => {
@@ -171,17 +100,20 @@ export const useFollowLists = (userId: string) => {
       }
 
       if (change.userId === userId) {
-        latestLoadNumberRef.current += 1
+        loadTracker.outdateLoads()
         setLists(null)
         setStatus('notFound')
         return
       }
 
-      setLists((previousLists) => previousLists && removePerson(previousLists, change.userId))
+      setLists(
+        (previousLists) =>
+          previousLists && removePersonFromFollowLists(previousLists, change.userId),
+      )
       // Replaces a load that is running, which could bring the person back.
       reloadQuietly()
     },
-    [reloadQuietly, userId],
+    [loadTracker, reloadQuietly, userId],
   )
 
   useStepChanges(applyBlock)
@@ -205,11 +137,8 @@ export const useFollowLists = (userId: string) => {
   useEffect(() => {
     loadFromStart()
 
-    return () => {
-      // An answer that arrives after leaving is ignored.
-      latestLoadNumberRef.current += 1
-    }
-  }, [loadFromStart])
+    return loadTracker.outdateLoads
+  }, [loadFromStart, loadTracker])
 
   return { status, lists, ownUserId, isOwnList, isRefreshing, refresh, retry: loadFromStart }
 }

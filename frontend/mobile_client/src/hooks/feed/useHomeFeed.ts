@@ -2,6 +2,7 @@ import type { StepPage } from '@base/shared-types'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/common/Toast'
+import { useLoadTracker } from '../loading/useLoadTracker'
 import { fetchHomeFeedPage, HomeFeedId } from './homeFeeds'
 import {
   applyStepChange,
@@ -29,9 +30,9 @@ export const useHomeFeed = (): HomeFeed => {
   const { t } = useTranslation()
   const { showToast } = useToast()
   const [feed, setFeed] = useState(() => createLoadingFeed('for-you'))
-  // Goes up with every first page. An answer to an earlier load is from another
+  // Every first page is a new load. An answer to an earlier one is from another
   // feed or is out of date, so it is dropped.
-  const latestLoadNumber = useRef(0)
+  const loadTracker = useLoadTracker()
   // Deletes and blocks since Home opened
   const removals = useRef<StepChange[]>([])
 
@@ -46,22 +47,21 @@ export const useHomeFeed = (): HomeFeed => {
 
   const loadFirstPage = useCallback(
     async (feedId: HomeFeedId, onFailed: () => void) => {
-      latestLoadNumber.current += 1
-      const loadNumber = latestLoadNumber.current
+      const isLatestLoad = loadTracker.startLoad()
 
       try {
         const page = await fetchPage(feedId)
 
-        if (loadNumber === latestLoadNumber.current) {
+        if (isLatestLoad()) {
           setFeed((currentFeed) => withFirstPage(currentFeed, page))
         }
       } catch {
-        if (loadNumber === latestLoadNumber.current) {
+        if (isLatestLoad()) {
           onFailed()
         }
       }
     },
-    [fetchPage],
+    [fetchPage, loadTracker],
   )
 
   const selectFeed = useCallback(
@@ -97,21 +97,21 @@ export const useHomeFeed = (): HomeFeed => {
       return
     }
 
-    const loadNumber = latestLoadNumber.current
+    const isLatestLoad = loadTracker.continueLatestLoad()
     setFeed((currentFeed) => ({ ...currentFeed, nextPageStatus: 'loading' }))
 
     try {
       const page = await fetchPage(feedId, nextCursor)
 
-      if (loadNumber === latestLoadNumber.current) {
+      if (isLatestLoad()) {
         setFeed((currentFeed) => withNextPage(currentFeed, page))
       }
     } catch {
-      if (loadNumber === latestLoadNumber.current) {
+      if (isLatestLoad()) {
         setFeed((currentFeed) => ({ ...currentFeed, nextPageStatus: 'failed' }))
       }
     }
-  }, [feed, fetchPage])
+  }, [feed, fetchPage, loadTracker])
 
   useEffect(() => selectFeed('for-you'), [selectFeed])
 

@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/common/Toast'
 import { useAddStepModal } from '../../contexts/AddStepModalContext'
 import { useAuth } from '../../contexts/AuthContext'
+import { useLoadTracker } from '../loading/useLoadTracker'
 import { loadMyJourneys, MyJourney } from './loadMyJourneys'
 
 interface LoadedJourneys {
@@ -33,7 +34,7 @@ export const useMyJourneys = (): MyJourneysState => {
   const [loadedJourneys, setLoadedJourneys] = useState<LoadedJourneys>()
   const [hasLoadFailed, setHasLoadFailed] = useState(false)
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const latestLoadId = useRef(0)
+  const loadTracker = useLoadTracker()
 
   // After another user signs in, the previous user's journeys must not show.
   const journeys = loadedJourneys?.userId === userId ? loadedJourneys?.journeys : undefined
@@ -48,20 +49,19 @@ export const useMyJourneys = (): MyJourneysState => {
       return
     }
 
-    latestLoadId.current += 1
-    const loadId = latestLoadId.current
+    const isLatestLoad = loadTracker.startLoad()
     setHasLoadFailed(false)
 
     try {
       const newestJourneys = await loadMyJourneys(userId)
 
-      if (loadId !== latestLoadId.current) {
+      if (!isLatestLoad()) {
         return
       }
 
       setLoadedJourneys({ userId, journeys: newestJourneys })
     } catch {
-      if (loadId !== latestLoadId.current) {
+      if (!isLatestLoad()) {
         return
       }
 
@@ -73,13 +73,13 @@ export const useMyJourneys = (): MyJourneysState => {
     }
 
     setIsRefreshing(false)
-  }, [showToast, t, userId])
+  }, [loadTracker, showToast, t, userId])
 
   /** Its late answer is ignored, so no toast appears over another screen. */
   const cancelLoad = useCallback(() => {
-    latestLoadId.current += 1
+    loadTracker.outdateLoads()
     setIsRefreshing(false)
-  }, [])
+  }, [loadTracker])
 
   useEffect(() => {
     if (!isFocused) {

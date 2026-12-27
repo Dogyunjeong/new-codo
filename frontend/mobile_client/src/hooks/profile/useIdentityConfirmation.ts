@@ -3,14 +3,14 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/common/Toast'
 import { useAuth } from '../../contexts/AuthContext'
+import { leaveEndedSession } from '../../services/auth/accountDeletion'
+import { canSessionHaveEnded } from '../../services/auth/endedSession'
 import {
   confirmIdentity,
   ConfirmedIdentity,
   IdentityMethod,
   IdentityProof,
-  isLinkedToApple,
 } from '../../services/auth/identityConfirmation'
-import { canLoginBeGone } from '../../services/auth/loginExistence'
 import type { SignInErrorCode } from '../../services/auth/SignInError'
 import { checkExistingPassword } from '../auth/authFieldChecks'
 import { getSignInErrorCode } from '../auth/useAuthRequest'
@@ -18,10 +18,10 @@ import { useFieldErrors } from '../auth/useFieldErrors'
 import { waitForIosModalTransition } from '../create/waitForIosModalTransition'
 import {
   DeleteAccountMessageKey,
+  getEndedSessionMessageKey,
   getIdentityMessageKey,
   getPasswordErrorKey,
 } from './deleteAccountMessages'
-import { useAccountDeletedNotice } from './useAccountDeletedNotice'
 
 const IDENTITY_FIELD_NAMES = ['password'] as const
 
@@ -39,8 +39,7 @@ export const useIdentityConfirmation = ({
 }: IdentityConfirmationOptions) => {
   const { t } = useTranslation()
   const { showToast } = useToast()
-  const { leaveIfLoginIsGone } = useAuth()
-  const showAccountDeleted = useAccountDeletedNotice()
+  const { isDeletionUnfinished } = useAuth()
   const [password, setPassword] = useState('')
   const [runningMethod, setRunningMethod] = useState<IdentityMethod>()
   const { fieldErrorKeys, registerInput, setFieldError, showFieldErrors } =
@@ -62,25 +61,13 @@ export const useIdentityConfirmation = ({
     onMessageChange(getIdentityMessageKey(errorCode, method))
   }
 
-  /** Returns whether the login still exists. Otherwise the login screen shows, with a message. */
+  /** Returns whether the person is still signed in. Otherwise the login screen shows, with a message. */
   const canTryAgain = async (errorCode: SignInErrorCode): Promise<boolean> => {
-    if (!canLoginBeGone(errorCode)) {
+    if (!canSessionHaveEnded(errorCode) || !(await leaveEndedSession(firebaseUser))) {
       return true
     }
 
-    const login = await leaveIfLoginIsGone(firebaseUser)
-
-    if (login === 'exists') {
-      return true
-    }
-
-    if (login === 'signedOut') {
-      showToast({ message: t('profile.deleteAccount.signedOut') })
-      return false
-    }
-
-    // Whether the earlier try ended the access to Apple is no longer known.
-    showAccountDeleted({ isAppleAccessLeft: isLinkedToApple(firebaseUser) })
+    showToast({ message: t(getEndedSessionMessageKey(isDeletionUnfinished)) })
     return false
   }
 

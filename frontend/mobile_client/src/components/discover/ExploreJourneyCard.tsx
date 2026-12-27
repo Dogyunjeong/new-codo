@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { CardPressable } from '../cards/CardPressable'
 import { JourneyCover } from '../cards/JourneyCover'
+import { JourneyPressable } from '../cards/JourneyPressable'
+import { getJourneyActivityLabel } from '../journey/getJourneyActivityLabel'
+import { JourneyActivityBadge } from '../journey/JourneyActivityBadge'
 import type { JourneyWithOwner } from './discoverTypes'
-import { getJourneyActivityLabel } from './getJourneyActivityLabel'
-import { JourneyActivityBadge } from './JourneyActivityBadge'
 
 interface ExploreJourneyCardProps extends JourneyWithOwner {
   onPress: () => void
@@ -27,20 +27,17 @@ export const ExploreJourneyCard: React.FC<ExploreJourneyCardProps> = ({
   const stepsCount = t('common.stepsCount', { count: journey.stepsCount })
 
   return (
-    <CardPressable
+    <JourneyPressable
       testID={testID}
       onPress={onPress}
-      accessibilityLabel={[
+      labelParts={[
         journey.title,
         category,
         getJourneyActivityLabel(journey, t),
         journey.description,
         t('discover.journeyOwner', { name: owner.displayName }),
         stepsCount,
-      ]
-        .filter(Boolean)
-        .join(', ')}
-      accessibilityHint={t('common.cards.openJourneyHint')}
+      ]}
       style={styles.card}
     >
       <View style={styles.cover}>
@@ -53,7 +50,7 @@ export const ExploreJourneyCard: React.FC<ExploreJourneyCardProps> = ({
         </Text>
         <View style={styles.line}>
           <Text style={styles.detail}>{category}</Text>
-          <JourneyActivityBadge journey={journey} />
+          <JourneyActivityBadge activity={journey.activity} stepsCount={journey.stepsCount} />
         </View>
         {journey.description !== '' && (
           <Text style={styles.detail} numberOfLines={2}>
@@ -67,7 +64,7 @@ export const ExploreJourneyCard: React.FC<ExploreJourneyCardProps> = ({
           <Text style={styles.detail}>{stepsCount}</Text>
         </View>
       </View>
-    </CardPressable>
+    </JourneyPressable>
   )
 }
 

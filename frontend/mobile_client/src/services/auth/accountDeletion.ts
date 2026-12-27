@@ -2,8 +2,8 @@ import { deleteUser, signOut, User as FirebaseUser } from 'firebase/auth';
 import { ApiClientManager } from '../api/ApiClientManager';
 import { getFirebaseAuth } from '../firebase/firebase.init';
 import { AccountDeletionError, FailedDeletionStep } from './AccountDeletionError';
+import { hasSessionEnded } from './endedSession';
 import { ConfirmedIdentity, isLinkedToApple } from './identityConfirmation';
-import { checkLoginExistence } from './loginExistence';
 import { revokeAppleAccess } from './revokeAppleAccess';
 import { SignInError } from './SignInError';
 import { readStartedDeletion, rememberStartedDeletion } from './startedDeletion';
@@ -12,13 +12,6 @@ export interface DeletedAccount {
   /** Apple may still list the app, so the person has to remove it there. */
   isAppleAccessLeft: boolean;
 }
-
-/**
- * - `exists`: nothing changed.
- * - `deleted`: an earlier try deleted the login, only its answer was lost.
- * - `signedOut`: the session has ended, and we can't tell why.
- */
-export type LoginAfterFailedIdentity = 'exists' | 'deleted' | 'signedOut';
 
 const getDeletionController = () => ApiClientManager.getInstance().accountDeletionController;
 
@@ -103,7 +96,7 @@ const keepDeletionUnfinished = async (userId: string): Promise<void> => {
 };
 
 /** Firebase signs out by itself for most reasons, but not for all. */
-const signOutGoneLogin = async (userId: string): Promise<void> => {
+const signOutEndedSession = async (userId: string): Promise<void> => {
   if (isSignedIn(userId)) {
     await signOut(getFirebaseAuth());
   }
@@ -119,26 +112,21 @@ const removeDeletionMark = async (userId: string): Promise<void> => {
   }
 };
 
+/** Only an answer from Firebase counts as deleted. Everything else leaves the deletion unfinished. */
 const deleteLogin = async (firebaseUser: FirebaseUser): Promise<void> => {
   const userId = firebaseUser.uid;
-  await rememberStartedDeletion(userId, 'loginDeletionSent');
 
   try {
     await deleteUser(getConfirmedAccount(userId));
   } catch (error) {
-    const loginExistence = await checkLoginExistence(firebaseUser);
-
-    // It worked, only the answer was lost.
-    if (loginExistence === 'gone') {
-      await signOutGoneLogin(userId);
-      return;
-    }
-
-    if (loginExistence === 'exists') {
-      await rememberStartedDeletion(userId, 'contentDeleted');
-    }
-
+    // First, because the check below can sign out.
     await keepDeletionUnfinished(userId);
+
+    if (await hasSessionEnded(firebaseUser)) {
+      await signOutEndedSession(userId);
+      throw new AccountDeletionError('login', new SignInError('sessionEnded', error));
+    }
+
     throw toAccountDeletionError('login', userId, error);
   }
 };
@@ -161,17 +149,23 @@ export const deleteAccountForGood = async (
   return { isAppleAccessLeft };
 };
 
-/** A deleted login can't confirm anything any more, which looks like a wrong password. */
-export const checkLoginAfterFailedIdentity = async (
-  firebaseUser: FirebaseUser,
-): Promise<LoginAfterFailedIdentity> => {
-  if ((await checkLoginExistence(firebaseUser)) !== 'gone') {
-    return 'exists';
+/**
+ * For when `confirmIdentity` failed: an ended session looks like a wrong password.
+ * Signs out then, and returns whether it did.
+ */
+export const leaveEndedSession = async (firebaseUser: FirebaseUser): Promise<boolean> => {
+  const { uid } = firebaseUser;
+
+  // An earlier try may have had no connection to put the mark back.
+  if ((await readStartedDeletion(uid)) === 'contentDeleted') {
+    await keepDeletionUnfinished(uid);
   }
 
-  if ((await readStartedDeletion(firebaseUser.uid)) === 'loginDeletionSent') {
-    return 'deleted';
+  if (!(await hasSessionEnded(firebaseUser))) {
+    return false;
   }
 
-  return 'signedOut';
+  await signOutEndedSession(uid);
+
+  return true;
 };

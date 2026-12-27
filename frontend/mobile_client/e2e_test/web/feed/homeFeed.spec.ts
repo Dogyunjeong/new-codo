@@ -1,3 +1,4 @@
+import { createTestIds } from '../../../src/components/create/createTestIds';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import { common as commonTexts } from '../../../src/i18n/locales/en/common';
@@ -5,7 +6,12 @@ import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
 import { signIn } from '../helpers/signIn';
 import { getFeedTab, getStepCard, openFeedTab, openFollowingTab } from './support/feedScreen';
 import { expect, test } from './support/feedTest';
-import { countQueries, cutReads, refuseQueries } from './support/firestoreTraffic';
+import {
+  countQueries,
+  cutConnection,
+  cutConnectionAtQuery,
+  refuseQueries,
+} from './support/firestoreTraffic';
 
 const STEPS_PER_PAGE = 20;
 
@@ -101,18 +107,41 @@ test.describe('when the feed cannot load', () => {
     authorStep,
   }) => {
     await signIn(page, follower);
-    const restoreReads = await cutReads(page);
+    const restoreConnection = await cutConnection(page);
 
     await openFollowingTab(page);
     const errorState = page.getByTestId(feedTestIds.home.error);
     await expect(errorState).toContainText(feedTexts.error.title, { timeout: 30_000 });
     await expect(page.getByTestId(feedTestIds.home.empty)).toHaveCount(0);
 
-    await restoreReads();
+    await restoreConnection();
     await expect(async () => {
       await errorState.getByTestId(testIds.common.retryButton).click({ timeout: 1000 });
       await expect(getStepCard(page, authorStep)).toBeVisible({ timeout: 5000 });
     }).toPass({ timeout: 60_000 });
+  });
+
+  // In the browser only a new step refreshes Home; there is no pull to refresh.
+  test('a refresh without a connection keeps the loaded steps', async ({
+    page,
+    feedData,
+    follower,
+    authorStep,
+  }) => {
+    await feedData.createJourney(follower);
+    await signIn(page, follower);
+    await openFollowingTab(page);
+    await expect(getStepCard(page, authorStep)).toBeVisible();
+    await page.getByRole('button', { name: feedTexts.shareBar.placeholder }).click();
+    await page.getByTestId(createTestIds.contentInput).fill('Shared just before the tunnel');
+    await expect(page.getByTestId(createTestIds.shareButton)).toBeEnabled();
+    await cutConnectionAtQuery(page, 'posts');
+
+    await page.getByTestId(createTestIds.shareButton).click();
+
+    await expect(page.getByText(feedTexts.toasts.refreshFailed)).toBeVisible({ timeout: 30_000 });
+    await expect(getStepCard(page, authorStep)).toBeVisible();
+    await expect(page.getByTestId(feedTestIds.home.error)).toHaveCount(0);
   });
 
   test('shows an error, and Try Again brings the steps', async ({ page, follower, authorStep }) => {

@@ -2,9 +2,9 @@ import type { JourneySummary } from '@base/shared-types'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { ProfileService } from '../../../services/ProfileService'
-import { isPermissionDenied } from '../isPermissionDenied'
+import { isJourneyAccessDenied } from '../isJourneyAccessDenied'
 import { failWhenTooSlow } from '../failWhenTooSlow'
-import { getJourneyWriteQueue } from './journeyWriteQueue'
+import { getWriteQueue } from '../writeQueue'
 
 export type JourneyToEditState =
   | { status: 'loading' }
@@ -29,7 +29,7 @@ const findOwnJourney = async (
     return journey
   } catch (error) {
     // Firestore refuses to show someone else's private journey.
-    if (isPermissionDenied(error)) {
+    if (isJourneyAccessDenied(error)) {
       return null
     }
 
@@ -44,7 +44,7 @@ const loadJourneyToEdit = async (
   try {
     // Until a discarded save is undone, Firestore shows the values that will go away.
     await failWhenTooSlow(
-      getJourneyWriteQueue(journeyId).waitUntilEmpty(),
+      getWriteQueue(`journeys/${journeyId}`).waitUntilEmpty(),
       EARLIER_WRITES_TIMEOUT_MS
     )
     const journey = await findOwnJourney(journeyId, userId)

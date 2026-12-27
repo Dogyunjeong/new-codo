@@ -58,13 +58,16 @@ export const deleteAccount = {
     loginLeftOffline:
       'Your content is gone, but your login isn’t deleted yet. Connect to the internet, then confirm it’s you to finish.',
   },
-  /** Shown over the screen of whoever is logged in now, or over the login screen */
-  accountChanged: {
+  /** Shown over the login screen, or over the screen of whoever is logged in now */
+  signedOut: {
     nothingDeleted: 'You’re no longer logged in to that account, so nothing was deleted.',
     unfinished:
       'You’re no longer logged in to that account, so deleting it stopped. Log in to it again to finish.',
+    beforeDeleting:
+      'You’ve been logged out, and nothing was deleted. Log in again to delete your account.',
+    loginUnconfirmed:
+      'You’ve been logged out, and we couldn’t confirm that your login is deleted. If you can still log in, do that to finish deleting it.',
   },
-  signedOut: 'You’ve been logged out. If you can still log in, you can delete your account then.',
   done: 'Your account is deleted.',
   appleAccessLeft: {
     title: 'Remove the app from Apple',

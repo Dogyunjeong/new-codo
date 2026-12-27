@@ -2,8 +2,8 @@ import type { StepDetails } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { BottomSheet } from '../common/BottomSheet'
+import { SheetClosedObserver } from '../common/SheetClosedObserver'
 import { feedTestIds } from './feedTestIds'
-import { ModalGoneSignal } from './ModalGoneSignal'
 import { ReportStepContent } from './ReportStepContent'
 
 interface ReportStepSheetProps {
@@ -35,7 +35,7 @@ export const ReportStepSheet: React.FC<ReportStepSheetProps> = ({
       title={t(isReported ? 'feed.reportStep.reported.title' : 'feed.reportStep.title')}
       testID={isReported ? feedTestIds.reportStep.reportedSheet : feedTestIds.reportStep.sheet}
     >
-      <ModalGoneSignal onModalGone={onGone} />
+      <SheetClosedObserver onClosed={onGone} />
       <ReportStepContent
         step={step}
         isSheetOpen={isVisible}

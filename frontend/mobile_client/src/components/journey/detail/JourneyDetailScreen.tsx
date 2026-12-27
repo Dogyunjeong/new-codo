@@ -1,7 +1,7 @@
-import { useRouter } from 'expo-router'
 import React from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useJourneyDetail } from '../../../hooks/journey/detail/useJourneyDetail'
+import { useGoBackOr } from '../../../hooks/useGoBackOr'
 import { JourneyDetailFrame } from './JourneyDetailFrame'
 import { JourneyDetailSkeleton } from './JourneyDetailSkeleton'
 import { JourneyLoadError } from './JourneyLoadError'
@@ -14,20 +14,11 @@ interface JourneyDetailScreenProps {
 }
 
 export const JourneyDetailScreen: React.FC<JourneyDetailScreenProps> = ({ journeyId }) => {
-  const router = useRouter()
   const { user } = useAuth()
   const journeyDetail = useJourneyDetail(journeyId, user?.userId)
   const { state, retry } = journeyDetail
 
-  const handleBackPress = () => {
-    if (router.canGoBack()) {
-      router.back()
-      return
-    }
-
-    // A link opened directly has no earlier screen.
-    router.replace('/')
-  }
+  const handleBackPress = useGoBackOr('/')
 
   if (state.status === 'loading') {
     return (

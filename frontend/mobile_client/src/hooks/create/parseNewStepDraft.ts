@@ -1,6 +1,6 @@
 import type { StepInspiration, StepMoment } from '@base/shared-types'
 import {
-  NewStepFormValues,
+  NewStepDraft,
   STEP_CONTENT_MAX_LENGTH,
   STEP_PHOTOS_MAX_COUNT,
 } from '../../components/create/newStepTypes'
@@ -70,7 +70,7 @@ const parseJson = (storedText: string): unknown => {
  * Reads a stored draft without trusting it: an older version of the app may have
  * written it. A field that makes no sense is left empty, so the text survives.
  */
-export const parseNewStepDraft = (storedText: string): NewStepFormValues | null => {
+export const parseNewStepDraft = (storedText: string): NewStepDraft | null => {
   const storedFields = parseJson(storedText)
 
   if (!isStoredFields(storedFields)) {
@@ -78,6 +78,7 @@ export const parseNewStepDraft = (storedText: string): NewStepFormValues | null 
   }
 
   return {
+    stepId: isFilledText(storedFields.stepId) ? storedFields.stepId : null,
     journeyId: isFilledText(storedFields.journeyId) ? storedFields.journeyId : null,
     content: parseContent(storedFields.content),
     photoUris: parsePhotoUris(storedFields.photoUris),

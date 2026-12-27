@@ -16,7 +16,6 @@ import type {
   UserSummary,
   UsernameCheck,
 } from '@base/shared-types';
-import { AuthService } from './AuthService';
 
 export interface UpdateOwnProfileInput {
   /** Leave out when it did not change: people without a name are shown by their username. */
@@ -30,11 +29,9 @@ export interface UpdateOwnProfileInput {
 export class ProfileService {
   private static instance: ProfileService;
   private apiClientManager: ApiClientManager;
-  private authService: AuthService;
 
   private constructor() {
     this.apiClientManager = ApiClientManager.getInstance();
-    this.authService = AuthService.getInstance();
   }
 
   static getInstance(): ProfileService {
@@ -129,6 +126,17 @@ export class ProfileService {
     return journey;
   }
 
+  /** False when the journey could not be deleted. */
+  async deleteJourney(journeyId: string): Promise<boolean> {
+    try {
+      await this.profileController.deleteJourney(journeyId);
+      return true;
+    } catch (error) {
+      console.error('[ProfileService] Failed to delete journey:', error);
+      return false;
+    }
+  }
+
   // ----- Following -----
 
   async getFollowers(userId: string): Promise<UserSummary[]> {
@@ -149,65 +157,5 @@ export class ProfileService {
 
   async unfollowUser(userId: string): Promise<void> {
     return this.profileController.unfollowUser(userId);
-  }
-
-  // ----- Old screens only: remove together with them -----
-
-  async getUserJourneys(userId?: string): Promise<Journey[]> {
-    try {
-      let targetUserId = userId;
-
-      if (!targetUserId) {
-        const currentUser = await this.authService.getCurrentUser();
-        targetUserId = currentUser?.userId;
-      }
-
-      if (!targetUserId) {
-        console.warn('[ProfileService] No user ID available for fetching journeys');
-        return [];
-      }
-
-      return await this.profileController.getUserJourneys(targetUserId);
-    } catch (error) {
-      console.error('[ProfileService] Failed to fetch user journeys:', error);
-      return [];
-    }
-  }
-
-  async deleteJourney(goalId: string): Promise<boolean> {
-    try {
-      await this.profileController.deleteJourney(goalId);
-      return true;
-    } catch (error) {
-      console.error('[ProfileService] Failed to delete journey:', error);
-      return false;
-    }
-  }
-
-  async getJourney(goalId: string): Promise<Journey | null> {
-    try {
-      const { journey } = await this.profileController.getJourney(goalId);
-      return journey;
-    } catch (error) {
-      console.error('[ProfileService] Failed to fetch journey:', error);
-      return null;
-    }
-  }
-
-  setAccessToken(token: string): void {
-    this.profileController.setAccessToken(token);
-  }
-
-  // Backward compatibility aliases
-  async getUserGoals(userId?: string): Promise<Journey[]> {
-    return this.getUserJourneys(userId);
-  }
-
-  async getGoal(goalId: string): Promise<Journey | null> {
-    return this.getJourney(goalId);
-  }
-
-  async deleteGoal(goalId: string): Promise<boolean> {
-    return this.deleteJourney(goalId);
   }
 }

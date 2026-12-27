@@ -12,6 +12,8 @@ export type SignInErrorCode =
   | 'signInTooOld'
   /** Meanwhile somebody else, or nobody, is signed in. */
   | 'accountChanged'
+  /** The login was deleted, or its password changed elsewhere. Firebase doesn't say which. */
+  | 'sessionEnded'
   | 'usernameTaken'
   | 'usernameNotAllowed'
   | 'unknown';

@@ -2,7 +2,7 @@ import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { SkeletonBlock } from './SkeletonBlock'
+import { SkeletonBlock } from '../common/SkeletonBlock'
 
 /** The shape of a JourneyRow while journeys load. */
 export const JourneyRowSkeleton: React.FC = () => {

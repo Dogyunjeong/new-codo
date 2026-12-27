@@ -1,13 +1,10 @@
-import { useRouter } from 'expo-router'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { Theme } from '../../../constants/theme'
 import { useFollowLists } from '../../../hooks/profile/useFollowLists'
 import { useProfileNavigation } from '../../../hooks/profile/useProfileNavigation'
-import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { useGoBackOr } from '../../../hooks/useGoBackOr'
 import { EmptyState, ErrorState, ScreenHeader } from '../../common'
+import { ScreenFrame } from '../../common/ScreenFrame'
 import { getOtherPersonsPeople, getOwnPeople } from './followListPeople'
 import { FollowListSkeleton } from './FollowListSkeleton'
 import { FollowListTabs } from './FollowListTabs'
@@ -22,9 +19,7 @@ interface FollowListScreenProps {
 
 export const FollowListScreen: React.FC<FollowListScreenProps> = ({ userId, initialTab }) => {
   const { t } = useTranslation()
-  const router = useRouter()
   const { openHomeTab } = useProfileNavigation()
-  const styles = useThemedStyles(createStyles)
   const [activeTab, setActiveTab] = useState(initialTab)
   const { status, lists, ownUserId, isOwnList, isRefreshing, refresh, retry } =
     useFollowLists(userId)
@@ -36,15 +31,7 @@ export const FollowListScreen: React.FC<FollowListScreenProps> = ({ userId, init
     ? t('profile.follow.list.username', { username: lists.username })
     : t('profile.follow.list.fallbackTitle')
 
-  const handleBackPress = () => {
-    if (router.canGoBack()) {
-      router.back()
-      return
-    }
-
-    // A link opened directly in the browser has no earlier screen.
-    router.replace('/')
-  }
+  const handleBackPress = useGoBackOr('/')
 
   const renderPeople = () => {
     if (status === 'error') {
@@ -72,7 +59,7 @@ export const FollowListScreen: React.FC<FollowListScreenProps> = ({ userId, init
 
   if (status === 'notFound') {
     return (
-      <SafeAreaView style={styles.screen}>
+      <ScreenFrame>
         <ScreenHeader testID={followTestIds.listHeader} title={title} onBackPress={handleBackPress} />
         <EmptyState
           title={t('profile.follow.list.notFound.title')}
@@ -80,12 +67,12 @@ export const FollowListScreen: React.FC<FollowListScreenProps> = ({ userId, init
           actionLabel={t('common.actions.goHome')}
           onActionPress={openHomeTab}
         />
-      </SafeAreaView>
+      </ScreenFrame>
     )
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <ScreenFrame>
       <ScreenHeader testID={followTestIds.listHeader} title={title} onBackPress={handleBackPress} />
       <FollowListTabs
         activeTab={activeTab}
@@ -93,14 +80,6 @@ export const FollowListScreen: React.FC<FollowListScreenProps> = ({ userId, init
         totals={shownPeople && shownPeople.totals}
       />
       {renderPeople()}
-    </SafeAreaView>
+    </ScreenFrame>
   )
 }
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    screen: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
-  })

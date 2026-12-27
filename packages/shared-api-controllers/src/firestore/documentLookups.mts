@@ -6,7 +6,10 @@ import {
   getDocsFromServer,
   query,
   where,
+  type DocumentData,
   type DocumentReference,
+  type Query,
+  type QueryDocumentSnapshot,
 } from 'firebase/firestore';
 import { MAX_IN_FILTER_VALUES, splitIntoChunks } from './chunks.mts';
 import type { FirestoreContext } from './FirestoreContext.mts';
@@ -34,18 +37,31 @@ export const getEntityIfReadable = async <T,>(ref: DocumentReference): Promise<T
   }
 };
 
+/**
+ * Find documents by many ids. One `in` filter takes only so many of them, so
+ * this asks for a chunk of ids per query.
+ */
+export const fetchDocumentsByIds = async (
+  ids: string[],
+  toQuery: (idChunk: string[]) => Query,
+): Promise<QueryDocumentSnapshot<DocumentData>[]> => {
+  const snapshots = await Promise.all(
+    splitIntoChunks(ids, MAX_IN_FILTER_VALUES).map((idChunk) =>
+      getDocsFromServer(toQuery(idChunk)),
+    ),
+  );
+  return snapshots.flatMap((snapshot) => snapshot.docs);
+};
+
 /** Read many users with as few queries as possible, keyed by user id. */
 export const getUsersById = async (
   ctx: FirestoreContext,
   userIds: string[],
 ): Promise<Map<string, StoredUser>> => {
-  const uniqueUserIds = [...new Set(userIds)];
-  const userChunks = await Promise.all(
-    splitIntoChunks(uniqueUserIds, MAX_IN_FILTER_VALUES).map((userIdChunk) =>
-      getDocsFromServer(query(collection(ctx.db, 'users'), where(documentId(), 'in', userIdChunk))),
-    ),
+  const docs = await fetchDocumentsByIds([...new Set(userIds)], (userIdChunk) =>
+    query(collection(ctx.db, 'users'), where(documentId(), 'in', userIdChunk)),
   );
-  const users = userChunks.flatMap((snapshot) => snapshotsToEntities<StoredUser>(snapshot));
+  const users = snapshotsToEntities<StoredUser>({ docs });
 
   return new Map(users.map((user) => [user.id, user]));
 };

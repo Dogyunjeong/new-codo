@@ -50,6 +50,11 @@ export interface StepDetails {
 }
 
 export interface CreateStepRequest {
+  /**
+   * Chosen before the first try and kept for every next one, so that trying again
+   * never saves the step twice. Without it, every request saves a new step.
+   */
+  stepId?: string;
   journeyId: string;
   content: string;
   mediaFiles: UploadedMediaFile[];

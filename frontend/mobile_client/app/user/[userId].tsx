@@ -1,21 +1,13 @@
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams } from 'expo-router'
 import { ProfileView } from '../../src/components/profile/view/ProfileView'
 import { useAuth } from '../../src/contexts/AuthContext'
+import { useGoBackOr } from '../../src/hooks/useGoBackOr'
 
 export default function UserProfileRoute() {
-  const router = useRouter()
   const { user } = useAuth()
   const { userId } = useLocalSearchParams<{ userId: string }>()
 
-  const handleBackPress = () => {
-    if (router.canGoBack()) {
-      router.back()
-      return
-    }
-
-    // A link opened directly in the browser has no earlier screen.
-    router.replace('/')
-  }
+  const handleBackPress = useGoBackOr('/')
 
   return (
     <ProfileView

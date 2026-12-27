@@ -1,5 +1,12 @@
 import { createURL } from 'expo-linking'
 import { Platform, Share } from 'react-native'
+import {
+  copyInBrowser,
+  hasBrowserShareSheet,
+  openBrowserShareSheet,
+  SHARE_SHEET_DISMISSED_ERROR,
+  ShareOutcome,
+} from '../../sharing/browserShareSheet'
 
 export interface SharedLink {
   message: string
@@ -7,44 +14,28 @@ export interface SharedLink {
   path: string
 }
 
-export type ShareResult = 'shared' | 'copied'
-
-const isAbortError = (error: unknown): boolean =>
-  error instanceof Error && error.name === 'AbortError'
-
-const copyInBrowser = async (url: string): Promise<ShareResult> => {
-  await navigator.clipboard.writeText(url)
-  return 'copied'
-}
-
-const shareInBrowser = async ({ message, path }: SharedLink): Promise<ShareResult> => {
+const shareInBrowser = async ({ message, path }: SharedLink): Promise<ShareOutcome> => {
   const url = createURL(path)
 
-  if (typeof navigator.share !== 'function') {
+  if (!hasBrowserShareSheet()) {
     return copyInBrowser(url)
   }
 
   try {
-    await navigator.share({ text: message, url })
-    return 'shared'
-  } catch (error) {
-    // The person closed the share window, which is not a failure.
-    if (isAbortError(error)) {
-      return 'shared'
-    }
-
+    return await openBrowserShareSheet({ text: message, url }, [SHARE_SHEET_DISMISSED_ERROR])
+  } catch {
     return copyInBrowser(url)
   }
 }
 
-const shareOnPhone = async ({ message, path }: SharedLink): Promise<ShareResult> => {
+const shareOnPhone = async ({ message, path }: SharedLink): Promise<ShareOutcome> => {
   // Android has no separate field for a link, so it goes into the message.
   await Share.share({ message: `${message}\n${createURL(path)}` })
-  return 'shared'
+  return 'shareSheetClosed'
 }
 
-/** Many desktop browsers have no share window, so the web can fall back to copying the link. */
-export const shareLink = (link: SharedLink): Promise<ShareResult> => {
+/** In a browser the link is copied when there is no share sheet, or when it fails. */
+export const shareLink = (link: SharedLink): Promise<ShareOutcome> => {
   if (Platform.OS === 'web') {
     return shareInBrowser(link)
   }

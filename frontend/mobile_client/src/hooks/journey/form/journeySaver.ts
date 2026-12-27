@@ -1,7 +1,8 @@
 import type { UpdateJourneyRequest } from '@base/shared-types'
 import { ProfileService } from '../../../services/ProfileService'
+import { findLostJourneyId, UnansweredCreate } from './findLostJourney'
 import { getChangedJourneyFields, JourneyFormValues, trimJourneyTexts } from './journeyFormValues'
-import { createJourneyWriteQueue, getJourneyWriteQueue } from './journeyWriteQueue'
+import { createWriteQueue, getWriteQueue } from '../writeQueue'
 
 export interface SavedJourney {
   journeyId: string
@@ -48,17 +49,54 @@ const getFieldsToWrite = (
 /** `openedJourney` is the journey being edited; without it the first save creates one. */
 export const createJourneySaver = (openedJourney?: SavedJourney): JourneySaver => {
   const writeQueue = openedJourney
-    ? getJourneyWriteQueue(openedJourney.journeyId)
-    : createJourneyWriteQueue()
+    ? getWriteQueue(`journeys/${openedJourney.journeyId}`)
+    : createWriteQueue()
   let storedJourney: StoredJourney | undefined = openedJourney && {
     journeyId: openedJourney.journeyId,
     possibleValues: [openedJourney.values],
   }
+  let unansweredCreate: (UnansweredCreate & { values: JourneyFormValues }) | undefined
 
   const createJourney = async (values: JourneyFormValues): Promise<string> => {
-    const { id } = await ProfileService.getInstance().createJourney(trimJourneyTexts(values))
-    storedJourney = { journeyId: id, possibleValues: [values] }
-    return id
+    const journeyToCreate = trimJourneyTexts(values)
+    const startedAt = new Date()
+
+    try {
+      const { id } = await ProfileService.getInstance().createJourney(journeyToCreate)
+      storedJourney = { journeyId: id, possibleValues: [values] }
+      return id
+    } catch (error) {
+      if (isConnectionLost(error)) {
+        unansweredCreate = { title: journeyToCreate.title, startedAt, values }
+      }
+
+      throw error
+    }
+  }
+
+  /** Without this, trying again would make a second journey, and an undo would miss the first. */
+  const checkUnansweredCreate = async (): Promise<void> => {
+    if (!unansweredCreate) {
+      return
+    }
+
+    const journeyId = await findLostJourneyId(unansweredCreate)
+
+    if (journeyId) {
+      storedJourney = { journeyId, possibleValues: [unansweredCreate.values] }
+    }
+
+    unansweredCreate = undefined
+  }
+
+  const writeValues = async (values: JourneyFormValues): Promise<string> => {
+    await checkUnansweredCreate()
+
+    if (storedJourney) {
+      return updateJourney(storedJourney, values)
+    }
+
+    return createJourney(values)
   }
 
   const updateJourney = async (
@@ -88,6 +126,12 @@ export const createJourneySaver = (openedJourney?: SavedJourney): JourneySaver =
 
   /** False when it is worth trying again. */
   const tryToUndoSaves = async (): Promise<boolean> => {
+    try {
+      await checkUnansweredCreate()
+    } catch (error) {
+      return !isConnectionLost(error)
+    }
+
     if (!storedJourney) {
       return true
     }
@@ -118,10 +162,7 @@ export const createJourneySaver = (openedJourney?: SavedJourney): JourneySaver =
   return {
     // One write after the other, each time only what is still different. So one form
     // never creates two journeys, however often the person tries again.
-    save: (values) =>
-      writeQueue.add(() =>
-        storedJourney ? updateJourney(storedJourney, values) : createJourney(values)
-      ),
+    save: (values) => writeQueue.add(() => writeValues(values)),
     undoSaves: () => {
       writeQueue.add(() => undoSavesWithRetries(UNDO_ATTEMPTS_COUNT))
     },

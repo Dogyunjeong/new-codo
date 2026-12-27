@@ -3,6 +3,7 @@ import { resolve } from 'path';
 
 export default defineConfig({
   test: {
+    passWithNoTests: true,
     globals: true,
     environment: 'node',
     include: ['**/*.test.ts', '**/*.test.mts', '**/*.spec.ts', '**/*.spec.mts'],

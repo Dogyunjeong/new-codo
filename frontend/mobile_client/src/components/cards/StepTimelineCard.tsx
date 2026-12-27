@@ -1,3 +1,4 @@
+import type { StepDetails } from '@base/shared-types'
 import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
@@ -7,23 +8,22 @@ import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { formatLongDate } from './cardDates'
-import { CardIconButton } from './CardIconButton'
-import { StepCardData } from './cardTypes'
+import { CardIconButton, ICON_BUTTON_SIDE_SPACE } from './CardIconButton'
+import { StepActionsRow } from './StepActionsRow'
 import { StepContent } from './StepContent'
 import { getMainStepKind, getStepKindIcon, getStepKindLabelKey } from './stepKinds'
 import { StepPhotos } from './StepPhotos'
-import { StepReactionCounts } from './StepReactionCounts'
 
-export interface StepTimelineCardProps {
-  step: StepCardData
+interface StepTimelineCardProps {
+  step: StepDetails
   /** Opens the step, from its text */
-  onPress?: (step: StepCardData) => void
-  onPhotoPress?: (step: StepCardData, photoIndex: number) => void
-  onLikePress?: (step: StepCardData) => void
-  onCommentPress?: (step: StepCardData) => void
-  onSavePress?: (step: StepCardData) => void
-  onSharePress?: (step: StepCardData) => void
-  onMorePress?: (step: StepCardData) => void
+  onPress?: (step: StepDetails) => void
+  onPhotoPress?: (step: StepDetails, photoIndex: number) => void
+  onLikePress?: (step: StepDetails) => void
+  onCommentPress?: (step: StepDetails) => void
+  onSavePress?: (step: StepDetails) => void
+  onSharePress?: (step: StepDetails) => void
+  onMorePress?: (step: StepDetails) => void
 }
 
 /** A step in a profile's or a journey's timeline, where the author is already known. */
@@ -69,41 +69,16 @@ export const StepTimelineCard: React.FC<StepTimelineCardProps> = ({
         onPhotoPress={onPhotoPress && ((photoIndex) => onPhotoPress(step, photoIndex))}
       />
 
-      <View style={styles.actions}>
-        <StepReactionCounts
-          step={step}
-          onLikePress={onLikePress}
-          onCommentPress={onCommentPress}
-          likeButtonTestID={testIds.timeline.likeButton(step.id)}
-          commentButtonTestID={testIds.timeline.commentButton(step.id)}
-        />
-        <View style={styles.saveAndShare}>
-          {onSavePress && (
-            <CardIconButton
-              iconName="bookmark"
-              isIconFilled={step.isSavedByMe}
-              onPress={() => onSavePress(step)}
-              accessibilityLabel={t('common.cards.save')}
-              isSelected={step.isSavedByMe}
-              testID={testIds.timeline.saveButton(step.id)}
-            />
-          )}
-          {onSharePress && (
-            <CardIconButton
-              iconName="share-nodes"
-              onPress={() => onSharePress(step)}
-              accessibilityLabel={t('common.cards.share')}
-              testID={testIds.timeline.shareButton(step.id)}
-            />
-          )}
-        </View>
-      </View>
+      <StepActionsRow
+        step={step}
+        onLikePress={onLikePress}
+        onCommentPress={onCommentPress}
+        onSavePress={onSavePress}
+        onSharePress={onSharePress}
+      />
     </View>
   )
 }
-
-/** Lines a 16px icon up with the card's edge while its press area stays 44px wide. */
-const ICON_BUTTON_SIDE_SPACE = (44 - 16) / 2
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -135,17 +110,6 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.secondaryText,
     },
     lastIconButton: {
-      marginRight: -ICON_BUTTON_SIDE_SPACE,
-    },
-    actions: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      // The 44px press areas already leave space above the icons.
-      marginTop: -theme.spacing.md,
-    },
-    saveAndShare: {
-      flexDirection: 'row',
       marginRight: -ICON_BUTTON_SIDE_SPACE,
     },
   })

@@ -1,23 +1,17 @@
-import { collection, collectionGroup, doc, documentId, getDocsFromServer, query, where } from 'firebase/firestore';
-import { MAX_IN_FILTER_VALUES, splitIntoChunks } from './chunks.mts';
+import { doc } from 'firebase/firestore';
 import { getEntityIfReadable, getUsersById } from './documentLookups.mts';
 import type { FirestoreContext } from './FirestoreContext.mts';
+import { getOwnReactions } from './ownReactions.mts';
+import { getPhotoUrls } from './postPhotos.mts';
 import { getQuotedUserIds, withoutQuotesOfMissingUsers } from './stepQuotes.mts';
-import { toAuthorDetails } from './userMappers.mts';
 import {
   DEFAULT_JOURNEY_CATEGORY,
-  FileTypes,
   type Journey,
   type ProgressPost,
   type StepDetails,
   type StoredUser,
 } from './types.mts';
-
-export const getPhotoUrls = (post: ProgressPost): string[] =>
-  (post.mediaFiles ?? [])
-    .filter((mediaFile) => mediaFile.type === FileTypes.MediaType.IMAGE)
-    .map((mediaFile) => mediaFile.originalUrl ?? mediaFile.gcsUrl)
-    .filter((photoUrl): photoUrl is string => Boolean(photoUrl));
+import { toAuthorDetails } from './userMappers.mts';
 
 const getJourneysById = async (
   ctx: FirestoreContext,
@@ -32,53 +26,6 @@ const getJourneysById = async (
   const readableJourneys = journeys.filter((journey): journey is Journey => journey !== null);
 
   return new Map(readableJourneys.map((journey) => [journey.id, journey]));
-};
-
-const getLikedPostIds = async (ctx: FirestoreContext, postIds: string[]): Promise<Set<string>> => {
-  const currentUid = ctx.getCurrentUid();
-
-  if (!currentUid) {
-    return new Set();
-  }
-
-  const likeChunks = await Promise.all(
-    splitIntoChunks(postIds, MAX_IN_FILTER_VALUES).map((postIdChunk) =>
-      getDocsFromServer(
-        query(
-          collectionGroup(ctx.db, 'likes'),
-          where('userId', '==', currentUid),
-          where('postId', 'in', postIdChunk),
-        ),
-      ),
-    ),
-  );
-
-  return new Set(
-    likeChunks.flatMap((snapshot) => snapshot.docs.map((like) => like.data().postId as string)),
-  );
-};
-
-const getSavedPostIds = async (ctx: FirestoreContext, postIds: string[]): Promise<Set<string>> => {
-  const currentUid = ctx.getCurrentUid();
-
-  if (!currentUid) {
-    return new Set();
-  }
-
-  const savedStepChunks = await Promise.all(
-    splitIntoChunks(postIds, MAX_IN_FILTER_VALUES).map((postIdChunk) =>
-      getDocsFromServer(
-        query(
-          collection(ctx.db, 'users', currentUid, 'savedSteps'),
-          where(documentId(), 'in', postIdChunk),
-        ),
-      ),
-    ),
-  );
-
-  return new Set(
-    savedStepChunks.flatMap((snapshot) => snapshot.docs.map((savedStep) => savedStep.id)),
-  );
 };
 
 const toStepJourney = (post: ProgressPost, journey: Journey | undefined): StepDetails['journey'] => {
@@ -131,13 +78,11 @@ export const buildStepDetails = async (
   ctx: FirestoreContext,
   posts: ProgressPost[],
 ): Promise<StepDetails[]> => {
-  const postIds = posts.map((post) => post.id);
   const userIds = [...posts.map((post) => post.userId), ...getQuotedUserIds(posts)];
-  const [usersById, journeysById, likedPostIds, savedPostIds] = await Promise.all([
+  const [usersById, journeysById, { likedPostIds, savedPostIds }] = await Promise.all([
     getUsersById(ctx, userIds),
     getJourneysById(ctx, posts.map((post) => post.journeyId)),
-    getLikedPostIds(ctx, postIds),
-    getSavedPostIds(ctx, postIds),
+    getOwnReactions(ctx, posts.map((post) => post.id)),
   ]);
 
   return withoutQuotesOfMissingUsers(posts, usersById).map((post) =>

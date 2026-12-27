@@ -7,7 +7,8 @@ import type { ShareFailureReason } from '../../hooks/create/shareFailure'
 import { useIosAnnouncement } from '../../hooks/create/useIosAnnouncement'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { Button } from '../common/Button'
+import { ToastActionButton } from '../common/ToastActionButton'
+import { createToastStyles } from '../common/toastStyles'
 import { createTestIds } from './createTestIds'
 
 interface ShareErrorNoticeProps {
@@ -49,57 +50,41 @@ export const ShareErrorNotice: React.FC<ShareErrorNoticeProps> = ({
         {message}
       </Text>
       {isInspirationRefused && (
-        <Button
+        <ToastActionButton
           testID={createTestIds.shareErrorRemoveInspirationButton}
           title={t('create.removeRefusedInspiration')}
           accessibilityLabel={t('create.inspiration.remove')}
-          variant="ghost"
-          disabled={isRemoveDisabled}
+          isDisabled={isRemoveDisabled}
           onPress={onRemoveInspiration}
-          style={styles.actionButton}
-          textStyle={styles.actionTitle}
         />
       )}
       {!isInspirationRefused && (
-        <Button
+        <ToastActionButton
           testID={createTestIds.shareErrorRetryButton}
           title={t('create.tryAgain')}
-          variant="ghost"
-          disabled={isRetryDisabled}
+          isDisabled={isRetryDisabled}
           onPress={onRetry}
-          style={styles.actionButton}
-          textStyle={styles.actionTitle}
         />
       )}
     </View>
   )
 }
 
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
+const createStyles = (theme: Theme) => {
+  const toastStyles = createToastStyles(theme)
+
+  return StyleSheet.create({
     notice: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      minHeight: 48,
+      ...toastStyles.box,
       marginTop: theme.spacing.sm,
       marginBottom: theme.spacing.lg,
       marginHorizontal: theme.spacing.lg,
       paddingLeft: theme.spacing.lg,
       paddingRight: theme.spacing.sm,
-      borderRadius: theme.borderRadius.lg,
-      backgroundColor: theme.colors.primary,
     },
     message: {
-      ...theme.typography.body,
-      flex: 1,
+      ...toastStyles.message,
       paddingVertical: theme.spacing.md,
-      color: theme.colors.onPrimary,
-    },
-    actionButton: {
-      paddingHorizontal: theme.spacing.sm,
-    },
-    actionTitle: {
-      color: theme.colors.onPrimary,
     },
   })
+}

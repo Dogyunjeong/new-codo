@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import type { ConfirmDialogProps } from '../../components/common/ConfirmDialog'
 import { useToast } from '../../components/common/Toast'
 import type { PersonListItem } from '../../components/discover/discoverTypes'
-import { ProfileService } from '../../services/ProfileService'
-import { recordFollowChange, useFollowChanges } from './followChanges'
+import { setUserFollowed } from '../profile/setUserFollowed'
+import { recordDiscoverFollow, useDiscoverFollowRecord } from './discoverFollowRecord'
 
 interface FollowToggle {
   /** The given people, with the follows changed since they were loaded */
@@ -19,14 +19,13 @@ interface FollowToggle {
 interface FollowSave {
   userId: string
   isFollowed: boolean
-  save: () => Promise<void>
   failureMessage: string
 }
 
 export const useFollowToggle = (loadedPeople: PersonListItem[]): FollowToggle => {
   const { t } = useTranslation()
   const { showToast } = useToast()
-  const followChanges = useFollowChanges()
+  const followRecord = useDiscoverFollowRecord()
   // Kept after the dialog closes, so its title stays while it fades out.
   const [userToUnfollow, setUserToUnfollow] = useState<UserSummary>()
   const [isUnfollowDialogVisible, setIsUnfollowDialogVisible] = useState(false)
@@ -35,27 +34,27 @@ export const useFollowToggle = (loadedPeople: PersonListItem[]): FollowToggle =>
   const people = useMemo(
     () =>
       loadedPeople.map((person) => {
-        const followChange = followChanges[person.user.userId]
+        const recordedFollow = followRecord[person.user.userId]
 
-        if (!followChange || followChange.changedAt < person.followReadAt) {
+        if (!recordedFollow || recordedFollow.changedAt < person.followReadAt) {
           return person
         }
 
-        return { ...person, isFollowedByMe: followChange.isFollowed }
+        return { ...person, isFollowedByMe: recordedFollow.isFollowed }
       }),
-    [followChanges, loadedPeople],
+    [followRecord, loadedPeople],
   )
 
-  const saveFollow = async ({ userId, isFollowed, save, failureMessage }: FollowSave) => {
+  const saveFollow = async ({ userId, isFollowed, failureMessage }: FollowSave) => {
     savingUserIds.current.add(userId)
-    recordFollowChange(userId, isFollowed)
+    recordDiscoverFollow(userId, isFollowed)
 
     try {
-      await save()
+      await setUserFollowed(userId, isFollowed)
       // Recorded again, in case the people were read again just before the save.
-      recordFollowChange(userId, isFollowed)
+      recordDiscoverFollow(userId, isFollowed)
     } catch {
-      recordFollowChange(userId, !isFollowed)
+      recordDiscoverFollow(userId, !isFollowed)
       showToast({ message: failureMessage, variant: 'error' })
     } finally {
       savingUserIds.current.delete(userId)
@@ -66,7 +65,6 @@ export const useFollowToggle = (loadedPeople: PersonListItem[]): FollowToggle =>
     saveFollow({
       userId,
       isFollowed: true,
-      save: () => ProfileService.getInstance().followUser(userId),
       failureMessage: t('discover.followFailed', { name: displayName }),
     })
 
@@ -74,7 +72,6 @@ export const useFollowToggle = (loadedPeople: PersonListItem[]): FollowToggle =>
     saveFollow({
       userId,
       isFollowed: false,
-      save: () => ProfileService.getInstance().unfollowUser(userId),
       failureMessage: t('discover.unfollowFailed', { name: displayName }),
     })
 

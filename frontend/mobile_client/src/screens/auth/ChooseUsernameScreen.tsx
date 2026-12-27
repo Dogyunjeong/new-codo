@@ -1,14 +1,14 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
-import { AuthMessageBox } from '../../components/auth/AuthMessageBox'
+import { AuthHeading } from '../../components/auth/AuthHeading'
 import { AuthScreenFrame } from '../../components/auth/AuthScreenFrame'
 import { authTestIds } from '../../components/auth/authTestIds'
 import { TermsLine } from '../../components/auth/TermsLine'
 import { UsernameField } from '../../components/auth/UsernameField'
 import { UsernameSuggestionPanel } from '../../components/auth/UsernameSuggestionPanel'
 import { Button } from '../../components/common/Button'
-import { fontFamilies, Theme } from '../../constants/theme'
+import { Theme } from '../../constants/theme'
 import { useChooseUsernameForm } from '../../hooks/auth/useChooseUsernameForm'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 
@@ -32,20 +32,21 @@ export const ChooseUsernameScreen: React.FC = () => {
     goBackToSuggestions,
     submit,
   } = useChooseUsernameForm()
-  const message = messageKey && t(messageKey)
 
   return (
-    <AuthScreenFrame message={message} contentStyle={styles.content}>
-      <View style={styles.introduction}>
-        <Text accessibilityRole="header" style={styles.title}>
-          {t('auth.chooseUsername.title')}
-        </Text>
-        <Text style={styles.lead}>
-          {t(isTypingOwn ? 'auth.chooseUsername.typingLead' : 'auth.chooseUsername.suggestionLead')}
-        </Text>
-      </View>
-      {message && <AuthMessageBox message={message} />}
-
+    <AuthScreenFrame
+      introduction={
+        <AuthHeading
+          title={t('auth.chooseUsername.title')}
+          lead={t(
+            isTypingOwn ? 'auth.chooseUsername.typingLead' : 'auth.chooseUsername.suggestionLead'
+          )}
+          style={styles.heading}
+        />
+      }
+      messageKey={messageKey}
+      contentStyle={styles.content}
+    >
       {!isTypingOwn && (
         <UsernameSuggestionPanel
           suggestedUsername={suggestedUsername}
@@ -99,20 +100,8 @@ const createStyles = (theme: Theme) =>
       paddingTop: 72,
       paddingBottom: theme.spacing.xxl,
     },
-    introduction: {
+    heading: {
       gap: theme.spacing.sm,
-    },
-    title: {
-      fontFamily: fontFamilies.regular,
-      fontSize: 28,
-      lineHeight: 36,
-      textAlign: 'center',
-      color: theme.colors.primaryText,
-    },
-    lead: {
-      ...theme.typography.body,
-      textAlign: 'center',
-      color: theme.colors.secondaryText,
     },
     // Sits at the bottom of a screen with room to spare.
     finish: {

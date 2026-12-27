@@ -7,7 +7,7 @@ import { AccountDeletionError } from '../../services/auth/AccountDeletionError'
 import type { ConfirmedIdentity } from '../../services/auth/identityConfirmation'
 import {
   DeleteAccountMessageKey,
-  getAccountChangedMessageKey,
+  getSignedOutMessageKey,
   getUnfinishedMessageKey,
 } from './deleteAccountMessages'
 import { useAccountDeletedNotice } from './useAccountDeletedNotice'
@@ -36,10 +36,10 @@ export const useDeleteAccount = () => {
       return
     }
 
-    const accountChangedMessageKey = getAccountChangedMessageKey(error)
+    const signedOutMessageKey = getSignedOutMessageKey(error)
 
-    if (accountChangedMessageKey) {
-      showToast({ message: t(accountChangedMessageKey), variant: 'error' })
+    if (signedOutMessageKey) {
+      showToast({ message: t(signedOutMessageKey), variant: 'error' })
       return
     }
 

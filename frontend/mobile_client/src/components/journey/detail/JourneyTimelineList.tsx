@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Theme } from '../../../constants/theme'
 import { useTheme } from '../../../hooks/useTheme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { StepCardData, StepTimelineCard } from '../../cards'
+import { StepTimelineCard } from '../../cards/StepTimelineCard'
 import { journeyTestIds } from '../journeyTestIds'
 
 interface JourneyTimelineListProps {
@@ -15,9 +15,9 @@ interface JourneyTimelineListProps {
   noStepsNotice: ReactElement
   isRefreshing: boolean
   onRefresh: () => void
-  onStepPress: (step: StepCardData) => void
-  onStepLikePress: (step: StepCardData) => void
-  onStepMorePress: (step: StepCardData) => void
+  onStepPress: (step: StepDetails) => void
+  onStepLikePress: (step: StepDetails) => void
+  onStepMorePress: (step: StepDetails) => void
 }
 
 export const JourneyTimelineList: React.FC<JourneyTimelineListProps> = ({

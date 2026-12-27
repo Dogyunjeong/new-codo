@@ -1,7 +1,7 @@
 import type { JourneySummary, StepDetails, UserProfile } from '@base/shared-types'
 import { PostService } from '../../../services/PostService'
 import { ProfileService } from '../../../services/ProfileService'
-import { isPermissionDenied } from '../isPermissionDenied'
+import { isJourneyAccessDenied } from '../isJourneyAccessDenied'
 import { requireServerConnection } from '../requireServerConnection'
 
 export interface JourneyDetail {
@@ -59,7 +59,7 @@ export const loadJourneyDetail = async (
   try {
     return await loadReadableJourneyDetail(journeyId, viewerId)
   } catch (error) {
-    if (isPermissionDenied(error)) {
+    if (isJourneyAccessDenied(error)) {
       return null
     }
 

@@ -1,8 +1,6 @@
 import axios from 'axios';
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 
-import ExpectedServerError from '../error/ExpectedServerError.mts';
-
 export interface ResponseType<T> extends Partial<AxiosResponse<T>> {
   data: T;
 }
@@ -33,7 +31,6 @@ export interface IRequest {
 class HttpRequest implements IRequest {
   private _instance: AxiosInstance;
   private _baseURl?: string;
-  private _fallbackUrls: string[] = [];
   private _isRefreshing = false;
   private _refreshSubscribers: Array<{ resolve: (token: string) => void; reject: (error: any) => void }> = [];
   private _onTokenRefresh?: () => Promise<string | null>;
@@ -134,17 +131,6 @@ class HttpRequest implements IRequest {
     );
   };
 
-  private _useFallback = async (fn: (url: string) => Promise<any>, err: Error): Promise<any> => {
-    for (const [index, fallBackUrl] of this._fallbackUrls.entries()) {
-      try {
-        return await fn(fallBackUrl);
-      } catch (error) {
-        if (index === this._fallbackUrls.length - 1) throw error;
-      }
-    }
-    throw err || new ExpectedServerError('No fallback url found');
-  };
-
   public setBaseUrl = (baseUrl: string) => {
     this._baseURl = baseUrl;
     this._instance.defaults.baseURL = baseUrl;
@@ -157,87 +143,59 @@ class HttpRequest implements IRequest {
   public request: typeof axios.request = async <T = any, R = AxiosResponse<T>>(
     config: RequestConfig,
   ): Promise<R> => {
-    return this._instance.request(config).catch(async (error) => {
-      return this._useFallback(async (fallbackUrl) => {
-        return this._instance.request({
-          ...config,
-          url: `${fallbackUrl}${config.url}`,
-        });
-      }, error);
-    });
+    return this._instance.request(config);
   };
+
   public get: typeof axios.get = async <T = any, R = AxiosResponse<T>>(
     url: string,
     config?: RequestConfig,
   ): Promise<R> => {
-    return this._instance.get(url, config).catch(async (error) => {
-      return this._useFallback(async (fallbackUrl) => {
-        return this._instance.get(`${fallbackUrl}${url}`, config);
-      }, error);
-    });
+    return this._instance.get(url, config);
   };
+
   public delete: typeof axios.delete = async <T = any, R = AxiosResponse<T>>(
     url: string,
     config?: RequestConfig,
   ): Promise<R> => {
-    return this._instance.delete(url, config).catch(async (error) => {
-      return this._useFallback(async (fallbackUrl) => {
-        return this._instance.delete(`${fallbackUrl}${url}`, config);
-      }, error);
-    });
+    return this._instance.delete(url, config);
   };
+
   public head: typeof axios.head = async <T = any, R = AxiosResponse<T>>(
     url: string,
     config?: RequestConfig,
   ): Promise<R> => {
-    return this._instance.head(url, config).catch(async (error) => {
-      return this._useFallback(async (fallbackUrl) => {
-        return this._instance.head(`${fallbackUrl}${url}`, config);
-      }, error);
-    });
+    return this._instance.head(url, config);
   };
+
   public options: typeof axios.options = async <T = any, R = AxiosResponse<T>>(
     url: string,
     config?: RequestConfig,
   ): Promise<R> => {
-    return this._instance.options(url, config).catch(async (error) => {
-      return this._useFallback(async (fallbackUrl) => {
-        return this._instance.options(`${fallbackUrl}${url}`, config);
-      }, error);
-    });
+    return this._instance.options(url, config);
   };
+
   public post: typeof axios.post = async <T = any, R = AxiosResponse<T>>(
     url: string,
     data?: any,
     config?: RequestConfig,
   ): Promise<R> => {
-    return this._instance.post(url, data, config).catch(async (error) => {
-      return this._useFallback(async (fallbackUrl) => {
-        return this._instance.post(`${fallbackUrl}${url}`, data, config);
-      }, error);
-    });
+    return this._instance.post(url, data, config);
   };
+
   public put: typeof axios.put = async <T = any, R = AxiosResponse<T>>(
     url: string,
     data?: any,
     config?: RequestConfig,
   ): Promise<R> => {
-    return this._instance.put(url, data, config).catch(async (error) => {
-      return this._useFallback(async (fallbackUrl) => {
-        return this._instance.put(`${fallbackUrl}${url}`, data, config);
-      }, error);
-    });
+    return this._instance.put(url, data, config);
   };
+
   public patch: typeof axios.patch = async <T = any, R = AxiosResponse<T>>(
     url: string,
     data?: any,
     config?: RequestConfig,
   ): Promise<R> => {
-    return this._instance.patch(url, data, config).catch(async (error) => {
-      return this._useFallback(async (fallbackUrl) => {
-        return this._instance.patch(`${fallbackUrl}${url}`, data, config);
-      }, error);
-    });
+    return this._instance.patch(url, data, config);
   };
 }
 

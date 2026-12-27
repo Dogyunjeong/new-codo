@@ -12,6 +12,7 @@ import {
 import type { FirestoreContext } from './FirestoreContext.mts';
 import { getHiddenUserIds, toVisiblePosts } from './hiddenUsers.mts';
 import { snapshotToEntity, snapshotsToEntities } from './mappers.mts';
+import { toHashtag } from './searchText.mts';
 import type { Journey, ProgressPost } from './types.mts';
 import { fetchVisibleEntities } from './visibleEntities.mts';
 
@@ -23,6 +24,12 @@ export const onlyPublicPosts = where('isPrivate', '==', false);
 
 /** The id settles the order of posts created in the same millisecond. */
 export const newestPostsFirst = [orderBy('createdAt', 'desc'), orderBy(documentId(), 'desc')];
+
+export const publicPostsWithHashtag = (hashtag: string): QueryConstraint[] => [
+  onlyPublicPosts,
+  where('hashtags', 'array-contains', toHashtag(hashtag)),
+  ...newestPostsFirst,
+];
 
 /**
  * From the server only, like every list here: without a connection the cache

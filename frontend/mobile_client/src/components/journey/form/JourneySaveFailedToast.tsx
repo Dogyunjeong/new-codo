@@ -5,7 +5,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { testIds } from '../../../constants/testIds'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { Button } from '../../common'
+import { ToastActionButton } from '../../common/ToastActionButton'
+import { createToastStyles } from '../../common/toastStyles'
 
 interface JourneySaveFailedToastProps {
   message: string
@@ -49,53 +50,33 @@ export const JourneySaveFailedToast: React.FC<JourneySaveFailedToastProps> = ({
         style={styles.toast}
       >
         <Text style={styles.message}>{message}</Text>
-        <Button
+        <ToastActionButton
           testID={testIds.common.retryButton}
           title={t('journey.form.tryAgain')}
-          variant="ghost"
-          disabled={isRetryDisabled}
+          isDisabled={isRetryDisabled}
           onPress={onRetry}
-          style={styles.retryButton}
-          textStyle={styles.retryTitle}
         />
       </View>
     </View>
   )
 }
 
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
+const createStyles = (theme: Theme) => {
+  const toastStyles = createToastStyles(theme)
+
+  return StyleSheet.create({
     position: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      alignItems: 'center',
-      paddingHorizontal: theme.spacing.lg,
+      ...toastStyles.position,
       // Only the toast itself takes touches, not the space beside it.
       pointerEvents: 'box-none',
     },
     toast: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      width: '100%',
-      maxWidth: 480,
-      minHeight: 48,
+      ...toastStyles.box,
+      ...toastStyles.boxWidth,
       paddingVertical: theme.spacing.xs,
       paddingLeft: theme.spacing.lg,
       paddingRight: theme.spacing.xs,
-      borderRadius: theme.borderRadius.lg,
-      backgroundColor: theme.colors.primary,
     },
-    message: {
-      ...theme.typography.body,
-      flex: 1,
-      color: theme.colors.onPrimary,
-    },
-    retryButton: {
-      paddingHorizontal: theme.spacing.sm,
-    },
-    retryTitle: {
-      color: theme.colors.onPrimary,
-    },
+    message: toastStyles.message,
   })
+}

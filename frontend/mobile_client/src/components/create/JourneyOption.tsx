@@ -2,11 +2,12 @@ import type { JourneySummary } from '@base/shared-types'
 import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Pill } from '../common/Pill'
+import { SheetRow } from '../common/SheetRow'
 import { createTestIds } from './createTestIds'
 import { JourneyTile } from './JourneyTile'
 
@@ -30,13 +31,13 @@ export const JourneyOption: React.FC<JourneyOptionProps> = ({ journey, isSelecte
     journey.stepsCount > 0 ? t(`common.cards.journeyActivity.${journey.activity}`) : ''
 
   return (
-    <Pressable
+    <SheetRow
+      pressedLook="faded"
       testID={createTestIds.journeyOption(journey.id)}
       onPress={() => onSelect(journey.id)}
       accessibilityRole="radio"
       accessibilityLabel={[journey.title, details, activity].filter(Boolean).join(', ')}
       aria-checked={isSelected}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >
       <JourneyTile journey={journey} />
       <View style={styles.texts}>
@@ -56,23 +57,12 @@ export const JourneyOption: React.FC<JourneyOptionProps> = ({ journey, isSelecte
           <FontAwesome6 name="check" size={16} color={theme.colors.primaryText} solid />
         )}
       </View>
-    </Pressable>
+    </SheetRow>
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      minHeight: 56,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.sm,
-    },
-    pressed: {
-      opacity: 0.7,
-    },
     texts: {
       flex: 1,
       minWidth: 0,

@@ -4,6 +4,7 @@ import { i18next } from '../i18n';
 import { AppleAuthService } from './auth/AppleAuthService';
 import { BiometricAuthService } from './auth/BiometricAuthService';
 import { EmailAuthService } from './auth/EmailAuthService';
+import { isSessionEndedError } from './auth/endedSession';
 import { GoogleAuthService } from './auth/GoogleAuthService';
 import {
   clearPendingProfile,
@@ -11,12 +12,10 @@ import {
   readPendingProfile,
   rememberPendingProfile,
 } from './auth/pendingProfile';
-import { isLoginGoneError } from './auth/loginExistence';
 import { loadSignedInUser, toAuthUser } from './auth/signedInUser';
 import { SignInError } from './auth/SignInError';
 import {
   forgetStartedDeletion,
-  isContentDeleted,
   readStartedDeletion,
   rememberStartedDeletion,
 } from './auth/startedDeletion';
@@ -82,7 +81,7 @@ const loadProfileSession = async (firebaseUser: FirebaseUser): Promise<Session> 
 
 const loadSessionOrUnfinishedDeletion = async (firebaseUser: FirebaseUser): Promise<Session> => {
   // Only the login is left. Loading the profile now could create a new one.
-  if (isContentDeleted(await readStartedDeletion(firebaseUser.uid))) {
+  if ((await readStartedDeletion(firebaseUser.uid)) === 'contentDeleted') {
     return createUnfinishedDeletionSession(firebaseUser);
   }
 
@@ -102,8 +101,8 @@ const loadSessionOrUnfinishedDeletion = async (firebaseUser: FirebaseUser): Prom
 
 const signOutOfFirebase = (): Promise<void> => signOut(getFirebaseAuth());
 
-/** Another device deleted the login. Trying again can't help, and Firebase may not have noticed yet. */
-const leaveGoneLogin = async (firebaseUser: FirebaseUser): Promise<void> => {
+/** Another device deleted the login or changed its password. Trying again can't help. */
+const leaveEndedSession = async (firebaseUser: FirebaseUser): Promise<void> => {
   if (isCurrentAccount(firebaseUser)) {
     await signOutOfFirebase();
   }
@@ -111,8 +110,8 @@ const leaveGoneLogin = async (firebaseUser: FirebaseUser): Promise<void> => {
 
 const openSession = async (firebaseUser: FirebaseUser): Promise<Session> => {
   const session = await loadSessionOrUnfinishedDeletion(firebaseUser).catch(async (error) => {
-    if (isLoginGoneError(error)) {
-      await leaveGoneLogin(firebaseUser);
+    if (isSessionEndedError(error)) {
+      await leaveEndedSession(firebaseUser);
     }
 
     throw error;

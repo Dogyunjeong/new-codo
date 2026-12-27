@@ -5,13 +5,13 @@ import type { JourneyDetail } from '../../../hooks/journey/detail/loadJourneyDet
 import type { JourneyDetailController } from '../../../hooks/journey/detail/useJourneyDetail'
 import { useJourneySharing } from '../../../hooks/journey/detail/useJourneySharing'
 import { EmptyState } from '../../common/EmptyState'
+import { getFirstName } from '../../feed/personNames'
 import { journeyTestIds } from '../journeyTestIds'
-import { FollowButton } from './FollowButton'
-import { getFirstName } from './getFirstName'
 import { JourneyDetailFrame } from './JourneyDetailFrame'
 import { JourneyHeaderButton } from './JourneyHeaderButton'
 import { JourneyOwnerRow } from './JourneyOwnerRow'
 import { JourneyTimeline } from './JourneyTimeline'
+import { OwnerFollowButton } from './OwnerFollowButton'
 
 interface OtherJourneyDetailProps {
   detail: JourneyDetail
@@ -30,7 +30,7 @@ export const OtherJourneyDetail: React.FC<OtherJourneyDetailProps> = ({
   const { journey, owner, isFollowingOwner } = detail
   const { shareJourney } = useJourneySharing(journey)
   const noStepsMessage = owner
-    ? t('journey.detail.noSteps.otherMessage', { name: getFirstName(owner.displayName) })
+    ? t('journey.detail.noSteps.otherMessage', { name: getFirstName(owner) })
     : t('journey.detail.noSteps.otherMessageWithoutName')
 
   return (
@@ -59,7 +59,7 @@ export const OtherJourneyDetail: React.FC<OtherJourneyDetailProps> = ({
                 router.push({ pathname: '/user/[userId]', params: { userId: owner.userId } })
               }
               followButton={
-                <FollowButton
+                <OwnerFollowButton
                   person={owner}
                   isFollowing={isFollowingOwner}
                   isSaving={journeyDetail.isFollowSaving(owner.userId)}

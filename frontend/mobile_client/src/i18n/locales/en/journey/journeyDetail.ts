@@ -59,12 +59,6 @@ export const journeyDetail = {
     followError: 'Couldn’t follow @{{username}}. Try again.',
     unfollowError: 'Couldn’t unfollow @{{username}}. Try again.',
   },
-  unfollow: {
-    title: 'Unfollow @{{username}}?',
-    message:
-      '{{name}}’s new steps will no longer show in your Following tab. You can follow again at any time.',
-    confirm: 'Unfollow',
-  },
   share: {
     journeyLabel: 'Share this journey',
     journeyMessage: '“{{title}}” on {{appName}}',

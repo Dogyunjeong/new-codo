@@ -2,14 +2,14 @@ import { useNavigation, useRouter } from 'expo-router'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { KeyboardAvoidingView, StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { Theme } from '../../../constants/theme'
-import { useLeaveStepDetail } from '../../../hooks/feed/step-detail/useLeaveStepDetail'
 import { useStepDetail } from '../../../hooks/feed/step-detail/useStepDetail'
+import { useGoBackOr } from '../../../hooks/useGoBackOr'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { EmptyState } from '../../common/EmptyState'
 import { ErrorState } from '../../common/ErrorState'
 import { IconButton } from '../../common/IconButton'
+import { ScreenFrame } from '../../common/ScreenFrame'
 import { ScreenHeader } from '../../common/ScreenHeader'
 import { feedTestIds } from '../feedTestIds'
 import { StepMenu } from '../StepMenu'
@@ -25,7 +25,7 @@ export const StepDetailScreen: React.FC<StepDetailScreenProps> = ({ stepId }) =>
   const styles = useThemedStyles(createStyles)
   const router = useRouter()
   const navigation = useNavigation()
-  const leaveStepDetail = useLeaveStepDetail()
+  const leaveStepDetail = useGoBackOr('/')
   const stepDetail = useStepDetail(stepId)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const { stepState } = stepDetail
@@ -72,7 +72,7 @@ export const StepDetailScreen: React.FC<StepDetailScreenProps> = ({ stepId }) =>
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <ScreenFrame>
       {/* Android draws edge to edge, so there too the keyboard covers the screen without padding. */}
       <KeyboardAvoidingView behavior="padding" style={styles.keyboardArea}>
         <ScreenHeader
@@ -100,16 +100,12 @@ export const StepDetailScreen: React.FC<StepDetailScreenProps> = ({ stepId }) =>
         onDeleted={handleStepGone}
         onAuthorBlocked={handleStepGone}
       />
-    </SafeAreaView>
+    </ScreenFrame>
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    screen: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
     keyboardArea: {
       flex: 1,
     },

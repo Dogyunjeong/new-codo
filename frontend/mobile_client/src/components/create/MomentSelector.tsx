@@ -1,11 +1,12 @@
 import type { StepMoment } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { createTestIds } from './createTestIds'
 import { MomentOption } from './MomentOption'
+import { StepQuestion } from './StepQuestion'
 
 interface MomentSelectorProps {
   moment: StepMoment
@@ -26,8 +27,7 @@ export const MomentSelector: React.FC<MomentSelectorProps> = ({
     onChangeMoment(pressedMoment === moment ? null : pressedMoment)
 
   return (
-    <View style={styles.section}>
-      <Text style={styles.question}>{t('create.moment.question')}</Text>
+    <StepQuestion question={t('create.moment.question')}>
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={t('create.moment.question')}
@@ -52,21 +52,12 @@ export const MomentSelector: React.FC<MomentSelectorProps> = ({
           onPress={() => toggleMoment('down')}
         />
       </View>
-    </View>
+    </StepQuestion>
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    section: {
-      gap: theme.spacing.md,
-      paddingHorizontal: theme.spacing.lg,
-      paddingTop: theme.spacing.lg,
-    },
-    question: {
-      ...theme.typography.body,
-      color: theme.colors.primaryText,
-    },
     options: {
       flexDirection: 'row',
       gap: theme.spacing.md,

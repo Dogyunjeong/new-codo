@@ -1,26 +1,34 @@
 import React, { ReactNode, useEffect, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 import { KeyboardAvoidingView, ScrollView, StyleProp, StyleSheet, ViewStyle } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { Theme } from '../../constants/theme'
+import type { AuthMessageKey } from '../../hooks/auth/useAuthRequest'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { ScreenFrame } from '../common/ScreenFrame'
+import { AuthMessageBox } from './AuthMessageBox'
 
 interface AuthScreenFrameProps {
   /** Stays in place above the part that scrolls */
   header?: ReactNode
-  /** The text of the message box. The screen scrolls up to it when it appears. */
-  message?: string
+  /** The brand, title or text that comes before the message box */
+  introduction?: ReactNode
+  /** A problem with the whole form. The screen scrolls up to its box when it appears. */
+  messageKey?: AuthMessageKey
   contentStyle?: StyleProp<ViewStyle>
   children: ReactNode
 }
 
 export const AuthScreenFrame: React.FC<AuthScreenFrameProps> = ({
   header,
-  message,
+  introduction,
+  messageKey,
   contentStyle,
   children,
 }) => {
+  const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
   const scrollViewRef = useRef<ScrollView>(null)
+  const message = messageKey && t(messageKey)
 
   useEffect(() => {
     if (message) {
@@ -29,7 +37,7 @@ export const AuthScreenFrame: React.FC<AuthScreenFrameProps> = ({
   }, [message])
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <ScreenFrame>
       {header}
       <KeyboardAvoidingView behavior="padding" style={styles.keyboardArea}>
         <ScrollView
@@ -37,19 +45,17 @@ export const AuthScreenFrame: React.FC<AuthScreenFrameProps> = ({
           contentContainerStyle={[styles.content, contentStyle]}
           keyboardShouldPersistTaps="handled"
         >
+          {introduction}
+          {message && <AuthMessageBox message={message} />}
           {children}
         </ScrollView>
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </ScreenFrame>
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    screen: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
     keyboardArea: {
       flex: 1,
     },

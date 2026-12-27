@@ -1,12 +1,12 @@
 import React from 'react'
 import { ProfileOverview } from '../../../hooks/profile/profileData'
 import { useProfileNavigation } from '../../../hooks/profile/useProfileNavigation'
+import { SectionBand } from '../../common/SectionBand'
+import { getFirstName } from '../../feed/personNames'
 import { AddBioButton } from './AddBioButton'
-import { getFirstName } from './getFirstName'
 import { OwnJourneys } from './OwnJourneys'
 import { OwnProfileActions } from './OwnProfileActions'
 import { ProfileIntro } from './ProfileIntro'
-import { SectionBand } from './SectionBand'
 
 interface OwnProfileTopProps {
   overview: ProfileOverview
@@ -33,7 +33,7 @@ export const OwnProfileTop: React.FC<OwnProfileTopProps> = ({ overview, visibleS
       />
       <SectionBand />
       <OwnJourneys
-        firstName={getFirstName(profile.displayName)}
+        firstName={getFirstName(profile)}
         journeys={journeys}
         onJourneyPress={navigation.openJourney}
         onViewAllPress={navigation.openMyJourneyTab}

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/common/Toast'
-import type { NewStepFormValues } from '../../components/create/newStepTypes'
+import type { NewStepDraft } from '../../components/create/newStepTypes'
 import { useAddStepModal } from '../../contexts/AddStepModalContext'
 import { clearNewStepDraft, keepNewStepDraft, KeptDraft } from './newStepDraftStorage'
 import { waitForIosModalTransition } from './waitForIosModalTransition'
@@ -10,7 +10,7 @@ type LeavingStage = 'staying' | 'asking' | 'keepingDraft' | 'leaving'
 
 interface UseLeaveStepOptions {
   userId: string
-  draft: NewStepFormValues
+  draft: NewStepDraft
   hasContent: boolean
   isStoredDraftRead: boolean
   /** While the step is being shared, or the modal is about to hide for the journey form */

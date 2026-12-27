@@ -1,6 +1,7 @@
 import type { AuthorDetails } from '@base/shared-types'
-import React, { useRef, useState } from 'react'
+import React from 'react'
 import { useTranslation } from 'react-i18next'
+import { useDialogConfirmation } from '../../hooks/feed/useDialogConfirmation'
 import { useSafetyActions } from '../../hooks/feed/useSafetyActions'
 import { ConfirmDialog } from '../common/ConfirmDialog'
 import { feedTestIds } from './feedTestIds'
@@ -24,27 +25,12 @@ export const BlockPersonDialog: React.FC<BlockPersonDialogProps> = ({
 }) => {
   const { t } = useTranslation()
   const { blockPerson } = useSafetyActions()
-  const isBlockingRef = useRef(false)
-  const [isBlocking, setIsBlocking] = useState(false)
-
-  const handleConfirm = async () => {
-    // A second press can come before the button is disabled, or while the dialog fades out.
-    if (!isVisible || isBlockingRef.current) {
-      return
-    }
-
-    isBlockingRef.current = true
-    setIsBlocking(true)
-    const isBlocked = await blockPerson(person, { isSuccessToastHidden })
-    isBlockingRef.current = false
-    setIsBlocking(false)
-    // Also after a failure: the toast that explains it would be behind the dialog.
-    onClose()
-
-    if (isBlocked) {
-      onBlocked?.()
-    }
-  }
+  const { isConfirming, confirm } = useDialogConfirmation({
+    isDialogVisible: isVisible,
+    runConfirmedAction: () => blockPerson(person, { isSuccessToastHidden }),
+    closeDialog: onClose,
+    onSucceeded: onBlocked,
+  })
 
   return (
     <ConfirmDialog
@@ -52,8 +38,8 @@ export const BlockPersonDialog: React.FC<BlockPersonDialogProps> = ({
       title={t('feed.blockPerson.title', { name: getPersonName(person) })}
       message={t('feed.blockPerson.message', { firstName: getFirstName(person) })}
       confirmLabel={t('feed.blockPerson.confirm')}
-      isConfirming={isBlocking}
-      onConfirm={handleConfirm}
+      isConfirming={isConfirming}
+      onConfirm={confirm}
       onCancel={onClose}
       testID={feedTestIds.blockPersonDialog}
     />

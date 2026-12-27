@@ -3,11 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { englishTranslations } from '../../i18n/locales/en'
 import { AccountDeletionError, FailedDeletionStep } from '../../services/auth/AccountDeletionError'
 import type { IdentityMethod } from '../../services/auth/identityConfirmation'
+import { SignInError } from '../../services/auth/SignInError'
 import { toSignInError } from '../../services/auth/toSignInError'
 import {
-  getAccountChangedMessageKey,
+  getEndedSessionMessageKey,
   getIdentityMessageKey,
   getPasswordErrorKey,
+  getSignedOutMessageKey,
   getUnfinishedMessageKey,
 } from './deleteAccountMessages'
 
@@ -68,7 +70,7 @@ describe('the text after the account was switched', () => {
     ['login', 'Log in to it again to finish'],
   ])('at %s', (failedStep, text) => {
     const error = new AccountDeletionError(failedStep, { code: 'account-changed' })
-    const messageKey = getAccountChangedMessageKey(error)
+    const messageKey = getSignedOutMessageKey(error)
 
     expect(messageKey && i18n.t(messageKey)).toContain(text)
   })
@@ -76,6 +78,20 @@ describe('the text after the account was switched', () => {
   it('is left out for every other reason', () => {
     const error = new AccountDeletionError('content', { code: 'unavailable' })
 
-    expect(getAccountChangedMessageKey(error)).toBeUndefined()
+    expect(getSignedOutMessageKey(error)).toBeUndefined()
+  })
+})
+
+describe('the text after the session ended', () => {
+  it('never says that the login is deleted', () => {
+    const error = new AccountDeletionError('login', new SignInError('sessionEnded'))
+    const messageKey = getSignedOutMessageKey(error)
+
+    expect(messageKey && i18n.t(messageKey)).toContain('we couldn’t confirm that your login is deleted')
+    expect(messageKey).toBe(getEndedSessionMessageKey(true))
+  })
+
+  it('says that nothing was deleted when no deletion had begun', () => {
+    expect(i18n.t(getEndedSessionMessageKey(false))).toContain('nothing was deleted')
   })
 })

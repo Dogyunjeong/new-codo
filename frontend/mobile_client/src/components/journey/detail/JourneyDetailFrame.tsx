@@ -1,9 +1,6 @@
 import React, { PropsWithChildren, ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { Theme } from '../../../constants/theme'
-import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { ScreenFrame } from '../../common/ScreenFrame'
 import { ScreenHeader } from '../../common/ScreenHeader'
 import { journeyTestIds } from '../journeyTestIds'
 
@@ -19,29 +16,16 @@ export const JourneyDetailFrame: React.FC<PropsWithChildren<JourneyDetailFramePr
   children,
 }) => {
   const { t } = useTranslation()
-  const styles = useThemedStyles(createStyles)
 
   return (
     // What scrolls or sits at the bottom adds the bottom safe area itself.
-    <SafeAreaView
-      testID={journeyTestIds.detail.screen}
-      edges={['top', 'left', 'right']}
-      style={styles.screen}
-    >
+    <ScreenFrame testID={journeyTestIds.detail.screen} edges={['top', 'left', 'right']}>
       <ScreenHeader
         title={t('journey.detail.screenTitle')}
         onBackPress={onBackPress}
         rightContent={headerAction}
       />
       {children}
-    </SafeAreaView>
+    </ScreenFrame>
   )
 }
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    screen: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
-  })

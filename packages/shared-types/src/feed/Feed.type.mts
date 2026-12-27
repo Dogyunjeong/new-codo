@@ -1,6 +1,6 @@
 import type { User } from '../auth/User.type.mts';
 import type { Journey } from '../journeys/Journey.type.mts';
-import type { Inspiration, TrendingChain } from '../inspirations/Inspiration.type.mts';
+import type { Inspiration } from '../inspirations/Inspiration.type.mts';
 import type { Post, SocialStats } from '../post/PostBasic.type.mts';
 
 export interface FeedItem {
@@ -14,56 +14,9 @@ export interface FeedItem {
   isFollowedByUser?: boolean;
 }
 
-export interface Feed {
-  items: FeedItem[];
-  hasMore: boolean;
-  nextCursor?: string;
-  totalCount: number;
-}
-
-export interface FeedRequest {
-  userId: string;
-  cursor?: string;
-  limit?: number;
-  type?: FeedItemType;
-}
-
-export interface DiscoverContent {
-  trendingJourneys: Journey[];
-  trendingPosts: Post[];
-  trendingChains: TrendingChain[];
-  suggestedUsers: User[];
-  featuredContent: FeedItem[];
-}
-
-export interface SearchRequest {
-  query: string;
-  type?: SearchType;
-  userId?: string;
-  cursor?: string;
-  limit?: number;
-}
-
-export interface SearchResults {
-  users: User[];
-  journeys: Journey[];
-  posts: Post[];
-  inspirations: Inspiration[];
-  hasMore: boolean;
-  nextCursor?: string;
-}
-
 export enum FeedItemType {
   POST = 'post',
   INSPIRATION = 'inspiration',
   JOURNEY = 'journey',
   MILESTONE = 'milestone',
-}
-
-export enum SearchType {
-  ALL = 'all',
-  USERS = 'users',
-  JOURNEYS = 'journeys',
-  POSTS = 'posts',
-  INSPIRATIONS = 'inspirations',
 }

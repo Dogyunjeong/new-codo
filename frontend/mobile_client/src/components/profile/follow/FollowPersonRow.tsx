@@ -1,11 +1,11 @@
 import { UserSummary } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { CardPressable } from '../../cards/CardPressable'
-import { Avatar } from '../../common'
+import { AvatarWithName } from '../../people/AvatarWithName'
 import { FollowButton } from './FollowButton'
 import { followTestIds } from './followTestIds'
 
@@ -39,15 +39,11 @@ export const FollowPersonRow: React.FC<FollowPersonRowProps> = ({
         accessibilityHint={t('common.cards.openAuthorHint')}
         style={styles.person}
       >
-        <Avatar src={avatarUrl} name={displayName} />
-        <View style={styles.names}>
-          <Text style={styles.displayName} numberOfLines={1}>
-            {displayName}
-          </Text>
-          <Text style={styles.username} numberOfLines={1}>
-            {t('profile.follow.list.username', { username })}
-          </Text>
-        </View>
+        <AvatarWithName
+          name={displayName}
+          detail={t('profile.follow.list.username', { username })}
+          avatarUrl={avatarUrl}
+        />
       </CardPressable>
       {!isOwnRow && (
         <FollowButton
@@ -75,16 +71,5 @@ const createStyles = (theme: Theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: theme.spacing.md,
-    },
-    names: {
-      flex: 1,
-    },
-    displayName: {
-      ...theme.typography.body,
-      color: theme.colors.primaryText,
-    },
-    username: {
-      ...theme.typography.caption,
-      color: theme.colors.secondaryText,
     },
   })

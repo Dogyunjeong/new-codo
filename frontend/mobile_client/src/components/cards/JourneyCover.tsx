@@ -1,3 +1,4 @@
+import type { JourneySummary } from '@base/shared-types'
 import { FontAwesome6 } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import React from 'react'
@@ -5,10 +6,9 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { getJourneyCategoryIcon } from '../journey/journeyCategoryIcons'
-import { JourneyCardData } from './cardTypes'
 
 interface JourneyCoverProps {
-  journey: JourneyCardData
+  journey: JourneySummary
 }
 
 const DEFAULT_COVER_COLOR = '#374151'

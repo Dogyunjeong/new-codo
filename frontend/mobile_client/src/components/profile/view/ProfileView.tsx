@@ -2,13 +2,13 @@ import type { StepDetails } from '@base/shared-types'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { Theme } from '../../../constants/theme'
 import { ProfileOwner } from '../../../hooks/profile/profileData'
 import { useProfileData } from '../../../hooks/profile/useProfileData'
 import { useProfileNavigation } from '../../../hooks/profile/useProfileNavigation'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { EmptyState, ErrorState, ScreenHeader } from '../../common'
+import { ScreenFrame } from '../../common/ScreenFrame'
 import { StepMenu } from '../../feed/StepMenu'
 import { BlockedProfile } from '../blocking/BlockedProfile'
 import { OtherProfileMenu } from '../blocking/OtherProfileMenu'
@@ -95,7 +95,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ userId, isOwnProfile, 
     : t('profile.view.title')
 
   return (
-    <SafeAreaView style={styles.screen} edges={onBackPress ? ['top', 'bottom'] : ['top']}>
+    <ScreenFrame edges={onBackPress ? ['top', 'bottom'] : ['top']}>
       {onBackPress && (
         <ScreenHeader
           title={headerTitle}
@@ -125,16 +125,12 @@ export const ProfileView: React.FC<ProfileViewProps> = ({ userId, isOwnProfile, 
           onBlocked={() => setIsJustBlocked(true)}
         />
       )}
-    </SafeAreaView>
+    </ScreenFrame>
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    screen: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
     settings: {
       alignItems: 'flex-end',
       paddingHorizontal: theme.spacing.lg,

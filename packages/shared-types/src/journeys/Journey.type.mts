@@ -1,16 +1,12 @@
-import type { Post } from '../post/PostBasic.type.mts';
 import type { JourneyCategory } from './JourneyCategory.type.mts';
 
-export interface JourneyBase {
+export interface Journey {
   id: string;
   userId: string;
   title: string;
   description?: string;
   createdAt: Date;
   updatedAt: Date;
-}
-
-export interface Journey extends JourneyBase {
   isPrivate: boolean;
   category: JourneyCategory;
   emoji?: string;
@@ -23,13 +19,6 @@ export interface Journey extends JourneyBase {
   stepsCount: number;
 }
 
-export interface JourneyCreate extends Omit<Journey, 'id' | 'createdAt' | 'updatedAt'> {}
-
-export interface JourneyWithProgress extends Journey {
-  totalPosts: number;
-  recentPosts: Post[];
-}
-
 export interface CreateJourneyRequest {
   title: string;
   description?: string;
@@ -39,11 +28,4 @@ export interface CreateJourneyRequest {
   color?: string;
 }
 
-export interface UpdateJourneyRequest {
-  title?: string;
-  description?: string;
-  isPrivate?: boolean;
-  category?: JourneyCategory;
-  emoji?: string;
-  color?: string;
-}
+export type UpdateJourneyRequest = Partial<CreateJourneyRequest>;

@@ -6,7 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native'
 import { testIds } from '../../constants/testIds'
 import { useAuth } from '../../contexts/AuthContext'
 import { useIosAnnouncement } from '../../hooks/create/useIosAnnouncement'
-import type { MyJourneysState } from '../../hooks/create/useMyJourneys'
+import type { JourneysForNewStep } from '../../hooks/create/useJourneysForNewStep'
 import { useTheme } from '../../hooks/useTheme'
 import { Avatar } from '../common/Avatar'
 import { Button } from '../common/Button'
@@ -17,7 +17,7 @@ import { JourneyTile } from './JourneyTile'
 interface JourneySelectorProps {
   /** The journey the step will belong to */
   journey: JourneySummary | null
-  journeysState: MyJourneysState
+  journeysState: JourneysForNewStep
   /** Opens the list of journeys. */
   onPress: () => void
   onCreateJourney: () => void

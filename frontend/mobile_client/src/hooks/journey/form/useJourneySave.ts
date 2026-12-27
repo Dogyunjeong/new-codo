@@ -14,9 +14,9 @@ const SAVE_TIMEOUT_MS = 15_000
 /**
  * `savedJourney` is the journey being edited; without it the first save creates one.
  *
- * Without a connection a Firestore write neither succeeds nor fails: it waits and
- * is sent later. So a save that takes too long is reported as failed, and when it
- * does arrive later the form continues as after any other save. Someone who leaves
+ * On a connection that hangs a write may arrive long after it was sent. So a save
+ * that takes too long is reported as failed, and when it does arrive later the
+ * form continues as after any other save. Someone who leaves
  * the form instead has to call `undoSaves`.
  */
 export const useJourneySave = (currentValues: JourneyFormValues, savedJourney?: SavedJourney) => {

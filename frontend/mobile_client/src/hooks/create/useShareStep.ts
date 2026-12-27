@@ -11,11 +11,13 @@ import { isShareFailureSolved, ShareFailure, toShareFailure } from './shareFailu
 
 interface UseShareStepOptions {
   userId: string
+  /** The same for every try, or the step can be saved twice */
+  stepId: string
   journeyId: string | null
   values: NewStepFormValues
 }
 
-export const useShareStep = ({ userId, journeyId, values }: UseShareStepOptions) => {
+export const useShareStep = ({ userId, stepId, journeyId, values }: UseShareStepOptions) => {
   const { t } = useTranslation()
   const { showToast } = useToast()
   const { notifyStepCreated, hideModal } = useAddStepModal()
@@ -32,6 +34,7 @@ export const useShareStep = ({ userId, journeyId, values }: UseShareStepOptions)
 
     try {
       await PostService.getInstance().createStep({
+        stepId,
         journeyId: chosenJourneyId,
         content,
         localPhotoUris: values.photoUris,

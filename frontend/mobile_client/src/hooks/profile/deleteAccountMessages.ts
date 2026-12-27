@@ -9,10 +9,7 @@ export type DeleteAccountMessageKey = Extract<
   `profile.deleteAccount.messages.${string}` | 'auth.messages.tooManyAttempts'
 >
 
-type AccountChangedMessageKey = Extract<
-  ParseKeys,
-  `profile.deleteAccount.accountChanged.${string}`
->
+type SignedOutMessageKey = Extract<ParseKeys, `profile.deleteAccount.signedOut.${string}`>
 
 const CANCELLED_MESSAGE_KEYS: Record<IdentityMethod, DeleteAccountMessageKey> = {
   // Typing a password can't be cancelled.
@@ -59,18 +56,28 @@ export const getIdentityMessageKey = (
   }
 }
 
-/** For a toast, because the screen of that account is gone. Undefined when the account didn't change. */
-export const getAccountChangedMessageKey = ({
+/** An unfinished deletion may have deleted the login already, but nobody can tell. */
+export const getEndedSessionMessageKey = (isDeletionUnfinished: boolean): SignedOutMessageKey =>
+  isDeletionUnfinished
+    ? 'profile.deleteAccount.signedOut.loginUnconfirmed'
+    : 'profile.deleteAccount.signedOut.beforeDeleting'
+
+/** For a toast, because the screen of that account is gone. Undefined for who is still signed in. */
+export const getSignedOutMessageKey = ({
   failedStep,
   reason,
-}: AccountDeletionError): AccountChangedMessageKey | undefined => {
+}: AccountDeletionError): SignedOutMessageKey | undefined => {
+  if (reason === 'sessionEnded') {
+    return getEndedSessionMessageKey(true)
+  }
+
   if (reason !== 'accountChanged') {
     return undefined
   }
 
   return failedStep === 'start'
-    ? 'profile.deleteAccount.accountChanged.nothingDeleted'
-    : 'profile.deleteAccount.accountChanged.unfinished'
+    ? 'profile.deleteAccount.signedOut.nothingDeleted'
+    : 'profile.deleteAccount.signedOut.unfinished'
 }
 
 /** What is left after deleting stopped halfway. */
