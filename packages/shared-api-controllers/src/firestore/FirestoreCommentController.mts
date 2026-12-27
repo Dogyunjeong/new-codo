@@ -1,16 +1,16 @@
 import {
   collection,
   doc,
-  getDocs,
+  getDocsFromServer,
   increment,
   orderBy,
   query,
   runTransaction,
-  writeBatch,
 } from 'firebase/firestore';
 import { lowerCount } from './counts.mts';
 import { getUsersById } from './documentLookups.mts';
 import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
+import { getHiddenUserIds } from './hiddenUsers.mts';
 import { snapshotsToEntities } from './mappers.mts';
 import { toValidContent } from './stepContent.mts';
 import { PostType, type Comment, type CommentDetails } from './types.mts';
@@ -18,12 +18,18 @@ import { toAuthorDetails } from './userMappers.mts';
 
 /** Comments on a step, stored in posts/{postId}/comments/{commentId}. */
 export class FirestoreCommentController extends FirestoreBaseController {
-  /** All comments and replies, oldest first. */
+  /** Comments and replies, oldest first, without those of people hidden by a block. */
   public getComments = async (stepId: string): Promise<CommentDetails[]> => {
-    const snapshot = await getDocs(
-      query(collection(this.ctx.db, 'posts', stepId, 'comments'), orderBy('createdAt', 'asc')),
+    const [snapshot, hiddenUserIds] = await Promise.all([
+      getDocsFromServer(
+        query(collection(this.ctx.db, 'posts', stepId, 'comments'), orderBy('createdAt', 'asc')),
+      ),
+      getHiddenUserIds(this.ctx),
+    ]);
+    const visibleComments = snapshotsToEntities<Comment>(snapshot).filter(
+      (comment) => !hiddenUserIds.has(comment.userId),
     );
-    return this.buildCommentDetails(snapshotsToEntities<Comment>(snapshot));
+    return this.buildCommentDetails(visibleComments);
   };
 
   public addComment = async (
@@ -54,12 +60,21 @@ export class FirestoreCommentController extends FirestoreBaseController {
       updatedAt: now,
     };
 
-    const batch = writeBatch(this.ctx.db);
-    batch.set(commentRef, comment);
-    batch.update(postRef, { commentsCount: increment(1) });
-    await batch.commit();
-
+    // Before saving: a failed author lookup must not report a saved comment as failed.
     const [commentDetails] = await this.buildCommentDetails([comment]);
+
+    await runTransaction(this.ctx.db, async (transaction) => {
+      const savedComment = await transaction.get(commentRef);
+
+      // An earlier try was saved, but its answer got lost.
+      if (savedComment.exists()) {
+        return;
+      }
+
+      transaction.set(commentRef, comment);
+      transaction.update(postRef, { commentsCount: increment(1) });
+    });
+
     return commentDetails;
   };
 

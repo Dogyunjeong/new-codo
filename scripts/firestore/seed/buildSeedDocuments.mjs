@@ -62,6 +62,7 @@ const buildUser = (person, dates) => {
     data: {
       id: toSeedId(person.key),
       username: person.username,
+      isUsernameChosen: true,
       displayName: person.displayName,
       displayNameLower: toLowerForSearch(person.displayName),
       bio: person.bio,
@@ -73,6 +74,14 @@ const buildUser = (person, dates) => {
     },
   };
 };
+
+const buildUsername = (person, dates) => ({
+  path: `usernames/${person.username}`,
+  data: {
+    userId: toSeedId(person.key),
+    createdAt: dates.daysBeforeNow(person.joinedDaysAgo),
+  },
+});
 
 const buildAccount = (person, dates) => ({
   path: `users/${toSeedId(person.key)}/private/account`,
@@ -133,6 +142,7 @@ const buildInspiration = (step) => {
     inspiredFromPostId: toSeedId(inspiringStep.key),
     inspiredBy: {
       stepId: toSeedId(inspiringStep.key),
+      authorId: toSeedId(author.key),
       authorUsername: author.username,
       authorAvatarUrl: getAvatarUrl(author),
       excerpt: toExcerpt(inspiringStep.content),
@@ -229,6 +239,7 @@ export const buildSeedDocuments = (now) => {
 
   return {
     users: people.map((person) => buildUser(person, dates)),
+    usernames: people.map((person) => buildUsername(person, dates)),
     accounts: people.map((person) => buildAccount(person, dates)),
     journeys: journeys.map((journey) => buildJourney(journey, dates)),
     posts: steps.map((step) => buildPost(step, dates)),

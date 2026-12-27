@@ -6,6 +6,8 @@ import {
   FirestorePostController,
   FirestoreProfileController,
   FirestoreReactionController,
+  FirestoreSafetyController,
+  FirestoreUsernameController,
 } from '@base/shared-api-controllers/firestore';
 import { signInNewUser, type SignedInFirebase } from './signedInFirebase.mts';
 
@@ -17,6 +19,8 @@ export interface EmulatorUser extends SignedInFirebase {
   posts: FirestorePostController;
   profiles: FirestoreProfileController;
   reactions: FirestoreReactionController;
+  safety: FirestoreSafetyController;
+  usernames: FirestoreUsernameController;
 }
 
 /** A new signed-in user with a profile document and the app's real controllers. */
@@ -34,5 +38,7 @@ export const createEmulatorUser = async (name: string): Promise<EmulatorUser> =>
     posts: new FirestorePostController(firebase),
     profiles: new FirestoreProfileController(firebase),
     reactions: new FirestoreReactionController(firebase),
+    safety: new FirestoreSafetyController(firebase),
+    usernames: new FirestoreUsernameController(firebase),
   };
 };

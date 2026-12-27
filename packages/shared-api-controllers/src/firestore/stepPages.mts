@@ -1,7 +1,10 @@
-import { limit, startAfter, type QueryConstraint } from 'firebase/firestore';
+import { startAfter, type QueryConstraint } from 'firebase/firestore';
 import type { ProgressPost } from './types.mts';
 
-export const STEPS_PER_PAGE = 20;
+const STEPS_PER_PAGE = 20;
+
+/** One page plus one extra post, which tells whether a next page exists. */
+export const POSTS_TO_LOAD_PER_PAGE = STEPS_PER_PAGE + 1;
 
 interface PostPage {
   posts: ProgressPost[];
@@ -11,25 +14,20 @@ interface PostPage {
 /** A cursor names the last post of a page: its time in milliseconds and its id. */
 const toCursor = (post: ProgressPost): string => `${post.createdAt.getTime()}_${post.id}`;
 
-/**
- * Constraints that load one page plus one extra post, which tells whether a
- * next page exists. Use after `newestPostsFirst`.
- */
-export const pageConstraints = (cursor?: string): QueryConstraint[] => {
-  const pageLimit = limit(STEPS_PER_PAGE + 1);
-
+/** Starts a query after the last page. Use after `newestPostsFirst`. */
+export const afterCursor = (cursor?: string): QueryConstraint[] => {
   if (!cursor) {
-    return [pageLimit];
+    return [];
   }
 
   const separatorIndex = cursor.indexOf('_');
   const createdAt = new Date(Number(cursor.slice(0, separatorIndex)));
   const postId = cursor.slice(separatorIndex + 1);
 
-  return [startAfter(createdAt, postId), pageLimit];
+  return [startAfter(createdAt, postId)];
 };
 
-/** Cut posts loaded with `pageConstraints` down to one page. */
+/** Cut `POSTS_TO_LOAD_PER_PAGE` or more posts down to one page. */
 export const toPostPage = (posts: ProgressPost[]): PostPage => {
   const pagePosts = posts.slice(0, STEPS_PER_PAGE);
 

@@ -22,6 +22,10 @@ export type {
   CreateStepRequest,
   CommentDetails,
   UpdateProgressPostRequest,
+  ReportReason,
+  StepReport,
+  UserBlock,
+  UsernameCheck,
 } from '@base/shared-types';
 
 export {
@@ -29,6 +33,9 @@ export {
   DEFAULT_JOURNEY_CATEGORY,
   STEP_CONTENT_MAX_LENGTH,
   ACTIVE_JOURNEY_MAX_DAYS_SINCE_LAST_STEP,
+  RESERVED_USERNAMES,
+  USERNAME_MAX_LENGTH,
+  USERNAME_MIN_LENGTH,
 } from '@base/shared-types';
 export { FileTypes } from '@base/shared-types';
 
@@ -38,7 +45,10 @@ export { FileTypes } from '@base/shared-types';
  */
 export interface StoredUser {
   id: string;
+  /** Unique: usernames/{username} names this user as its owner. */
   username: string;
+  /** False while the name is one the app made up. Missing on users from before that. */
+  isUsernameChosen?: boolean;
   displayName?: string;
   /** Lowercase display name, kept only for prefix search. */
   displayNameLower: string;

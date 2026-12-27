@@ -2,23 +2,24 @@ import {
   collection,
   doc,
   getDoc,
-  getDocs,
+  getDocsFromServer,
   increment,
   orderBy,
   query,
   runTransaction,
-  updateDoc,
   where,
-  writeBatch,
 } from 'firebase/firestore';
 import { lowerCount } from './counts.mts';
-import { getUsersById } from './documentLookups.mts';
+import { getUserSummaries } from './documentLookups.mts';
 import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
+import { getHiddenUserIds } from './hiddenUsers.mts';
 import { toJourneySummary } from './journeyMappers.mts';
 import { updateJourneyAndItsPosts } from './journeyPostSync.mts';
 import { snapshotToEntity, snapshotsToEntities } from './mappers.mts';
+import { commitWrites } from './onlineWrites.mts';
 import { deletePostsOfUser } from './postDeletion.mts';
 import { fetchPosts } from './postQueries.mts';
+import { toBlockId, toFollowId } from './relationIds.mts';
 import { toSearchKey } from './searchText.mts';
 import {
   DEFAULT_JOURNEY_CATEGORY,
@@ -33,15 +34,14 @@ import {
   type UserRelationship,
   type UserSummary,
 } from './types.mts';
-import { toUserProfile, toUserSummary } from './userMappers.mts';
-
-const followId = (followerId: string, followingId: string): string => `${followerId}_${followingId}`;
+import { getHeldReservationRef } from './usernameReservations.mts';
+import { toUserProfile } from './userMappers.mts';
 
 /** Profiles, journeys and who follows whom. */
 export class FirestoreProfileController extends FirestoreBaseController {
   // ----- Profile -----
 
-  /** Null when the user does not exist. */
+  /** Null when the user does not exist. Also works for people hidden by a block. */
   public getProfile = async (userId: string): Promise<UserProfile | null> => {
     const user = await this.getUserProfile(userId);
     return user && toUserProfile(user);
@@ -61,13 +61,15 @@ export class FirestoreProfileController extends FirestoreBaseController {
       throw new Error('Display name is empty');
     }
 
-    await updateDoc(doc(this.ctx.db, 'users', uid), {
-      displayName,
-      displayNameLower: toSearchKey(displayName),
-      bio: request.bio.trim(),
-      interests: request.interests,
-      avatarUrl: request.avatarUrl,
-      updatedAt: new Date(),
+    await commitWrites(this.ctx, (transaction) => {
+      transaction.update(doc(this.ctx.db, 'users', uid), {
+        displayName,
+        displayNameLower: toSearchKey(displayName),
+        bio: request.bio.trim(),
+        interests: request.interests,
+        avatarUrl: request.avatarUrl,
+        updatedAt: new Date(),
+      });
     });
 
     const profile = await this.getProfile(uid);
@@ -80,27 +82,58 @@ export class FirestoreProfileController extends FirestoreBaseController {
   };
 
   public deleteProfile = async (userId: string): Promise<MutationResult> => {
-    const batch = writeBatch(this.ctx.db);
-    batch.delete(doc(this.ctx.db, 'users', userId, 'private', 'account'));
-    batch.delete(doc(this.ctx.db, 'users', userId));
-    await batch.commit();
+    const userRef = doc(this.ctx.db, 'users', userId);
+
+    await runTransaction(this.ctx.db, async (transaction) => {
+      const user = snapshotToEntity<StoredUser>(await transaction.get(userRef));
+
+      if (!user) {
+        return;
+      }
+
+      const reservationRef = await getHeldReservationRef(
+        this.ctx,
+        transaction,
+        userId,
+        user.username,
+      );
+
+      transaction.delete(doc(userRef, 'private', 'account'));
+      transaction.delete(userRef);
+
+      if (reservationRef) {
+        transaction.delete(reservationRef);
+      }
+    });
+
     return { success: true };
   };
 
   // ----- Journeys -----
 
-  /** Newest first. Private journeys only when it is the signed-in user. */
+  /**
+   * Newest first. Private journeys only when it is the signed-in user, and none
+   * when the user is hidden by a block.
+   */
   public getUserJourneys = async (userId: string): Promise<Journey[]> => {
     const isOwnUser = userId === this.ctx.getCurrentUid();
     const privacyFilters = isOwnUser ? [] : [where('isPrivate', '==', false)];
-    const snapshot = await getDocs(
-      query(
-        collection(this.ctx.db, 'journeys'),
-        ...privacyFilters,
-        where('userId', '==', userId),
-        orderBy('createdAt', 'desc'),
+    const [snapshot, hiddenUserIds] = await Promise.all([
+      getDocsFromServer(
+        query(
+          collection(this.ctx.db, 'journeys'),
+          ...privacyFilters,
+          where('userId', '==', userId),
+          orderBy('createdAt', 'desc'),
+        ),
       ),
-    );
+      getHiddenUserIds(this.ctx),
+    ]);
+
+    if (hiddenUserIds.has(userId)) {
+      return [];
+    }
+
     return snapshotsToEntities<Journey>(snapshot);
   };
 
@@ -109,12 +142,24 @@ export class FirestoreProfileController extends FirestoreBaseController {
     return journeys.map(toJourneySummary);
   };
 
+  /** Null when the journey no longer exists or its owner is hidden by a block. */
   public getJourney = async (journeyId: string): Promise<{ journey: Journey | null }> => {
-    const snapshot = await getDoc(doc(this.ctx.db, 'journeys', journeyId));
-    return { journey: snapshotToEntity<Journey>(snapshot) };
+    const [journey, hiddenUserIds] = await Promise.all([
+      this.getStoredJourney(journeyId),
+      getHiddenUserIds(this.ctx),
+    ]);
+
+    if (journey && hiddenUserIds.has(journey.userId)) {
+      return { journey: null };
+    }
+
+    return { journey };
   };
 
-  /** Null when the journey no longer exists. Throws when it is someone else's private one. */
+  /**
+   * Null when the journey no longer exists or its owner is hidden by a block.
+   * Throws when it is someone else's private one.
+   */
   public getJourneySummary = async (journeyId: string): Promise<JourneySummary | null> => {
     const { journey } = await this.getJourney(journeyId);
     return journey && toJourneySummary(journey);
@@ -141,10 +186,17 @@ export class FirestoreProfileController extends FirestoreBaseController {
       updatedAt: now,
     };
 
-    const batch = writeBatch(this.ctx.db);
-    batch.set(journeyRef, journey);
-    batch.update(doc(this.ctx.db, 'users', uid), { journeysCount: increment(1) });
-    await batch.commit();
+    await runTransaction(this.ctx.db, async (transaction) => {
+      const savedJourney = await transaction.get(journeyRef);
+
+      // An earlier try was saved, but its answer got lost.
+      if (savedJourney.exists()) {
+        return;
+      }
+
+      transaction.set(journeyRef, journey);
+      transaction.update(doc(this.ctx.db, 'users', uid), { journeysCount: increment(1) });
+    });
 
     return { journey };
   };
@@ -153,7 +205,7 @@ export class FirestoreProfileController extends FirestoreBaseController {
     journeyId: string,
     request: UpdateJourneyRequest,
   ): Promise<{ journey: Journey | null }> => {
-    const { journey } = await this.getJourney(journeyId);
+    const journey = await this.getStoredJourney(journeyId);
 
     if (!journey) {
       throw new Error('Journey not found');
@@ -176,16 +228,18 @@ export class FirestoreProfileController extends FirestoreBaseController {
 
     if (isCopiedToPosts) {
       await updateJourneyAndItsPosts(this.ctx, journey, journeyChanges);
-      return this.getJourney(journeyId);
+      return { journey: await this.getStoredJourney(journeyId) };
     }
 
-    await updateDoc(doc(this.ctx.db, 'journeys', journeyId), journeyChanges);
-    return this.getJourney(journeyId);
+    await commitWrites(this.ctx, (transaction) => {
+      transaction.update(doc(this.ctx.db, 'journeys', journeyId), journeyChanges);
+    });
+    return { journey: await this.getStoredJourney(journeyId) };
   };
 
   /** Deletes the journey and all its steps. Safe to repeat if it stops halfway. */
   public deleteJourney = async (journeyId: string): Promise<MutationResult> => {
-    const { journey } = await this.getJourney(journeyId);
+    const journey = await this.getStoredJourney(journeyId);
 
     if (!journey) {
       return { success: true };
@@ -218,28 +272,38 @@ export class FirestoreProfileController extends FirestoreBaseController {
     return { success: true };
   };
 
+  private getStoredJourney = async (journeyId: string): Promise<Journey | null> =>
+    snapshotToEntity<Journey>(await getDoc(doc(this.ctx.db, 'journeys', journeyId)));
+
   // ----- Social -----
 
+  /** Leaves out people hidden by a block, as does `getFollowing`. */
   public getFollowers = async (userId: string): Promise<UserSummary[]> => {
-    const follows = await getDocs(
+    const follows = await getDocsFromServer(
       query(collection(this.ctx.db, 'follows'), where('followingId', '==', userId)),
     );
-    return this.fetchUserSummaries(follows.docs.map((follow) => follow.data().followerId as string));
+    return this.getVisibleUserSummaries(
+      follows.docs.map((follow) => follow.data().followerId as string),
+    );
   };
 
   public getFollowing = async (userId: string): Promise<UserSummary[]> => {
-    const follows = await getDocs(
+    const follows = await getDocsFromServer(
       query(collection(this.ctx.db, 'follows'), where('followerId', '==', userId)),
     );
-    return this.fetchUserSummaries(follows.docs.map((follow) => follow.data().followingId as string));
+    return this.getVisibleUserSummaries(
+      follows.docs.map((follow) => follow.data().followingId as string),
+    );
   };
 
-  /** How the signed-in user and the given user follow each other. */
+  /** How the signed-in user and the given user follow or block each other. */
   public getRelationship = async (userId: string): Promise<UserRelationship> => {
     const uid = requireUid(this.ctx);
-    const [following, followedBy, target] = await Promise.all([
-      getDoc(doc(this.ctx.db, 'follows', followId(uid, userId))),
-      getDoc(doc(this.ctx.db, 'follows', followId(userId, uid))),
+    const [following, followedBy, blockByMe, blockOfMe, target] = await Promise.all([
+      getDoc(doc(this.ctx.db, 'follows', toFollowId(uid, userId))),
+      getDoc(doc(this.ctx.db, 'follows', toFollowId(userId, uid))),
+      getDoc(doc(this.ctx.db, 'blocks', toBlockId(uid, userId))),
+      getDoc(doc(this.ctx.db, 'blocks', toBlockId(userId, uid))),
       this.getUserProfile(userId),
     ]);
 
@@ -247,6 +311,8 @@ export class FirestoreProfileController extends FirestoreBaseController {
       userId,
       isFollowing: following.exists(),
       isFollowedBy: followedBy.exists(),
+      isBlockedByMe: blockByMe.exists(),
+      isBlockingMe: blockOfMe.exists(),
       followersCount: target?.followersCount ?? 0,
       followingCount: target?.followingCount ?? 0,
     };
@@ -260,7 +326,7 @@ export class FirestoreProfileController extends FirestoreBaseController {
       throw new Error('Cannot follow yourself');
     }
 
-    const followRef = doc(this.ctx.db, 'follows', followId(uid, targetUserId));
+    const followRef = doc(this.ctx.db, 'follows', toFollowId(uid, targetUserId));
 
     await runTransaction(this.ctx.db, async (transaction) => {
       const existingFollow = await transaction.get(followRef);
@@ -281,7 +347,7 @@ export class FirestoreProfileController extends FirestoreBaseController {
 
   public unfollowUser = async (targetUserId: string): Promise<void> => {
     const uid = requireUid(this.ctx);
-    const followRef = doc(this.ctx.db, 'follows', followId(uid, targetUserId));
+    const followRef = doc(this.ctx.db, 'follows', toFollowId(uid, targetUserId));
     const userRef = doc(this.ctx.db, 'users', uid);
     const targetUserRef = doc(this.ctx.db, 'users', targetUserId);
 
@@ -308,13 +374,12 @@ export class FirestoreProfileController extends FirestoreBaseController {
     });
   };
 
-  private fetchUserSummaries = async (userIds: string[]): Promise<UserSummary[]> => {
-    const usersById = await getUsersById(this.ctx, userIds);
-
-    return userIds
-      .map((userId) => usersById.get(userId))
-      .filter((user): user is StoredUser => user !== undefined)
-      .map(toUserSummary);
+  private getVisibleUserSummaries = async (userIds: string[]): Promise<UserSummary[]> => {
+    const hiddenUserIds = await getHiddenUserIds(this.ctx);
+    return getUserSummaries(
+      this.ctx,
+      userIds.filter((userId) => !hiddenUserIds.has(userId)),
+    );
   };
 }
 

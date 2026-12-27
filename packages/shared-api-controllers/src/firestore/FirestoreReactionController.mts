@@ -1,6 +1,7 @@
-import { deleteDoc, doc, increment, runTransaction, setDoc } from 'firebase/firestore';
+import { doc, increment, runTransaction } from 'firebase/firestore';
 import { lowerCount } from './counts.mts';
 import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
+import { commitWrites } from './onlineWrites.mts';
 import { PostType } from './types.mts';
 
 /**
@@ -24,10 +25,14 @@ export class FirestoreReactionController extends FirestoreBaseController {
     const savedStepRef = doc(this.ctx.db, 'users', requireUid(this.ctx), 'savedSteps', stepId);
 
     if (isSaved) {
-      return setDoc(savedStepRef, { stepId, createdAt: new Date() });
+      return commitWrites(this.ctx, (transaction) => {
+        transaction.set(savedStepRef, { stepId, createdAt: new Date() });
+      });
     }
 
-    return deleteDoc(savedStepRef);
+    return commitWrites(this.ctx, (transaction) => {
+      transaction.delete(savedStepRef);
+    });
   };
 
   private likeStep = async (stepId: string): Promise<void> => {

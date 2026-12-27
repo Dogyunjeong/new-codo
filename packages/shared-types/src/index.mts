@@ -6,6 +6,7 @@ export * as LanguageTypes from './language/Language.type.mts';
 // Journey Progress App Types
 export * from './auth/index.mts';
 export * from './users/index.mts';
+export * from './safety/index.mts';
 export * from './journeys/index.mts';
 export * from './steps/index.mts';
 export * from './post/index.mts';

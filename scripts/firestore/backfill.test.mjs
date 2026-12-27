@@ -7,13 +7,14 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { Timestamp } from 'firebase-admin/firestore';
 import { applyPlans } from './backfill/applyPlans.mjs';
-import { planPosts } from './backfill/planners.mjs';
+import { planPosts, planUsers } from './backfill/planners.mjs';
 import { runBackfill } from './backfill/runBackfill.mjs';
 import {
   findJourneyChanges,
   findPostChanges,
   findUserChanges,
 } from './backfill/transformations.mjs';
+import { findOldestUsernameOwners } from './backfill/usernames.mjs';
 import { connectToEmulators } from './shared/emulatorConnection.mjs';
 
 const runNode = promisify(execFile);
@@ -34,6 +35,28 @@ const newerPostId = toTestId('newer-post');
 const diaryPostId = toTestId('diary-post');
 const orphanPostId = toTestId('orphan-post');
 const hiddenPostId = toTestId('hidden-post');
+
+// Usernames are shared by the whole emulator and shorter than ids.
+const toTestUsername = (name) => `${name}_${testRunId.slice(-10)}`;
+const GENERATED_USERNAME = /^[a-z]+_[a-z]+_[a-z]+$/;
+
+const namesakeId = toTestId('namesake');
+const lateNamesakeId = toTestId('late-namesake');
+const reservedWordId = toTestId('reserved-word');
+const invalidNameId = toTestId('invalid-name');
+const namelessId = toTestId('nameless');
+const reservedNameId = toTestId('reserved-name');
+const racedNameId = toTestId('raced-name');
+const usersWithUnusableNames = [
+  namesakeId,
+  lateNamesakeId,
+  reservedWordId,
+  invalidNameId,
+  namelessId,
+  reservedNameId,
+  racedNameId,
+];
+const usersCount = usersWithUnusableNames.length + 2;
 
 const createdAt = Timestamp.fromDate(new Date('2025-03-01T10:00:00Z'));
 const newerPostCreatedAt = Timestamp.fromDate(new Date('2025-04-01T10:00:00Z'));
@@ -76,19 +99,49 @@ const createOldPost = (id, fields) => ({
 
 const oldDocuments = {
   [`users/${userId}`]: createOldUser(userId, {
-    username: 'mina_k',
+    username: toTestUsername('Mina'),
     displayName: ' Mina Kang ',
     email: 'mina@example.com',
     followersCount: 40,
   }),
   // Already has an account document, written by the current app.
   [`users/${friendId}`]: createOldUser(friendId, {
-    username: 'omar_h',
+    username: toTestUsername('omar'),
     displayName: 'Omar',
     email: 'old-omar@example.com',
     interests: ['health'],
   }),
   [`users/${friendId}/private/account`]: { email: 'omar@example.com', updatedAt: createdAt },
+  // Both came after Mina, who keeps the name. Lowercase makes them the same.
+  [`users/${namesakeId}`]: createOldUser(namesakeId, {
+    username: toTestUsername('mina'),
+    displayName: 'Other Mina',
+    createdAt: newerPostCreatedAt,
+  }),
+  [`users/${lateNamesakeId}`]: createOldUser(lateNamesakeId, {
+    username: toTestUsername('MINA'),
+    displayName: 'Third Mina',
+    createdAt: newerPostCreatedAt,
+  }),
+  [`users/${reservedWordId}`]: createOldUser(reservedWordId, {
+    username: 'Admin',
+    displayName: 'Ada',
+  }),
+  [`users/${invalidNameId}`]: createOldUser(invalidNameId, {
+    username: 'jo.hn doe',
+    displayName: 'John',
+  }),
+  [`users/${namelessId}`]: createOldUser(namelessId, {}),
+  // A name that somebody else reserved in the app, whoever is older.
+  [`users/${reservedNameId}`]: createOldUser(reservedNameId, {
+    username: toTestUsername('lena'),
+    displayName: 'Lena',
+  }),
+  [`usernames/${toTestUsername('lena')}`]: { userId: toTestId('new-lena'), createdAt },
+  [`users/${racedNameId}`]: createOldUser(racedNameId, {
+    username: toTestUsername('raced'),
+    displayName: 'Rae',
+  }),
   [`follows/${friendId}_${userId}`]: { followerId: friendId, followingId: userId, createdAt },
   [`journeys/${publicJourneyId}`]: createOldJourney(publicJourneyId, {
     title: 'My Garden',
@@ -151,6 +204,20 @@ const readOwnDocuments = async () => {
   return Object.fromEntries(snapshots.map((snapshot) => [snapshot.ref.path, snapshot.data()]));
 };
 
+const readUser = async (id) => (await connection.firestore.doc(`users/${id}`).get()).data();
+
+const readUsernameOwner = async (username) =>
+  (await connection.firestore.doc(`usernames/${username}`).get()).get('userId');
+
+const findOwnUsernames = async () => {
+  const { docs } = await connection.firestore
+    .collection('usernames')
+    .where('userId', '>=', testRunId)
+    .where('userId', '<=', `${testRunId}\uf8ff`)
+    .get();
+  return docs;
+};
+
 const applyBackfill = () =>
   runBackfill({ firestore: connection.firestore, shouldApply: true, idPrefix: testRunId });
 
@@ -164,7 +231,9 @@ before(async () => {
 });
 
 after(async () => {
+  const usernames = await findOwnUsernames();
   const batch = connection.firestore.batch();
+  usernames.forEach(({ ref }) => batch.delete(ref));
   [...ownPaths, createdAccountPath, lateLikePath].forEach((path) => {
     batch.delete(connection.firestore.doc(path));
   });
@@ -174,12 +243,14 @@ after(async () => {
 
 test('without --apply the script reports changes and writes nothing', async () => {
   const documentsBefore = await readOwnDocuments();
+  const usernamesBefore = await findOwnUsernames();
   const { stdout } = await runNode(process.execPath, [BACKFILL_SCRIPT, `--id-prefix=${testRunId}`]);
 
   assert.match(stdout, /Dry run: nothing was written/);
-  assert.match(stdout, /users: 2 read, 2 to change/);
+  assert.ok(stdout.includes(`users: ${usersCount} read, ${usersCount} to change`));
   assert.doesNotMatch(stdout, /mina@example\.com/);
   assert.deepEqual(await readOwnDocuments(), documentsBefore);
+  assert.equal((await findOwnUsernames()).length, usernamesBefore.length);
 });
 
 test('an unknown option is refused', async () => {
@@ -210,6 +281,30 @@ test('a like added while the backfill runs is not overwritten', async () => {
   assert.equal(post.isPrivate, false);
 });
 
+test('a username that somebody takes while the backfill runs stays theirs', async () => {
+  const { firestore } = connection;
+  const username = toTestUsername('raced');
+  const newOwnerId = toTestId('new-owner');
+  const oldestOwners = await findOldestUsernameOwners(firestore);
+  const planTestUsers = (_, snapshots) => planUsers(firestore, snapshots, oldestOwners);
+  const plans = await planTestUsers(firestore, [
+    await firestore.doc(`users/${racedNameId}`).get(),
+    await firestore.doc(`users/${friendId}`).get(),
+  ]);
+
+  assert.equal(plans[0].newDocuments[0].reference.id, username);
+  await firestore.doc(`usernames/${username}`).create({ userId: newOwnerId, createdAt });
+  await applyPlans(firestore, planTestUsers, plans);
+
+  const racedUser = await readUser(racedNameId);
+  assert.match(racedUser.username, GENERATED_USERNAME);
+  assert.equal(racedUser.isUsernameChosen, false);
+  assert.equal(await readUsernameOwner(username), newOwnerId);
+  assert.equal(await readUsernameOwner(racedUser.username), racedNameId);
+  // The other user of the refused batch is not left out.
+  assert.equal(await readUsernameOwner(toTestUsername('omar')), friendId);
+});
+
 test('applying brings every old document to the data contract', async () => {
   await applyBackfill();
   const documents = await readOwnDocuments();
@@ -217,6 +312,7 @@ test('applying brings every old document to the data contract', async () => {
   const { email, ...oldUserWithoutEmail } = oldDocuments[`users/${userId}`];
   assert.deepEqual(documents[`users/${userId}`], {
     ...oldUserWithoutEmail,
+    username: toTestUsername('mina'),
     displayNameLower: 'mina kang',
     interests: [],
     followersCount: 1,
@@ -264,6 +360,24 @@ test('applying brings every old document to the data contract', async () => {
   assert.equal(orphanPost.journeyCategory, 'other');
 });
 
+test('applying gives every user a username of their own', async () => {
+  assert.equal(await readUsernameOwner(toTestUsername('mina')), userId);
+  assert.equal(await readUsernameOwner(toTestUsername('omar')), friendId);
+  assert.equal(await readUsernameOwner(toTestUsername('lena')), toTestId('new-lena'));
+  assert.equal('isUsernameChosen' in (await readUser(userId)), false);
+
+  const renamedUsers = await Promise.all(usersWithUnusableNames.map(readUser));
+  const owners = await Promise.all(renamedUsers.map(({ username }) => readUsernameOwner(username)));
+  renamedUsers.forEach(({ username, isUsernameChosen }) => {
+    assert.match(username, GENERATED_USERNAME);
+    assert.equal(isUsernameChosen, false);
+  });
+  assert.deepEqual(owners, usersWithUnusableNames);
+
+  const nameless = await readUser(namelessId);
+  assert.equal(nameless.displayNameLower, nameless.username);
+});
+
 test('a second run finds nothing left to change', async () => {
   const documentsBefore = await readOwnDocuments();
   const results = await applyBackfill();
@@ -271,7 +385,7 @@ test('a second run finds nothing left to change', async () => {
   assert.deepEqual(
     results.map(({ name, readCount, changedPlans }) => [name, readCount, changedPlans.length]),
     [
-      ['users', 2, 0],
+      ['users', usersCount, 0],
       ['journeys', 3, 0],
       ['posts', 5, 0],
     ],
@@ -279,9 +393,21 @@ test('a second run finds nothing left to change', async () => {
   assert.deepEqual(await readOwnDocuments(), documentsBefore);
 });
 
+test('a missing reservation is made even when the user needs no other change', async () => {
+  const username = toTestUsername('omar');
+  const userBefore = await readUser(friendId);
+  await connection.firestore.doc(`usernames/${username}`).delete();
+  await applyBackfill();
+
+  assert.equal(await readUsernameOwner(username), friendId);
+  assert.deepEqual(await readUser(friendId), userBefore);
+});
+
 test('documents that already follow the contract give no changes', () => {
   const userTotals = { followersCount: 1, followingCount: 2, journeysCount: 3, stepsCount: 4 };
+  const usernameFields = { username: 'jamiepark' };
   const user = {
+    ...usernameFields,
     displayName: 'Jamie Park',
     displayNameLower: 'jamie park',
     interests: ['healing'],
@@ -305,7 +431,7 @@ test('documents that already follow the contract give no changes', () => {
     ...postTotals,
   };
 
-  assert.deepEqual(findUserChanges(user, userTotals), {});
+  assert.deepEqual(findUserChanges(user, usernameFields, userTotals), {});
   assert.deepEqual(findJourneyChanges(journey, journeyTotals), {});
   assert.deepEqual(findPostChanges(post, journey, postTotals), {});
 });

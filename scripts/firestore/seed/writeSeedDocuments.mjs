@@ -53,6 +53,7 @@ const updateAddedSteps = async (firestore, journeys) => {
  */
 export const writeSeedDocuments = async (firestore, documents) => {
   await writeDocuments(firestore, [
+    ...documents.usernames,
     ...documents.accounts,
     ...documents.likes,
     ...documents.comments,

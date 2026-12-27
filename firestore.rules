@@ -14,6 +14,13 @@ rules_version = '2';
 //  - commentsCount, followingCount, stepsCount and journeysCount have no such
 //    path (nothing in the write names the comment, follow, post or journey), so
 //    they are only limited in size: one up at a time and never below 0.
+//
+// Usernames are unique because usernames/{username} can exist only once. It is
+// written and deleted together with the username in the user document.
+//
+// Blocks: rules stop two people from following, liking and commenting across a
+// block. They cannot filter a list by another document, so hiding what the two
+// people wrote from each other is up to the app.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -112,6 +119,32 @@ service cloud.firestore {
       return /databases/$(database)/documents/follows/$(followerId + '_' + followingId);
     }
 
+    function blockPath(blockerId, blockedId) {
+      return /databases/$(database)/documents/blocks/$(blockerId + '_' + blockedId);
+    }
+
+    function usernamePath(username) {
+      return /databases/$(database)/documents/usernames/$(username);
+    }
+
+    // ----- Blocks and usernames -----
+
+    function isBlockedFromCaller(uid) {
+      return exists(blockPath(request.auth.uid, uid)) || exists(blockPath(uid, request.auth.uid));
+    }
+
+    function holdsUsernameAfterWrite(uid, username) {
+      return getAfter(usernamePath(username)).data.userId == uid;
+    }
+
+    // Old profiles can have no username, or one that was never reserved.
+    function givesUpUsername(uid, userData) {
+      return !('username' in userData)
+        || userData.username == ''
+        || !existsAfter(usernamePath(userData.username))
+        || !holdsUsernameAfterWrite(uid, userData.username);
+    }
+
     // ----- Reading journeys and posts -----
 
     function isOwnedByCaller(data) {
@@ -131,17 +164,22 @@ service cloud.firestore {
       return canRead(get(postPath(postId)).data);
     }
 
+    function canReactToPost(postId) {
+      return canReadPost(postId) && !isBlockedFromCaller(get(postPath(postId)).data.userId);
+    }
+
     // ----- Users -----
 
     match /users/{uid} {
       allow read: if true;
       allow create: if isCaller(uid) && isNewUserValid();
-      allow update: if (isCaller(uid) && isOwnUserUpdateValid()) || isFollowersCountUpdateValid();
-      allow delete: if isCaller(uid);
+      allow update: if (isCaller(uid) && isOwnUserUpdateValid()) || isOtherSideOfFollowValid();
+      allow delete: if isCaller(uid) && givesUpUsername(uid, resource.data);
 
       function isNewUserValid() {
         return request.resource.data.id == uid
           && !('email' in request.resource.data)
+          && holdsUsernameAfterWrite(uid, request.resource.data.username)
           && startsAtZero('followersCount')
           && startsAtZero('followingCount')
           && startsAtZero('journeysCount')
@@ -160,20 +198,38 @@ service cloud.firestore {
           || countGoesOneDown('followingCount');
       }
 
+      function isUsernameUpdateValid() {
+        return isUnchanged('username')
+          || (holdsUsernameAfterWrite(uid, request.resource.data.username)
+            && givesUpUsername(uid, resource.data));
+      }
+
+      // Goes down when the user removes a follower. Nothing in this write names that
+      // follower, so it is not checked; people can only lower their own count.
+      function isOwnFollowersCountValid() {
+        return isUnchanged('followersCount') || countGoesOneDown('followersCount');
+      }
+
       function isOwnUserUpdateValid() {
         return isUnchanged('id')
-          && isUnchanged('followersCount')
+          && isUsernameUpdateValid()
+          && isOwnFollowersCountValid()
           && hasNoNewEmail()
           && isFollowingCountValid()
           && countStaysWithinOneUp('journeysCount')
           && countStaysWithinOneUp('stepsCount');
       }
 
-      // The other side of a follow or unfollow by the caller.
-      function isFollowersCountUpdateValid() {
+      // The other person when the caller follows, unfollows or removes a follower.
+      // Blocking someone can end the follows of both sides in one write.
+      function isOtherSideOfFollowValid() {
         return isSignedIn()
-          && changedKeys().hasOnly(['followersCount'])
-          && isFollowersCountTiedToFollow(followPath(request.auth.uid, uid));
+          && changedKeys().hasOnly(['followersCount', 'followingCount'])
+          && (isUnchanged('followersCount')
+            || isFollowersCountTiedToFollow(followPath(request.auth.uid, uid)))
+          && (isUnchanged('followingCount')
+            || (countGoesOneDown('followingCount')
+              && docIsDeletedNow(followPath(uid, request.auth.uid))));
       }
 
       function isFollowersCountTiedToFollow(callerFollowPath) {
@@ -187,6 +243,30 @@ service cloud.firestore {
 
       match /savedSteps/{stepId} {
         allow read, write: if isCaller(uid);
+      }
+    }
+
+    // ----- Usernames -----
+
+    match /usernames/{username} {
+      // Open to everyone, so a name can be checked before signing up.
+      allow get: if true;
+      allow create: if isCaller(request.resource.data.userId)
+        && isUsernameValid()
+        && request.resource.data.keys().hasOnly(['userId', 'createdAt'])
+        && request.resource.data.createdAt is timestamp
+        && getAfter(userPath(request.auth.uid)).data.username == username;
+      allow delete: if isCaller(resource.data.userId) && isNoLongerUsed();
+
+      function isUsernameValid() {
+        return username.matches('^[a-z0-9_]{3,30}$')
+          && !(username in ['admin', 'administrator', 'herojourney', 'moderator', 'official',
+            'support', 'ziririt']);
+      }
+
+      function isNoLongerUsed() {
+        return !existsAfter(userPath(request.auth.uid))
+          || getAfter(userPath(request.auth.uid)).data.username != username;
       }
     }
 
@@ -320,7 +400,7 @@ service cloud.firestore {
         allow read: if canReadPost(postId);
         allow create: if isOwnedByCaller(request.resource.data)
           && isNewCommentValid()
-          && canReadPost(postId);
+          && canReactToPost(postId);
         allow update: if isOwnedByCaller(resource.data)
           && isCommentEditValid()
           && canReadPost(postId);
@@ -342,7 +422,7 @@ service cloud.firestore {
         allow read: if canReadPost(postId);
         allow create: if isCaller(likerId)
           && isNewLikeValid()
-          && canReadPost(postId)
+          && canReactToPost(postId)
           && docCountGoesOneUp(postPath(postId), 'likesCount');
         // The post owner clears all likes, uncounted, right before deleting the post.
         allow delete: if (isCaller(likerId) && docCountGoesOneDown(postPath(postId), 'likesCount'))
@@ -367,14 +447,59 @@ service cloud.firestore {
       allow create: if isNewFollowValid(request.resource.data.followerId, request.resource.data.followingId)
         && docCountGoesOneUp(userPath(request.auth.uid), 'followingCount')
         && docCountGoesOneUp(userPath(request.resource.data.followingId), 'followersCount');
-      allow delete: if isCaller(resource.data.followerId)
-        && docCountGoesOneDown(userPath(request.auth.uid), 'followingCount')
+      // Either side can end a follow.
+      allow delete: if (isCaller(resource.data.followerId) || isCaller(resource.data.followingId))
+        && docCountGoesOneDown(userPath(resource.data.followerId), 'followingCount')
         && docCountGoesOneDown(userPath(resource.data.followingId), 'followersCount');
 
       function isNewFollowValid(followerId, followingId) {
         return isCaller(followerId)
           && followingId != followerId
-          && followId == followerId + '_' + followingId;
+          && followId == followerId + '_' + followingId
+          && !isBlockedFromCaller(followingId);
+      }
+    }
+
+    // ----- Blocks -----
+
+    match /blocks/{blockId} {
+      // Both sides read it, because the app hides them from each other.
+      allow get: if isSignedIn() && (resource == null || isOneOfTheTwo());
+      allow list: if isOneOfTheTwo();
+      allow create: if isNewBlockValid(request.resource.data.blockerId, request.resource.data.blockedId);
+      allow delete: if isCaller(resource.data.blockerId);
+
+      function isOneOfTheTwo() {
+        return isCaller(resource.data.blockerId) || isCaller(resource.data.blockedId);
+      }
+
+      function isNewBlockValid(blockerId, blockedId) {
+        return isCaller(blockerId)
+          && blockedId != blockerId
+          && blockId == blockerId + '_' + blockedId
+          && request.resource.data.keys().hasOnly(['blockerId', 'blockedId', 'createdAt'])
+          && request.resource.data.createdAt is timestamp;
+      }
+    }
+
+    // ----- Reports -----
+
+    // Read by the people who run the app, in the Firebase console. One per person and step.
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && (resource == null || isCaller(resource.data.reporterId));
+      allow create: if isCaller(request.resource.data.reporterId)
+        && isNewReportValid(get(postPath(request.resource.data.stepId)).data);
+
+      function isNewReportValid(post) {
+        return reportId == request.auth.uid + '_' + request.resource.data.stepId
+          && request.resource.data.id == reportId
+          && canRead(post)
+          && !isOwnedByCaller(post)
+          && request.resource.data.reportedUserId == post.userId
+          && request.resource.data.reason in ['spam', 'bullying', 'nudity', 'violence', 'selfHarm', 'other']
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.keys().hasOnly(
+            ['id', 'reporterId', 'stepId', 'reportedUserId', 'reason', 'createdAt']);
       }
     }
   }

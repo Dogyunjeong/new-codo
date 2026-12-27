@@ -2,6 +2,7 @@
 // Safe to run again: it restores its own documents and leaves all others alone.
 //
 //   node scripts/firestore/seed.mjs
+import { assertSeedUsernamesAreFree } from './seed/assertSeedUsernamesAreFree.mjs';
 import { buildSeedDocuments } from './seed/buildSeedDocuments.mjs';
 import { people, SEED_PASSWORD } from './seed/data/people.mjs';
 import { deleteStaleSeedDocuments } from './seed/deleteStaleSeedDocuments.mjs';
@@ -29,6 +30,7 @@ const main = async () => {
         .map(({ path }) => path),
     );
 
+    await assertSeedUsernamesAreFree(firestore, documents.usernames);
     await saveSeedSignIns(auth);
     await uploadSeedPhotos(bucket);
     await deleteStaleSeedDocuments(firestore, currentPaths);

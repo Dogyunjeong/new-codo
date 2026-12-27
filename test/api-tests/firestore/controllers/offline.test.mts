@@ -1,0 +1,66 @@
+import {
+  FirestoreCommentController,
+  FirestoreFeedController,
+  FirestorePostController,
+  FirestoreProfileController,
+  FirestoreReactionController,
+  FirestoreSafetyController,
+} from '@base/shared-api-controllers/firestore';
+import { setLogLevel } from 'firebase/firestore';
+import { afterAll, describe, it } from 'vitest';
+import assert from 'node:assert/strict';
+import { createUnreachableFirebase } from '../support/unreachableFirebase.mts';
+
+// Failed connections are expected here; without this the SDK logs each of them.
+setLogLevel('silent');
+
+const firebase = createUnreachableFirebase();
+const comments = new FirestoreCommentController(firebase);
+const feed = new FirestoreFeedController(firebase);
+const posts = new FirestorePostController(firebase);
+const profiles = new FirestoreProfileController(firebase);
+const reactions = new FirestoreReactionController(firebase);
+const safety = new FirestoreSafetyController(firebase);
+
+afterAll(() => firebase.dispose());
+
+const profileChanges = { displayName: 'Mina', bio: '', interests: [] };
+const newJourney = { title: 'Learn to draw', description: '' };
+
+const lists: [string, () => Promise<unknown>][] = [
+  ['the for-you feed', () => feed.getForYouFeed()],
+  ['the following feed', () => feed.getFollowingFeed()],
+  ['a category feed', () => feed.getCategoryFeed('health')],
+  ['explore', () => feed.getExplore()],
+  ['search', () => feed.search('mina')],
+  ['comments', () => comments.getComments('step')],
+  ['the steps of a user', () => posts.getStepsByUser('someone')],
+  ['saved steps', () => posts.getSavedSteps()],
+  ['related steps', () => posts.getRelatedSteps()],
+  ['journeys', () => profiles.getJourneySummaries('someone')],
+  ['followers', () => profiles.getFollowers('someone')],
+  ['blocked people', () => safety.getBlockedUsers()],
+];
+
+const saves: [string, () => Promise<unknown>][] = [
+  ['a comment', () => comments.addComment('step', 'Hello')],
+  ['a like', () => reactions.setStepLiked('step', true)],
+  ['a saved step', () => reactions.setStepSaved('step', true)],
+  ['a removed save', () => reactions.setStepSaved('step', false)],
+  ['a profile', () => profiles.updateOwnProfile(profileChanges)],
+  ['a journey', () => profiles.createJourney(newJourney)],
+  ['a report', () => safety.reportStep('step', 'spam')],
+  ['a block', () => safety.blockUser('someone')],
+  ['an unblock', () => safety.unblockUser('someone')],
+];
+
+// A save that waits for the connection never settles, and fails by timeout.
+describe.concurrent('without a connection', () => {
+  it.each(lists)('loading %s fails instead of looking empty', async (_name, load) => {
+    await assert.rejects(load(), { code: 'unavailable' });
+  });
+
+  it.each(saves)('saving %s fails instead of waiting forever', async (_name, save) => {
+    await assert.rejects(save(), { code: 'unavailable' });
+  });
+});
