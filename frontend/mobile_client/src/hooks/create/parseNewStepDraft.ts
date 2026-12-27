@@ -1,0 +1,89 @@
+import type { StepInspiration, StepMoment } from '@base/shared-types'
+import {
+  NewStepFormValues,
+  STEP_CONTENT_MAX_LENGTH,
+  STEP_PHOTOS_MAX_COUNT,
+} from '../../components/create/newStepTypes'
+import { parseLinkUrl } from './linkUrl'
+
+type StoredFields = Record<string, unknown>
+
+const isStoredFields = (value: unknown): value is StoredFields =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isFilledText = (value: unknown): value is string =>
+  typeof value === 'string' && value.length > 0
+
+const parseContent = (value: unknown): string => {
+  if (!isFilledText(value)) {
+    return ''
+  }
+
+  return value.slice(0, STEP_CONTENT_MAX_LENGTH)
+}
+
+const parsePhotoUris = (value: unknown): string[] => {
+  if (!Array.isArray(value)) {
+    return []
+  }
+
+  return value.filter(isFilledText).slice(0, STEP_PHOTOS_MAX_COUNT)
+}
+
+const parseMoment = (value: unknown): StepMoment => {
+  if (value === 'up' || value === 'down') {
+    return value
+  }
+
+  return null
+}
+
+const parseInspiration = (value: unknown): StepInspiration | null => {
+  if (!isStoredFields(value)) {
+    return null
+  }
+
+  const { stepId, authorUsername, authorAvatarUrl, excerpt } = value
+
+  // A step with only photos has an empty excerpt.
+  if (!isFilledText(stepId) || !isFilledText(authorUsername) || typeof excerpt !== 'string') {
+    return null
+  }
+
+  return {
+    stepId,
+    authorUsername,
+    authorAvatarUrl: isFilledText(authorAvatarUrl) ? authorAvatarUrl : undefined,
+    excerpt,
+  }
+}
+
+const parseJson = (storedText: string): unknown => {
+  try {
+    return JSON.parse(storedText)
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Reads a stored draft without trusting it: an older version of the app may have
+ * written it. A field that makes no sense is left empty, so the text survives.
+ */
+export const parseNewStepDraft = (storedText: string): NewStepFormValues | null => {
+  const storedFields = parseJson(storedText)
+
+  if (!isStoredFields(storedFields)) {
+    return null
+  }
+
+  return {
+    journeyId: isFilledText(storedFields.journeyId) ? storedFields.journeyId : null,
+    content: parseContent(storedFields.content),
+    photoUris: parsePhotoUris(storedFields.photoUris),
+    linkUrl: isFilledText(storedFields.linkUrl) ? parseLinkUrl(storedFields.linkUrl) : null,
+    moment: parseMoment(storedFields.moment),
+    isMilestone: storedFields.isMilestone === true,
+    inspiration: parseInspiration(storedFields.inspiration),
+  }
+}

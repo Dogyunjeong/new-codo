@@ -1,89 +1,74 @@
+import type { StepMoment } from '@base/shared-types'
 import React from 'react'
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import { theme } from '../../constants/theme'
-
-export type MomentType = 'up' | 'down' | null
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, Text, View } from 'react-native'
+import { Theme } from '../../constants/theme'
+import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { createTestIds } from './createTestIds'
+import { MomentOption } from './MomentOption'
 
 interface MomentSelectorProps {
-  selectedMoment: MomentType
-  onSelectMoment: (moment: MomentType) => void
+  moment: StepMoment
+  onChangeMoment: (moment: StepMoment) => void
+  isDisabled: boolean
 }
 
+/** Optional: a tap on the chosen moment takes the choice back. */
 export const MomentSelector: React.FC<MomentSelectorProps> = ({
-  selectedMoment,
-  onSelectMoment,
+  moment,
+  onChangeMoment,
+  isDisabled,
 }) => {
+  const { t } = useTranslation()
+  const styles = useThemedStyles(createStyles)
+
+  const toggleMoment = (pressedMoment: 'up' | 'down') =>
+    onChangeMoment(pressedMoment === moment ? null : pressedMoment)
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>How are you feeling about this step?</Text>
-      
-      <View style={styles.optionsContainer}>
-        <TouchableOpacity
-          style={[styles.option, selectedMoment === 'up' && styles.selectedOption]}
-          onPress={() => onSelectMoment('up')}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.emoji}>😊</Text>
-          <Text style={styles.optionTitle}>Up Moment</Text>
-          <Text style={styles.optionDescription}>Victory & Progress</Text>
-        </TouchableOpacity>
-        
-        <TouchableOpacity
-          style={[styles.option, selectedMoment === 'down' && styles.selectedOption]}
-          onPress={() => onSelectMoment('down')}
-          activeOpacity={0.7}
-        >
-          <Text style={styles.emoji}>😔</Text>
-          <Text style={styles.optionTitle}>Down Moment</Text>
-          <Text style={styles.optionDescription}>Challenge & Setback</Text>
-        </TouchableOpacity>
+    <View style={styles.section}>
+      <Text style={styles.question}>{t('create.moment.question')}</Text>
+      <View
+        accessibilityRole="radiogroup"
+        accessibilityLabel={t('create.moment.question')}
+        style={styles.options}
+      >
+        <MomentOption
+          testID={createTestIds.momentOption('up')}
+          emoji="😊"
+          title={t('create.moment.up')}
+          hint={t('create.moment.upHint')}
+          isSelected={moment === 'up'}
+          isDisabled={isDisabled}
+          onPress={() => toggleMoment('up')}
+        />
+        <MomentOption
+          testID={createTestIds.momentOption('down')}
+          emoji="😔"
+          title={t('create.moment.down')}
+          hint={t('create.moment.downHint')}
+          isSelected={moment === 'down'}
+          isDisabled={isDisabled}
+          onPress={() => toggleMoment('down')}
+        />
       </View>
     </View>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.xl,
-    backgroundColor: theme.colors.background,
-  },
-  title: {
-    ...theme.typography.body,
-    color: theme.colors.primaryText,
-    fontWeight: '500',
-    marginBottom: theme.spacing.lg,
-  },
-  optionsContainer: {
-    flexDirection: 'row',
-    gap: theme.spacing.md,
-  },
-  option: {
-    flex: 1,
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.borderRadius.lg,
-    padding: theme.spacing.lg,
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: 'transparent',
-  },
-  selectedOption: {
-    borderColor: theme.colors.primary,
-    backgroundColor: theme.colors.background,
-  },
-  emoji: {
-    fontSize: 32,
-    marginBottom: theme.spacing.sm,
-  },
-  optionTitle: {
-    ...theme.typography.button,
-    color: theme.colors.primaryText,
-    fontWeight: '500',
-    marginBottom: theme.spacing.xs,
-  },
-  optionDescription: {
-    ...theme.typography.caption,
-    color: theme.colors.secondaryText,
-    textAlign: 'center',
-  },
-})
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    section: {
+      gap: theme.spacing.md,
+      paddingHorizontal: theme.spacing.lg,
+      paddingTop: theme.spacing.lg,
+    },
+    question: {
+      ...theme.typography.body,
+      color: theme.colors.primaryText,
+    },
+    options: {
+      flexDirection: 'row',
+      gap: theme.spacing.md,
+    },
+  })
