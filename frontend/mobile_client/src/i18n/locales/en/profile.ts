@@ -1,7 +1,11 @@
+import { editProfile } from './profile/editProfile'
+import { follow } from './profile/follow'
+import { profileView } from './profile/profileView'
+import { settings } from './profile/settings'
+
 export const profile = {
-  screenTitle: 'Profile',
-  editProfileTitle: 'Edit profile',
-  settingsTitle: 'Settings',
-  followersTitle: 'Followers',
-  followingTitle: 'Following',
+  view: profileView,
+  follow,
+  edit: editProfile,
+  settings,
 } as const

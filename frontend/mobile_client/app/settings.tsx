@@ -1,8 +1,23 @@
-import { useTranslation } from 'react-i18next'
-import { RoutePlaceholder } from '../src/components/navigation/RoutePlaceholder'
+import { StyleSheet } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { SettingsContent } from '../src/components/profile/settings/SettingsContent'
+import { Theme } from '../src/constants/theme'
+import { useThemedStyles } from '../src/hooks/useThemedStyles'
 
 export default function SettingsRoute() {
-  const { t } = useTranslation()
+  const styles = useThemedStyles(createStyles)
 
-  return <RoutePlaceholder title={t('profile.settingsTitle')} />
+  return (
+    <SafeAreaView style={styles.screen}>
+      <SettingsContent />
+    </SafeAreaView>
+  )
 }
+
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: theme.colors.background,
+    },
+  })

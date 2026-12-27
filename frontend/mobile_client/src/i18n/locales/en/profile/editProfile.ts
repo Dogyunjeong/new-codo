@@ -1,0 +1,45 @@
+export const editProfile = {
+  title: 'Edit Profile',
+  save: 'Save',
+  saving: 'Saving…',
+  saveFailed: 'Couldn’t save your changes. Try again.',
+  loadFailed: 'Couldn’t load your profile',
+  photo: {
+    change: 'Change photo',
+    take: 'Take Photo',
+    chooseFromGallery: 'Choose from Gallery',
+    cameraNotAllowed: 'You can allow camera access in your phone’s settings',
+    cameraFailed: 'Couldn’t open the camera',
+    galleryFailed: 'Couldn’t open your photos',
+    unreadable: 'Couldn’t open that photo. Try another one.',
+    tooLarge: 'That photo is too large. Choose one under {{maxMegabytes}} MB.',
+  },
+  name: {
+    label: 'Name',
+    missing: 'Enter your name.',
+  },
+  username: {
+    label: 'Username',
+    readOnly: 'Your username can’t be changed.',
+  },
+  bio: {
+    label: 'Bio',
+    tooLong_one: 'Your bio is {{count}} character too long.',
+    tooLong_other: 'Your bio is {{count}} characters too long.',
+  },
+  tags: {
+    label: 'Tags',
+    placeholder: 'Add an interest',
+    add: 'Add',
+    addLabel: 'Add interest',
+    remove: 'Remove {{tag}}',
+    count: '{{used}} of {{maxCount}} tags',
+    full: 'Remove a tag to add another one.',
+  },
+  discard: {
+    title: 'Discard changes?',
+    message: 'Your profile will stay as it was before.',
+    keepEditing: 'Keep Editing',
+    confirm: 'Discard',
+  },
+} as const
