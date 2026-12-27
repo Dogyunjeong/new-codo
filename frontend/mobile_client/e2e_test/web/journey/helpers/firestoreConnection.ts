@@ -19,7 +19,7 @@ export const restoreFirestoreConnection = async (page: Page): Promise<void> => {
   await page.unroute(FIRESTORE_REQUESTS);
 };
 
-/** The request that ends a transaction, such as a like. */
+/** The request that stores something. The app saves everything in transactions, which end with it. */
 export const FIRESTORE_COMMITS = '**/documents:commit';
 
 export const slowDownFirestoreCommits = async (page: Page): Promise<void> => {
@@ -28,9 +28,6 @@ export const slowDownFirestoreCommits = async (page: Page): Promise<void> => {
     await route.continue();
   });
 };
-
-/** The channel on which the web SDK sends writes. Reads have one of their own. */
-const FIRESTORE_WRITES = '**/google.firestore.v1.Firestore/Write/**';
 
 /**
  * From now on no write leaves the page, as on a connection that hangs, until the
@@ -43,7 +40,7 @@ export const holdFirestoreWrites = async (page: Page): Promise<() => void> => {
     releaseWrites = resolve;
   });
 
-  await page.route(FIRESTORE_WRITES, async (route) => {
+  await page.route(FIRESTORE_COMMITS, async (route) => {
     await writesReleased;
     await route.continue();
   });

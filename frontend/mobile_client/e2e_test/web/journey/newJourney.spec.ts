@@ -56,8 +56,8 @@ test('two quick taps on Create make one journey', async ({ page }) => {
 });
 
 test.describe('when the server refuses the save', () => {
-  // After a refusal the emulator sometimes answers the closing write channel with a 400.
-  test.use({ allowedConsoleErrors: /status of 400 .*Firestore\/Write\/channel/ });
+  // The browser logs the refusal itself.
+  test.use({ allowedConsoleErrors: /status of 40[034] .*documents:commit/ });
 
   test('a failed save keeps what was typed, and trying again saves it', async ({ page }) => {
     const owner = await createTestPerson('Fay Failure');
