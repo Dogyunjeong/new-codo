@@ -20,9 +20,9 @@ export const useJourneySharing = (journey: JourneySummary) => {
       isSharingRef.current = true
 
       try {
-        const shareResult = await shareLink(link)
+        const shareOutcome = await shareLink(link)
 
-        if (shareResult === 'copied') {
+        if (shareOutcome === 'copied') {
           showToast({ variant: 'success', message: t('journey.detail.share.linkCopied') })
         }
       } catch {

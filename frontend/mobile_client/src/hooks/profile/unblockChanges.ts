@@ -1,33 +1,16 @@
-import { useEffect, useRef } from 'react'
+import { createChangeChannel } from '../changes/changeChannel'
+import { useOnChange } from '../changes/useOnChange'
 
-type UnblockListener = (unblockedUserId: string) => void
+/** Carries the id of the person who was unblocked. */
+const unblockChannel = createChangeChannel<string>()
 
-const unblockListeners = new Set<UnblockListener>()
-
-export const publishPersonUnblocked = (unblockedUserId: string) => {
-  unblockListeners.forEach((notifyListener) => notifyListener(unblockedUserId))
-}
+export const publishPersonUnblocked = (unblockedUserId: string) =>
+  unblockChannel.publish(unblockedUserId)
 
 /**
  * Runs `onPersonUnblocked` after someone was unblocked anywhere in the app, so
  * open screens show that person again. Blocking is the `authorBlocked` change
  * of `useStepChanges`.
  */
-export const useOnPersonUnblocked = (onPersonUnblocked: UnblockListener) => {
-  const latestCallbackRef = useRef(onPersonUnblocked)
-
-  useEffect(() => {
-    latestCallbackRef.current = onPersonUnblocked
-  }, [onPersonUnblocked])
-
-  useEffect(() => {
-    const notifyLatestCallback: UnblockListener = (unblockedUserId) =>
-      latestCallbackRef.current(unblockedUserId)
-
-    unblockListeners.add(notifyLatestCallback)
-
-    return () => {
-      unblockListeners.delete(notifyLatestCallback)
-    }
-  }, [])
-}
+export const useOnPersonUnblocked = (onPersonUnblocked: (unblockedUserId: string) => void) =>
+  useOnChange(unblockChannel, onPersonUnblocked)

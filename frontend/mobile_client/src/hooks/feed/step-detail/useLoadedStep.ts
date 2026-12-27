@@ -2,7 +2,9 @@ import type { StepDetails } from '@base/shared-types'
 import { useNavigation } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { PostService } from '../../../services/PostService'
+import { isPermissionDenied } from '../../isPermissionDenied'
 import { StepChange, useStepChanges } from '../stepChanges'
+import { withoutQuoteOf } from '../stepValues'
 
 export type StepState =
   | { status: 'loading' }
@@ -11,9 +13,6 @@ export type StepState =
   | { status: 'notFound' }
 
 type ApplyStepChange = (step: StepDetails) => StepDetails
-
-const isPermissionDenied = (error: unknown): boolean =>
-  error instanceof Error && 'code' in error && error.code === 'permission-denied'
 
 const fetchStepState = async (stepId: string): Promise<StepState> => {
   try {
@@ -73,16 +72,6 @@ const withoutStepOf = (currentState: StepState, blockedUserId: string): StepStat
   return { status: 'notFound' }
 }
 
-const withoutQuoteOf =
-  (username: string): ApplyStepChange =>
-  (step) => {
-    if (step.inspiredBy?.authorUsername !== username) {
-      return step
-    }
-
-    return { ...step, inspiredBy: null }
-  }
-
 /** One step, kept equal to what the other screens show. */
 export const useLoadedStep = (stepId: string) => {
   const navigation = useNavigation()
@@ -139,7 +128,7 @@ export const useLoadedStep = (stepId: string) => {
 
           return
         case 'authorBlocked':
-          applyToShownStep(withoutQuoteOf(change.username))
+          applyToShownStep((step) => withoutQuoteOf(step, change.username))
 
           if (!isScreenOpen) {
             setStepState((currentState) => withoutStepOf(currentState, change.userId))

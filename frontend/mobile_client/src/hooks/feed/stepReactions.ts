@@ -1,6 +1,7 @@
 import type { StepDetails } from '@base/shared-types'
 import { PostService } from '../../services/PostService'
 import { publishStepChange } from './stepChanges'
+import { withLike } from './stepValues'
 
 /** Something a person turns on and off for a step. */
 interface StepReaction {
@@ -69,16 +70,6 @@ const createReactionToggle = ({ isOn, withReaction, save }: StepReaction): Toggl
       publishReaction(step.id, runningSave.isSavedOn)
     }
   }
-}
-
-const withLike = (step: StepDetails, isLikedByMe: boolean): StepDetails => {
-  if (step.isLikedByMe === isLikedByMe) {
-    return step
-  }
-
-  const likesCountChange = isLikedByMe ? 1 : -1
-
-  return { ...step, isLikedByMe, likesCount: Math.max(0, step.likesCount + likesCountChange) }
 }
 
 const withSave = (step: StepDetails, isSavedByMe: boolean): StepDetails => {

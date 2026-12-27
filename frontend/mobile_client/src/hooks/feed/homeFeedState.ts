@@ -1,6 +1,7 @@
 import type { StepDetails, StepPage } from '@base/shared-types'
 import type { HomeFeedId } from './homeFeeds'
 import type { StepChange } from './stepChanges'
+import { withoutQuoteOf } from './stepValues'
 
 export interface HomeFeedState {
   feedId: HomeFeedId
@@ -48,13 +49,7 @@ export const withNextPage = (feed: HomeFeedState, page: StepPage): HomeFeedState
 const withoutPerson = (steps: StepDetails[], userId: string, username: string): StepDetails[] =>
   steps
     .filter((step) => step.author.userId !== userId)
-    .map((step) => {
-      if (step.inspiredBy?.authorUsername !== username) {
-        return step
-      }
-
-      return { ...step, inspiredBy: null }
-    })
+    .map((step) => withoutQuoteOf(step, username))
 
 export const applyStepChange = (steps: StepDetails[], change: StepChange): StepDetails[] => {
   switch (change.type) {

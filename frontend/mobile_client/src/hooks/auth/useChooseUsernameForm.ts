@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
-import { checkUsername, FieldErrorKey } from './authFieldChecks'
+import type { FieldErrorKey } from './authFieldChecks'
 import type { AuthMessageKey } from './useAuthRequest'
-import { useFieldErrors } from './useFieldErrors'
-import { getFailedSaveResult, useSaveUsername } from './useSaveUsername'
+import { useSaveUsername } from './useSaveUsername'
+import { useTypedUsernameField } from './useTypedUsernameField'
 import { useUsernameSuggestion } from './useUsernameSuggestion'
-
-const CHOOSE_USERNAME_FIELD_NAMES = ['username'] as const
 
 /** The person keeps a suggested username, or types one in a field that replaces it. */
 export const useChooseUsernameForm = () => {
@@ -14,18 +12,12 @@ export const useChooseUsernameForm = () => {
   const { suggestedUsername, isMakingSuggestion, makeSuggestion, discardSuggestion } =
     useUsernameSuggestion(user?.username)
   const { isSaving, saveUsername, finishSaving } = useSaveUsername()
-  const { fieldErrorKeys, registerInput, setFieldError, clearFieldErrors, showFieldErrors } =
-    useFieldErrors(CHOOSE_USERNAME_FIELD_NAMES)
+  const typedUsernameField = useTypedUsernameField()
   const [hasFirstSuggestion] = useState(suggestedUsername !== undefined)
-  // A username typed at sign-up that could not be saved waits in the field.
-  const [failedSignUpSave] = useState(
-    failedSignUpUsername && getFailedSaveResult(failedSignUpUsername.code)
-  )
   const [isTypingOwn, setIsTypingOwn] = useState(failedSignUpUsername !== null)
   const [isTypingOwnRequested, setIsTypingOwnRequested] = useState(false)
-  const [typedUsername, setTypedUsername] = useState(failedSignUpUsername?.username ?? '')
   const [messageKey, setMessageKey] = useState<AuthMessageKey | undefined>(
-    failedSignUpSave?.status === 'failed' ? 'auth.messages.usernameNotSaved' : undefined
+    typedUsernameField.hasSignUpSaveFailed ? 'auth.messages.usernameNotSaved' : undefined
   )
 
   const makeFirstSuggestion = useCallback(async () => {
@@ -43,12 +35,6 @@ export const useChooseUsernameForm = () => {
     }
   }, [hasFirstSuggestion, makeFirstSuggestion])
 
-  useEffect(() => {
-    if (failedSignUpSave?.status === 'refused') {
-      setFieldError('username', failedSignUpSave.usernameErrorKey)
-    }
-  }, [failedSignUpSave, setFieldError])
-
   const shuffle = async () => {
     setMessageKey(undefined)
     const isSuggestionMade = await makeSuggestion()
@@ -60,14 +46,14 @@ export const useChooseUsernameForm = () => {
 
   const typeOwn = () => {
     setMessageKey(undefined)
-    setTypedUsername(suggestedUsername ?? '')
+    typedUsernameField.fillIn(suggestedUsername ?? '')
     setIsTypingOwnRequested(true)
     setIsTypingOwn(true)
   }
 
   const goBackToSuggestions = async () => {
     setMessageKey(undefined)
-    clearFieldErrors()
+    typedUsernameField.clearError()
     setIsTypingOwnRequested(false)
     setIsTypingOwn(false)
 
@@ -83,11 +69,6 @@ export const useChooseUsernameForm = () => {
     }
   }
 
-  const changeTypedUsername = (text: string) => {
-    setTypedUsername(text)
-    setFieldError('username', undefined)
-  }
-
   const replaceRefusedSuggestion = async (
     refusedUsername: string,
     usernameErrorKey: FieldErrorKey
@@ -101,9 +82,9 @@ export const useChooseUsernameForm = () => {
 
     // The refused name is of no use anymore, so the person continues in the field.
     discardSuggestion()
-    setTypedUsername(refusedUsername)
+    typedUsernameField.fillIn(refusedUsername)
     setIsTypingOwn(true)
-    showFieldErrors({ username: usernameErrorKey })
+    typedUsernameField.showError(usernameErrorKey)
   }
 
   const submitSuggestion = async (username: string) => {
@@ -126,17 +107,17 @@ export const useChooseUsernameForm = () => {
   const submitTypedUsername = async () => {
     setMessageKey(undefined)
 
-    if (showFieldErrors({ username: checkUsername(typedUsername) })) {
+    if (typedUsernameField.showMistake()) {
       return
     }
 
-    const result = await saveUsername(typedUsername.trim())
+    const result = await saveUsername(typedUsernameField.typedUsername.trim())
 
     switch (result.status) {
       case 'saved':
         return
       case 'refused':
-        showFieldErrors({ username: result.usernameErrorKey })
+        typedUsernameField.showError(result.usernameErrorKey)
         break
       case 'failed':
         setMessageKey('auth.messages.usernameNotSaved')
@@ -161,10 +142,10 @@ export const useChooseUsernameForm = () => {
     isTypingOwn,
     /** False when the field opened because no suggestion could be made. */
     isTypingOwnRequested,
-    typedUsername,
-    changeTypedUsername,
-    usernameErrorKey: fieldErrorKeys.username,
-    registerInput,
+    typedUsername: typedUsernameField.typedUsername,
+    changeTypedUsername: typedUsernameField.changeTypedUsername,
+    usernameErrorKey: typedUsernameField.usernameErrorKey,
+    registerInput: typedUsernameField.registerInput,
     messageKey,
     isSaving,
     isBusy: isSaving || isMakingSuggestion || (!isTypingOwn && !suggestedUsername),

@@ -1,6 +1,6 @@
-import { ProfileService } from '../../services/ProfileService'
-import { FollowChange, publishFollowChange } from './followChanges'
+import { FollowChange, publishFollowChange } from './followChangeEvents'
 import { notifyProfileChanged } from './profileChanges'
+import { setUserFollowed } from './setUserFollowed'
 import { getSignedInUserId } from './signedInUserId'
 
 interface RunningFollowSave {
@@ -24,16 +24,6 @@ export const getRunningFollowChanges = (): FollowChange[] =>
     .filter(([, followSave]) => isOfSignedInUser(followSave))
     .map(([userId, { wantedIsFollowing }]) => ({ userId, isFollowing: wantedIsFollowing }))
 
-const sendFollowChange = ({ userId, isFollowing }: FollowChange): Promise<void> => {
-  const profileService = ProfileService.getInstance()
-
-  if (isFollowing) {
-    return profileService.followUser(userId)
-  }
-
-  return profileService.unfollowUser(userId)
-}
-
 /**
  * Sends one request at a time, until the last tap was tried. When that one is
  * refused, `wantedIsFollowing` and `savedIsFollowing` stay different.
@@ -45,7 +35,7 @@ const sendUntilLastTapIsTried = async (
   const isFollowing = followSave.wantedIsFollowing
 
   try {
-    await sendFollowChange({ userId, isFollowing })
+    await setUserFollowed(userId, isFollowing)
     followSave.savedIsFollowing = isFollowing
     followSave.hasSavedAnything = true
   } catch {

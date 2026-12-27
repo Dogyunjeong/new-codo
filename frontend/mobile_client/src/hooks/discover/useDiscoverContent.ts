@@ -1,6 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import type { CategoryFilter } from '../../components/discover/discoverTypes'
 import { useAuth } from '../../contexts/AuthContext'
+import { useLoadTracker } from '../loading/useLoadTracker'
 import { DiscoverContent, loadDiscoverContent } from './loadDiscoverContent'
 
 export type DiscoverState =
@@ -28,7 +29,7 @@ export const useDiscoverContent = ({ category, onRefreshFailed }: UseDiscoverCon
   const currentUserId = user?.userId
   const [discoverLoad, setDiscoverLoad] = useState<DiscoverLoad>({ category, state: LOADING })
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const latestLoadNumber = useRef(0)
+  const loadTracker = useLoadTracker()
 
   /** Keeps what is on the screen until the new content is there, also when loading fails. */
   const reload = useCallback(async (): Promise<LoadResult> => {
@@ -37,20 +38,19 @@ export const useDiscoverContent = ({ category, onRefreshFailed }: UseDiscoverCon
       return 'outdated'
     }
 
-    latestLoadNumber.current += 1
-    const loadNumber = latestLoadNumber.current
+    const isLatestLoad = loadTracker.startLoad()
 
     try {
       const content = await loadDiscoverContent(category, currentUserId)
 
-      if (loadNumber !== latestLoadNumber.current) {
+      if (!isLatestLoad()) {
         return 'outdated'
       }
 
       setDiscoverLoad({ category, state: { status: 'loaded', content } })
       return 'loaded'
     } catch {
-      if (loadNumber !== latestLoadNumber.current) {
+      if (!isLatestLoad()) {
         return 'outdated'
       }
 
@@ -63,7 +63,7 @@ export const useDiscoverContent = ({ category, onRefreshFailed }: UseDiscoverCon
       })
       return 'failed'
     }
-  }, [category, currentUserId])
+  }, [category, currentUserId, loadTracker])
 
   const loadFromStart = useCallback(() => {
     setDiscoverLoad({ category, state: LOADING })

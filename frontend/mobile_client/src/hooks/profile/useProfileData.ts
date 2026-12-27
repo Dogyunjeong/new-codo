@@ -1,44 +1,22 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import type { StepDetails } from '@base/shared-types'
 import { StepChange, useStepChanges } from '../feed/stepChanges'
+import { useLoadTracker } from '../loading/useLoadTracker'
 import {
   loadProfileOverview,
   loadStepList,
-  loadStepListAlone,
   ProfileOverview,
   ProfileOwner,
   ProfileTabId,
-  StepLists,
-  toBlockedOverview,
 } from './profileData'
+import { withFollowing, withPersonBlocked } from './profileOverviewChanges'
 import { changeStepInLists, removePersonFromLists, removeStepFromLists } from './profileStepLists'
 import { createSaveGuard } from './saveGuard'
 import { useOnPersonUnblocked } from './unblockChanges'
 import { useProfileReload } from './useProfileReload'
+import { useProfileTabs } from './useProfileTabs'
 
 export type ProfileStatus = 'loading' | 'failed' | 'notFound' | 'ready'
-
-const applyFollowing = (overview: ProfileOverview, isFollowing: boolean): ProfileOverview => {
-  if (overview.isFollowing === isFollowing) {
-    return overview
-  }
-
-  const { profile } = overview
-  const followersCount = Math.max(0, profile.followersCount + (isFollowing ? 1 : -1))
-
-  return { ...overview, isFollowing, profile: { ...profile, followersCount } }
-}
-
-const applyBlock = (
-  overview: ProfileOverview | null | undefined,
-  blockedUserId: string,
-): ProfileOverview | null | undefined => {
-  if (overview?.profile.userId !== blockedUserId) {
-    return overview
-  }
-
-  return toBlockedOverview(overview.profile)
-}
 
 const getProfileStatus = (
   overview: ProfileOverview | null | undefined,
@@ -65,20 +43,24 @@ const getProfileStatus = (
  */
 export const useProfileData = ({ userId, isOwnProfile }: ProfileOwner) => {
   const [overview, setOverview] = useState<ProfileOverview | null>()
-  const [stepLists, setStepLists] = useState<StepLists>({})
-  const [activeTab, setActiveTab] = useState<ProfileTabId>('mySteps')
   const [hasLoadFailed, setHasLoadFailed] = useState(false)
-  const [failedTab, setFailedTab] = useState<ProfileTabId>()
   const [saveGuard] = useState(createSaveGuard)
-  const activeTabRef = useRef(activeTab)
-  const latestLoadNumberRef = useRef(0)
+  const loadTracker = useLoadTracker()
+  const {
+    stepLists,
+    setStepLists,
+    activeTab,
+    getActiveTab,
+    openTab,
+    hasActiveTabFailed,
+    retryLoadingTab,
+  } = useProfileTabs(userId, saveGuard)
 
   /** Resolves to false when loading failed. */
   const loadProfile = useCallback(async (): Promise<boolean> => {
-    latestLoadNumberRef.current += 1
-    const loadNumber = latestLoadNumberRef.current
-    const openTab = activeTabRef.current
-    const tabIds: ProfileTabId[] = openTab === 'mySteps' ? ['mySteps'] : ['mySteps', openTab]
+    const isLatestLoad = loadTracker.startLoad()
+    const shownTab = getActiveTab()
+    const tabIds: ProfileTabId[] = shownTab === 'mySteps' ? ['mySteps'] : ['mySteps', shownTab]
 
     try {
       const [loadedOverview, ...loadedLists] = await saveGuard.loadAfterSaves(() =>
@@ -89,7 +71,7 @@ export const useProfileData = ({ userId, isOwnProfile }: ProfileOwner) => {
       )
 
       // A later load has newer data, even when it answers first.
-      if (loadNumber !== latestLoadNumberRef.current) {
+      if (!isLatestLoad()) {
         return true
       }
 
@@ -100,14 +82,14 @@ export const useProfileData = ({ userId, isOwnProfile }: ProfileOwner) => {
       }))
       return true
     } catch {
-      if (loadNumber !== latestLoadNumberRef.current) {
+      if (!isLatestLoad()) {
         return true
       }
 
       setHasLoadFailed(true)
       return false
     }
-  }, [isOwnProfile, saveGuard, userId])
+  }, [getActiveTab, isOwnProfile, loadTracker, saveGuard, setStepLists, userId])
 
   useProfileReload(loadProfile)
 
@@ -124,7 +106,7 @@ export const useProfileData = ({ userId, isOwnProfile }: ProfileOwner) => {
           loadProfile()
           return
         case 'authorBlocked':
-          setOverview((shown) => applyBlock(shown, change.userId))
+          setOverview((shown) => withPersonBlocked(shown, change.userId))
           setStepLists((lists) => removePersonFromLists(lists, change))
           // A tab that is loading could bring the person's steps back.
           saveGuard.restartRunningLoads()
@@ -133,7 +115,7 @@ export const useProfileData = ({ userId, isOwnProfile }: ProfileOwner) => {
           return
       }
     },
-    [loadProfile, saveGuard],
+    [loadProfile, saveGuard, setStepLists],
   )
 
   useStepChanges(applyStepChange)
@@ -153,29 +135,8 @@ export const useProfileData = ({ userId, isOwnProfile }: ProfileOwner) => {
     retryLoadingProfile()
   })
 
-  const loadTab = async (tabId: ProfileTabId) => {
-    setFailedTab(undefined)
-
-    try {
-      const steps = await saveGuard.loadAfterSaves(() => loadStepListAlone(tabId, userId))
-      setStepLists((lists) => ({ ...lists, [tabId]: steps }))
-    } catch {
-      setFailedTab(tabId)
-    }
-  }
-
-  const openTab = (tabId: ProfileTabId) => {
-    activeTabRef.current = tabId
-    setActiveTab(tabId)
-
-    // My Steps came with the profile. The others also change through the bookmark.
-    if (tabId !== 'mySteps') {
-      loadTab(tabId)
-    }
-  }
-
   const showFollowing = (isFollowing: boolean) =>
-    setOverview((shown) => shown && applyFollowing(shown, isFollowing))
+    setOverview((shown) => shown && withFollowing(shown, isFollowing))
 
   const changeStep = (stepId: string, change: (step: StepDetails) => StepDetails) =>
     setStepLists((lists) => changeStepInLists(lists, stepId, change))
@@ -186,8 +147,8 @@ export const useProfileData = ({ userId, isOwnProfile }: ProfileOwner) => {
     stepLists,
     activeTab,
     openTab,
-    hasActiveTabFailed: failedTab === activeTab,
-    retryLoadingTab: () => loadTab(activeTab),
+    hasActiveTabFailed,
+    retryLoadingTab,
     loadProfile,
     retryLoadingProfile,
     showFollowing,

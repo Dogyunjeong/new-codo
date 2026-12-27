@@ -2,7 +2,7 @@ import type { JourneySummary } from '@base/shared-types'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { ProfileService } from '../../../services/ProfileService'
-import { isPermissionDenied } from '../isPermissionDenied'
+import { isJourneyAccessDenied } from '../isJourneyAccessDenied'
 import { failWhenTooSlow } from '../failWhenTooSlow'
 import { getWriteQueue } from '../writeQueue'
 
@@ -29,7 +29,7 @@ const findOwnJourney = async (
     return journey
   } catch (error) {
     // Firestore refuses to show someone else's private journey.
-    if (isPermissionDenied(error)) {
+    if (isJourneyAccessDenied(error)) {
       return null
     }
 

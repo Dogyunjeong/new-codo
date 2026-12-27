@@ -1,5 +1,6 @@
 import type { StepDetails } from '@base/shared-types'
 import { useEffect } from 'react'
+import { createChangeChannel } from '../changes/changeChannel'
 
 export type StepChange =
   | {
@@ -12,22 +13,13 @@ export type StepChange =
   /** Everything from this person leaves the screen: steps, comments and quotes, which only know the username. */
   | { type: 'authorBlocked'; userId: string; username: string }
 
-type StepChangeListener = (change: StepChange) => void
-
-const stepChangeListeners = new Set<StepChangeListener>()
+/** Outside this file only for `useOnChange`; screens use the two functions below. */
+export const stepChangeChannel = createChangeChannel<StepChange>()
 
 /** Tells every open screen that shows the step, so Home and step detail always agree. */
-export const publishStepChange = (change: StepChange): void => {
-  stepChangeListeners.forEach((listener) => listener(change))
-}
+export const publishStepChange = (change: StepChange): void => stepChangeChannel.publish(change)
 
 /** `onStepChange` must be stable: a new function subscribes again. */
-export const useStepChanges = (onStepChange: StepChangeListener): void => {
-  useEffect(() => {
-    stepChangeListeners.add(onStepChange)
-
-    return () => {
-      stepChangeListeners.delete(onStepChange)
-    }
-  }, [onStepChange])
+export const useStepChanges = (onStepChange: (change: StepChange) => void): void => {
+  useEffect(() => stepChangeChannel.subscribe(onStepChange), [onStepChange])
 }

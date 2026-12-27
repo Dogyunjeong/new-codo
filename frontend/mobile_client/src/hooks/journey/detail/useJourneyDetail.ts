@@ -2,15 +2,16 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../../components/common/Toast'
 import { useJourneyDetailLoader, type JourneyDetailState } from './useJourneyDetailLoader'
+import { useJourneyStepReactions } from './useJourneyStepReactions'
 import { useOwnerFollow } from './useOwnerFollow'
-import { useStepReactions } from './useStepReactions'
 
 /** The journey page's data, with the viewer's own likes, saves and follow already applied. */
 export const useJourneyDetail = (journeyId: string, viewerId: string | undefined) => {
   const { t } = useTranslation()
   const { showToast } = useToast()
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const { applyReactions, setStepLiked, setStepSaved, trackReactionsReload } = useStepReactions()
+  const { applyReactions, setStepLiked, setStepSaved, trackReactionsReload } =
+    useJourneyStepReactions()
   const { getFollowedFlag, isFollowSaving, setOwnerFollowed, trackFollowReload } = useOwnerFollow()
 
   const trackReload = useCallback(() => {

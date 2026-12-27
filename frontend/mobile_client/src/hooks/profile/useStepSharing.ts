@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import type { StepDetails } from '@base/shared-types'
 import { useToast } from '../../components/common'
-import { shareText } from './shareText'
+import { shareText } from '../sharing/shareText'
 
 export const useStepSharing = () => {
   const { t } = useTranslation()

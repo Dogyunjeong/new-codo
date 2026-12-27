@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router'
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { useAddStepModal } from '../../../contexts/AddStepModalContext'
+import { useCallback, useRef, useState } from 'react'
+import { useStepCreated } from '../../feed/useStepCreated'
+import { useLoadTracker } from '../../loading/useLoadTracker'
 import { JourneyDetail, loadJourneyDetail } from './loadJourneyDetail'
 
 export type JourneyDetailState =
@@ -52,22 +53,18 @@ export const useJourneyDetailLoader = ({
   onLoadStart,
   onReloadFailed,
 }: JourneyDetailLoaderOptions) => {
-  const { createdStepsCount } = useAddStepModal()
   const [state, setState] = useState<JourneyDetailState>({ status: 'loading' })
-  const latestLoadNumberRef = useRef(0)
+  const loadTracker = useLoadTracker()
   const isJourneyShownRef = useRef(false)
-  const loadedStepsCountRef = useRef(createdStepsCount)
 
   const load = useCallback(async (): Promise<void> => {
-    const loadNumber = latestLoadNumberRef.current + 1
-    latestLoadNumberRef.current = loadNumber
-    const isOutdated = () => loadNumber !== latestLoadNumberRef.current
+    const isLatestLoad = loadTracker.startLoad()
     const handleLoaded = onLoadStart()
 
     try {
       const detail = await loadJourneyDetail(journeyId, viewerId)
 
-      if (isOutdated()) {
+      if (!isLatestLoad()) {
         return
       }
 
@@ -75,7 +72,7 @@ export const useJourneyDetailLoader = ({
       isJourneyShownRef.current = detail !== null
       setState(toLoadedState(detail))
     } catch {
-      if (isOutdated()) {
+      if (!isLatestLoad()) {
         return
       }
 
@@ -85,26 +82,17 @@ export const useJourneyDetailLoader = ({
         onReloadFailed()
       }
     }
-  }, [journeyId, onLoadStart, onReloadFailed, viewerId])
+  }, [journeyId, loadTracker, onLoadStart, onReloadFailed, viewerId])
 
   useFocusEffect(
     useCallback(() => {
       load()
 
-      return () => {
-        latestLoadNumberRef.current += 1
-      }
-    }, [load]),
+      return loadTracker.outdateLoads
+    }, [load, loadTracker]),
   )
 
-  useEffect(() => {
-    if (loadedStepsCountRef.current === createdStepsCount) {
-      return
-    }
-
-    loadedStepsCountRef.current = createdStepsCount
-    load()
-  }, [createdStepsCount, load])
+  useStepCreated(load)
 
   const retry = useCallback(() => {
     setState({ status: 'loading' })

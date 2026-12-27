@@ -1,20 +1,12 @@
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../../components/common/Toast'
-import { ProfileService } from '../../../services/ProfileService'
+import { setUserFollowed } from '../../profile/setUserFollowed'
 import { useOptimisticFlags } from './useOptimisticFlags'
 
 interface JourneyOwner {
   userId: string
   username: string
-}
-
-const saveFollowed = (userId: string, isFollowed: boolean): Promise<void> => {
-  if (isFollowed) {
-    return ProfileService.getInstance().followUser(userId)
-  }
-
-  return ProfileService.getInstance().unfollowUser(userId)
 }
 
 /** Follows that show at once and go back with a toast when they can't be saved. */
@@ -26,7 +18,7 @@ export const useOwnerFollow = () => {
     isFlagSaving: isFollowSaving,
     changeFlag: changeFollowedFlag,
     trackReload: trackFollowReload,
-  } = useOptimisticFlags(saveFollowed)
+  } = useOptimisticFlags(setUserFollowed)
 
   const setOwnerFollowed = useCallback(
     async ({ userId, username }: JourneyOwner, isFollowed: boolean) => {
