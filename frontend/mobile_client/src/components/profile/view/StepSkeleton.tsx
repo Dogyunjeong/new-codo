@@ -2,7 +2,7 @@ import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { SkeletonBlock } from './SkeletonBlock'
+import { SkeletonBlock } from '../../common/SkeletonBlock'
 
 export const StepSkeleton: React.FC = () => {
   const styles = useThemedStyles(createStyles)
@@ -10,13 +10,13 @@ export const StepSkeleton: React.FC = () => {
   return (
     <View style={styles.step}>
       <View style={styles.header}>
-        <SkeletonBlock width={32} height={32} isRound />
+        <SkeletonBlock isStill width={32} height={32} radius="full" />
         <View style={styles.texts}>
-          <SkeletonBlock width={96} height={14} />
-          <SkeletonBlock width={72} height={12} />
+          <SkeletonBlock isStill width={96} height={14} />
+          <SkeletonBlock isStill width={72} height={12} />
         </View>
       </View>
-      <SkeletonBlock width="100%" height={192} />
+      <SkeletonBlock isStill width="100%" height={192} />
     </View>
   )
 }

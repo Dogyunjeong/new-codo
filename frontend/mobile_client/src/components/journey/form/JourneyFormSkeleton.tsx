@@ -1,10 +1,10 @@
 import React from 'react'
-import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { testIds } from '../../../constants/testIds'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { JourneySkeletonBlock } from '../JourneySkeletonBlock'
+import { SkeletonBlock } from '../../common/SkeletonBlock'
+import { SkeletonLoadingArea } from '../../common/SkeletonLoadingArea'
 
 /** The heights of the title, description, category and visibility fields */
 const FIELDS = [
@@ -16,25 +16,17 @@ const FIELDS = [
 
 /** Grey blocks in the shape of the form, while the journey loads. */
 export const JourneyFormSkeleton: React.FC = () => {
-  const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
 
   return (
-    <View
-      testID={testIds.common.loadingIndicator}
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={t('common.loading')}
-      aria-busy
-      style={styles.skeleton}
-    >
+    <SkeletonLoadingArea testID={testIds.common.loadingIndicator} style={styles.skeleton}>
       {FIELDS.map(({ name, height }) => (
         <View key={name} style={styles.field}>
-          <JourneySkeletonBlock width={96} height={20} />
-          <JourneySkeletonBlock width="100%" height={height} />
+          <SkeletonBlock width={96} height={20} />
+          <SkeletonBlock width="100%" height={height} />
         </View>
       ))}
-    </View>
+    </SkeletonLoadingArea>
   )
 }
 

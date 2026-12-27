@@ -1,26 +1,19 @@
 import React from 'react'
-import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { testIds } from '../../constants/testIds'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { SectionBand } from '../common/SectionBand'
+import { SkeletonBlock } from '../common/SkeletonBlock'
+import { SkeletonLoadingArea } from '../common/SkeletonLoadingArea'
 import { ExploreJourneyCardSkeleton } from './ExploreJourneyCardSkeleton'
 import { PersonRowSkeleton } from './PersonRowSkeleton'
-import { SkeletonBlock } from './SkeletonBlock'
 
 export const DiscoverSkeleton: React.FC = () => {
-  const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
 
   return (
-    <View
-      testID={testIds.common.loadingIndicator}
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={t('common.loading')}
-      aria-busy
-      style={styles.sections}
-    >
+    <SkeletonLoadingArea testID={testIds.common.loadingIndicator} style={styles.sections}>
       <View style={styles.title}>
         <SkeletonBlock width={152} height={20} />
       </View>
@@ -28,14 +21,14 @@ export const DiscoverSkeleton: React.FC = () => {
         <ExploreJourneyCardSkeleton />
         <ExploreJourneyCardSkeleton />
       </View>
-      <View style={styles.band} />
+      <SectionBand />
       <View style={styles.title}>
         <SkeletonBlock width={128} height={20} />
       </View>
       <PersonRowSkeleton />
       <PersonRowSkeleton />
       <PersonRowSkeleton />
-    </View>
+    </SkeletonLoadingArea>
   )
 }
 
@@ -56,9 +49,5 @@ const createStyles = (theme: Theme) =>
       gap: theme.spacing.lg,
       paddingBottom: theme.spacing.xl,
       paddingHorizontal: theme.spacing.lg,
-    },
-    band: {
-      height: 12,
-      backgroundColor: theme.colors.surfaceMuted,
     },
   })

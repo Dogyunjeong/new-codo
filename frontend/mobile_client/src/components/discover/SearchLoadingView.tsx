@@ -1,7 +1,7 @@
 import React from 'react'
-import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 import { testIds } from '../../constants/testIds'
+import { SkeletonLoadingArea } from '../common/SkeletonLoadingArea'
 import type { SearchTab } from './discoverTypes'
 import { JourneyRowSkeleton } from './JourneyRowSkeleton'
 import { PersonRowSkeleton } from './PersonRowSkeleton'
@@ -20,22 +20,14 @@ const ROW_SKELETONS: Record<SearchTab, React.FC> = {
 const ROW_NUMBERS = [1, 2, 3, 4, 5]
 
 export const SearchLoadingView: React.FC<SearchLoadingViewProps> = ({ tab }) => {
-  const { t } = useTranslation()
   const RowSkeleton = ROW_SKELETONS[tab]
 
   return (
-    <View
-      testID={testIds.common.loadingIndicator}
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={t('common.loading')}
-      aria-busy
-      style={styles.rows}
-    >
+    <SkeletonLoadingArea testID={testIds.common.loadingIndicator} style={styles.rows}>
       {ROW_NUMBERS.map((rowNumber) => (
         <RowSkeleton key={rowNumber} />
       ))}
-    </View>
+    </SkeletonLoadingArea>
   )
 }
 
