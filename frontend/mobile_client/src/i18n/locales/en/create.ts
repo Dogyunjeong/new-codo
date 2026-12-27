@@ -4,6 +4,11 @@ export const create = {
   sharing: 'Sharing…',
   shareSucceeded: 'Your step is shared',
   shareFailed: 'Couldn’t share your step',
+  shareFailedInspirationMissing:
+    'The step that inspired you is no longer available. Remove it to share yours.',
+  shareFailedInspirationPrivate:
+    'The step that inspired you is private. Remove it, or choose a private journey.',
+  removeRefusedInspiration: 'Remove',
   tryAgain: 'Try Again',
   loadFailedMessage: 'Check your connection and try again.',
   content: {

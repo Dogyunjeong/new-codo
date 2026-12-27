@@ -7,6 +7,7 @@ import { PostService } from '../../services/PostService'
 import { extractHashtags } from './extractHashtags'
 import { saveLastUsedJourneyId } from './lastUsedJourney'
 import { clearNewStepDraft } from './newStepDraftStorage'
+import { isShareFailureSolved, ShareFailure, toShareFailure } from './shareFailure'
 
 interface UseShareStepOptions {
   userId: string
@@ -20,11 +21,13 @@ export const useShareStep = ({ userId, journeyId, values }: UseShareStepOptions)
   const { notifyStepCreated, hideModal } = useAddStepModal()
   const [isSharing, setIsSharing] = useState(false)
   const [isStepShared, setIsStepShared] = useState(false)
-  const [hasShareFailed, setHasShareFailed] = useState(false)
+  const [lastFailure, setLastFailure] = useState<ShareFailure | null>(null)
   // A second tap can come before the state above is rendered.
   const isSharingRef = useRef(false)
+  const inspirationStepId = values.inspiration?.stepId
 
-  const createStep = async (chosenJourneyId: string): Promise<boolean> => {
+  /** Null when the step is saved */
+  const createStep = async (chosenJourneyId: string): Promise<ShareFailure | null> => {
     const content = values.content.trim()
 
     try {
@@ -36,12 +39,12 @@ export const useShareStep = ({ userId, journeyId, values }: UseShareStepOptions)
         moment: values.moment,
         isMilestone: values.isMilestone,
         hashtags: extractHashtags(content),
-        inspiredFromStepId: values.inspiration?.stepId,
+        inspiredFromStepId: inspirationStepId,
       })
-      return true
+      return null
     } catch (error) {
       console.error('[NewStep] Failed to share the step:', error)
-      return false
+      return toShareFailure(error, { journeyId: chosenJourneyId, inspirationStepId })
     }
   }
 
@@ -52,14 +55,14 @@ export const useShareStep = ({ userId, journeyId, values }: UseShareStepOptions)
 
     isSharingRef.current = true
     setIsSharing(true)
-    setHasShareFailed(false)
+    setLastFailure(null)
 
-    const isStepCreated = await createStep(journeyId)
+    const failure = await createStep(journeyId)
 
-    if (!isStepCreated) {
+    if (failure) {
       isSharingRef.current = false
       setIsSharing(false)
-      setHasShareFailed(true)
+      setLastFailure(failure)
       return
     }
 
@@ -71,5 +74,13 @@ export const useShareStep = ({ userId, journeyId, values }: UseShareStepOptions)
     showToast({ message: t('create.shareSucceeded'), variant: 'success' })
   }
 
-  return { isSharing, isStepShared, hasShareFailed, shareStep }
+  const isFailureShown =
+    lastFailure !== null && !isShareFailureSolved(lastFailure, journeyId, inspirationStepId)
+
+  return {
+    isSharing,
+    isStepShared,
+    shareFailureReason: isFailureShown ? lastFailure.reason : null,
+    shareStep,
+  }
 }

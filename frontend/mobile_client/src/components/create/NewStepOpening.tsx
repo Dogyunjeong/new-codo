@@ -136,8 +136,14 @@ export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
         />
       }
       footer={
-        sharing.hasShareFailed && (
-          <ShareErrorNotice onRetry={handleShare} isRetryDisabled={!isShareEnabled} />
+        sharing.shareFailureReason && (
+          <ShareErrorNotice
+            reason={sharing.shareFailureReason}
+            onRetry={handleShare}
+            isRetryDisabled={!isShareEnabled}
+            onRemoveInspiration={() => form.changeInspiration(null)}
+            isRemoveDisabled={isDisabled}
+          />
         )
       }
       overlays={

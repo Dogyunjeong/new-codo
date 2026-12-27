@@ -1,57 +1,67 @@
-/**
- * AuthContext - Authentication context provider
- *
- * Provides authentication state and methods to the app.
- * Uses ApiClientManager for centralized token management.
- */
-
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, ReactNode, useContext, useEffect, useRef, useState } from 'react';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
-import { getFirebaseAuth } from '../services/firebase/firebase.init';
-import { SecureStorage } from '../services/storage/SecureStorage';
-import {
-  AuthService,
-  AuthUser,
-  AuthProvider as AuthProviderType,
-  AuthResponse,
-} from '../services/AuthService';
+import { useTranslation } from 'react-i18next';
 import { BiometricAuthService } from '../services/auth/BiometricAuthService';
-import { ApiClientManager } from '../services/api/ApiClientManager';
-import { Alert } from 'react-native';
+import { SignInError } from '../services/auth/SignInError';
+import {
+  AuthProvider as AuthProviderType,
+  FailedSignUpUsername,
+  SignedInUser,
+  SignUpData,
+} from '../services/auth/types';
+import {
+  applySignUpUsername,
+  assertUsernameAvailable,
+  saveChosenUsername,
+  withChosenUsername,
+} from '../services/auth/usernameChoice';
+import { AuthService, isCurrentAccount, Session } from '../services/AuthService';
+import { getFirebaseAuth } from '../services/firebase/firebase.init';
 
-interface User extends AuthUser {
-  username?: string;
-  bio?: string;
-}
-
+/**
+ * Every method that signs in, signs up, chooses a username or sends a reset
+ * email rejects with a `SignInError`. Signing in and up resolve once the profile is loaded.
+ */
 interface AuthContextType {
-  user: User | null;
+  user: SignedInUser | null;
+  /** True until the first session check is done, and during every sign-in and sign-out. */
   isLoading: boolean;
+  /** Stays false until the person has chosen a username, see `isUsernameChoicePending`. */
   isAuthenticated: boolean;
   firebaseUser: FirebaseUser | null;
-  // Email/Password auth
+  // Email and password
   signInWithEmail: (email: string, password: string) => Promise<void>;
-  signUpWithEmail: (email: string, password: string, displayName?: string) => Promise<void>;
-  // OAuth auth
+  signUpWithEmail: (signUpData: SignUpData) => Promise<void>;
+  // Username
+  /** Signed in, but `user.username` is still only our suggestion. */
+  isUsernameChoicePending: boolean;
+  /** The username typed at sign-up, when it could not be saved after the account was made. */
+  failedSignUpUsername: FailedSignUpUsername | null;
+  /** Saves the username and then lets the person into the app. */
+  chooseUsername: (typedUsername: string) => Promise<void>;
+  // Google and Apple
   signInWithGoogle: () => Promise<void>;
   signInWithApple: () => Promise<void>;
-  // Auth management
+  // Session
   signOut: () => Promise<void>;
   refreshSession: () => Promise<void>;
-  updateUser: (userData: Partial<User>) => void;
-  // Password management
+  updateUser: (userData: Partial<SignedInUser>) => void;
+  // Emails
   sendPasswordReset: (email: string) => Promise<void>;
   sendEmailVerification: () => Promise<void>;
-  // Biometric auth
+  // Biometrics
   enableBiometric: () => Promise<boolean>;
   disableBiometric: () => Promise<void>;
   isBiometricEnabled: () => Promise<boolean>;
   authenticateWithBiometric: () => Promise<boolean>;
-  // Provider management
+  // Linked providers
   linkProvider: (provider: AuthProviderType) => Promise<void>;
   unlinkProvider: (provider: AuthProviderType) => Promise<void>;
   getLinkedProviders: () => string[];
 }
+
+/** Firebase reports no reconnect, so a session without its profile asks again after this time. */
+const PROFILE_RETRY_DELAY_MS = 10_000;
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
@@ -70,295 +80,187 @@ interface AuthProviderProps {
 }
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null);
-  const [firebaseUser, setFirebaseUser] = useState<FirebaseUser | null>(null);
+  const { t } = useTranslation();
+  const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const runningSignInCountRef = useRef(0);
+  const authService = AuthService.getInstance();
 
-  // Use refs to ensure singleton instances are created only once
-  const authService = React.useRef(AuthService.getInstance()).current;
-  const apiClientManager = React.useRef(ApiClientManager.getInstance()).current;
+  const user = session?.user ?? null;
+  const firebaseUser = session?.firebaseUser ?? null;
+  const isAuthenticated = session?.isUsernameChosen ?? false;
+  const isUsernameChoicePending = session !== null && !isAuthenticated;
+  const failedSignUpUsername = session?.failedSignUpUsername ?? null;
 
-  // Initialize auth state and Firebase listener
   useEffect(() => {
-    // Session restore is handled by Firebase persistence, delivered via
-    // onAuthStateChanged → handleAuthStateChange (which also flips isLoading).
+    const handleSignedOut = () => {
+      setSession(null);
 
-    // Set up auth error handler for automatic logout on token refresh failure
-    apiClientManager.setAuthErrorHandler(() => {
-      console.log('[AuthContext] Auth error, clearing state');
-      clearAuthData();
-    });
-
-    // Set up token refresh success handler
-    apiClientManager.setTokenRefreshSuccessHandler((token) => {
-      console.log('[AuthContext] Token refreshed successfully');
-    });
-
-    // Listen to Firebase auth state changes
-    const unsubscribe = onAuthStateChanged(getFirebaseAuth(), handleAuthStateChange);
-
-    return () => {
-      unsubscribe();
-      authService.cleanup();
+      if (runningSignInCountRef.current === 0) {
+        setIsLoading(false);
+      }
     };
+
+    const handleSessionFound = async (foundFirebaseUser: FirebaseUser) => {
+      const restoredSession = await AuthService.getInstance().restoreSession(foundFirebaseUser);
+
+      // Signed out meanwhile: Firebase reports that in a call of its own.
+      if (!restoredSession) {
+        return;
+      }
+
+      const sessionWithUsername = await applySignUpUsername(restoredSession);
+
+      if (!isCurrentAccount(foundFirebaseUser)) {
+        return;
+      }
+
+      setSession(sessionWithUsername);
+      setIsLoading(false);
+    };
+
+    return onAuthStateChanged(getFirebaseAuth(), (changedFirebaseUser) => {
+      if (!changedFirebaseUser) {
+        handleSignedOut();
+        return;
+      }
+
+      // Firebase also reports accounts that runSignIn is signing in. Loading the
+      // profile here too would create it before the name is known.
+      if (runningSignInCountRef.current > 0) {
+        return;
+      }
+
+      handleSessionFound(changedFirebaseUser);
+    });
   }, []);
 
-  const resolveProvider = (fbUser: FirebaseUser): AuthProviderType => {
-    if (fbUser.providerData.some((p) => p.providerId === 'google.com')) {
-      return 'google' as AuthProviderType;
-    }
-
-    if (fbUser.providerData.some((p) => p.providerId === 'apple.com')) {
-      return 'apple' as AuthProviderType;
-    }
-
-    return 'email' as AuthProviderType;
-  };
-
-  const handleAuthStateChange = async (fbUser: FirebaseUser | null) => {
-    setFirebaseUser(fbUser);
-
-    if (!fbUser) {
-      console.log('[AuthContext] Firebase user signed out');
-      setUser(null);
-      setIsAuthenticated(false);
-      setIsLoading(false);
+  // A failed try sets a new session object, which starts the next wait.
+  useEffect(() => {
+    if (!session || session.isProfileLoaded) {
       return;
     }
 
-    console.log('[AuthContext] Firebase user signed in:', fbUser.email);
+    const loadMissingProfile = async () => {
+      const loadedSession = await AuthService.getInstance()
+        .loadSession(session.firebaseUser)
+        .catch(() => session);
 
-    try {
-      // Ensure the Firestore user document exists and hydrate app state from it.
-      const stored = await apiClientManager.authController.ensureUser({
-        uid: fbUser.uid,
-        email: fbUser.email,
-        displayName: fbUser.displayName,
-        photoURL: fbUser.photoURL,
-        emailVerified: fbUser.emailVerified,
-      });
-
-      const appUser: User = {
-        userId: fbUser.uid,
-        email: fbUser.email,
-        displayName: stored.displayName ?? fbUser.displayName,
-        photoURL: stored.avatarUrl ?? fbUser.photoURL,
-        isVerified: fbUser.emailVerified,
-        provider: resolveProvider(fbUser),
-        firebaseUid: fbUser.uid,
-        username: stored.username,
-        bio: stored.bio,
-      };
-
-      await SecureStorage.setUserData(appUser);
-      setUser(appUser);
-      setIsAuthenticated(true);
-    } catch (error) {
-      console.error('[AuthContext] Failed to hydrate user profile:', error);
-
-      // Don't lock the user out of a valid Firebase session if the Firestore
-      // profile read/write fails (offline, transient). Fall back to the
-      // Firebase user; the profile doc will be ensured on the next load.
-      setUser({
-        userId: fbUser.uid,
-        email: fbUser.email,
-        displayName: fbUser.displayName,
-        photoURL: fbUser.photoURL,
-        isVerified: fbUser.emailVerified,
-        provider: resolveProvider(fbUser),
-        firebaseUid: fbUser.uid,
-      });
-      setIsAuthenticated(true);
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const signInWithEmail = async (email: string, password: string) => {
-    try {
-      setIsLoading(true);
-
-      // Check if biometric is enabled and use it
-      const biometricEnabled = await BiometricAuthService.isBiometricEnabled();
-
-      if (biometricEnabled) {
-        const biometricResult = await BiometricAuthService.authenticate('Authenticate to sign in');
-
-        if (!biometricResult.success) {
-          throw new Error(biometricResult.error || 'Biometric authentication failed');
+      setSession((currentSession) => {
+        // Changed or signed out meanwhile.
+        if (currentSession !== session) {
+          return currentSession;
         }
+
+        return { ...loadedSession, failedSignUpUsername: session.failedSignUpUsername };
+      });
+    };
+
+    const retryTimer = setTimeout(loadMissingProfile, PROFILE_RETRY_DELAY_MS);
+
+    return () => clearTimeout(retryTimer);
+  }, [session]);
+
+  const runSignIn = async (signIn: () => Promise<Session>) => {
+    runningSignInCountRef.current += 1;
+    setIsLoading(true);
+
+    try {
+      const newSession = await applySignUpUsername(await signIn());
+
+      if (!isCurrentAccount(newSession.firebaseUser)) {
+        throw new SignInError('cancelled');
       }
 
-      // Sign in with Firebase
-      const response = await authService.signInWithEmail(email, password);
-      await handleAuthSuccess(response);
-    } catch (error: any) {
-      console.error('[AuthContext] Email sign-in error:', error);
-      throw new Error(error.message || 'Failed to sign in');
+      setSession(newSession);
     } finally {
+      runningSignInCountRef.current -= 1;
       setIsLoading(false);
     }
   };
 
-  const signUpWithEmail = async (email: string, password: string, displayName?: string) => {
-    try {
-      setIsLoading(true);
+  const signInWithEmail = (email: string, password: string) =>
+    runSignIn(() => authService.signInWithEmail(email, password));
 
-      // Sign up with Firebase
-      const response = await authService.signUpWithEmail({
-        email,
-        password,
-        displayName,
-      });
+  const signUpWithEmail = (signUpData: SignUpData) =>
+    runSignIn(async () => {
+      await assertUsernameAvailable(signUpData.username);
 
-      await handleAuthSuccess(response);
+      return authService.signUpWithEmail(signUpData);
+    });
 
-      // EmailAuthService.signUp already sends the verification email; just inform the user.
-      Alert.alert(
-        'Verify Your Email',
-        'A verification email has been sent to your email address. Please verify to access all features.',
-        [{ text: 'OK' }],
-      );
-    } catch (error: any) {
-      console.error('[AuthContext] Email sign-up error:', error);
-      throw new Error(error.message || 'Failed to sign up');
-    } finally {
-      setIsLoading(false);
+  const chooseUsername = async (typedUsername: string) => {
+    if (!session) {
+      throw new SignInError('unknown');
     }
+
+    if (!session.isProfileLoaded) {
+      const loadedSession = await authService.loadSession(session.firebaseUser);
+      setSession(loadedSession);
+
+      // The profile already had a username, only this device did not know it.
+      if (loadedSession.isUsernameChosen) {
+        return;
+      }
+    }
+
+    const username = await saveChosenUsername(session.firebaseUser.uid, typedUsername);
+
+    setSession((currentSession) => {
+      if (!currentSession) {
+        return null;
+      }
+
+      return withChosenUsername(currentSession, username);
+    });
   };
 
-  const signInWithGoogle = async () => {
-    try {
-      setIsLoading(true);
+  const signInWithGoogle = () => runSignIn(() => authService.signInWithGoogle());
 
-      // Sign in with Google using native module
-      const response = await authService.signInWithGoogle();
-      await handleAuthSuccess(response);
-    } catch (error: any) {
-      console.error('[AuthContext] Google sign-in error:', error);
-      throw new Error(error.message || 'Failed to sign in with Google');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const signInWithApple = async () => {
-    try {
-      setIsLoading(true);
-      const response = await authService.signInWithApple();
-      await handleAuthSuccess(response);
-    } catch (error: any) {
-      console.error('[AuthContext] Apple sign-in error:', error);
-      throw new Error(error.message || 'Failed to sign in with Apple');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  const signInWithApple = () => runSignIn(() => authService.signInWithApple());
 
   const signOut = async () => {
+    setIsLoading(true);
+
     try {
-      console.log('[AuthContext] Starting sign out process...');
-      setIsLoading(true);
-
-      // Clear Firebase auth and tokens
       await authService.signOut();
-
-      // Clear local auth data
-      await clearAuthData();
-
-      console.log('[AuthContext] Sign out complete');
-    } catch (error) {
-      console.error('[AuthContext] Sign-out error:', error);
-      // Even if there's an error, try to clear local state
-      await clearAuthData();
+      setSession(null);
     } finally {
       setIsLoading(false);
     }
   };
 
-  // User + isAuthenticated are set by the onAuthStateChanged listener, which
-  // hydrates from Firestore (the single source of truth). The explicit
-  // sign-in flows only need to persist the Firebase token here; the listener
-  // fires on sign-in and handles the rest — avoiding a double-write/flicker.
-  const handleAuthSuccess = async (response: AuthResponse) => {
-    await SecureStorage.setAuthToken(response.token);
+  const refreshSession = () => authService.refreshSession();
 
-    if (response.refreshToken) {
-      await SecureStorage.setRefreshToken(response.refreshToken);
-    }
+  const updateUser = (userData: Partial<SignedInUser>) => {
+    setSession((currentSession) => {
+      if (!currentSession) {
+        return null;
+      }
+
+      return { ...currentSession, user: { ...currentSession.user, ...userData } };
+    });
   };
 
-  const clearAuthData = async () => {
-    console.log('[AuthContext] Clearing auth data...');
-    apiClientManager.clearAccessToken();
-    await SecureStorage.clearAll();
-    setUser(null);
-    setIsAuthenticated(false);
-    setFirebaseUser(null);
-    console.log('[AuthContext] Auth data cleared');
-  };
+  const sendPasswordReset = (email: string) => authService.sendPasswordResetEmail(email);
 
-  const refreshSession = async () => {
-    try {
-      const response = await authService.refreshToken();
-      await handleAuthSuccess(response);
-    } catch (error) {
-      console.error('[AuthContext] Session refresh error:', error);
-      await clearAuthData();
-      throw error;
-    }
-  };
+  const sendEmailVerification = () => authService.sendEmailVerification();
 
-  const updateUser = (userData: Partial<User>) => {
-    if (user) {
-      const updatedUser = { ...user, ...userData };
-      setUser(updatedUser);
-      SecureStorage.setUserData(updatedUser);
-    }
-  };
+  const enableBiometric = async () => (await BiometricAuthService.enableBiometric()).success;
 
-  const sendPasswordReset = async (email: string) => {
-    await authService.sendPasswordResetEmail(email);
-  };
+  const disableBiometric = () => BiometricAuthService.disableBiometric();
 
-  const sendEmailVerification = async () => {
-    await authService.sendEmailVerification();
-  };
+  const isBiometricEnabled = () => BiometricAuthService.isBiometricEnabled();
 
-  const enableBiometric = async (): Promise<boolean> => {
-    const result = await BiometricAuthService.enableBiometric();
-    return result.success;
-  };
+  const authenticateWithBiometric = async () =>
+    (await BiometricAuthService.authenticate(t('auth.biometricPrompts.access'))).success;
 
-  const disableBiometric = async () => {
-    await BiometricAuthService.disableBiometric();
-  };
+  const linkProvider = (provider: AuthProviderType) => authService.linkProvider(provider);
 
-  const isBiometricEnabled = async (): Promise<boolean> => {
-    return await BiometricAuthService.isBiometricEnabled();
-  };
+  const unlinkProvider = (provider: AuthProviderType) => authService.unlinkProvider(provider);
 
-  const authenticateWithBiometric = async (): Promise<boolean> => {
-    const result = await BiometricAuthService.authenticate();
-    return result.success;
-  };
-
-  const linkProvider = async (provider: AuthProviderType) => {
-    await authService.linkProvider(provider);
-  };
-
-  const unlinkProvider = async (provider: AuthProviderType) => {
-    await authService.unlinkProvider(provider);
-  };
-
-  const getLinkedProviders = (): string[] => {
-    if (!firebaseUser) {
-      return [];
-    }
-
-    return firebaseUser.providerData.map((p) => p.providerId);
-  };
+  const getLinkedProviders = () =>
+    firebaseUser?.providerData.map(({ providerId }) => providerId) ?? [];
 
   return (
     <AuthContext.Provider
@@ -366,6 +268,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         user,
         isLoading,
         isAuthenticated,
+        isUsernameChoicePending,
+        failedSignUpUsername,
+        chooseUsername,
         firebaseUser,
         signInWithEmail,
         signUpWithEmail,

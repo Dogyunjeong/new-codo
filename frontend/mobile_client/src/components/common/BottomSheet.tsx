@@ -48,6 +48,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           onAccessibilityEscape={() => onClose()}
           style={styles.sheet}
         >
+          <View style={styles.handle} />
           <View style={styles.header}>
             <Text accessibilityRole={title ? 'header' : undefined} style={styles.title}>
               {title}
@@ -86,12 +87,19 @@ const createStyles = (theme: Theme) =>
       maxHeight: '90%',
       borderTopLeftRadius: theme.borderRadius.xxl,
       borderTopRightRadius: theme.borderRadius.xxl,
-      backgroundColor: theme.colors.background,
+      backgroundColor: theme.colors.sheet,
+    },
+    handle: {
+      alignSelf: 'center',
+      width: 36,
+      height: 4,
+      marginVertical: theme.spacing.sm,
+      borderRadius: 2,
+      backgroundColor: theme.colors.insetBar,
     },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
-      paddingTop: theme.spacing.sm,
       paddingLeft: theme.spacing.lg,
       paddingRight: theme.spacing.xs,
     },

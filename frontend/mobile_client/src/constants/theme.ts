@@ -23,7 +23,13 @@ export interface ThemeColors {
   background: string
   surface: string
   surfaceMuted: string
+  /** Bottom sheets and dialogs */
+  sheet: string
+  /** Dims the screen behind a sheet or dialog */
+  scrim: string
   border: string
+  /** The handle on top of a sheet */
+  insetBar: string
 
   success: string
   danger: string
@@ -33,7 +39,6 @@ export interface ThemeColors {
 
 const semanticColors = {
   success: '#10B981', // Green
-  danger: '#EF4444', // Red
   warning: '#F59E0B', // Orange
   info: '#3B82F6', // Blue
 }
@@ -47,7 +52,11 @@ const lightColors: ThemeColors = {
   background: '#FFFFFF',
   surface: '#F9FAFB',
   surfaceMuted: '#F3F4F6',
+  sheet: '#FFFFFF',
+  scrim: 'rgba(17, 24, 39, 0.5)',
   border: '#E5E7EB',
+  insetBar: '#D1D5DB',
+  danger: '#B91C1C',
   ...semanticColors,
 }
 
@@ -60,7 +69,11 @@ const darkColors: ThemeColors = {
   background: '#0B0F19',
   surface: '#111827',
   surfaceMuted: '#1F2937',
+  sheet: '#111827',
+  scrim: 'rgba(0, 0, 0, 0.6)',
   border: '#374151',
+  insetBar: '#4B5563',
+  danger: '#FCA5A5',
   ...semanticColors,
 }
 

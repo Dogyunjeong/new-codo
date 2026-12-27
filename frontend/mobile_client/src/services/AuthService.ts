@@ -1,538 +1,278 @@
-/**
- * AuthService - Main authentication service
- *
- * Uses ApiClientManager's shared AuthController to ensure
- * auth handlers are properly configured.
- */
-
-import { AuthProvider, AuthUser, AuthResponse, SignUpData } from './auth/types';
-import { GoogleAuthProvider, signInWithCredential } from 'firebase/auth';
-import { NativeModules, Platform } from 'react-native';
-import Constants from 'expo-constants';
-import {
-  GoogleSignin,
-  GoogleOneTapSignIn,
-  statusCodes,
-  isSuccessResponse,
-  isNoSavedCredentialFoundResponse,
-} from '@react-native-google-signin/google-signin';
-import { getFirebaseAuth } from './firebase/firebase.init';
+import { deleteUser, signOut, User as FirebaseUser } from 'firebase/auth';
+import { i18next } from '../i18n';
 import { AppleAuthService } from './auth/AppleAuthService';
+import { BiometricAuthService } from './auth/BiometricAuthService';
 import { EmailAuthService } from './auth/EmailAuthService';
 import { GoogleAuthService } from './auth/GoogleAuthService';
-import { TokenManager } from './auth/TokenManager';
+import {
+  clearPendingProfile,
+  NewProfileDetails,
+  readPendingProfile,
+  rememberPendingProfile,
+} from './auth/pendingProfile';
+import { loadSignedInUser, toAuthUser } from './auth/signedInUser';
+import { SignInError } from './auth/SignInError';
+import { toSignInError, withSignInErrors } from './auth/toSignInError';
+import {
+  AuthProvider,
+  AuthUser,
+  FailedSignUpUsername,
+  SignedInUser,
+  SignUpData,
+} from './auth/types';
+import { getFirebaseAuth } from './firebase/firebase.init';
 import { SecureStorage } from './storage/SecureStorage';
-import { ApiClientManager } from './api/ApiClientManager';
-import { getOAuthConfig } from '../config/firebase.config';
 
-// Re-export types for convenience
-export { AuthProvider, AuthUser, AuthResponse, SignUpData } from './auth/types';
+export interface Session {
+  firebaseUser: FirebaseUser;
+  user: SignedInUser;
+  /** False while `user.username` is still only our suggestion. */
+  isUsernameChosen: boolean;
+  /** False when only the Firebase account is known, because the profile could not be loaded. */
+  isProfileLoaded: boolean;
+  failedSignUpUsername: FailedSignUpUsername | null;
+}
 
+export const isCurrentAccount = (firebaseUser: FirebaseUser): boolean =>
+  getFirebaseAuth().currentUser?.uid === firebaseUser.uid;
+
+const getCurrentAccount = (): FirebaseUser => {
+  const { currentUser } = getFirebaseAuth();
+
+  if (!currentUser) {
+    throw new Error('Nobody is signed in');
+  }
+
+  return currentUser;
+};
+
+const openSession = async (firebaseUser: FirebaseUser): Promise<Session> => {
+  const loadedProfile = await loadSignedInUser(firebaseUser);
+
+  if (!isCurrentAccount(firebaseUser)) {
+    throw new SignInError('cancelled');
+  }
+
+  return { firebaseUser, ...loadedProfile, isProfileLoaded: true, failedSignUpUsername: null };
+};
+
+const signOutOfFirebase = (): Promise<void> => signOut(getFirebaseAuth());
+
+/**
+ * Removes the account again, so the person can sign up once more with the same
+ * email. When that fails too, signing in later creates the profile from the
+ * details that are still on the device.
+ */
+const removeNewAccount = async (firebaseUser: FirebaseUser): Promise<void> => {
+  try {
+    await deleteUser(firebaseUser);
+    await clearPendingProfile(firebaseUser.uid);
+  } catch {
+    await signOutOfFirebase();
+  }
+};
+
+/**
+ * Opens the session of an account that Firebase just signed in. Without a
+ * profile nobody may stay signed in, so a failure runs `undoSignIn`.
+ */
+const openNewSession = async (
+  firebaseUser: FirebaseUser,
+  newProfileDetails: NewProfileDetails,
+  undoSignIn: (firebaseUser: FirebaseUser) => Promise<void>,
+): Promise<Session> => {
+  try {
+    await rememberPendingProfile(firebaseUser.uid, newProfileDetails);
+
+    return await openSession(firebaseUser);
+  } catch (error) {
+    // The person signed out while the profile was loading: nothing to undo.
+    if (!isCurrentAccount(firebaseUser)) {
+      throw new SignInError('cancelled', error);
+    }
+
+    await undoSignIn(firebaseUser);
+    throw error;
+  }
+};
+
+const confirmBiometricIfEnabled = async (): Promise<void> => {
+  if (!(await BiometricAuthService.isBiometricEnabled())) {
+    return;
+  }
+
+  // Someone who removed their face or fingerprint from the phone still has the password.
+  if (!(await BiometricAuthService.isBiometricAvailable())) {
+    return;
+  }
+
+  const { errorCode } = await BiometricAuthService.authenticate(
+    i18next.t('auth.biometricPrompts.signIn'),
+  );
+
+  if (errorCode) {
+    throw new SignInError(errorCode);
+  }
+};
+
+/** Signs people in and out with Firebase Auth. There is no backend of our own. */
 export class AuthService {
   private static instance: AuthService;
-  private apiClientManager: ApiClientManager;
-  private tokenManager: TokenManager;
 
-  private constructor() {
-    this.apiClientManager = ApiClientManager.getInstance();
-    this.tokenManager = TokenManager.getInstance();
-    this.configureGoogleSignIn();
-
-    // Auth error handler is set by AuthContext — do not override it here
-  }
-
-  private get authController() {
-    return this.apiClientManager.authController;
-  }
-
-  /**
-   * Configure Google Sign-In with native module
-   */
-  private configureGoogleSignIn(): void {
-    try {
-      const config = getOAuthConfig();
-      const isExpoGo = Constants?.appOwnership === 'expo';
-      const hasNativeModule = !!(NativeModules as any)?.RNGoogleSignin;
-
-      if (isExpoGo || !hasNativeModule) {
-        if (__DEV__) {
-          console.log(
-            '[AuthService] Google Sign-In: native module not available (Expo Go or missing). Skipping configuration.',
-          );
-        }
-        return;
-      }
-
-      // Skip if no OAuth config
-      if (!config.googleWebClientId || config.googleWebClientId === '') {
-        console.log('[AuthService] Google Sign-In: No web client ID configured');
-        return;
-      }
-
-      GoogleSignin.configure({
-        webClientId: config.googleWebClientId,
-        iosClientId: config.googleIosClientId,
-        offlineAccess: true,
-        hostedDomain: '', // Use empty string to allow any domain
-        forceCodeForRefreshToken: true,
-      });
-
-      console.log('[AuthService] Google Sign-In configured with native module');
-    } catch (error) {
-      console.error('[AuthService] Error configuring Google Sign-In:', error);
-      // Don't throw in development
-      if (!__DEV__) {
-        throw error;
-      }
-    }
-  }
-
-  /**
-   * Get singleton instance
-   */
   static getInstance(): AuthService {
     if (!AuthService.instance) {
       AuthService.instance = new AuthService();
     }
+
     return AuthService.instance;
   }
 
-  /**
-   * Sign in with email and password
-   */
-  async signInWithEmail(email: string, password: string): Promise<AuthResponse> {
-    try {
-      const firebaseResult = await EmailAuthService.signIn(email, password);
-      return this.exchangeFirebaseToken(firebaseResult.idToken, AuthProvider.EMAIL);
-    } catch (error: any) {
-      console.error('[AuthService] Email sign-in error:', error);
-      throw error;
-    }
+  signInWithEmail(email: string, password: string): Promise<Session> {
+    return withSignInErrors(async () => {
+      await confirmBiometricIfEnabled();
+      const firebaseUser = await EmailAuthService.signIn(email, password);
+
+      return openNewSession(firebaseUser, {}, signOutOfFirebase);
+    });
+  }
+
+  signUpWithEmail({ email, password, displayName, username }: SignUpData): Promise<Session> {
+    return withSignInErrors(async () => {
+      const firebaseUser = await EmailAuthService.createAccount(email, password);
+      const session = await openNewSession(
+        firebaseUser,
+        { displayName, username },
+        removeNewAccount,
+      );
+      await this.sendFirstVerificationEmail(firebaseUser);
+
+      return session;
+    });
+  }
+
+  signInWithGoogle(): Promise<Session> {
+    return withSignInErrors(async () => {
+      const firebaseUser = await GoogleAuthService.signIn();
+
+      return openNewSession(firebaseUser, {}, signOutOfFirebase);
+    });
+  }
+
+  signInWithApple(): Promise<Session> {
+    return withSignInErrors(async () => {
+      const { firebaseUser, displayName } = await AppleAuthService.signIn();
+
+      return openNewSession(firebaseUser, { displayName }, signOutOfFirebase);
+    });
   }
 
   /**
-   * Sign up with email and password
+   * Opens the session Firebase kept from the last visit. Being offline must not
+   * sign anybody out, so without a profile the Firebase account has to do until
+   * `loadSession` works. Resolves to null when the person signed out meanwhile.
    */
-  async signUpWithEmail(data: SignUpData): Promise<AuthResponse> {
+  async restoreSession(firebaseUser: FirebaseUser): Promise<Session | null> {
     try {
-      // Sign up with Firebase
-      const firebaseResult = await EmailAuthService.signUp(data);
-
-      // Exchange Firebase token for backend JWT
-      const response = await this.exchangeFirebaseToken(firebaseResult.idToken, AuthProvider.EMAIL, {
-        isNewUser: true,
-        displayName: data.displayName,
-      });
-
-      return response;
-    } catch (error: any) {
-      console.error('[AuthService] Email sign-up error:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Sign in with Google using native Google Sign-In module
-   * Tries One-Tap Sign-In first on Android, then falls back to regular sign-in.
-   */
-  async signInWithGoogle(useOneTap: boolean = true): Promise<AuthResponse> {
-    try {
-      const hasNativeModule = !!(NativeModules as any)?.RNGoogleSignin;
-      const oauthConfig = getOAuthConfig();
-
-      if (!hasNativeModule) {
-        throw new Error(
-          'Google Sign-In is not available in Expo Go. Please build and run a development client.',
-        );
-      }
-
-      let idToken: string | undefined;
-      let isNewUser = false;
-
-      // One-Tap path avoids some native OAuth client mismatches on Android.
-      if (useOneTap && Platform.OS === 'android') {
-        try {
-          const oneTapResponse = await GoogleOneTapSignIn.signIn({
-            webClientId: oauthConfig.googleWebClientId,
-          });
-
-          if (isSuccessResponse(oneTapResponse)) {
-            idToken = oneTapResponse.data.idToken;
-          } else if (isNoSavedCredentialFoundResponse(oneTapResponse)) {
-            console.log('[AuthService] No saved One-Tap credential, falling back to regular Google sign-in');
-          }
-        } catch {
-          console.log('[AuthService] One-Tap unavailable, falling back to regular Google sign-in');
-        }
-      }
-
-      if (!idToken) {
-        // Regular Google Sign-In path
-        await GoogleSignin.hasPlayServices();
-        await GoogleSignin.signIn();
-        const tokens = await GoogleSignin.getTokens();
-        idToken = tokens.idToken;
-
-        if (!idToken) {
-          throw new Error('No ID token received from Google');
-        }
-
-        // Sign in to Firebase to check if new user
-        const credential = GoogleAuthProvider.credential(idToken);
-        const userCredential = await signInWithCredential(getFirebaseAuth(), credential);
-        isNewUser = !!(userCredential as any)?.additionalUserInfo?.isNewUser;
-
-        // Get Firebase ID token for backend
-        idToken = await userCredential.user.getIdToken();
-      }
-
-      if (!idToken) {
-        throw new Error('No ID token received from Google');
-      }
-
-      // Exchange Firebase token for backend JWT
-      const response = await this.exchangeFirebaseToken(idToken, AuthProvider.GOOGLE, {
-        isNewUser,
-      });
-
-      return response;
-    } catch (error: any) {
-      // Handle cancellation
-      if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-        console.log('[AuthService] Google sign-in cancelled');
-        throw new Error('Sign-in was cancelled');
-      }
-
-      if (error.code === statusCodes.DEVELOPER_ERROR) {
-        throw new Error(
-          'Google OAuth client is not found for this app build. Check Google OAuth client IDs and rebuild the app.',
-        );
-      }
-
-      console.error('[AuthService] Google sign-in error:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Sign in with Apple
-   */
-  async signInWithApple(): Promise<AuthResponse> {
-    try {
-      const isAvailable = await AppleAuthService.isAvailable();
-
-      if (!isAvailable) {
-        throw new Error('Apple Sign-In is not available on this device');
-      }
-
-      const appleResult = await AppleAuthService.signIn();
-
-      // Exchange Firebase token for backend JWT
-      const response = await this.exchangeFirebaseToken(appleResult.idToken, AuthProvider.APPLE, {
-        isNewUser: appleResult.isNewUser,
-        displayName: appleResult.fullName
-          ? `${appleResult.fullName.givenName || ''} ${appleResult.fullName.familyName || ''}`.trim()
-          : undefined,
-      });
-
-      return response;
+      return await openSession(firebaseUser);
     } catch (error) {
-      console.error('[AuthService] Apple sign-in error:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Finalize sign-in (serverless): ensure the Firestore user document exists
-   * and build an AuthResponse from the current Firebase user. No backend.
-   */
-  async exchangeFirebaseToken(
-    firebaseToken: string,
-    provider: AuthProvider,
-    additionalData?: {
-      isNewUser?: boolean;
-      displayName?: string;
-    },
-  ): Promise<AuthResponse> {
-    try {
-      const firebaseUser = getFirebaseAuth().currentUser;
-
-      if (!firebaseUser) {
-        throw new Error('No authenticated Firebase user');
-      }
-
-      const displayName = additionalData?.displayName ?? firebaseUser.displayName;
-
-      // Create the Firestore user document on first sign-in.
-      await this.apiClientManager.authController.ensureUser({
-        uid: firebaseUser.uid,
-        email: firebaseUser.email,
-        displayName,
-        photoURL: firebaseUser.photoURL,
-        emailVerified: firebaseUser.emailVerified,
-      });
-
-      return {
-        token: firebaseToken,
-        user: {
-          userId: firebaseUser.uid,
-          email: firebaseUser.email,
-          displayName,
-          photoURL: firebaseUser.photoURL,
-          isVerified: firebaseUser.emailVerified,
-          provider,
-          firebaseUid: firebaseUser.uid,
-        },
-        isNewUser: additionalData?.isNewUser,
-      };
-    } catch (error) {
-      console.error('[AuthService] Sign-in finalization error:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Refresh authentication token
-   */
-  async refreshToken(): Promise<AuthResponse> {
-    try {
-      // Use TokenManager for refresh
-      const result = await this.tokenManager.refreshToken();
-
-      const refreshedUserId = result.user?.userId || result.user?.id || result.user?.firebaseUid;
-      const refreshedUserData = result.user && refreshedUserId
-        ? {
-            userId: refreshedUserId,
-            email: result.user.email ?? null,
-            displayName: result.user.displayName ?? null,
-            photoURL: result.user.photoURL || result.user.photoUrl || null,
-            isVerified: !!result.user.isVerified,
-            provider: this.normalizeProvider(result.user.provider),
-            firebaseUid: result.user.firebaseUid || refreshedUserId,
-          }
-        : null;
-
-      // Fallback order: refresh response -> secure storage -> Firebase
-      const storedUserData = (await SecureStorage.getUserData()) as AuthUser | null;
-      const firebaseUserData = await this.getCurrentUser();
-      const userData = refreshedUserData || storedUserData || firebaseUserData;
-
-      if (!userData) {
-        throw new Error('No user data available after token refresh');
-      }
-
-      await SecureStorage.setUserData(userData);
-
-      return {
-        token: result.token,
-        refreshToken: result.refreshToken,
-        user: userData,
-      };
-    } catch (error) {
-      console.error('[AuthService] Token refresh error:', error);
-      throw error;
-    }
-  }
-
-  private normalizeProvider(provider?: string): AuthProvider {
-    if (provider === AuthProvider.GOOGLE) {
-      return AuthProvider.GOOGLE;
-    }
-    if (provider === AuthProvider.APPLE) {
-      return AuthProvider.APPLE;
-    }
-    return AuthProvider.EMAIL;
-  }
-
-  /**
-   * Sign out
-   */
-  async signOut(): Promise<void> {
-    try {
-      // Sign out from Firebase
-      const auth = getFirebaseAuth();
-      const currentUser = auth.currentUser;
-
-      if (currentUser) {
-        // Determine provider and sign out accordingly
-        const providers = currentUser.providerData.map((p) => p.providerId);
-
-        if (providers.includes('google.com')) {
-          await GoogleAuthService.signOut();
-        }
-
-        // Sign out from Firebase
-        await auth.signOut();
-      }
-
-      // Clear tokens from all HTTP clients
-      await this.apiClientManager.clearTokens();
-
-      // Clear token manager timers
-      this.tokenManager.clearRefreshTimer();
-
-      console.log('[AuthService] User signed out successfully');
-    } catch (error) {
-      console.error('[AuthService] Sign-out error:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Verify current token
-   */
-  async verifyToken(): Promise<boolean> {
-    try {
-      const isValid = await this.tokenManager.validateToken();
-
-      if (!isValid) {
-        return false;
-      }
-
-      // Confirm a Firestore-backed session is present (no backend).
-      await this.authController.verifyToken();
-      return true;
-    } catch (error) {
-      return false;
-    }
-  }
-
-  /**
-   * Get current user
-   */
-  async getCurrentUser(): Promise<AuthUser | null> {
-    try {
-      const auth = getFirebaseAuth();
-      const firebaseUser = auth.currentUser;
-
-      if (!firebaseUser) {
+      if (!isCurrentAccount(firebaseUser)) {
         return null;
       }
 
-      // Get provider
-      let provider: AuthProvider = AuthProvider.EMAIL;
-
-      if (firebaseUser.providerData.some((p) => p.providerId === 'google.com')) {
-        provider = AuthProvider.GOOGLE;
-      } else if (firebaseUser.providerData.some((p) => p.providerId === 'apple.com')) {
-        provider = AuthProvider.APPLE;
-      }
+      console.warn('[AuthService] Profile not loaded:', toSignInError(error).code);
 
       return {
-        userId: firebaseUser.uid,
-        email: firebaseUser.email,
-        displayName: firebaseUser.displayName,
-        photoURL: firebaseUser.photoURL,
-        isVerified: firebaseUser.emailVerified,
-        provider,
-        firebaseUid: firebaseUser.uid,
+        firebaseUser,
+        user: toAuthUser(firebaseUser),
+        isUsernameChosen: (await readPendingProfile(firebaseUser.uid)) === null,
+        isProfileLoaded: false,
+        failedSignUpUsername: null,
       };
-    } catch (error) {
-      console.error('[AuthService] Error getting current user:', error);
-      return null;
     }
   }
 
-  /**
-   * Get current access token
-   */
-  async getAccessToken(): Promise<string | null> {
-    try {
-      // Use ApiClientManager's method which handles validation and refresh
-      const token = await this.apiClientManager.getValidAccessToken();
+  /** Loads the profile for a session that was restored without one. */
+  loadSession(firebaseUser: FirebaseUser): Promise<Session> {
+    return withSignInErrors(() => openSession(firebaseUser));
+  }
 
-      if (!token) {
-        // If no stored token, try to get from Firebase
-        const auth = getFirebaseAuth();
-        const currentUser = auth.currentUser;
+  async signOut(): Promise<void> {
+    const { currentUser } = getFirebaseAuth();
 
-        if (currentUser) {
-          const idToken = await currentUser.getIdToken();
-          return idToken;
-        }
-      }
-
-      return token;
-    } catch (error) {
-      console.error('[AuthService] Error getting access token:', error);
-      return null;
+    if (currentUser && toAuthUser(currentUser).provider === AuthProvider.GOOGLE) {
+      await GoogleAuthService.forgetChosenAccount();
     }
+
+    await signOutOfFirebase();
+    await SecureStorage.clearAll();
   }
 
-  /**
-   * Set access token for API calls
-   */
-  setAccessToken(token: string): void {
-    this.apiClientManager.setAccessToken(token);
-  }
-
-  /**
-   * Send password reset email
-   */
-  async sendPasswordResetEmail(email: string): Promise<void> {
-    await EmailAuthService.sendPasswordResetEmail(email);
-  }
-
-  /**
-   * Send email verification
-   */
-  async sendEmailVerification(): Promise<void> {
-    await EmailAuthService.sendVerificationEmail();
-  }
-
-  /**
-   * Update password
-   */
-  async updatePassword(currentPassword: string, newPassword: string): Promise<void> {
-    await EmailAuthService.updatePassword(currentPassword, newPassword);
-  }
-
-  /**
-   * Link authentication provider
-   */
-  async linkProvider(provider: AuthProvider): Promise<void> {
-    const auth = getFirebaseAuth();
-    const currentUser = auth.currentUser;
+  async getCurrentUser(): Promise<AuthUser | null> {
+    const { currentUser } = getFirebaseAuth();
 
     if (!currentUser) {
-      throw new Error('No authenticated user');
+      return null;
     }
 
-    switch (provider) {
-      case AuthProvider.GOOGLE:
-        await GoogleAuthService.linkAccount(currentUser);
-        break;
-      case AuthProvider.APPLE:
-        await AppleAuthService.linkAccount();
-        break;
-      default:
-        throw new Error(`Unsupported provider: ${provider}`);
-    }
+    return toAuthUser(currentUser);
   }
 
-  /**
-   * Unlink authentication provider
-   */
-  async unlinkProvider(provider: AuthProvider): Promise<void> {
-    switch (provider) {
-      case AuthProvider.GOOGLE:
-        await GoogleAuthService.unlinkAccount();
-        break;
-      case AuthProvider.APPLE:
-        await AppleAuthService.unlinkAccount();
-        break;
-      case AuthProvider.EMAIL:
-        await EmailAuthService.unlinkAccount();
-        break;
-      default:
-        throw new Error(`Unsupported provider: ${provider}`);
-    }
+  /** Firebase renews its token by itself; this forces it, for example after a change of rights. */
+  refreshSession(): Promise<void> {
+    return withSignInErrors(async () => {
+      await getCurrentAccount().getIdToken(true);
+    });
   }
 
-  /**
-   * Clean up resources
-   */
-  cleanup(): void {
-    this.tokenManager.cleanup();
+  sendPasswordResetEmail(email: string): Promise<void> {
+    return withSignInErrors(() => EmailAuthService.sendPasswordResetEmail(email));
+  }
+
+  sendEmailVerification(): Promise<void> {
+    return withSignInErrors(() => EmailAuthService.sendVerificationEmail(getCurrentAccount()));
+  }
+
+  linkProvider(provider: AuthProvider): Promise<void> {
+    return withSignInErrors(async () => {
+      const firebaseUser = getCurrentAccount();
+
+      switch (provider) {
+        case AuthProvider.GOOGLE:
+          return GoogleAuthService.linkAccount(firebaseUser);
+        case AuthProvider.APPLE:
+          return AppleAuthService.linkAccount(firebaseUser);
+        default:
+          throw new Error(`Linking ${provider} is not supported`);
+      }
+    });
+  }
+
+  unlinkProvider(provider: AuthProvider): Promise<void> {
+    return withSignInErrors(async () => {
+      const firebaseUser = getCurrentAccount();
+
+      // Without any provider left nobody could sign in to this account again.
+      if (firebaseUser.providerData.length <= 1) {
+        throw new Error('Cannot unlink the only way to sign in');
+      }
+
+      switch (provider) {
+        case AuthProvider.GOOGLE:
+          return GoogleAuthService.unlinkAccount(firebaseUser);
+        case AuthProvider.APPLE:
+          return AppleAuthService.unlinkAccount(firebaseUser);
+        case AuthProvider.EMAIL:
+          return EmailAuthService.unlinkAccount(firebaseUser);
+      }
+    });
+  }
+
+  /** The account works without it and useAuth() can send it again, so a failure is no sign-up error. */
+  private async sendFirstVerificationEmail(firebaseUser: FirebaseUser): Promise<void> {
+    if (__DEV__) {
+      return;
+    }
+
+    await EmailAuthService.sendVerificationEmail(firebaseUser).catch(() => undefined);
   }
 }

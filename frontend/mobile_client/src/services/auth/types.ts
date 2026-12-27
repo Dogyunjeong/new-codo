@@ -1,3 +1,5 @@
+import type { SignInErrorCode } from './SignInError';
+
 export enum AuthProvider {
   EMAIL = 'email',
   GOOGLE = 'google',
@@ -14,15 +16,21 @@ export interface AuthUser {
   firebaseUid?: string;
 }
 
-export interface AuthResponse {
-  token: string;
-  refreshToken?: string;
-  user: AuthUser;
-  isNewUser?: boolean;
+/** The signed-in person: the Firebase account together with the Firestore profile. */
+export interface SignedInUser extends AuthUser {
+  username?: string;
+  bio?: string;
+}
+
+/** The username typed at sign-up that could not be saved, and why. */
+export interface FailedSignUpUsername {
+  username: string;
+  code: SignInErrorCode;
 }
 
 export interface SignUpData {
   email: string;
   password: string;
-  displayName?: string;
+  displayName: string;
+  username: string;
 }

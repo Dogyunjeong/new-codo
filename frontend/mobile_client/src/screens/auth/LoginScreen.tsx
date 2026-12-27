@@ -1,396 +1,133 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ActivityIndicator,
-  Alert,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { Ionicons } from '@expo/vector-icons';
-import { GoogleSigninButton } from '@react-native-google-signin/google-signin';
-import { testIds } from '../../constants/testIds';
-import { Theme } from '../../constants/theme';
-import { useTheme } from '../../hooks/useTheme';
-import { useThemedStyles } from '../../hooks/useThemedStyles';
+import React from 'react'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, View } from 'react-native'
+import { AuthBrand } from '../../components/auth/AuthBrand'
+import { AuthEmailField } from '../../components/auth/AuthEmailField'
+import { AuthMessageBox } from '../../components/auth/AuthMessageBox'
+import { AuthScreenFrame } from '../../components/auth/AuthScreenFrame'
+import { AuthSwitchLine } from '../../components/auth/AuthSwitchLine'
+import { authTestIds } from '../../components/auth/authTestIds'
+import { AuthTextLink } from '../../components/auth/AuthTextLink'
+import { ProviderSignInButtons } from '../../components/auth/ProviderSignInButtons'
+import { Button } from '../../components/common/Button'
+import { TextField } from '../../components/common/TextField'
+import { testIds } from '../../constants/testIds'
+import { fontFamilies, Theme } from '../../constants/theme'
+import { useLoginForm } from '../../hooks/auth/useLoginForm'
+import { useThemedStyles } from '../../hooks/useThemedStyles'
 
 interface LoginScreenProps {
-  onLogin: (email: string, password: string) => Promise<void>;
-  onSignup: () => void;
-  onForgotPassword: () => void;
-  onGoogleLogin?: () => Promise<void>;
-  onAppleLogin?: () => Promise<void>;
+  onSignUpPress: () => void
+  onForgotPasswordPress: () => void
 }
 
 export const LoginScreen: React.FC<LoginScreenProps> = ({
-  onLogin,
-  onSignup,
-  onForgotPassword,
-  onGoogleLogin,
-  onAppleLogin,
+  onSignUpPress,
+  onForgotPasswordPress,
 }) => {
-  const theme = useTheme();
-  const styles = useThemedStyles(createStyles);
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  const [isGoogleLoading, setIsGoogleLoading] = useState(false);
-  const [isAppleLoading, setIsAppleLoading] = useState(false);
-
-  const validateForm = () => {
-    const newErrors: { email?: string; password?: string } = {};
-
-    if (!email) {
-      newErrors.email = 'Email is required';
-    } else if (!/\S+@\S+\.\S+/.test(email)) {
-      newErrors.email = 'Email is invalid';
-    }
-
-    if (!password) {
-      newErrors.password = 'Password is required';
-    } else if (password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters';
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  const handleLogin = async () => {
-    if (!validateForm()) return;
-
-    setIsLoading(true);
-    try {
-      await onLogin(email, password);
-    } catch (error: any) {
-      Alert.alert('Login Failed', error.message || 'Please check your credentials and try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  const handleGoogleLogin = async () => {
-    if (!onGoogleLogin) {
-      Alert.alert('Error', 'Google Sign-In is not configured');
-      return;
-    }
-
-    setIsGoogleLoading(true);
-    try {
-      await onGoogleLogin();
-    } catch (error: any) {
-      Alert.alert(
-        'Google Sign-In Failed',
-        error.message || 'An error occurred during Google sign-in',
-      );
-    } finally {
-      setIsGoogleLoading(false);
-    }
-  };
-
-  const handleAppleLogin = async () => {
-    if (onAppleLogin) {
-      setIsAppleLoading(true);
-      try {
-        await onAppleLogin();
-      } catch (error: any) {
-        Alert.alert(
-          'Apple Sign-In Failed',
-          error.message || 'An error occurred during Apple sign-in',
-        );
-      } finally {
-        setIsAppleLoading(false);
-      }
-    } else {
-      Alert.alert('Coming Soon', 'Apple login will be available soon');
-    }
-  };
-
-  const handleFacebookLogin = () => {
-    Alert.alert('Coming Soon', 'Facebook login will be available soon');
-  };
+  const { t } = useTranslation()
+  const styles = useThemedStyles(createStyles)
+  const {
+    email,
+    password,
+    changeEmail,
+    changePassword,
+    fieldErrorKeys,
+    registerInput,
+    focusPassword,
+    messageKey,
+    isBusy,
+    isLoggingInWithEmail,
+    submit,
+    continueWithGoogle,
+    continueWithApple,
+  } = useLoginForm()
+  const message = messageKey && t(messageKey)
 
   return (
-    <SafeAreaView style={styles.container}>
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.keyboardView}
-      >
-        <View style={styles.content}>
-          <View style={styles.header}>
-            <Text style={styles.logo}>HeroJourney</Text>
-            <Text style={styles.tagline}>Every step matters</Text>
-          </View>
+    <AuthScreenFrame message={message} contentStyle={styles.content}>
+      <AuthBrand style={styles.brand} />
+      {message && <AuthMessageBox message={message} />}
 
-          <View style={styles.form}>
-            <View style={styles.inputContainer}>
-              <TextInput
-                style={[styles.input, errors.email && styles.inputError]}
-                testID={testIds.auth.emailInput}
-                placeholder="Email"
-                placeholderTextColor={theme.colors.tertiaryText}
-                value={email}
-                onChangeText={(text) => {
-                  setEmail(text);
-                  setErrors({ ...errors, email: undefined });
-                }}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-              {errors.email && <Text style={styles.errorText}>{errors.email}</Text>}
-            </View>
+      <AuthEmailField
+        ref={registerInput('email')}
+        value={email}
+        onChangeText={changeEmail}
+        errorMessage={fieldErrorKeys.email && t(fieldErrorKeys.email)}
+        editable={!isBusy}
+        returnKeyType="next"
+        submitBehavior="submit"
+        onSubmitEditing={focusPassword}
+      />
+      <View>
+        <TextField
+          ref={registerInput('password')}
+          testID={testIds.auth.passwordInput}
+          label={t('auth.fields.password')}
+          isPassword
+          value={password}
+          onChangeText={changePassword}
+          errorMessage={fieldErrorKeys.password && t(fieldErrorKeys.password)}
+          editable={!isBusy}
+          autoComplete="current-password"
+          returnKeyType="go"
+          onSubmitEditing={submit}
+        />
+        <AuthTextLink
+          testID={testIds.auth.forgotPasswordButton}
+          title={t('auth.logIn.forgotPassword')}
+          onPress={onForgotPasswordPress}
+          disabled={isBusy}
+          style={styles.forgotPassword}
+          textStyle={styles.forgotPasswordText}
+        />
+        <Button
+          testID={testIds.auth.loginButton}
+          title={t(isLoggingInWithEmail ? 'auth.logIn.submitting' : 'auth.logIn.submit')}
+          size="large"
+          disabled={isBusy}
+          onPress={submit}
+          style={styles.submitButton}
+        />
+      </View>
 
-            <View style={styles.inputContainer}>
-              <View style={styles.passwordContainer}>
-                <TextInput
-                  style={[styles.input, styles.passwordInput, errors.password && styles.inputError]}
-                  testID={testIds.auth.passwordInput}
-                  placeholder="Password"
-                  placeholderTextColor={theme.colors.tertiaryText}
-                  value={password}
-                  onChangeText={(text) => {
-                    setPassword(text);
-                    setErrors({ ...errors, password: undefined });
-                  }}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                />
-                <TouchableOpacity
-                  style={styles.eyeButton}
-                  onPress={() => setShowPassword(!showPassword)}
-                >
-                  <Ionicons
-                    name={showPassword ? 'eye-outline' : 'eye-off-outline'}
-                    size={20}
-                    color={theme.colors.secondaryText}
-                  />
-                </TouchableOpacity>
-              </View>
-              {errors.password && <Text style={styles.errorText}>{errors.password}</Text>}
-            </View>
+      <ProviderSignInButtons
+        layout="stacked"
+        disabled={isBusy}
+        onGooglePress={continueWithGoogle}
+        onApplePress={continueWithApple}
+      />
 
-            <TouchableOpacity style={styles.forgotPassword} onPress={onForgotPassword}>
-              <Text style={styles.forgotPasswordText}>Forgot password?</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              testID={testIds.auth.loginButton}
-              style={[styles.loginButton, isLoading && styles.loginButtonDisabled]}
-              onPress={handleLogin}
-              disabled={isLoading}
-            >
-              {isLoading ? (
-                <ActivityIndicator color={theme.colors.onPrimary} />
-              ) : (
-                <Text style={styles.loginButtonText}>Log In</Text>
-              )}
-            </TouchableOpacity>
-
-            <View style={styles.divider}>
-              <View style={styles.dividerLine} />
-              <Text style={styles.dividerText}>OR</Text>
-              <View style={styles.dividerLine} />
-            </View>
-
-            <View style={styles.socialButtons}>
-              <GoogleSigninButton
-                style={styles.googleButton}
-                size={GoogleSigninButton.Size.Wide}
-                color={GoogleSigninButton.Color.Dark}
-                onPress={handleGoogleLogin}
-                disabled={isGoogleLoading || isLoading}
-              />
-
-              <View style={styles.otherSocialButtons}>
-                <TouchableOpacity
-                  style={[
-                    styles.socialButton,
-                    (isAppleLoading || isLoading) && styles.socialButtonDisabled,
-                  ]}
-                  onPress={handleAppleLogin}
-                  disabled={isAppleLoading || isLoading}
-                >
-                  {isAppleLoading ? (
-                    <ActivityIndicator size="small" color={theme.colors.primaryText} />
-                  ) : (
-                    <Ionicons name="logo-apple" size={24} color={theme.colors.primaryText} />
-                  )}
-                </TouchableOpacity>
-                <TouchableOpacity
-                  style={[styles.socialButton, isLoading && styles.socialButtonDisabled]}
-                  onPress={handleFacebookLogin}
-                  disabled={isLoading}
-                >
-                  <Ionicons name="logo-facebook" size={24} color={theme.colors.primaryText} />
-                </TouchableOpacity>
-              </View>
-            </View>
-          </View>
-
-          <View style={styles.footer}>
-            <Text style={styles.footerText}>Don&apos;t have an account?</Text>
-            <TouchableOpacity onPress={onSignup}>
-              <Text style={styles.signupLink}>Sign Up</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </KeyboardAvoidingView>
-    </SafeAreaView>
-  );
-};
+      <AuthSwitchLine
+        question={t('auth.logIn.newHere')}
+        linkTitle={t('auth.logIn.signUp')}
+        onLinkPress={onSignUpPress}
+        disabled={isBusy}
+        linkTestID={authTestIds.signUpLink}
+      />
+    </AuthScreenFrame>
+  )
+}
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    container: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
-    keyboardView: {
-      flex: 1,
-    },
     content: {
-      flex: 1,
-      paddingHorizontal: theme.spacing.xl,
-      justifyContent: 'center',
+      gap: theme.spacing.lg,
+      paddingTop: 72,
+      paddingBottom: theme.spacing.lg,
     },
-    header: {
-      alignItems: 'center',
-      marginBottom: theme.spacing.xxl * 2,
-    },
-    logo: {
-      ...theme.typography.logo,
-      fontSize: 36,
-      color: theme.colors.primaryText,
-      marginBottom: theme.spacing.sm,
-    },
-    tagline: {
-      ...theme.typography.body,
-      color: theme.colors.secondaryText,
-    },
-    form: {
-      marginBottom: theme.spacing.xl,
-    },
-    inputContainer: {
+    brand: {
       marginBottom: theme.spacing.lg,
-    },
-    input: {
-      height: 50,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadius.md,
-      paddingHorizontal: theme.spacing.lg,
-      fontSize: 16,
-      color: theme.colors.primaryText,
-      backgroundColor: theme.colors.background,
-    },
-    inputError: {
-      borderColor: theme.colors.danger,
-    },
-    passwordContainer: {
-      position: 'relative',
-    },
-    passwordInput: {
-      paddingRight: 50,
-    },
-    eyeButton: {
-      position: 'absolute',
-      right: theme.spacing.lg,
-      top: 15,
-    },
-    errorText: {
-      ...theme.typography.caption,
-      color: theme.colors.danger,
-      marginTop: theme.spacing.xs,
-      marginLeft: theme.spacing.sm,
     },
     forgotPassword: {
       alignSelf: 'flex-end',
-      marginBottom: theme.spacing.xl,
+      marginTop: theme.spacing.xs,
     },
     forgotPasswordText: {
-      ...theme.typography.body,
-      color: theme.colors.primary,
+      fontFamily: fontFamilies.regular,
+      textDecorationLine: 'none',
     },
-    loginButton: {
-      height: 50,
-      backgroundColor: theme.colors.primary,
-      borderRadius: theme.borderRadius.full,
-      justifyContent: 'center',
-      alignItems: 'center',
-      marginBottom: theme.spacing.xl,
+    submitButton: {
+      marginTop: theme.spacing.md,
     },
-    loginButtonDisabled: {
-      opacity: 0.6,
-    },
-    loginButtonText: {
-      ...theme.typography.button,
-      color: theme.colors.onPrimary,
-      fontSize: 16,
-      fontWeight: '600',
-    },
-    divider: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginBottom: theme.spacing.xl,
-    },
-    dividerLine: {
-      flex: 1,
-      height: 1,
-      backgroundColor: theme.colors.border,
-    },
-    dividerText: {
-      ...theme.typography.caption,
-      color: theme.colors.secondaryText,
-      marginHorizontal: theme.spacing.lg,
-    },
-    socialButtons: {
-      flexDirection: 'column',
-      alignItems: 'center',
-      gap: theme.spacing.lg,
-    },
-    googleButton: {
-      width: 260,
-      height: 48,
-      alignSelf: 'center',
-    },
-    otherSocialButtons: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      gap: theme.spacing.xl,
-    },
-    socialButton: {
-      width: 50,
-      height: 50,
-      borderRadius: 25,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      justifyContent: 'center',
-      alignItems: 'center',
-      backgroundColor: theme.colors.background,
-    },
-    socialButtonDisabled: {
-      opacity: 0.6,
-    },
-    footer: {
-      flexDirection: 'row',
-      justifyContent: 'center',
-      alignItems: 'center',
-      gap: theme.spacing.sm,
-    },
-    footerText: {
-      ...theme.typography.body,
-      color: theme.colors.secondaryText,
-    },
-    signupLink: {
-      ...theme.typography.button,
-      color: theme.colors.primary,
-      fontWeight: '600',
-    },
-  });
+  })
