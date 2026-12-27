@@ -98,7 +98,7 @@ cd test/api-tests && yarn test:firestore
 | Backfill | 6 of 6 pass |
 | Web and iOS bundles | Both build. Android was not tried |
 | Lint | 0 errors, 26 warnings |
-| Mobile typecheck | 18 errors, all in `AuthService.ts` and `services/auth/` (part 9) |
+| Mobile typecheck | 0 errors since part 9 was merged |
 | Web browser tests | 3 of 3 pass: login in light and dark, and sign-in |
 
 Not tested: the app on an iOS or Android device or simulator. iOS needs `pod install`
@@ -106,6 +106,13 @@ and a new build first.
 
 ## Known problems
 
+- Sheets show a handle but do not close by swiping down yet, and they fade in instead of sliding
+  up. `SPECS.md` asks for both (`BottomSheet.tsx`, part 10).
+- Part 10 must check two things with the real screens, because the New Step tests used stand-ins:
+  Relate on Home opens New Step with that step filled in, and New Journey in New Step opens the
+  journey form and comes back with the new journey chosen.
+- On a very busy Mac some Firestore and browser tests time out. Run those files again on their own
+  before looking for a bug.
 - The Terms and Privacy Policy addresses are still empty in `src/config/legalLinks.ts`. The owner
   has to provide them.
 - Each screen team made its own `SkeletonBlock`. Share one (part 10).
