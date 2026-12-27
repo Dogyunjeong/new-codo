@@ -1,18 +1,9 @@
-import { FileTypes } from '@base/shared-types';
 import { expect, it } from 'vitest';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 import { stepRequest } from '../support/journeyWithStep.mts';
+import { toPhotos, toPhotoUrl } from '../support/photos.mts';
 
 const createUsers = setUpEmulatorUsers();
-
-const toPhotoUrl = (name: string): string => `https://example.com/${name}.png`;
-
-const toPhotos = (...names: string[]): FileTypes.UploadedMediaFile[] =>
-  names.map((name) => ({
-    type: FileTypes.MediaType.IMAGE,
-    originalUrl: toPhotoUrl(name),
-    gcsUrl: toPhotoUrl(name),
-  }));
 
 it('keeps the newest step photo as the cover while steps come and go', async () => {
   const [owner] = await createUsers('owner');

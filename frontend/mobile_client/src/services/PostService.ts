@@ -5,7 +5,8 @@
  * auth handlers are properly configured.
  */
 
-import type { CommentDetails, StepDetails, StepMoment } from '@base/shared-types';
+import type { CommentDetails, FileTypes, StepDetails, StepMoment } from '@base/shared-types';
+import { isStepSaveRefused } from '@base/shared-api-controllers/firestore';
 import { ApiClientManager } from './api/ApiClientManager';
 import { Post, Journey, CreatePostData } from './post/types';
 import { AuthService } from './AuthService';
@@ -13,6 +14,8 @@ import { ProfileService } from './ProfileService';
 import { enrichPostsWithAuthors } from '../utils/enrichPosts';
 
 export interface CreateStepInput {
+  /** From createStepId. Keep it when trying again, or the step can be saved twice. */
+  stepId: string;
   journeyId: string;
   content: string;
   /** Photos as they are on the phone; they are uploaded with the step. */
@@ -73,6 +76,10 @@ export class PostService {
 
   // ----- Changing steps -----
 
+  createStepId(): string {
+    return this.postController.createStepId();
+  }
+
   async createStep({ localPhotoUris, ...step }: CreateStepInput): Promise<StepDetails> {
     const { mediaController } = this.apiClientManager;
     const mediaFiles = await mediaController.uploadPhotos(localPhotoUris);
@@ -80,9 +87,32 @@ export class PostService {
     try {
       return await this.postController.createStep({ ...step, mediaFiles });
     } catch (error) {
-      // Not awaited: without a connection it would only hold back the error.
-      void mediaController.deletePhotos(mediaFiles);
+      if (isStepSaveRefused(error)) {
+        // Not awaited: the check would only hold back the error.
+        void this.deletePhotosNotInStep(step.stepId, mediaFiles);
+      }
+
       throw error;
+    }
+  }
+
+  /**
+   * An earlier try may have saved the step although it reported a failure. So photos
+   * go only once the server says that the step does not show them.
+   */
+  private async deletePhotosNotInStep(
+    stepId: string,
+    photos: FileTypes.UploadedMediaFile[],
+  ): Promise<void> {
+    if (photos.length === 0) {
+      return;
+    }
+
+    try {
+      const unusedPhotos = await this.postController.getPhotosNotInStep(stepId, photos);
+      await this.apiClientManager.mediaController.deletePhotos(unusedPhotos);
+    } catch (error) {
+      console.warn('[PostService] Kept photos that may belong to a saved step:', error);
     }
   }
 

@@ -22,6 +22,8 @@ export const useShareStep = ({ userId, journeyId, values }: UseShareStepOptions)
   const [isSharing, setIsSharing] = useState(false)
   const [isStepShared, setIsStepShared] = useState(false)
   const [lastFailure, setLastFailure] = useState<ShareFailure | null>(null)
+  // One id for every try: a try that seemed to fail may have saved the step.
+  const [stepId] = useState(() => PostService.getInstance().createStepId())
   // A second tap can come before the state above is rendered.
   const isSharingRef = useRef(false)
   const inspirationStepId = values.inspiration?.stepId
@@ -32,6 +34,7 @@ export const useShareStep = ({ userId, journeyId, values }: UseShareStepOptions)
 
     try {
       await PostService.getInstance().createStep({
+        stepId,
         journeyId: chosenJourneyId,
         content,
         localPhotoUris: values.photoUris,

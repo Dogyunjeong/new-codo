@@ -18,3 +18,4 @@ export { default as FirestoreFeedController } from './FirestoreFeedController.mt
 export type { EnsureUserInput } from './FirestoreAuthController.mts';
 export { UsernameError, type UsernameErrorCode } from './usernameErrors.mts';
 export { StepInspirationError, type StepInspirationErrorCode } from './stepInspirationError.mts';
+export { isStepSaveRefused } from './stepSaveRefusal.mts';
