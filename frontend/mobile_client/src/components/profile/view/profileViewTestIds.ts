@@ -18,9 +18,4 @@ export const profileViewTestIds = {
   saved: 'profile-saved-tab',
   related: 'profile-related-tab',
   stepRow: (stepId: string) => `profile-step-row-${stepId}`,
-  menuSheet: 'profile-step-menu',
-  menuSave: 'profile-step-menu-save',
-  menuShare: 'profile-step-menu-share',
-  menuDelete: 'profile-step-menu-delete',
-  menuCancel: 'profile-step-menu-cancel',
 } as const

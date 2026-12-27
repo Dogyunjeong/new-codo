@@ -1,6 +1,6 @@
-import { useRouter } from 'expo-router'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
+import { useProfileNavigation } from '../../../hooks/profile/useProfileNavigation'
 import { EmptyState } from '../../common'
 import { FollowListTab } from './followListTypes'
 
@@ -16,7 +16,7 @@ const ICON_NAMES: Record<FollowListTab, string> = {
 
 export const FollowListEmpty: React.FC<FollowListEmptyProps> = ({ tab, isOwnList }) => {
   const { t } = useTranslation()
-  const router = useRouter()
+  const { openDiscoverTab } = useProfileNavigation()
   const iconName = ICON_NAMES[tab]
 
   if (!isOwnList) {
@@ -48,7 +48,7 @@ export const FollowListEmpty: React.FC<FollowListEmptyProps> = ({ tab, isOwnList
       title={t('profile.follow.list.emptyOwnFollowing.title')}
       message={t('profile.follow.list.emptyOwnFollowing.message')}
       actionLabel={t('profile.follow.list.emptyOwnFollowing.action')}
-      onActionPress={() => router.navigate('/(tabs)/discover')}
+      onActionPress={openDiscoverTab}
     />
   )
 }

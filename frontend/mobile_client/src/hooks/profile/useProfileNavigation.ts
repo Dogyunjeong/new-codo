@@ -1,8 +1,8 @@
 import { useRouter, useSegments } from 'expo-router'
 
-type TabHref = '/(tabs)' | '/(tabs)/discover' | '/(tabs)/journey'
+type TabHref = '/(tabs)' | '/(tabs)/discover' | '/(tabs)/journey' | '/(tabs)/profile'
 
-/** Where the parts of a profile lead. */
+/** Where the parts of the profile screens lead. */
 export const useProfileNavigation = () => {
   const router = useRouter()
   const [rootSegment] = useSegments()
@@ -13,7 +13,7 @@ export const useProfileNavigation = () => {
       return
     }
 
-    // This profile lies on top of the tabs: go back to them, because `navigate`
+    // This screen lies on top of the tabs: go back to them, because `navigate`
     // would open a second set. Inside the tabs `dismissTo` does nothing.
     router.dismissTo(tabHref)
   }
@@ -33,5 +33,6 @@ export const useProfileNavigation = () => {
     openHomeTab: () => openTab('/(tabs)'),
     openDiscoverTab: () => openTab('/(tabs)/discover'),
     openMyJourneyTab: () => openTab('/(tabs)/journey'),
+    openOwnProfileTab: () => openTab('/(tabs)/profile'),
   }
 }

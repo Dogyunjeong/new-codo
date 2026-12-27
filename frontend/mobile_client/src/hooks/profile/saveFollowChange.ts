@@ -1,8 +1,11 @@
 import { ProfileService } from '../../services/ProfileService'
 import { FollowChange, publishFollowChange } from './followChanges'
 import { notifyProfileChanged } from './profileChanges'
+import { getSignedInUserId } from './signedInUserId'
 
 interface RunningFollowSave {
+  /** Whose follow this is. After switching accounts it is not the signed-in user's. */
+  followerUserId: string | null
   /** What the person tapped last */
   wantedIsFollowing: boolean
   /** What the server holds, as far as the app knows */
@@ -11,6 +14,15 @@ interface RunningFollowSave {
 }
 
 const runningFollowSaves = new Map<string, RunningFollowSave>()
+
+const isOfSignedInUser = ({ followerUserId }: RunningFollowSave): boolean =>
+  followerUserId === getSignedInUserId()
+
+/** The taps that are not saved yet. What the server says about these people is older. */
+export const getRunningFollowChanges = (): FollowChange[] =>
+  [...runningFollowSaves]
+    .filter(([, followSave]) => isOfSignedInUser(followSave))
+    .map(([userId, { wantedIsFollowing }]) => ({ userId, isFollowing: wantedIsFollowing }))
 
 const sendFollowChange = ({ userId, isFollowing }: FollowChange): Promise<void> => {
   const profileService = ProfileService.getInstance()
@@ -40,7 +52,7 @@ const sendUntilLastTapIsTried = async (
     // `savedIsFollowing` keeps the old value, which tells the caller it failed.
   }
 
-  if (followSave.wantedIsFollowing !== isFollowing) {
+  if (followSave.wantedIsFollowing !== isFollowing && isOfSignedInUser(followSave)) {
     await sendUntilLastTapIsTried(userId, followSave)
   }
 }
@@ -56,13 +68,14 @@ export const saveFollowChange = async (followChange: FollowChange): Promise<Foll
   const { userId, isFollowing } = followChange
   const runningFollowSave = runningFollowSaves.get(userId)
 
-  if (runningFollowSave) {
+  if (runningFollowSave && isOfSignedInUser(runningFollowSave)) {
     runningFollowSave.wantedIsFollowing = isFollowing
     publishFollowChange(followChange)
     return null
   }
 
   const followSave: RunningFollowSave = {
+    followerUserId: getSignedInUserId(),
     wantedIsFollowing: isFollowing,
     savedIsFollowing: !isFollowing,
     hasSavedAnything: false,
@@ -71,7 +84,15 @@ export const saveFollowChange = async (followChange: FollowChange): Promise<Foll
   publishFollowChange(followChange)
 
   await sendUntilLastTapIsTried(userId, followSave)
-  runningFollowSaves.delete(userId)
+
+  if (runningFollowSaves.get(userId) === followSave) {
+    runningFollowSaves.delete(userId)
+  }
+
+  // Someone else signed in meanwhile, whose screens this says nothing about.
+  if (!isOfSignedInUser(followSave)) {
+    return null
+  }
 
   const { wantedIsFollowing, savedIsFollowing, hasSavedAnything } = followSave
 

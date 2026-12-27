@@ -5,6 +5,7 @@ import { Theme } from '../../../constants/theme'
 import { FollowPerson } from '../../../hooks/profile/useFollowButton'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { BottomSheet, Button } from '../../common'
+import { getFirstName } from '../view/getFirstName'
 import { followTestIds } from './followTestIds'
 
 interface UnfollowSheetProps {
@@ -13,8 +14,6 @@ interface UnfollowSheetProps {
   onConfirm: () => void
   onClose: () => void
 }
-
-const getFirstName = (displayName: string) => displayName.trim().split(/\s+/)[0]
 
 export const UnfollowSheet: React.FC<UnfollowSheetProps> = ({
   person,

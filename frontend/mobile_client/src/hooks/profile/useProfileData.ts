@@ -1,5 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import type { StepDetails } from '@base/shared-types'
+import { StepChange, useStepChanges } from '../feed/stepChanges'
 import {
   loadProfileOverview,
   loadStepList,
@@ -8,19 +9,14 @@ import {
   ProfileOwner,
   ProfileTabId,
   StepLists,
+  toBlockedOverview,
 } from './profileData'
+import { changeStepInLists, removePersonFromLists, removeStepFromLists } from './profileStepLists'
 import { createSaveGuard } from './saveGuard'
+import { useOnPersonUnblocked } from './unblockChanges'
 import { useProfileReload } from './useProfileReload'
 
 export type ProfileStatus = 'loading' | 'failed' | 'notFound' | 'ready'
-
-const changeAllLists = (
-  stepLists: StepLists,
-  changeList: (steps: StepDetails[]) => StepDetails[],
-): StepLists =>
-  Object.fromEntries(
-    Object.entries(stepLists).map(([tabId, steps]) => [tabId, changeList(steps)]),
-  )
 
 const applyFollowing = (overview: ProfileOverview, isFollowing: boolean): ProfileOverview => {
   if (overview.isFollowing === isFollowing) {
@@ -31,6 +27,17 @@ const applyFollowing = (overview: ProfileOverview, isFollowing: boolean): Profil
   const followersCount = Math.max(0, profile.followersCount + (isFollowing ? 1 : -1))
 
   return { ...overview, isFollowing, profile: { ...profile, followersCount } }
+}
+
+const applyBlock = (
+  overview: ProfileOverview | null | undefined,
+  blockedUserId: string,
+): ProfileOverview | null | undefined => {
+  if (overview?.profile.userId !== blockedUserId) {
+    return overview
+  }
+
+  return toBlockedOverview(overview.profile)
 }
 
 const getProfileStatus = (
@@ -93,6 +100,10 @@ export const useProfileData = ({ userId, isOwnProfile }: ProfileOwner) => {
       }))
       return true
     } catch {
+      if (loadNumber !== latestLoadNumberRef.current) {
+        return true
+      }
+
       setHasLoadFailed(true)
       return false
     }
@@ -100,10 +111,45 @@ export const useProfileData = ({ userId, isOwnProfile }: ProfileOwner) => {
 
   useProfileReload(loadProfile)
 
+  const applyStepChange = useCallback(
+    (change: StepChange) => {
+      switch (change.type) {
+        case 'updated':
+          setStepLists((lists) => changeStepInLists(lists, change.stepId, change.applyChange))
+          return
+        case 'deleted':
+          setStepLists((lists) => removeStepFromLists(lists, change.stepId))
+          // The journey card holds a step count and maybe the step's photo.
+          loadProfile()
+          return
+        case 'authorBlocked':
+          setOverview((shown) => applyBlock(shown, change.userId))
+          setStepLists((lists) => removePersonFromLists(lists, change))
+          // The follows that ended change the counts. It also replaces a load that
+          // is running, which could bring the person's steps back.
+          loadProfile()
+          return
+      }
+    },
+    [loadProfile],
+  )
+
+  useStepChanges(applyStepChange)
+
   const retryLoadingProfile = () => {
     setHasLoadFailed(false)
     loadProfile()
   }
+
+  useOnPersonUnblocked((unblockedUserId) => {
+    if (unblockedUserId !== userId) {
+      return
+    }
+
+    // Without this a failed load would leave the person looking blocked.
+    setOverview(undefined)
+    retryLoadingProfile()
+  })
 
   const loadTab = async (tabId: ProfileTabId) => {
     setFailedTab(undefined)
@@ -129,18 +175,8 @@ export const useProfileData = ({ userId, isOwnProfile }: ProfileOwner) => {
   const showFollowing = (isFollowing: boolean) =>
     setOverview((shown) => shown && applyFollowing(shown, isFollowing))
 
-  /** One step can be in several lists, so a change goes to all of them. */
   const changeStep = (stepId: string, change: (step: StepDetails) => StepDetails) =>
-    setStepLists((lists) =>
-      changeAllLists(lists, (steps) =>
-        steps.map((step) => (step.id === stepId ? change(step) : step)),
-      ),
-    )
-
-  const removeStep = (stepId: string) =>
-    setStepLists((lists) =>
-      changeAllLists(lists, (steps) => steps.filter((step) => step.id !== stepId)),
-    )
+    setStepLists((lists) => changeStepInLists(lists, stepId, change))
 
   return {
     status: getProfileStatus(overview, hasLoadFailed),
@@ -154,7 +190,6 @@ export const useProfileData = ({ userId, isOwnProfile }: ProfileOwner) => {
     retryLoadingProfile,
     showFollowing,
     changeStep,
-    removeStep,
     saveGuard,
   }
 }

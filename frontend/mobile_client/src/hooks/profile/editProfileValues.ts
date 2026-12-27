@@ -1,4 +1,5 @@
 import { JOURNEY_CATEGORIES, type UserProfile } from '@base/shared-types'
+import type { UpdateOwnProfileInput } from '../../services/ProfileService'
 
 export const MAX_NAME_LENGTH = 50
 export const MAX_BIO_LENGTH = 150
@@ -7,6 +8,7 @@ export const MAX_INTEREST_LENGTH = 30
 
 export interface EditProfileValues {
   displayName: string
+  username: string
   bio: string
   interests: string[]
   /** Typed in the tag field, but not added yet */
@@ -15,8 +17,15 @@ export interface EditProfileValues {
   localAvatarUri?: string
 }
 
+/** What Save has to store. The username is stored on its own, because it can be refused. */
+export interface EditProfileChanges {
+  username?: string
+  profile?: UpdateOwnProfileInput
+}
+
 export const toEditProfileValues = (profile: UserProfile): EditProfileValues => ({
   displayName: profile.displayName,
+  username: profile.username,
   bio: profile.bio ?? '',
   interests: profile.interests,
   interestDraft: '',
@@ -44,24 +53,49 @@ export const addInterest = (interests: string[], typedInterest: string): string[
   return [...interests, newInterest]
 }
 
-/** What Save stores. A tag that was typed but not added counts too, so it isn't lost. */
-export const toProfileUpdate = (values: EditProfileValues) => ({
+/** A tag that was typed but not added counts too, so it isn't lost. */
+const toProfileUpdate = (values: EditProfileValues): UpdateOwnProfileInput => ({
   displayName: values.displayName.trim(),
   bio: values.bio.trim(),
   interests: addInterest(values.interests, values.interestDraft),
   localAvatarUri: values.localAvatarUri,
 })
 
-export const hasProfileChanges = (profile: UserProfile, values: EditProfileValues): boolean => {
+const findProfileChange = (
+  profile: UserProfile,
+  values: EditProfileValues
+): UpdateOwnProfileInput | undefined => {
   const profileUpdate = toProfileUpdate(values)
   const isInterestChanged =
     profileUpdate.interests.length !== profile.interests.length ||
     profileUpdate.interests.some((interest, index) => interest !== profile.interests[index])
-
-  return (
+  const isProfileChanged =
     isInterestChanged ||
     profileUpdate.localAvatarUri !== undefined ||
     profileUpdate.displayName !== profile.displayName.trim() ||
     profileUpdate.bio !== (profile.bio ?? '').trim()
-  )
+
+  return isProfileChanged ? profileUpdate : undefined
 }
+
+/** The form in which the data layer stores a username: ' @Brave_Comet' becomes 'brave_comet'. */
+const toStoredUsername = (typedUsername: string): string =>
+  typedUsername.trim().replace(/^@/, '').toLowerCase()
+
+/** The person's own name in other upper or lower case is no change. */
+const findUsernameChange = (
+  profile: UserProfile,
+  values: EditProfileValues
+): string | undefined => {
+  const username = toStoredUsername(values.username)
+
+  return username === toStoredUsername(profile.username) ? undefined : username
+}
+
+export const findEditProfileChanges = (
+  profile: UserProfile,
+  values: EditProfileValues
+): EditProfileChanges => ({
+  username: findUsernameChange(profile, values),
+  profile: findProfileChange(profile, values),
+})

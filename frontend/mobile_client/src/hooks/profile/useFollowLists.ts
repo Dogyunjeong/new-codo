@@ -4,7 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/common'
 import { useAuth } from '../../contexts/AuthContext'
 import { ProfileService } from '../../services/ProfileService'
+import { StepChange, useStepChanges } from '../feed/stepChanges'
 import { FollowChange, useOnFollowChange } from './followChanges'
+import { getRunningFollowChanges } from './saveFollowChange'
+import { useOnPersonUnblocked } from './unblockChanges'
 
 type FollowListsStatus = 'loading' | 'ready' | 'error' | 'notFound'
 
@@ -18,7 +21,22 @@ interface LoadedFollowLists {
 
 const getUserIds = (people: UserSummary[]) => people.map((person) => person.userId)
 
-/** Null when the person whose lists these are does not exist. */
+const loadIsHiddenByBlock = async (
+  userId: string,
+  ownUserId: string | undefined,
+): Promise<boolean> => {
+  if (userId === ownUserId) {
+    return false
+  }
+
+  const { isBlockedByMe, isBlockingMe } = await ProfileService.getInstance().getRelationship(userId)
+  return isBlockedByMe || isBlockingMe
+}
+
+/**
+ * Null when the person whose lists these are does not exist. Also null across a
+ * block, because someone who was blocked must not be able to tell.
+ */
 const loadFollowLists = async (
   userId: string,
   ownUserId: string | undefined,
@@ -28,14 +46,15 @@ const loadFollowLists = async (
   const ownFollowingRequest =
     ownUserId && ownUserId !== userId ? profileService.getFollowing(ownUserId) : followingRequest
 
-  const [profile, following, followers, ownFollowing] = await Promise.all([
+  const [profile, following, followers, ownFollowing, isHiddenByBlock] = await Promise.all([
     profileService.getProfile(userId),
     followingRequest,
     profileService.getFollowers(userId),
     ownFollowingRequest,
+    loadIsHiddenByBlock(userId, ownUserId),
   ])
 
-  if (!profile) {
+  if (!profile || isHiddenByBlock) {
     return null
   }
 
@@ -61,6 +80,12 @@ const applyFollowChange = (
   return changedUserIds
 }
 
+const removePerson = (lists: LoadedFollowLists, personUserId: string): LoadedFollowLists => ({
+  ...lists,
+  following: lists.following.filter((person) => person.userId !== personUserId),
+  followers: lists.followers.filter((person) => person.userId !== personUserId),
+})
+
 /** The people someone follows and is followed by, and whom of them the signed-in user follows. */
 export const useFollowLists = (userId: string) => {
   const { t } = useTranslation()
@@ -75,11 +100,12 @@ export const useFollowLists = (userId: string) => {
 
   const latestLoadNumberRef = useRef(0)
   // A load can read the server just before a tap is saved. Its answer is then
-  // older than the tap, so the taps made during a load are applied on top of it.
-  const followChangesDuringLoadRef = useRef<FollowChange[]>([])
+  // older than the tap, so the taps that were still being saved when it started,
+  // and those made since, are applied on top of it.
+  const followChangesNewerThanLoadRef = useRef<FollowChange[]>([])
 
   useOnFollowChange((followChange) => {
-    followChangesDuringLoadRef.current.push(followChange)
+    followChangesNewerThanLoadRef.current.push(followChange)
     setLists(
       (previousLists) =>
         previousLists && {
@@ -94,7 +120,7 @@ export const useFollowLists = (userId: string) => {
     async (onFailed: () => void) => {
       latestLoadNumberRef.current += 1
       const loadNumber = latestLoadNumberRef.current
-      followChangesDuringLoadRef.current = []
+      followChangesNewerThanLoadRef.current = getRunningFollowChanges()
 
       try {
         const loadedLists = await loadFollowLists(userId, ownUserId)
@@ -104,13 +130,14 @@ export const useFollowLists = (userId: string) => {
         }
 
         if (!loadedLists) {
+          setLists(null)
           setStatus('notFound')
           return
         }
 
         setLists({
           ...loadedLists,
-          followedUserIds: followChangesDuringLoadRef.current.reduce(
+          followedUserIds: followChangesNewerThanLoadRef.current.reduce(
             applyFollowChange,
             loadedLists.followedUserIds,
           ),
@@ -130,6 +157,44 @@ export const useFollowLists = (userId: string) => {
     setLists(null)
     load(() => setStatus('error'))
   }, [load])
+
+  const reloadQuietly = useCallback(
+    // It can replace a first load, which has no lists on the screen yet.
+    () => load(() => setStatus((shown) => (shown === 'loading' ? 'error' : shown))),
+    [load],
+  )
+
+  const applyBlock = useCallback(
+    (change: StepChange) => {
+      if (change.type !== 'authorBlocked') {
+        return
+      }
+
+      if (change.userId === userId) {
+        latestLoadNumberRef.current += 1
+        setLists(null)
+        setStatus('notFound')
+        return
+      }
+
+      setLists((previousLists) => previousLists && removePerson(previousLists, change.userId))
+      // Replaces a load that is running, which could bring the person back.
+      reloadQuietly()
+    },
+    [reloadQuietly, userId],
+  )
+
+  useStepChanges(applyBlock)
+
+  useOnPersonUnblocked((unblockedUserId) => {
+    if (unblockedUserId === userId) {
+      loadFromStart()
+      return
+    }
+
+    // Only loading again tells whether the person belongs in these lists.
+    reloadQuietly()
+  })
 
   const refresh = async () => {
     setIsRefreshing(true)

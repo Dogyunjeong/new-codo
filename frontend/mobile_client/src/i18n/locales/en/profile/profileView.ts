@@ -57,18 +57,6 @@ export const profileView = {
     },
     loadError: 'Couldn’t load these steps',
   },
-  menu: {
-    title: 'Step options',
-    save: 'Save',
-    removeFromSaved: 'Remove from Saved',
-    share: 'Share',
-    delete: 'Delete',
-  },
-  deleteDialog: {
-    title: 'Delete this step?',
-    message: 'The step, its photos and its comments will be gone for good.',
-    confirm: 'Delete',
-  },
   share: {
     stepWithText: '“{{text}}”\n{{name}} on HeroJourney',
     stepWithoutText: 'A step by {{name}} on HeroJourney',
@@ -88,7 +76,6 @@ export const profileView = {
     unlike: 'Couldn’t remove your like',
     save: 'Couldn’t save this step',
     unsave: 'Couldn’t remove this step from Saved',
-    delete: 'Couldn’t delete this step',
     share: 'Couldn’t share this step',
   },
 } as const

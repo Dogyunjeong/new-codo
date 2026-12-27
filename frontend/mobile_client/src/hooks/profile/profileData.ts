@@ -1,4 +1,9 @@
-import type { JourneySummary, StepDetails, UserProfile } from '@base/shared-types'
+import type {
+  JourneySummary,
+  StepDetails,
+  UserProfile,
+  UserRelationship,
+} from '@base/shared-types'
 import { PostService } from '../../services/PostService'
 import { ProfileService } from '../../services/ProfileService'
 
@@ -17,39 +22,75 @@ export interface ProfileOverview {
   profile: UserProfile
   journeys: JourneySummary[]
   isFollowing: boolean
+  /** The signed-in user blocked this person: only the name and the photo may show. */
+  isBlockedByMe: boolean
 }
 
-const loadIsFollowing = async ({ userId, isOwnProfile }: ProfileOwner): Promise<boolean> => {
+type FollowAndBlockState = Pick<
+  UserRelationship,
+  'isFollowing' | 'isBlockedByMe' | 'isBlockingMe'
+>
+
+const RELATIONSHIP_WITH_MYSELF: FollowAndBlockState = {
+  isFollowing: false,
+  isBlockedByMe: false,
+  isBlockingMe: false,
+}
+
+const loadRelationship = async ({
+  userId,
+  isOwnProfile,
+}: ProfileOwner): Promise<FollowAndBlockState> => {
   if (isOwnProfile) {
-    return false
+    return RELATIONSHIP_WITH_MYSELF
   }
 
-  const { isFollowing } = await ProfileService.getInstance().getRelationship(userId)
-  return isFollowing
+  return ProfileService.getInstance().getRelationship(userId)
 }
 
-/** Null when nobody has this id. */
+/** What is left of a profile after the signed-in user blocked the person. */
+export const toBlockedOverview = (profile: UserProfile): ProfileOverview => ({
+  profile,
+  journeys: [],
+  isFollowing: false,
+  isBlockedByMe: true,
+})
+
+/**
+ * Null when nobody has this id. Also null when this person blocked the signed-in
+ * user, who must not be able to tell the difference.
+ */
 export const loadProfileOverview = async (
   profileOwner: ProfileOwner,
 ): Promise<ProfileOverview | null> => {
   const { userId, isOwnProfile } = profileOwner
   const profileService = ProfileService.getInstance()
-  const [profile, journeys, isFollowing] = await Promise.all([
+  const [profile, journeys, relationship] = await Promise.all([
     profileService.getProfile(userId),
     profileService.getJourneySummaries(userId),
-    loadIsFollowing(profileOwner),
+    loadRelationship(profileOwner),
   ])
 
-  if (profile) {
-    return { profile, journeys, isFollowing }
-  }
-
   // The app creates it at sign-in, so this is a failure the next load can solve.
-  if (isOwnProfile) {
+  if (!profile && isOwnProfile) {
     throw new Error('Own profile not found')
   }
 
-  return null
+  if (!profile) {
+    return null
+  }
+
+  // First, also when both blocked each other: not finding someone I blocked
+  // would tell me that they blocked me too.
+  if (relationship.isBlockedByMe) {
+    return toBlockedOverview(profile)
+  }
+
+  if (relationship.isBlockingMe) {
+    return null
+  }
+
+  return { profile, journeys, isFollowing: relationship.isFollowing, isBlockedByMe: false }
 }
 
 export const loadStepList = (tabId: ProfileTabId, userId: string): Promise<StepDetails[]> => {

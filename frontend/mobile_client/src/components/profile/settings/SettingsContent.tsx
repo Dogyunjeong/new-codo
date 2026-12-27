@@ -44,24 +44,30 @@ export const SettingsContent: React.FC = () => {
             onPress={() => router.push('/edit-profile')}
           />
         </SettingsGroup>
-        {user?.email && (
-          <SettingsGroup title={t('profile.settings.account.title')}>
+        <SettingsGroup title={t('profile.settings.account.title')}>
+          {user?.email && (
             <SettingsValueRow
               testID={settingsTestIds.emailRow}
               label={t('profile.settings.account.email')}
               value={user.email}
             />
-            {canResetPassword && (
-              <SettingsActionRow
-                testID={settingsTestIds.changePasswordRow}
-                label={t('profile.settings.account.changePassword')}
-                description={t('profile.settings.account.changePasswordDescription')}
-                isBusy={isSendingResetLink}
-                onPress={sendResetLink}
-              />
-            )}
-          </SettingsGroup>
-        )}
+          )}
+          {canResetPassword && (
+            <SettingsActionRow
+              testID={settingsTestIds.changePasswordRow}
+              label={t('profile.settings.account.changePassword')}
+              description={t('profile.settings.account.changePasswordDescription')}
+              isBusy={isSendingResetLink}
+              onPress={sendResetLink}
+            />
+          )}
+          <SettingsActionRow
+            testID={settingsTestIds.blockedPeopleRow}
+            label={t('profile.blocking.title')}
+            opensScreen
+            onPress={() => router.push('/blocked-people')}
+          />
+        </SettingsGroup>
         {APP_VERSION && (
           <SettingsGroup title={t('profile.settings.about.title')}>
             <SettingsValueRow

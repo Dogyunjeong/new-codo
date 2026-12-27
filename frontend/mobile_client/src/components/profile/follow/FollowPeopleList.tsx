@@ -1,8 +1,8 @@
 import { UserSummary } from '@base/shared-types'
-import { useRouter } from 'expo-router'
 import React from 'react'
 import { FlatList, RefreshControl, StyleSheet } from 'react-native'
 import { Theme } from '../../../constants/theme'
+import { useProfileNavigation } from '../../../hooks/profile/useProfileNavigation'
 import { useTheme } from '../../../hooks/useTheme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { FollowListEmpty } from './FollowListEmpty'
@@ -29,17 +29,17 @@ export const FollowPeopleList: React.FC<FollowPeopleListProps> = ({
   isRefreshing,
   onRefresh,
 }) => {
-  const router = useRouter()
+  const navigation = useProfileNavigation()
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
 
   const openProfile = (userId: string) => {
     if (userId === ownUserId) {
-      router.navigate('/(tabs)/profile')
+      navigation.openOwnProfileTab()
       return
     }
 
-    router.push({ pathname: '/user/[userId]', params: { userId } })
+    navigation.openProfile(userId)
   }
 
   return (

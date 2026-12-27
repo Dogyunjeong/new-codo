@@ -11,6 +11,8 @@ import {
   readMarcusPhotoUrl,
   restoreMarcus,
 } from './editProfileMarcus';
+import { openEditProfile, save } from './editProfilePage';
+import { describeUsernameChanges } from './editProfileUsernameTests';
 
 const PHOTO_FILE = {
   name: 'portrait.png',
@@ -25,12 +27,6 @@ const PHOTO_FILE = {
 const PHOTO_UPLOAD_URL = /:9799\/v0\/b\//;
 const FIRESTORE_URL = /:8685\//;
 
-const openEditProfile = async (page: Page) => {
-  await page.goto('/settings');
-  await page.getByTestId(settingsTestIds.editProfileRow).click();
-  await expect(page.getByTestId(editProfileTestIds.nameInput)).toBeVisible();
-};
-
 const chooseFile = async (page: Page, file: Parameters<FileChooser['setFiles']>[0]) => {
   await page.getByTestId(editProfileTestIds.changePhotoButton).click();
   const fileChooserPromise = page.waitForEvent('filechooser');
@@ -38,7 +34,6 @@ const chooseFile = async (page: Page, file: Parameters<FileChooser['setFiles']>[
   await (await fileChooserPromise).setFiles(file);
 };
 
-const save = (page: Page) => page.getByTestId(editProfileTestIds.saveButton).click();
 const close = (page: Page) => page.getByTestId(editProfileTestIds.closeButton).click();
 const shownPhoto = (page: Page) => page.getByTestId(editProfileTestIds.photo).locator('img');
 
@@ -65,7 +60,6 @@ test('an edited name, bio and tags are still there after a reload', async ({ pag
   await openEditProfile(page);
 
   await expect(page.getByTestId(editProfileTestIds.usernameInput)).toHaveValue('marcusbell');
-  await expect(page.getByTestId(editProfileTestIds.usernameInput)).not.toBeEditable();
   await page.getByTestId(editProfileTestIds.nameInput).fill('  Marcus Bellamy ');
   await page.getByTestId(editProfileTestIds.bioInput).fill('Writing code and\nloving it.');
   await page.getByTestId(editProfileTestIds.removeTagButton('learning')).click();
@@ -263,3 +257,5 @@ test('a failed save says so and keeps what was typed', async ({ page, request })
   await expect(nameInput).toBeHidden();
   expect((await readMarcus(request)).displayName.stringValue).toBe('Marcus Bellweather');
 });
+
+test.describe('username', describeUsernameChanges);

@@ -1,3 +1,4 @@
+import type { UsernameErrorCode } from '@base/shared-api-controllers/firestore'
 import type { UserProfile } from '@base/shared-types'
 import React, { useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,16 +9,19 @@ import { useEditProfileDiscard } from '../../../hooks/profile/useEditProfileDisc
 import { useEditProfileForm } from '../../../hooks/profile/useEditProfileForm'
 import { useEditProfilePhoto } from '../../../hooks/profile/useEditProfilePhoto'
 import { useEditProfileSaving } from '../../../hooks/profile/useEditProfileSaving'
+import { useEditProfileUsername } from '../../../hooks/profile/useEditProfileUsername'
 import { useGoBackToProfile } from '../../../hooks/profile/useGoBackToProfile'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { BottomSheet } from '../../common/BottomSheet'
 import { ConfirmDialog } from '../../common/ConfirmDialog'
 import { TextField } from '../../common/TextField'
+import { useToast } from '../../common/Toast'
 import { EditProfileBio } from './EditProfileBio'
 import { EditProfileHeader } from './EditProfileHeader'
 import { EditProfilePhoto } from './EditProfilePhoto'
 import { EditProfileTags } from './EditProfileTags'
 import { editProfileTestIds } from './editProfileTestIds'
+import { EditProfileUsername } from './EditProfileUsername'
 import { PhotoSourceMenu } from './PhotoSourceMenu'
 
 interface EditProfileFormProps {
@@ -28,12 +32,17 @@ export const EditProfileForm: React.FC<EditProfileFormProps> = ({ profile }) => 
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
   const goBackToProfile = useGoBackToProfile()
+  const { showToast } = useToast()
   const [isPhotoSheetVisible, setIsPhotoSheetVisible] = useState(false)
   const isOpenRef = useRef(false)
 
   const form = useEditProfileForm(profile)
   const { values, changeValues } = form
-  const { isSaving, saveProfile } = useEditProfileSaving()
+  const { isSaving, saveChanges } = useEditProfileSaving()
+  const { usernameProblem, usernameInputRef, showRefusedUsername } = useEditProfileUsername(
+    form.changes.username,
+    isSaving
+  )
   const { pickPhoto } = useEditProfilePhoto((localAvatarUri) => changeValues({ localAvatarUri }))
   // Closing while it saves needs no question: without a connection saving can take
   // very long, and it goes on after the screen is closed.
@@ -56,13 +65,27 @@ export const EditProfileForm: React.FC<EditProfileFormProps> = ({ profile }) => 
     }
   }
 
+  const reportRefusedUsername = (username: string, problem: UsernameErrorCode) => {
+    // Without the screen there is no field to show it at.
+    if (!isOpenRef.current) {
+      showToast({ message: t(`profile.edit.username.${problem}`), variant: 'error' })
+      return
+    }
+
+    showRefusedUsername(username, problem)
+  }
+
   const handleSavePress = () => {
     if (!form.hasUnsavedChanges) {
       goBackToProfile()
       return
     }
 
-    saveProfile(values, closeAfterSaving)
+    saveChanges(form.changes, {
+      onUsernameStored: form.acceptStoredUsername,
+      onUsernameRefused: reportRefusedUsername,
+      onSaved: closeAfterSaving,
+    })
   }
 
   return (
@@ -70,7 +93,7 @@ export const EditProfileForm: React.FC<EditProfileFormProps> = ({ profile }) => 
       <EditProfileHeader
         onSavePress={handleSavePress}
         isSaving={isSaving}
-        isSaveDisabled={!form.isValid}
+        isSaveDisabled={!form.isValid || usernameProblem !== undefined}
       />
       {/* iOS moves the content itself, see automaticallyAdjustKeyboardInsets. */}
       <KeyboardAvoidingView
@@ -102,12 +125,12 @@ export const EditProfileForm: React.FC<EditProfileFormProps> = ({ profile }) => 
               autoCapitalize="words"
               editable={!isSaving}
             />
-            <TextField
-              testID={editProfileTestIds.usernameInput}
-              label={t('profile.edit.username.label')}
-              value={profile.username}
-              helperText={t('profile.edit.username.readOnly')}
-              editable={false}
+            <EditProfileUsername
+              username={values.username}
+              problem={usernameProblem}
+              isLocked={isSaving}
+              inputRef={usernameInputRef}
+              onChangeUsername={(username) => changeValues({ username })}
             />
             <EditProfileBio
               bio={values.bio}

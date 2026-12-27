@@ -17,7 +17,14 @@ type FollowListTab = 'following' | 'followers';
 /** Following and unfollowing are transactions, which end in a commit request. */
 export const FOLLOW_COMMIT_URL = /documents:commit/;
 
+/** The read a following or unfollowing starts with. Screens read in another way. */
+export const FOLLOW_READ_URL = /documents:batchGet/;
+
 export const FIRESTORE_LISTEN_URL = /Firestore\/Listen\/channel/;
+
+/** Screens lower in the stack stay in the page, hidden, with the same test ids. */
+export const getOnTopScreen = (page: Page, testId: string): Locator =>
+  page.getByTestId(testId).and(page.locator(':visible'));
 
 export const getFollowButton = (page: Page, userId: string): Locator =>
   page.getByTestId(followTestIds.followButton(userId));

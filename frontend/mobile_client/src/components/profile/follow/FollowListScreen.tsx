@@ -5,6 +5,7 @@ import { StyleSheet } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Theme } from '../../../constants/theme'
 import { useFollowLists } from '../../../hooks/profile/useFollowLists'
+import { useProfileNavigation } from '../../../hooks/profile/useProfileNavigation'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { EmptyState, ErrorState, ScreenHeader } from '../../common'
 import { getOtherPersonsPeople, getOwnPeople } from './followListPeople'
@@ -22,6 +23,7 @@ interface FollowListScreenProps {
 export const FollowListScreen: React.FC<FollowListScreenProps> = ({ userId, initialTab }) => {
   const { t } = useTranslation()
   const router = useRouter()
+  const { openHomeTab } = useProfileNavigation()
   const styles = useThemedStyles(createStyles)
   const [activeTab, setActiveTab] = useState(initialTab)
   const { status, lists, ownUserId, isOwnList, isRefreshing, refresh, retry } =
@@ -76,7 +78,7 @@ export const FollowListScreen: React.FC<FollowListScreenProps> = ({ userId, init
           title={t('profile.follow.list.notFound.title')}
           message={t('profile.follow.list.notFound.message')}
           actionLabel={t('common.actions.goHome')}
-          onActionPress={() => router.navigate('/')}
+          onActionPress={openHomeTab}
         />
       </SafeAreaView>
     )

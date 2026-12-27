@@ -7,7 +7,9 @@ import {
   confirmUnfollow,
   FIRESTORE_LISTEN_URL,
   FOLLOW_COMMIT_URL,
+  FOLLOW_READ_URL,
   getFollowButton,
+  getOnTopScreen,
   getPersonLink,
   openFollowList,
   readFollowTotals,
@@ -169,23 +171,69 @@ test('taps during a slow save end with what was tapped last', async ({ page }) =
   // Nothing may overtake the first request.
   expect(commitUrls).toHaveLength(1);
 
+  const firstSaved = page.waitForResponse(FOLLOW_COMMIT_URL);
   letFirstCommitThrough();
-  await expect.poll(() => commitUrls.length).toBe(2);
-  await page.waitForLoadState('networkidle');
+  await firstSaved;
+  await page.waitForResponse(FOLLOW_COMMIT_URL);
+  expect(commitUrls).toHaveLength(2);
 
   await expect(sofiasButton).toHaveText('Follow');
   await openFollowList(page, USER_IDS.priya, 'following');
   await expect(sofiasButton).toHaveText('Follow');
 });
 
+test('a list opened while a follow is being saved already shows it', async ({ page }) => {
+  await openFollowList(page, USER_IDS.priya, 'following');
+  await getPersonLink(page, USER_IDS.sofia).click();
+  let letFollowThrough = () => {};
+  const followMayPass = new Promise<void>((resolve) => {
+    letFollowThrough = resolve;
+  });
+  // Reads wait for a running commit anyway, so the moment before it is the risky one.
+  await page.route(FOLLOW_READ_URL, async (route) => {
+    await followMayPass;
+    await route.continue();
+  });
+  const followSaved = page.waitForResponse(FOLLOW_COMMIT_URL);
+  await getOnTopScreen(page, testIds.profile.followButton).click();
+
+  // Within the app, because a new page load would end the running save.
+  await getOnTopScreen(page, testIds.profile.followersCount).click();
+  await getOnTopScreen(page, followTestIds.personLink(USER_IDS.priya)).click();
+  await getOnTopScreen(page, testIds.profile.followingCount).click();
+  const sofiasButton = getOnTopScreen(page, followTestIds.followButton(USER_IDS.sofia));
+  await expect(sofiasButton).toHaveText('Following');
+
+  letFollowThrough();
+  await followSaved;
+  await expect(sofiasButton).toHaveText('Following');
+});
+
+test('my own row leads back to the one Profile tab', async ({ page }) => {
+  await page.goto('/');
+  await page.getByTestId(testIds.navigation.profileTab).click();
+  await getOnTopScreen(page, testIds.profile.followingCount).click();
+  await getOnTopScreen(page, followTestIds.personLink(USER_IDS.priya)).click();
+  await getOnTopScreen(page, testIds.profile.followersCount).click();
+  await getOnTopScreen(page, followTestIds.personLink(USER_IDS.theo)).click();
+
+  await expect(page).toHaveURL(/\/profile$/);
+  // A second set of tabs would stay hidden below the first one.
+  await expect(page.getByTestId(testIds.navigation.profileTab)).toHaveCount(1);
+  await expect(getOnTopScreen(page, testIds.profile.editButton)).toBeVisible();
+});
+
 test('following nobody shows the empty text, which leads to Discover', async ({ page }) => {
   await openFollowList(page, USER_IDS.theo, 'following');
+  const priyaSaved = page.waitForResponse(FOLLOW_COMMIT_URL);
   await getFollowButton(page, USER_IDS.priya).click();
   await confirmUnfollow(page);
+  await priyaSaved;
+  const marcusSaved = page.waitForResponse(FOLLOW_COMMIT_URL);
   await getFollowButton(page, USER_IDS.marcus).click();
   await confirmUnfollow(page);
+  await marcusSaved;
   await expect(page.getByTestId(followTestIds.followingTab)).toHaveText('Following 0');
-  await page.waitForLoadState('networkidle');
 
   await openFollowList(page, USER_IDS.theo, 'following');
   await expect(page.getByText('Not following anyone yet')).toBeVisible();

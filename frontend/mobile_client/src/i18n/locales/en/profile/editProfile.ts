@@ -20,7 +20,10 @@ export const editProfile = {
   },
   username: {
     label: 'Username',
-    readOnly: 'Your username can’t be changed.',
+    help: '3 to 30 letters, numbers or underscores',
+    taken: 'That username is taken. Try another one.',
+    reserved: 'This username can’t be used. Try another.',
+    invalid: 'Use 3 to 30 letters, numbers or underscores.',
   },
   bio: {
     label: 'Bio',

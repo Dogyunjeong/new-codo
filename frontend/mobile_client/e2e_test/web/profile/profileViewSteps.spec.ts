@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { profileViewTestIds } from '../../../src/components/profile/view/profileViewTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import { signIn } from '../helpers/signIn';
@@ -101,16 +102,17 @@ test('I can delete my own step, after confirming', async ({ page, request }) => 
   const row = page.getByTestId(profileViewTestIds.stepRow(stepId));
   await expect(row).toBeVisible();
   await row.getByTestId(testIds.timeline.moreButton(stepId)).click();
-  await page.getByTestId(profileViewTestIds.menuDelete).click();
+  await page.getByTestId(feedTestIds.stepMenu.deleteButton).click();
   await page.getByTestId(testIds.common.cancelButton).click();
-  await expect(page.getByTestId(testIds.common.confirmDialog)).toHaveCount(0);
+  await expect(page.getByTestId(feedTestIds.deleteStepDialog)).toHaveCount(0);
   expect(await readDocument(request, `posts/${stepId}`)).not.toBeNull();
 
-  await page.getByTestId(profileViewTestIds.menuDelete).click();
+  await row.getByTestId(testIds.timeline.moreButton(stepId)).click();
+  await page.getByTestId(feedTestIds.stepMenu.deleteButton).click();
   await page.getByTestId(testIds.common.confirmButton).click();
 
   await expect(row).toHaveCount(0);
-  await expect(page.getByTestId(profileViewTestIds.menuSheet)).toHaveCount(0);
+  await expect(page.getByTestId(feedTestIds.deleteStepDialog)).toHaveCount(0);
   await expect(page.getByTestId(testIds.profile.postsCount)).toHaveText(
     `${stepsCountBefore}Steps`,
   );

@@ -5,8 +5,6 @@ import { useAddStepModal } from '../../../contexts/AddStepModalContext'
 import { ProfileOverview, ProfileTabId } from '../../../hooks/profile/profileData'
 import { ProfileData } from '../../../hooks/profile/useProfileData'
 import { useProfileNavigation } from '../../../hooks/profile/useProfileNavigation'
-import { useStepDeletion } from '../../../hooks/profile/useStepDeletion'
-import { useStepMenu } from '../../../hooks/profile/useStepMenu'
 import { useStepReactions } from '../../../hooks/profile/useStepReactions'
 import { useStepSharing } from '../../../hooks/profile/useStepSharing'
 import { EmptyState, useToast } from '../../common'
@@ -20,7 +18,6 @@ import { ProfileStepRow } from './ProfileStepRow'
 import { profileViewTestIds } from './profileViewTestIds'
 import { SavedStepRow } from './SavedStepRow'
 import { SectionTitle } from './SectionTitle'
-import { StepMenuSheet } from './StepMenuSheet'
 import { StepRowActions } from './stepRowActions'
 import { StepsPlaceholder } from './StepsPlaceholder'
 
@@ -28,6 +25,7 @@ interface ProfileContentProps {
   overview: ProfileOverview
   profileData: ProfileData
   isOwnProfile: boolean
+  onStepMenuPress: (step: StepDetails) => void
 }
 
 /** A profile that has loaded. */
@@ -35,6 +33,7 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
   overview,
   profileData,
   isOwnProfile,
+  onStepMenuPress,
 }) => {
   const { t } = useTranslation()
   const { showToast } = useToast()
@@ -42,8 +41,6 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
   const navigation = useProfileNavigation()
   const { toggleLike, toggleSave } = useStepReactions(profileData)
   const { shareStep } = useStepSharing()
-  const { deleteStep, isDeletingStep } = useStepDeletion(profileData)
-  const { menuStep, isMenuVisible, openMenu, closeMenu } = useStepMenu()
 
   const { stepLists, activeTab, openTab } = profileData
   const { profile } = overview
@@ -58,7 +55,7 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
     onLikePress: toggleLike,
     onSavePress: toggleSave,
     onSharePress: shareStep,
-    onMorePress: openMenu,
+    onMorePress: onStepMenuPress,
   }
 
   const renderStep = (step: StepDetails) => {
@@ -133,35 +130,21 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
   }
 
   return (
-    <>
-      <ProfileStepList
-        steps={stepLists[activeTab] ?? []}
-        renderStep={renderStep}
-        profileTop={renderProfileTop()}
-        renderStepsHeading={renderStepsHeading}
-        isStepsHeadingSticky={isOwnProfile}
-        placeholder={
-          <StepsPlaceholder
-            isLoaded={stepLists[activeTab] !== undefined}
-            hasFailed={profileData.hasActiveTabFailed}
-            onRetry={profileData.retryLoadingTab}
-            emptyNotice={renderEmptyNotice()}
-          />
-        }
-        onRefresh={handleRefresh}
-      />
-      {menuStep && (
-        <StepMenuSheet
-          step={menuStep}
-          isVisible={isMenuVisible}
-          isOwnStep={isOwnStep(menuStep)}
-          isDeleting={isDeletingStep}
-          onSavePress={toggleSave}
-          onSharePress={shareStep}
-          onDeleteConfirm={deleteStep}
-          onClose={closeMenu}
+    <ProfileStepList
+      steps={stepLists[activeTab] ?? []}
+      renderStep={renderStep}
+      profileTop={renderProfileTop()}
+      renderStepsHeading={renderStepsHeading}
+      isStepsHeadingSticky={isOwnProfile}
+      placeholder={
+        <StepsPlaceholder
+          isLoaded={stepLists[activeTab] !== undefined}
+          hasFailed={profileData.hasActiveTabFailed}
+          onRetry={profileData.retryLoadingTab}
+          emptyNotice={renderEmptyNotice()}
         />
-      )}
-    </>
+      }
+      onRefresh={handleRefresh}
+    />
   )
 }
