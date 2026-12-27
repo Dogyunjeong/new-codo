@@ -18,9 +18,8 @@ deployed. Appearance and Remove Photo are not built.
 
 ## What to do next
 
-1. Until the follow-ups of the refactor are in too, check merges with typecheck, lint, builds and unit
-   tests only. The user decided this: write unit tests now, keep browser tests few, and run
-   everything at the end.
+1. The planned screens and the refactor are all merged. Until the final browser run, check merges with
+   typecheck, lint, builds and unit tests only, as the user decided.
 2. Run the tests that are still owed, listed below.
 3. Finish part 10 and open a draft pull request.
 4. Check the app on a phone, then go live. Both lists are below.
@@ -152,7 +151,7 @@ cd test/api-tests && yarn test:firestore
 
 | Check | Result |
 | --- | --- |
-| Firestore rules and controllers | 301 of 301 pass |
+| Firestore rules and controllers | 298 of 298 pass. A failure with "Failed to get documents from server" next to "Received message larger than max" in the log is a fault of the emulator: run it again |
 | Backfill | 9 of 9 pass |
 | Web, iOS and Android bundles | All build |
 | Lint | 0 errors, 0 warnings |
