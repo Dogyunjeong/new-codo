@@ -88,49 +88,6 @@ export const createStepOfSofia = async (
   expect(response.ok()).toBe(true);
 };
 
-const AUTH_URL = 'http://127.0.0.1:9699/identitytoolkit.googleapis.com/v1';
-
-export interface NewPerson {
-  userId: string;
-  credentials: { email: string; password: string };
-}
-
-/** Someone who just signed up. The app adds their profile when they first sign in. */
-export const createNewPerson = async (request: APIRequestContext): Promise<NewPerson> => {
-  const credentials = {
-    email: `profile-view-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`,
-    password: 'password123',
-  };
-  const response = await request.post(`${AUTH_URL}/accounts:signUp?key=emulator`, {
-    data: { ...credentials, returnSecureToken: true },
-  });
-
-  expect(response.ok()).toBe(true);
-  return { userId: (await response.json()).localId, credentials };
-};
-
-export const deleteNewPerson = async (
-  request: APIRequestContext,
-  { userId }: NewPerson,
-): Promise<void> => {
-  const profile = await readDocument(request, `users/${userId}`);
-  const username = profile?.username?.stringValue;
-  const deletions = await Promise.all([
-    request.delete(`${DOCUMENTS_URL}/users/${userId}/private/account`, { headers: ADMIN_HEADERS }),
-    request.delete(`${DOCUMENTS_URL}/users/${userId}`, { headers: ADMIN_HEADERS }),
-    // The app reserved it at the first sign-in. Without a profile there is none to delete.
-    ...(username
-      ? [request.delete(`${DOCUMENTS_URL}/usernames/${username}`, { headers: ADMIN_HEADERS })]
-      : []),
-    request.post(`${AUTH_URL}/projects/demo-ziririt/accounts:delete`, {
-      headers: ADMIN_HEADERS,
-      data: { localId: userId },
-    }),
-  ]);
-
-  deletions.forEach((deletion) => expect(deletion.ok()).toBe(true));
-};
-
 export const openOwnProfile = async (page: Page): Promise<void> => {
   await page.getByTestId(testIds.navigation.profileTab).click();
   await expect(page.getByTestId(testIds.profile.header)).toBeVisible();

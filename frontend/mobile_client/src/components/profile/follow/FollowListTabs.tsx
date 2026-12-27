@@ -1,6 +1,7 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { TabBar } from '../../common'
+import { formatCount } from '../view/formatCount'
 import { FollowListTab } from './followListTypes'
 import { followTestIds } from './followTestIds'
 
@@ -31,7 +32,7 @@ export const FollowListTabs: React.FC<FollowListTabsProps> = ({
     }
 
     return t(`profile.follow.list.tabs.${tab}WithCount`, {
-      total: totals[tab].toLocaleString(i18n.language),
+      total: formatCount(totals[tab], t, i18n.language),
     })
   }
 

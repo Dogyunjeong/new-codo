@@ -51,7 +51,7 @@ const createStyles = (theme: Theme) =>
     },
     block: {
       borderRadius: theme.borderRadius.sm,
-      backgroundColor: theme.colors.surfaceMuted,
+      backgroundColor: theme.colors.border,
     },
     avatar: {
       width: 40,

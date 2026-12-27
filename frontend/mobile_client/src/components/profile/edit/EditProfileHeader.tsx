@@ -33,7 +33,8 @@ export const EditProfileHeader: React.FC<EditProfileHeaderProps> = ({
             variant="ghost"
             disabled={isSaveDisabled || isSaving}
             onPress={onSavePress}
-            style={{ paddingHorizontal: 0 }}
+            // A disabled button is grey, which looks like a box around this plain word.
+            style={{ paddingHorizontal: 0, backgroundColor: 'transparent' }}
           />
         )
       }

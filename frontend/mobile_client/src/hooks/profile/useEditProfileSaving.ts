@@ -42,8 +42,7 @@ export const useEditProfileSaving = () => {
     const isAccountSwitched = () => getSignedInUserId() !== savingUserId
     let storedUsername: string | undefined
 
-    // Once per Save: `updateUser` adds to the user of the last render, so a second
-    // call would drop what the first one changed.
+    // Once per Save, so the open profiles reload only once.
     const publishStoredChanges = (storedProfile?: UserProfile) => {
       updateUser({
         ...(storedUsername && { username: storedUsername }),

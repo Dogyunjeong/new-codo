@@ -3,7 +3,8 @@ import { profileViewTestIds } from '../../../src/components/profile/view/profile
 import { testIds } from '../../../src/constants/testIds';
 import { collectConsoleErrors } from '../helpers/consoleErrors';
 import { signIn } from '../helpers/signIn';
-import { createNewPerson, deleteNewPerson, openOwnProfile, readCount } from './profileViewData';
+import { createTestPerson, deleteTestPeople } from './blockingPeople';
+import { openOwnProfile, readCount } from './profileViewData';
 
 // Jamie, who only gets read here.
 const JAMIE = 'users/demoseed-jamie';
@@ -97,7 +98,7 @@ test('the parts of my profile lead to their screens', async ({ page }) => {
 });
 
 test('a new person sees zeros and a way to start in every part', async ({ page, request }) => {
-  const newPerson = await createNewPerson(request);
+  const newPerson = await createTestPerson(request, 'Robin Vale');
 
   try {
     await signIn(page, newPerson.credentials);
@@ -122,7 +123,7 @@ test('a new person sees zeros and a way to start in every part', async ({ page, 
     await page.getByTestId(`${profileViewTestIds.emptySteps}-action-button`).click();
     await expect(page).toHaveURL(/\/discover$/);
   } finally {
-    await deleteNewPerson(request, newPerson);
+    await deleteTestPeople(request, [newPerson]);
   }
 });
 

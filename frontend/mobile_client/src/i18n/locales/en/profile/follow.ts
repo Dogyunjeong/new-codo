@@ -42,7 +42,7 @@ export const follow = {
     emptyFollowers: 'No followers yet',
     notFound: {
       title: 'This profile isn’t available',
-      message: 'The account may have been deleted, or the username may have changed.',
+      message: 'The account may have been deleted, or the link may be wrong.',
     },
     loadError: 'Couldn’t load this list',
   },
