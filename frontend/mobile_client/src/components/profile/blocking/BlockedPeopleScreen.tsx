@@ -1,13 +1,10 @@
 import type { UserSummary } from '@base/shared-types'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { Theme } from '../../../constants/theme'
 import { useBlockedPeople } from '../../../hooks/profile/useBlockedPeople'
-import { useGoBackToSettings } from '../../../hooks/profile/useGoBackToSettings'
-import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { useGoBackOr } from '../../../hooks/useGoBackOr'
 import { ConfirmDialog, ErrorState, ScreenHeader } from '../../common'
+import { ScreenFrame } from '../../common/ScreenFrame'
 import { getPersonName } from '../../feed/personNames'
 import { FollowListSkeleton } from '../follow/FollowListSkeleton'
 import { BlockedPeopleList } from './BlockedPeopleList'
@@ -24,8 +21,7 @@ const findNeighbour = (
 
 export const BlockedPeopleScreen: React.FC = () => {
   const { t } = useTranslation()
-  const goBackToSettings = useGoBackToSettings()
-  const styles = useThemedStyles(createStyles)
+  const goBackToSettings = useGoBackOr('/settings')
   const { blockedPeople, hasLoadFailed, retry, isRefreshing, refresh, unblock } =
     useBlockedPeople()
   // The person stays after the dialog closes, so it keeps its text while it fades out.
@@ -81,7 +77,7 @@ export const BlockedPeopleScreen: React.FC = () => {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <ScreenFrame>
       <ScreenHeader
         testID={blockingTestIds.peopleHeader}
         title={t('profile.blocking.title')}
@@ -99,14 +95,6 @@ export const BlockedPeopleScreen: React.FC = () => {
         onCancel={() => setIsAskingToUnblock(false)}
         testID={blockingTestIds.unblockDialog}
       />
-    </SafeAreaView>
+    </ScreenFrame>
   )
 }
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    screen: {
-      flex: 1,
-      backgroundColor: theme.colors.background,
-    },
-  })

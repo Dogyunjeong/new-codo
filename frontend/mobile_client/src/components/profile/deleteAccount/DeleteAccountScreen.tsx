@@ -5,8 +5,8 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useDeleteAccount } from '../../../hooks/profile/useDeleteAccount'
-import { useGoBackToSettings } from '../../../hooks/profile/useGoBackToSettings'
 import { useSettingsLogOut } from '../../../hooks/profile/useSettingsLogOut'
+import { useGoBackOr } from '../../../hooks/useGoBackOr'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { AuthMessageBox } from '../../auth/AuthMessageBox'
 import { AuthScreenFrame } from '../../auth/AuthScreenFrame'
@@ -24,7 +24,7 @@ interface DeleteAccountContentProps {
 const DeleteAccountContent: React.FC<DeleteAccountContentProps> = ({ firebaseUser }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
-  const goBackToSettings = useGoBackToSettings()
+  const goBackToSettings = useGoBackOr('/settings')
   const { isDeletionUnfinished } = useAuth()
   const { isLoggingOut, logOut } = useSettingsLogOut()
   const {
