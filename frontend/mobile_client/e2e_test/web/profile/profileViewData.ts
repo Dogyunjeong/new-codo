@@ -2,7 +2,6 @@ import { expect, type APIRequestContext, type Page } from '@playwright/test';
 import { testIds } from '../../../src/constants/testIds';
 import { DOCUMENTS_PATH, DOCUMENTS_URL } from './profileEmulators';
 
-
 /** The emulator lets this token past the security rules. */
 const ADMIN_HEADERS = { Authorization: 'Bearer owner' };
 

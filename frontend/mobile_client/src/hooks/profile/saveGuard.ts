@@ -1,5 +1,7 @@
 export interface SaveGuard {
   trackSave: (save: Promise<unknown>) => void
+  /** For a change that is saved already: loads that are running may not know it yet. */
+  restartRunningLoads: () => void
   loadAfterSaves: <Loaded>(load: () => Promise<Loaded>) => Promise<Loaded>
 }
 
@@ -36,6 +38,10 @@ export const createSaveGuard = (): SaveGuard => {
     save.then(forgetSave, forgetSave)
   }
 
+  const restartRunningLoads = () => {
+    startedSavesCount += 1
+  }
+
   const loadAfterSaves = async <Loaded>(load: () => Promise<Loaded>): Promise<Loaded> => {
     await waitForSaves([...runningSaves])
 
@@ -49,5 +55,5 @@ export const createSaveGuard = (): SaveGuard => {
     return loaded
   }
 
-  return { trackSave, loadAfterSaves }
+  return { trackSave, restartRunningLoads, loadAfterSaves }
 }

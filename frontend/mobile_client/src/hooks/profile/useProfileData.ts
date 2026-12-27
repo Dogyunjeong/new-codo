@@ -119,19 +119,21 @@ export const useProfileData = ({ userId, isOwnProfile }: ProfileOwner) => {
           return
         case 'deleted':
           setStepLists((lists) => removeStepFromLists(lists, change.stepId))
+          saveGuard.restartRunningLoads()
           // The journey card holds a step count and maybe the step's photo.
           loadProfile()
           return
         case 'authorBlocked':
           setOverview((shown) => applyBlock(shown, change.userId))
           setStepLists((lists) => removePersonFromLists(lists, change))
-          // The follows that ended change the counts. It also replaces a load that
-          // is running, which could bring the person's steps back.
+          // A tab that is loading could bring the person's steps back.
+          saveGuard.restartRunningLoads()
+          // The follows that ended change the counts.
           loadProfile()
           return
       }
     },
-    [loadProfile],
+    [loadProfile, saveGuard],
   )
 
   useStepChanges(applyStepChange)

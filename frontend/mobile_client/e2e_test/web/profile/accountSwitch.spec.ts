@@ -9,7 +9,6 @@ import { openEditProfile, save } from './editProfilePage';
 import { openOwnProfile, readDocument } from './profileViewData';
 import { PHOTO_REQUESTS, PHOTOS_URL } from './profileEmulators';
 
-
 const PHOTO_FILE = {
   name: 'portrait.png',
   mimeType: 'image/png',
@@ -19,7 +18,6 @@ const PHOTO_FILE = {
     'base64',
   ),
 };
-
 
 /** The emulator skips the security rules for this token. */
 const EMULATOR_OWNER_HEADERS = { Authorization: 'Bearer owner' };

@@ -25,7 +25,6 @@ const PHOTO_FILE = {
   ),
 };
 
-
 const chooseFile = async (page: Page, file: Parameters<FileChooser['setFiles']>[0]) => {
   await page.getByTestId(editProfileTestIds.changePhotoButton).click();
   const fileChooserPromise = page.waitForEvent('filechooser');
