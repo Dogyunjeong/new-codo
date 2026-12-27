@@ -15,10 +15,9 @@ it('keeps someone without a name nameless when they save the rest of their profi
   expect((await user.profiles.getUserProfile(user.uid))?.displayName).toBeUndefined();
 
   await user.usernames.chooseUsername(`${username}_new`);
-  expect(await user.profiles.getUserProfile(user.uid)).toMatchObject({
-    displayName: undefined,
-    displayNameLower: `${username}_new`,
-  });
+  const profile = await user.profiles.getUserProfile(user.uid);
+  expect(profile?.displayName).toBeUndefined();
+  expect(profile?.displayNameLower).toBe(`${username}_new`);
   expect((await user.profiles.getProfile(user.uid))?.displayName).toBe(`${username}_new`);
 });
 
