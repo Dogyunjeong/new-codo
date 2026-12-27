@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router'
-import { useTranslation } from 'react-i18next'
-import { RoutePlaceholder } from '../src/components/navigation/RoutePlaceholder'
+import { EditJourneyScreen } from '../src/components/journey/form/EditJourneyScreen'
+import { NewJourneyScreen } from '../src/components/journey/form/NewJourneyScreen'
 
 type JourneyFormParams = {
   /** The journey to edit; without it the form creates a new one */
@@ -8,12 +8,11 @@ type JourneyFormParams = {
 }
 
 export default function JourneyFormRoute() {
-  const { t } = useTranslation()
   const { journeyId } = useLocalSearchParams<JourneyFormParams>()
 
   if (journeyId) {
-    return <RoutePlaceholder title={t('journey.editJourneyTitle')} />
+    return <EditJourneyScreen key={journeyId} journeyId={journeyId} />
   }
 
-  return <RoutePlaceholder title={t('journey.newJourneyTitle')} />
+  return <NewJourneyScreen />
 }

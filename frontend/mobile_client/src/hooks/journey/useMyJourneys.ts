@@ -1,0 +1,100 @@
+import { useIsFocused } from '@react-navigation/native'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { useToast } from '../../components/common/Toast'
+import { useAddStepModal } from '../../contexts/AddStepModalContext'
+import { useAuth } from '../../contexts/AuthContext'
+import { loadMyJourneys, MyJourney } from './loadMyJourneys'
+
+interface LoadedJourneys {
+  userId: string
+  journeys: MyJourney[]
+}
+
+export interface MyJourneysState {
+  /** Undefined until the first load succeeds. */
+  journeys?: MyJourney[]
+  /** The first load failed, so there is nothing to show. */
+  hasLoadFailed: boolean
+  /** Pulled down to refresh */
+  isRefreshing: boolean
+  refresh: () => void
+  retry: () => void
+}
+
+/** The signed-in user's journeys. They reload on focus and after a new step. */
+export const useMyJourneys = (): MyJourneysState => {
+  const { t } = useTranslation()
+  const { showToast } = useToast()
+  const { createdStepsCount } = useAddStepModal()
+  const userId = useAuth().user?.userId
+  const isFocused = useIsFocused()
+
+  const [loadedJourneys, setLoadedJourneys] = useState<LoadedJourneys>()
+  const [hasLoadFailed, setHasLoadFailed] = useState(false)
+  const [isRefreshing, setIsRefreshing] = useState(false)
+  const latestLoadId = useRef(0)
+
+  // After another user signs in, the previous user's journeys must not show.
+  const journeys = loadedJourneys?.userId === userId ? loadedJourneys?.journeys : undefined
+  const hasJourneysToKeep = useRef(false)
+
+  useEffect(() => {
+    hasJourneysToKeep.current = journeys !== undefined
+  }, [journeys])
+
+  const load = useCallback(async () => {
+    if (!userId) {
+      return
+    }
+
+    latestLoadId.current += 1
+    const loadId = latestLoadId.current
+    setHasLoadFailed(false)
+
+    try {
+      const newestJourneys = await loadMyJourneys(userId)
+
+      if (loadId !== latestLoadId.current) {
+        return
+      }
+
+      setLoadedJourneys({ userId, journeys: newestJourneys })
+    } catch {
+      if (loadId !== latestLoadId.current) {
+        return
+      }
+
+      if (hasJourneysToKeep.current) {
+        showToast({ message: t('journey.myJourneys.loadError'), variant: 'error' })
+      }
+
+      setHasLoadFailed(!hasJourneysToKeep.current)
+    }
+
+    setIsRefreshing(false)
+  }, [showToast, t, userId])
+
+  /** Its late answer is ignored, so no toast appears over another screen. */
+  const cancelLoad = useCallback(() => {
+    latestLoadId.current += 1
+    setIsRefreshing(false)
+  }, [])
+
+  useEffect(() => {
+    if (!isFocused) {
+      return
+    }
+
+    load()
+
+    return cancelLoad
+  }, [cancelLoad, createdStepsCount, isFocused, load])
+
+  const refresh = useCallback(() => {
+    setIsRefreshing(true)
+    load()
+  }, [load])
+
+  return { journeys, hasLoadFailed, isRefreshing, refresh, retry: load }
+}

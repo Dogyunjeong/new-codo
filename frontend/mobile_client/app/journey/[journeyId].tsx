@@ -1,8 +1,9 @@
-import { useTranslation } from 'react-i18next'
-import { RoutePlaceholder } from '../../src/components/navigation/RoutePlaceholder'
+import { useLocalSearchParams } from 'expo-router'
+import { JourneyDetailScreen } from '../../src/components/journey/detail/JourneyDetailScreen'
 
 export default function JourneyDetailRoute() {
-  const { t } = useTranslation()
+  const { journeyId } = useLocalSearchParams<{ journeyId: string }>()
 
-  return <RoutePlaceholder title={t('journey.detailTitle')} />
+  // The key gives every journey a fresh page when only the address changes.
+  return <JourneyDetailScreen key={journeyId} journeyId={journeyId} />
 }
