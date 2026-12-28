@@ -11,11 +11,8 @@ The data calls are described in `data-layer.md`, "Private steps and step dates".
 - The Active and Ongoing badges stay (`components/journey/JourneyActivityBadge.tsx`).
 - A single step can be private.
 - No browser runs until all five screens are built. Write unit tests with the code.
-
-Still with the user, each one place to change:
-- Milestone or "Turning point": `common.stepLine.meta.milestone` and the texts for the switch in New Step.
-- Who sees how many people are with an author: `components/step-line/canReadWithYouCount.ts`. For now only
-  the author does. The old cards in Profile and Discover still show the number to everyone.
+- A step that changed your direction is a "Milestone", never a "Turning point" as some mockups say.
+- Everyone sees how many people are with an author, not only the author. The number is `likesCount`.
 
 ## Shared pieces
 
@@ -36,7 +33,7 @@ All in `frontend/mobile_client/src/`. Each folder's `index.ts` shows what it off
 
 | Screen | Pieces | Data |
 | --- | --- | --- |
-| Home | `YourLastStepRow`, `NextStepPrompt`, `RelatedPeopleRow`; per story `PreviousStepRow`, `StepGapText`, `InspiredByRow`, `StepAuthorRow`, `StepLineActions` (`oneRow`); `RelatedStepsSheet`; two underlined tabs | `PostService.getOwnLastStep`, `FeedService.getForYouStories`, `getFollowingStories` |
+| Home | `YourLastStepRow`, `NextStepPrompt`, `RelatedPeopleRow`; per story `PreviousStepRow`, `StepGapText`, `InspiredByRow`, `StepAuthorRow` with `WithYouPeople`, `StepLineActions` (`oneRow`); `RelatedStepsSheet`; two underlined tabs | `PostService.getOwnLastStep`, `FeedService.getForYouStories`, `getFollowingStories` |
 | Next Step | `YourLastStepRow`, `InspiredByRow`, `LineRow` with the `hollow` marker, `StepAudienceButton`, `StepVisibilitySheet`, `StepDateSheet`, texts in `create.openLine` | `PostService.getOwnStepsAround`, `createStep` |
 | Journey | `StepEntryRow`, `LineFold`, `InspiredByRow`, `RelatedPeopleRow`, `NextStepPrompt`, `JourneyTrace`, `ScreenHeader` with a face, badge, `RelatedStepsSheet` | `ProfileService.getJourneySummary`, `PostService.getJourneyLine`, `setStepPrivate` |
 | Step | `PreviousStepRow`, `NextStepRow`, `InspiredByRow` with the quote, `StepAuthorRow`, `WithYouPeople`, `StepLineActions` (`twoRows`), `RelatedPeopleRow`, `RelatedStepsSheet`, `ScreenHeader` with `titleLink` | `PostService.getStepOnLine`, `getStepsInspiredBy`, `setStepPrivate` |
@@ -58,7 +55,12 @@ All in `frontend/mobile_client/src/`. Each folder's `index.ts` shows what it off
 - `/journey-form` stays the way to start a journey.
 - When a screen is switched, delete what nobody uses any more. Check `ShareBar`, `MyJourneyCard` and
   `JourneyCoverImage`. `StepTimelineCard` stays, Profile uses it.
-
+- The "I'm With You" number, for every reader:
+  - Home: `WithYouPeople` as the last child of `StepAuthorRow`. Stories hold no names, so pass
+    `totalCount={likesCount}` and only the reader in `people` when `isLikedByMe`.
+  - Step: `WithYouPeople` with `likedBy`, the reader when `isLikedByMe`, and `totalCount`.
+  - Journey: `StepEntryRow` with `withYouCount`. In someone else's journey add `otherAuthorName`, or it
+    says "with you". `likedBy` is empty there, so it reads "87 people are with Emma".
 - Show the date of a step from `happenedAt`, not `createdAt`.
 - `StepAudienceButton` may be used: `createStep` and `setStepPrivate` save the choice, and changing a
   journey's audience does not open its private steps.

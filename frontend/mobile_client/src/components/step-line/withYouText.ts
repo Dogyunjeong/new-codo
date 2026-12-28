@@ -10,7 +10,6 @@ interface PeopleWithAuthor {
 
 interface PeopleWithOtherAuthor extends PeopleWithAuthor {
   authorName: string
-  isCountShown: boolean
 }
 
 /** "Priya and 86 others are with you" */
@@ -44,9 +43,9 @@ export const getWithYouTextOnYourStep = (
   return t('common.stepLine.withYou.onYourStep.more', { name, count: peopleCount - 1 })
 }
 
-/** "Priya, Sam and others are with Emma", or "Priya and 86 others are with Emma" with the count. */
+/** "Priya and 86 others are with Emma", or "87 people are with Emma" without names. */
 export const getWithYouTextOnOtherStep = (
-  { people, totalCount = 0, authorName, isCountShown }: PeopleWithOtherAuthor,
+  { people, totalCount = 0, authorName }: PeopleWithOtherAuthor,
   t: TFunction,
 ): string | null => {
   const namedPeople = getNamedPeople(people)
@@ -59,15 +58,11 @@ export const getWithYouTextOnOtherStep = (
     return null
   }
 
-  if (!name && isCountShown) {
+  if (!name) {
     return t('common.stepLine.withYou.onOtherStep.withoutNames', {
       count: peopleCount,
       authorName: authorShortName,
     })
-  }
-
-  if (!name) {
-    return null
   }
 
   if (peopleCount === 1 && namedPeople[0].isMe) {
@@ -86,24 +81,9 @@ export const getWithYouTextOnOtherStep = (
     })
   }
 
-  if (isCountShown) {
-    return t('common.stepLine.withYou.onOtherStep.more', {
-      name,
-      count: peopleCount - 1,
-      authorName: authorShortName,
-    })
-  }
-
-  if (!otherName) {
-    return t('common.stepLine.withYou.onOtherStep.oneAndOthers', {
-      name,
-      authorName: authorShortName,
-    })
-  }
-
-  return t('common.stepLine.withYou.onOtherStep.twoAndOthers', {
+  return t('common.stepLine.withYou.onOtherStep.more', {
     name,
-    otherName,
+    count: peopleCount - 1,
     authorName: authorShortName,
   })
 }

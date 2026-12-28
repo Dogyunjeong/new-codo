@@ -8,7 +8,7 @@ export type LineEntrance = 'solid' | 'open' | 'none'
 export type LineExit = LinePosition | 'open' | 'none'
 
 /** An element, such as an avatar or a LineRing, sits on the line with some empty space around it. It may be pressable. */
-export type LineMarkerKind = 'dot' | 'turningPoint' | 'hollow' | ReactElement
+export type LineMarkerKind = 'dot' | 'milestone' | 'hollow' | ReactElement
 
 /** Another person's grey curve: it comes in from the right, or goes out to the right. */
 export type LineCurve = 'joins' | 'branches'

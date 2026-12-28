@@ -35,9 +35,12 @@ interface StepEntryRowProps extends StepOnLine, Pick<LineRowProps, 'isDrawnIn' |
   isPrivate?: boolean
   /** The author's face instead of a dot, for where someone else is now */
   author?: StepPerson
-  /** Who answered, only for the author's own journey */
+  /** Who answered. In someone else's journey the reader at most, because their names are not loaded there. */
   withYouPeople?: StepPerson[]
+  /** Shown to every reader */
   withYouCount?: number
+  /** In someone else's journey: "87 people are with Emma" instead of "with you" */
+  otherAuthorName?: string
   commentsCount?: number
   onPress?: () => void
   testID?: string
@@ -58,6 +61,7 @@ export const StepEntryRow: React.FC<StepEntryRowProps> = ({
   author,
   withYouPeople = [],
   withYouCount,
+  otherAuthorName,
   commentsCount,
   enters,
   leaves,
@@ -79,7 +83,7 @@ export const StepEntryRow: React.FC<StepEntryRowProps> = ({
     (part) => part !== null,
   )
   const answers = getStepAnswersText(
-    { people: withYouPeople, totalCount: withYouCount, commentsCount },
+    { people: withYouPeople, totalCount: withYouCount, commentsCount, otherAuthorName },
     t,
   )
   const labelParts = [

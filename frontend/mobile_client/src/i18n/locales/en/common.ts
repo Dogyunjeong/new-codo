@@ -124,9 +124,6 @@ export const common = {
         onlyYou: 'You’re with {{authorName}}',
         one: '{{name}} is with {{authorName}}',
         two: '{{name}} and {{otherName}} are with {{authorName}}',
-        oneAndOthers: '{{name}} and others are with {{authorName}}',
-        twoAndOthers: '{{name}}, {{otherName}} and others are with {{authorName}}',
-        /** Only for when everyone may read how many there are, see canReadWithYouCount */
         more_one: '{{name}} and {{count}} other are with {{authorName}}',
         more_other: '{{name}} and {{count}} others are with {{authorName}}',
         withoutNames_one: '{{count}} person is with {{authorName}}',

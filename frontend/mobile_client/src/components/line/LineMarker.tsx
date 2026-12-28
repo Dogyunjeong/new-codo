@@ -16,8 +16,8 @@ export const LineMarker: React.FC<LineMarkerProps> = ({ marker }) => {
   switch (marker) {
     case 'dot':
       return <View style={styles.dot} />
-    case 'turningPoint':
-      return <View style={[styles.dot, styles.turningPoint]} />
+    case 'milestone':
+      return <View style={[styles.dot, styles.milestone]} />
     case 'hollow':
       return <View style={[styles.dot, styles.hollow]} />
     default:
@@ -33,7 +33,7 @@ const createStyles = (theme: Theme) =>
       borderRadius: theme.borderRadius.full,
       backgroundColor: theme.colors.primary,
     },
-    turningPoint: {
+    milestone: {
       width: 18,
       height: 18,
     },

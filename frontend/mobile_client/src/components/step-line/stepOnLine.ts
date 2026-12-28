@@ -19,6 +19,6 @@ export const getStepLineProps = ({ moment, isMilestone, enters = 'solid', leaves
     position,
     enters,
     leaves: leaves ?? position,
-    marker: isMilestone ? ('turningPoint' as const) : ('dot' as const),
+    marker: isMilestone ? ('milestone' as const) : ('dot' as const),
   }
 }

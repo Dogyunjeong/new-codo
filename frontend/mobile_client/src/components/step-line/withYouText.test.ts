@@ -45,46 +45,20 @@ describe('getWithYouTextOnYourStep', () => {
 
 describe('getWithYouTextOnOtherStep', () => {
   it.each([
-    { people: [priya, sam, mike], totalCount: 40, text: 'Priya, Sam and others are with Emma' },
-    { people: [priya, me], totalCount: 9, text: 'You, Priya and others are with Emma' },
+    { people: [priya, sam, mike], totalCount: 87, text: 'Priya and 86 others are with Emma' },
+    { people: [priya], totalCount: 2, text: 'Priya and 1 other are with Emma' },
+    { people: [priya, me], totalCount: 9, text: 'You and 8 others are with Emma' },
+    { people: [me], totalCount: 3, text: 'You and 2 others are with Emma' },
     { people: [priya, sam], totalCount: 2, text: 'Priya and Sam are with Emma' },
-    { people: [priya], totalCount: 9, text: 'Priya and others are with Emma' },
     { people: [priya], totalCount: 1, text: 'Priya is with Emma' },
     { people: [me], totalCount: 1, text: 'You’re with Emma' },
-    { people: [me], totalCount: 3, text: 'You and others are with Emma' },
+    { people: [], totalCount: 1, text: '1 person is with Emma' },
+    { people: [{ name: ' ' }], totalCount: 9, text: '9 people are with Emma' },
   ])('says "$text"', ({ people, totalCount, text }) => {
-    expect(
-      getWithYouTextOnOtherStep(
-        { people, totalCount, authorName: 'Emma Chen', isCountShown: false },
-        t,
-      ),
-    ).toBe(text)
-  })
-
-  it('says nothing without names, when it may not tell how many', () => {
-    const people = [{ name: ' ' }]
-
-    expect(
-      getWithYouTextOnOtherStep(
-        { people, totalCount: 9, authorName: 'Emma', isCountShown: false },
-        t,
-      ),
-    ).toBeNull()
-  })
-
-  it.each([
-    { people: [priya, sam, mike], totalCount: 87, text: 'Priya and 86 others are with Emma' },
-    { people: [priya, sam], totalCount: 2, text: 'Priya and Sam are with Emma' },
-    { people: [], totalCount: 9, text: '9 people are with Emma' },
-  ])('says "$text" when everyone may read the count', ({ people, totalCount, text }) => {
-    expect(
-      getWithYouTextOnOtherStep({ people, totalCount, authorName: 'Emma', isCountShown: true }, t),
-    ).toBe(text)
+    expect(getWithYouTextOnOtherStep({ people, totalCount, authorName: 'Emma Chen' }, t)).toBe(text)
   })
 
   it('says nothing when there is nobody', () => {
-    expect(
-      getWithYouTextOnOtherStep({ people: [], authorName: 'Emma', isCountShown: true }, t),
-    ).toBeNull()
+    expect(getWithYouTextOnOtherStep({ people: [], authorName: 'Emma' }, t)).toBeNull()
   })
 })

@@ -21,6 +21,15 @@ describe('getStepAnswersText', () => {
     )
   })
 
+  it('tells the number to readers of someone else’s step too', () => {
+    expect(
+      getStepAnswersText(
+        { people: [], totalCount: 87, commentsCount: 14, otherAuthorName: 'Emma Chen' },
+        t,
+      ),
+    ).toBe('87 people are with Emma, 14 comments')
+  })
+
   it('leaves out what a step did not get', () => {
     expect(getStepAnswersText({ people: [priya], commentsCount: 0 }, t)).toBe('Priya is with you')
     expect(getStepAnswersText({ people: [], commentsCount: 1 }, t)).toBe('1 comment')

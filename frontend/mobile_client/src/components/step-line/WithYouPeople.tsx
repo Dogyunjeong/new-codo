@@ -3,22 +3,21 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { canReadWithYouCount } from './canReadWithYouCount'
 import { getNamedPeople } from './peopleNames'
 import { StackedAvatars } from './StackedAvatars'
 import type { StepPerson } from './stepPerson'
 import { getWithYouTextOnOtherStep, getWithYouTextOnYourStep } from './withYouText'
 
 interface WithYouPeopleProps {
-  /** Some of them are enough. The first two are named. */
+  /** Some of them are enough, or none when only their number is known. */
   people: StepPerson[]
-  /** Everyone who is with the author. `canReadWithYouCount` decides who reads it as a number. */
+  /** Everyone who is with the author, which every reader may know. */
   totalCount?: number
   authorName: string
   isOwnStep?: boolean
 }
 
-/** Who is with the author of a step: faces, and "Priya, Sam and others are with Emma". */
+/** Who is with the author of a step: faces, and "Priya and 86 others are with Emma". */
 export const WithYouPeople: React.FC<WithYouPeopleProps> = ({
   people,
   totalCount,
@@ -29,10 +28,7 @@ export const WithYouPeople: React.FC<WithYouPeopleProps> = ({
   const styles = useThemedStyles(createStyles)
   const text = isOwnStep
     ? getWithYouTextOnYourStep({ people, totalCount }, t)
-    : getWithYouTextOnOtherStep(
-        { people, totalCount, authorName, isCountShown: canReadWithYouCount(isOwnStep) },
-        t,
-      )
+    : getWithYouTextOnOtherStep({ people, totalCount, authorName }, t)
 
   if (!text) {
     return null

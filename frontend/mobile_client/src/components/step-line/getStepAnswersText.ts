@@ -1,20 +1,31 @@
 import type { TFunction } from 'i18next'
 import type { StepPerson } from './stepPerson'
-import { getWithYouTextOnYourStep } from './withYouText'
+import { getWithYouTextOnOtherStep, getWithYouTextOnYourStep } from './withYouText'
 
 interface StepAnswers {
   people: StepPerson[]
   totalCount?: number
   commentsCount?: number
+  /** For a step of someone else */
+  otherAuthorName?: string
 }
 
-/** "Priya and 86 others are with you, 14 comments", for the author's own step. */
-export const getStepAnswersText = (
-  { people, totalCount, commentsCount = 0 }: StepAnswers,
+const getWithYouText = (
+  { people, totalCount, otherAuthorName }: StepAnswers,
   t: TFunction,
 ): string | null => {
+  if (otherAuthorName === undefined) {
+    return getWithYouTextOnYourStep({ people, totalCount }, t)
+  }
+
+  return getWithYouTextOnOtherStep({ people, totalCount, authorName: otherAuthorName }, t)
+}
+
+/** "Priya and 86 others are with you, 14 comments" */
+export const getStepAnswersText = (answersOfStep: StepAnswers, t: TFunction): string | null => {
+  const { commentsCount = 0 } = answersOfStep
   const answers = [
-    getWithYouTextOnYourStep({ people, totalCount }, t),
+    getWithYouText(answersOfStep, t),
     commentsCount > 0 ? t('common.cards.commentsCount', { count: commentsCount }) : null,
   ].filter((answer) => answer !== null)
 
