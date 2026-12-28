@@ -14,6 +14,7 @@
       "bundleIdentifier": "com.ziririt.app",
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
+        "CFBundleDisplayName": "HeroJourney",
         "CFBundleURLTypes": [
           {
             "CFBundleURLSchemes": ["mobileclient", "com.ziririt.app"]

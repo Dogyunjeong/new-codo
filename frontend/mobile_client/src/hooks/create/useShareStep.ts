@@ -3,11 +3,11 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/common/Toast'
 import type { NewStepFormValues } from '../../components/create/newStepTypes'
 import { useAddStepModal } from '../../contexts/AddStepModalContext'
-import { PostService } from '../../services/PostService'
 import { extractHashtags } from './extractHashtags'
 import { saveLastUsedJourneyId } from './lastUsedJourney'
 import { clearNewStepDraft } from './newStepDraftStorage'
 import { isShareFailureSolved, ShareFailure, toShareFailure } from './shareFailure'
+import { shareNewStep } from './shareNewStep'
 
 interface UseShareStepOptions {
   userId: string
@@ -41,7 +41,7 @@ export const useShareStep = ({
     const content = values.content.trim()
 
     try {
-      await PostService.getInstance().createStep({
+      await shareNewStep({
         stepId,
         journeyId: chosenJourneyId,
         isPrivate: values.isPrivate,
