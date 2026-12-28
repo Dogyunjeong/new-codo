@@ -1,4 +1,4 @@
-import { deleteField, doc, runTransaction } from 'firebase/firestore';
+import { deleteField, doc, runTransaction, type Transaction } from 'firebase/firestore';
 import { loadOtherCountedPosts, type OtherCountedPosts } from './countedPosts.mts';
 import { requireUid, type FirestoreContext } from './FirestoreContext.mts';
 import { isJourneyPrivate } from './journeyMappers.mts';
@@ -35,6 +35,18 @@ const getOwnPost = async (ctx: FirestoreContext, postId: string): Promise<Progre
   return post;
 };
 
+/**
+ * An earlier try to open the post may still be on its way to the server, where it would open a
+ * post that its author now wants private. The server refuses it once the post has changed.
+ */
+const refuseLateSharing = (
+  ctx: FirestoreContext,
+  transaction: Transaction,
+  post: ProgressPost,
+): void => {
+  transaction.update(doc(ctx.db, 'posts', post.id), { updatedAt: new Date() });
+};
+
 /** Save who can read a post, together with the totals that count it from then on, or no longer. */
 const savePostPrivacy = async (
   ctx: FirestoreContext,
@@ -49,6 +61,10 @@ const savePostPrivacy = async (
 
     // Also when this transaction runs again because its own answer got lost.
     if (post?.isPrivate === isPrivate && (post.isStepPrivate ?? false) === isStepPrivate) {
+      if (isStepPrivate) {
+        refuseLateSharing(ctx, transaction, post);
+      }
+
       return;
     }
 

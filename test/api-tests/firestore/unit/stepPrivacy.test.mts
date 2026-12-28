@@ -172,13 +172,27 @@ describe('making a step private', () => {
 
   it('can be repeated, to remove the words that a try before could not', async () => {
     await posts.setStepPrivate('last', true);
-    const [post, journey] = [getPost('last'), getJourney('runs')];
+    const [post, journey, author] = [
+      getPost('last'),
+      getJourney('runs'),
+      server.documents.get('users/me'),
+    ];
     storeStep('public', { userId: 'other', createdAt: day(6), ...inspiredBy('last', 'me') });
     await posts.setStepPrivate('last', true);
 
     expect(getPost('public')).not.toHaveProperty('inspiredBy');
-    expect(getPost('last')).toBe(post);
+    expect(getPost('last')).toEqual(post);
     expect(getJourney('runs')).toBe(journey);
+    expect(server.documents.get('users/me')).toBe(author);
+  });
+
+  it('changes a step that is private already, so that a late try to open it is refused', async () => {
+    const post = getPost('secret');
+    vi.setSystemTime(day(101));
+    await posts.setStepPrivate('secret', true);
+
+    expect(getPost('secret')).toEqual({ ...post, updatedAt: day(101) });
+    expectDocumentsToAgree();
   });
 
   it('leaves an old quote that does not name its author, which the rules protect', async () => {
