@@ -1,12 +1,12 @@
-import type { StepInspiration } from '@base/shared-types'
 import { useEffect, useRef, useState } from 'react'
+import type { NewStepInspiration } from '../../components/create/newStepTypes'
 import { PostService } from '../../services/PostService'
 import { toStepInspiration } from './toStepInspiration'
 
 interface UseInspirationPresetOptions {
   /** The step to load. Nothing happens without it. */
   stepId?: string
-  onLoaded: (inspiration: StepInspiration) => void
+  onLoaded: (inspiration: NewStepInspiration) => void
 }
 
 interface PresetResult {

@@ -4,7 +4,12 @@ export const STEP_CONTENT_MAX_LENGTH = 500
 export const STEP_PHOTOS_MAX_COUNT = 4
 
 /** What opens on top of the form to choose or type something */
-export type NewStepPicker = 'journey' | 'link' | 'inspiration'
+export type NewStepPicker = 'journey' | 'link' | 'inspiration' | 'audience' | 'date'
+
+export interface NewStepInspiration extends StepInspiration {
+  /** Decides what the form asks. Left out when it is not known. */
+  moment?: StepMoment
+}
 
 /** Everything the person has filled in */
 export interface NewStepFormValues {
@@ -15,7 +20,7 @@ export interface NewStepFormValues {
   linkUrl: string | null
   moment: StepMoment
   isMilestone: boolean
-  inspiration: StepInspiration | null
+  inspiration: NewStepInspiration | null
   /** Only the author sees the step, also in a public journey */
   isPrivate: boolean
   /** Null for today: the moment the step is shared, also when that is days after the draft was kept */

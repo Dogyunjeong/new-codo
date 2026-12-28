@@ -1,6 +1,7 @@
-import type { StepInspiration, StepMoment } from '@base/shared-types'
+import type { StepMoment } from '@base/shared-types'
 import {
   NewStepDraft,
+  NewStepInspiration,
   STEP_CONTENT_MAX_LENGTH,
   STEP_PHOTOS_MAX_COUNT,
 } from '../../components/create/newStepTypes'
@@ -38,12 +39,12 @@ const parseMoment = (value: unknown): StepMoment => {
   return null
 }
 
-const parseInspiration = (value: unknown): StepInspiration | null => {
+const parseInspiration = (value: unknown): NewStepInspiration | null => {
   if (!isStoredFields(value)) {
     return null
   }
 
-  const { stepId, authorUsername, authorAvatarUrl, excerpt } = value
+  const { stepId, authorUsername, authorAvatarUrl, excerpt, moment } = value
 
   // A step with only photos has an empty excerpt.
   if (!isFilledText(stepId) || !isFilledText(authorUsername) || typeof excerpt !== 'string') {
@@ -55,6 +56,7 @@ const parseInspiration = (value: unknown): StepInspiration | null => {
     authorUsername,
     authorAvatarUrl: isFilledText(authorAvatarUrl) ? authorAvatarUrl : undefined,
     excerpt,
+    moment: parseMoment(moment),
   }
 }
 

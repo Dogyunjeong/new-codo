@@ -22,6 +22,9 @@ interface InspiredByRowProps {
   onPress?: () => void
   /** Takes the inspiration off a step that is still being written */
   onRemovePress?: () => void
+  /** The step is being shared, or nothing can change right now */
+  isRemoveDisabled?: boolean
+  removeButtonTestID?: string
   testID?: string
 }
 
@@ -34,6 +37,8 @@ export const InspiredByRow: React.FC<InspiredByRowProps> = ({
   isBeforeFirstStep = false,
   onPress,
   onRemovePress,
+  isRemoveDisabled = false,
+  removeButtonTestID,
   testID,
 }) => {
   const { t } = useTranslation()
@@ -65,6 +70,8 @@ export const InspiredByRow: React.FC<InspiredByRowProps> = ({
         </CardPressable>
         {onRemovePress && (
           <IconButton
+            testID={removeButtonTestID}
+            disabled={isRemoveDisabled}
             style={styles.removeButton}
             iconName="xmark"
             accessibilityLabel={t('common.stepLine.removeInspiration', { name })}

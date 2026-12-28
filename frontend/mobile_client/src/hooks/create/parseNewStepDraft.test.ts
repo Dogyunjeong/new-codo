@@ -77,6 +77,24 @@ describe('the date of a kept draft', () => {
   })
 })
 
+describe('the inspiration of a kept draft', () => {
+  const inspiration = { stepId: 'step-2', authorUsername: 'mina', excerpt: 'Swam a mile.' }
+
+  it.each(['up', 'down', null])('comes back with its moment %j', (moment) => {
+    expect(parseStoredDraft({ inspiration: { ...inspiration, moment } })?.inspiration).toEqual({
+      ...inspiration,
+      moment,
+    })
+  })
+
+  it.each([undefined, 'sideways', 1])('has no moment when it is stored as %j', (moment) => {
+    expect(parseStoredDraft({ inspiration: { ...inspiration, moment } })?.inspiration).toEqual({
+      ...inspiration,
+      moment: null,
+    })
+  })
+})
+
 it('fills the audience and the date into the form', () => {
   const { values } = fillInKeptDraft(
     { stepId: 'step-of-form', values: EMPTY_NEW_STEP_FORM_VALUES },

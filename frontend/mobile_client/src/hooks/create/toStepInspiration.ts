@@ -1,4 +1,5 @@
-import type { StepDetails, StepInspiration } from '@base/shared-types'
+import type { StepDetails } from '@base/shared-types'
+import type { NewStepInspiration } from '../../components/create/newStepTypes'
 
 /**
  * The same length as INSPIRATION_EXCERPT_LENGTH in
@@ -15,9 +16,10 @@ const toInspirationExcerpt = (content: string): string => {
   return `${content.slice(0, INSPIRATION_EXCERPT_LENGTH).trimEnd()}…`
 }
 
-export const toStepInspiration = (step: StepDetails): StepInspiration => ({
+export const toStepInspiration = (step: StepDetails): NewStepInspiration => ({
   stepId: step.id,
   authorUsername: step.author.username,
   authorAvatarUrl: step.author.avatarUrl,
   excerpt: toInspirationExcerpt(step.content),
+  moment: step.moment,
 })

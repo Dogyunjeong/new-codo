@@ -66,6 +66,7 @@ test('a photo, a link, a moment and a milestone are saved, and the photo address
   await addLink(page, 'https://example.com/cello');
   await expect(page.getByTestId(createTestIds.linkRow)).toContainText('example.com');
   await page.getByTestId(createTestIds.momentOption('up')).click();
+  await expect(page.getByTestId(createTestIds.happenedAtButton)).toContainText('Today');
   await page.getByTestId(createTestIds.milestoneSwitch).click();
   await shareStep(page);
 
@@ -99,8 +100,10 @@ test('a chosen moment can be switched off again', async ({ page, person }) => {
 
   await downMoment.click();
   await expect(downMoment).toBeChecked();
+  await expect(page.getByTestId(createTestIds.downMomentAnswer)).toBeVisible();
   await downMoment.click();
   await expect(downMoment).not.toBeChecked();
+  await expect(page.getByTestId(createTestIds.downMomentAnswer)).toBeHidden();
   await shareStep(page);
 
   expect(await readStepsOfUser(person.id)).toMatchObject([{ moment: null }]);

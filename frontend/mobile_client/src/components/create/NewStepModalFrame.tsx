@@ -1,5 +1,4 @@
 import React, { ReactNode, useState } from 'react'
-import { useTranslation } from 'react-i18next'
 import {
   KeyboardAvoidingView,
   Modal,
@@ -12,16 +11,18 @@ import {
 import { useReducedMotion } from 'react-native-reanimated'
 import { EdgeInsets, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Theme } from '../../constants/theme'
-import { useTheme } from '../../hooks/useTheme'
+import { useIsKeyboardVisible } from '../../hooks/useIsKeyboardVisible'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { createTestIds } from './createTestIds'
 
 interface NewStepModalFrameProps {
+  /** What a screen reader calls the modal */
+  title: string
   isVisible: boolean
   onRequestClose: () => void
   header: ReactNode
   /** Stays above the keyboard, below the scrolling form */
-  footer?: ReactNode
+  footer: ReactNode
   /** Sheets and dialogs. iOS only shows them when they are inside this modal. */
   overlays: ReactNode
   children: ReactNode
@@ -51,6 +52,7 @@ const getFramePosition = (
 }
 
 export const NewStepModalFrame: React.FC<NewStepModalFrameProps> = ({
+  title,
   isVisible,
   onRequestClose,
   header,
@@ -58,11 +60,10 @@ export const NewStepModalFrame: React.FC<NewStepModalFrameProps> = ({
   overlays,
   children,
 }) => {
-  const { t } = useTranslation()
-  const theme = useTheme()
   const styles = useThemedStyles(createStyles)
   const insets = useSafeAreaInsets()
   const isReducedMotion = useReducedMotion()
+  const isKeyboardVisible = useIsKeyboardVisible()
   const { height: windowHeight } = useWindowDimensions()
   const [modalHeight, setModalHeight] = useState(windowHeight)
   const { headerInset, keyboardOffset } = getFramePosition(insets, windowHeight, modalHeight)
@@ -75,7 +76,7 @@ export const NewStepModalFrame: React.FC<NewStepModalFrameProps> = ({
       statusBarTranslucent
       navigationBarTranslucent
       onRequestClose={() => onRequestClose()}
-      accessibilityLabel={t('create.screenTitle')}
+      accessibilityLabel={title}
     >
       <View
         testID={createTestIds.modal}
@@ -90,13 +91,14 @@ export const NewStepModalFrame: React.FC<NewStepModalFrameProps> = ({
           {header}
           <ScrollView
             style={styles.form}
-            contentContainerStyle={{ paddingBottom: insets.bottom + theme.spacing.xxl }}
+            contentContainerStyle={styles.formContent}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
           >
             {children}
           </ScrollView>
-          {footer && <View style={{ paddingBottom: insets.bottom }}>{footer}</View>}
+          {/* The open keyboard already covers the strip that the inset keeps free. */}
+          <View style={{ paddingBottom: isKeyboardVisible ? 0 : insets.bottom }}>{footer}</View>
         </KeyboardAvoidingView>
       </View>
       {overlays}
@@ -115,5 +117,9 @@ const createStyles = (theme: Theme) =>
     },
     form: {
       flex: 1,
+    },
+    formContent: {
+      flexGrow: 1,
+      paddingBottom: theme.spacing.xxl,
     },
   })

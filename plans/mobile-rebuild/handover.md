@@ -22,6 +22,7 @@ deployed. Appearance and Remove Photo are not built.
    pieces and the data are ready: start with `plans/mobile-rebuild/open-line.md`. Until all five screens
    are built, check merges with typecheck, lint, builds, unit tests and Firestore tests only. The user
    decided on 2026-12-28 that the full browser run waits for the new design.
+   Merged so far: Next Step (`7f24fac`).
 2. Run the tests that are still owed, listed below.
 3. Finish part 10 and open a draft pull request.
 4. Check the app on a phone, then go live. Both lists are below.
@@ -60,6 +61,8 @@ deployed. Appearance and Remove Photo are not built.
       `journey/journeyDetail.spec.ts`, `profile/profileViewSteps.spec.ts`, and every test that stores
       steps itself (they now have `happenedAt`). Restart the emulators with the new rules and indexes
       and run the seed again before any browser run.
+- [ ] The specs changed with the new Next Step screen: `create/draft.spec.ts`, `failedShare.spec.ts`,
+      `shareStep.spec.ts`, `inspiration.spec.ts` and `feed/newStep.spec.ts`.
 - [ ] New browser tests for the open line: private steps, "When did it happen?", the related steps sheet.
 
 Web sign-in works, so browser tests of every part can sign in.

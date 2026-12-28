@@ -15,9 +15,17 @@ interface UseShareStepOptions {
   stepId: string
   journeyId: string | null
   values: NewStepFormValues
+  /** Only the author can see it: the step is private, or its journey is */
+  isSavedPrivately: boolean
 }
 
-export const useShareStep = ({ userId, stepId, journeyId, values }: UseShareStepOptions) => {
+export const useShareStep = ({
+  userId,
+  stepId,
+  journeyId,
+  values,
+  isSavedPrivately,
+}: UseShareStepOptions) => {
   const { t } = useTranslation()
   const { showToast } = useToast()
   const { notifyStepCreated, hideModal } = useAddStepModal()
@@ -76,7 +84,12 @@ export const useShareStep = ({ userId, stepId, journeyId, values }: UseShareStep
     await Promise.all([saveLastUsedJourneyId(userId, journeyId), clearNewStepDraft(userId)])
     notifyStepCreated({ stepId, journeyId })
     hideModal()
-    showToast({ message: t('create.shareSucceeded'), variant: 'success' })
+    showToast({
+      message: isSavedPrivately
+        ? t('create.openLine.privateStep.saveSucceeded')
+        : t('create.shareSucceeded'),
+      variant: 'success',
+    })
   }
 
   const isFailureShown =
