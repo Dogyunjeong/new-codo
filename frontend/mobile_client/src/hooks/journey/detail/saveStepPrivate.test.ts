@@ -237,6 +237,38 @@ describe('saveStepPrivate', () => {
     expect(device.values.has(getNoteKey('switched'))).toBe(true)
   })
 
+  it('stops when the server keeps refusing, keeps the note and lets later saves through', async () => {
+    const refusal = Object.assign(new Error('refused'), { code: 'permission-denied' })
+    setStepPrivate.mockRejectedValue(refusal)
+    const saved = saveStepPrivate('step-1', false).catch(() => undefined)
+    await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS)
+    await saved
+
+    const attemptsUntilStop = setStepPrivate.mock.calls.length
+    await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS)
+
+    expect(setStepPrivate.mock.calls.length).toBe(attemptsUntilStop)
+    expect(device.values.has(getNoteKey('step-1'))).toBe(true)
+
+    setStepPrivate.mockResolvedValue(undefined)
+    await expect(saveStepPrivate('step-1', true)).resolves.toBeUndefined()
+  })
+
+  it('lets a save that waits behind the undo succeed once the phone is online again', async () => {
+    setStepPrivate.mockRejectedValue(new Error('offline'))
+    const failedSave = saveStepPrivate('step-1', false).catch(() => undefined)
+    await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS)
+    await failedSave
+
+    setStepPrivate.mockResolvedValue(undefined)
+    const nextSave = saveStepPrivate('step-1', false)
+    await vi.advanceTimersByTimeAsync(9_000)
+
+    await expect(nextSave).resolves.toBeUndefined()
+    expect(setStepPrivate).toHaveBeenLastCalledWith('step-1', false)
+    expect(device.values.has(getNoteKey('step-1'))).toBe(false)
+  })
+
   it('stops for a step that no longer exists', async () => {
     setStepPrivate.mockRejectedValue(new Error('Step not found'))
 

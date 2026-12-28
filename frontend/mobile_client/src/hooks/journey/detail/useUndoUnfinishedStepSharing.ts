@@ -4,14 +4,14 @@ import { undoUnfinishedStepSharing } from './saveStepPrivate'
 
 /** When someone signs in, makes the steps private whose sharing failed before the app was closed. */
 export const useUndoUnfinishedStepSharing = (isAuthenticated: boolean): void => {
-  useEffect(() => {
-    const userId = getSignedInUserId()
+  const userId = getSignedInUserId()
 
+  useEffect(() => {
     if (!isAuthenticated || !userId) {
       return
     }
 
     // The notes stay on the device, so the next start tries again.
     undoUnfinishedStepSharing(userId).catch(() => undefined)
-  }, [isAuthenticated])
+  }, [isAuthenticated, userId])
 }
