@@ -1,7 +1,7 @@
 import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
@@ -32,19 +32,22 @@ export const StepAudienceButton: React.FC<StepAudienceButtonProps> = ({
   const audience = t(`stepVisibility.audience.${isPrivate ? 'onlyYou' : 'everyone'}`)
 
   return (
-    <Pressable
-      testID={stepVisibilityTestIds.audienceButton}
-      onPress={() => onPress()}
-      accessibilityRole="button"
-      accessibilityLabel={t('stepVisibility.audience.buttonLabel', { audience })}
-      style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-    >
-      {isPrivate && (
-        <FontAwesome6 name="lock" size={10} color={theme.colors.primaryText} solid />
-      )}
-      <Text style={styles.audience}>{audience}</Text>
-      <FontAwesome6 name="chevron-down" size={10} color={theme.colors.primaryText} solid />
-    </Pressable>
+    // A wrapping row of React Native ignores the margins of what it centers, so this view takes them.
+    <View>
+      <Pressable
+        testID={stepVisibilityTestIds.audienceButton}
+        onPress={() => onPress()}
+        accessibilityRole="button"
+        accessibilityLabel={t('stepVisibility.audience.buttonLabel', { audience })}
+        style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+      >
+        {isPrivate && (
+          <FontAwesome6 name="lock" size={10} color={theme.colors.primaryText} solid />
+        )}
+        <Text style={styles.audience}>{audience}</Text>
+        <FontAwesome6 name="chevron-down" size={10} color={theme.colors.primaryText} solid />
+      </Pressable>
+    </View>
   )
 }
 

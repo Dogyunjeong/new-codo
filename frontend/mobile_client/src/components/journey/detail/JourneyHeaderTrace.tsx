@@ -2,7 +2,12 @@ import type { StepDetails } from '@base/shared-types'
 import React, { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
-import { getJourneyTraceRingTop, JourneyTrace, LineRing } from '../../line'
+import {
+  getJourneyTraceRingTop,
+  JOURNEY_TRACE_RING_ROOM,
+  JourneyTrace,
+  LineRing,
+} from '../../line'
 import { journeyTestIds } from '../journeyTestIds'
 
 interface JourneyHeaderTraceProps {
@@ -57,9 +62,8 @@ export const JourneyHeaderTrace: React.FC<JourneyHeaderTraceProps> = ({
 const RING_BUTTON_PADDING = 8
 
 const styles = StyleSheet.create({
-  // Room for the ring and 2px between it and the end of the line
   traceBesideRing: {
-    paddingRight: 34,
+    paddingRight: JOURNEY_TRACE_RING_ROOM,
   },
   ringButton: {
     position: 'absolute',

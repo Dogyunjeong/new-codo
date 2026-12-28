@@ -1,4 +1,4 @@
-export { getJourneyTraceRingTop } from './getJourneyTrace'
+export { getJourneyTraceRingTop, JOURNEY_TRACE_RING_ROOM } from './getJourneyTrace'
 export { JourneyTrace } from './JourneyTrace'
 export type { JourneyTraceProps } from './JourneyTrace'
 export { LineFold } from './LineFold'

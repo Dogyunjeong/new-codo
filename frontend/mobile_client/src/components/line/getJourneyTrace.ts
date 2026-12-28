@@ -151,6 +151,9 @@ export const getJourneyTraceHeight = (stepsCount: number) => {
   return TRACE_HEIGHT
 }
 
+/** Room right of the short line for a ring of 32px, and 2px between the two. */
+export const JOURNEY_TRACE_RING_ROOM = 34
+
 /**
  * The `top` of a LineRing beside the trace, measured from the top of the trace.
  * It levels the ring with the last step, where the dotted end runs into it.

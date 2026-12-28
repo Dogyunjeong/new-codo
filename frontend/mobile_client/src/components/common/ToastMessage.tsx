@@ -5,8 +5,10 @@ import { useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { testIds } from '../../constants/testIds'
 import { Theme } from '../../constants/theme'
+import { useIsKeyboardVisible } from '../../hooks/useIsKeyboardVisible'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { getToastBottom } from './toastBottom'
 import { createToastStyles } from './toastStyles'
 
 export type ToastVariant = 'success' | 'error' | 'info'
@@ -27,9 +29,6 @@ const ICON_NAMES: Record<ToastVariant, string> = {
 const FADE_DURATION_MS = 200
 const VISIBLE_DURATION_MS = 4000
 
-/** The height of AppTabBar without the safe area */
-const TAB_BAR_HEIGHT = 68
-
 /** react-native-web has no `Keyboard.metrics`; the browser moves the page itself. */
 const getKeyboardHeight = () => Keyboard.metrics?.()?.height ?? 0
 
@@ -40,6 +39,7 @@ export const ToastMessage: React.FC<ToastMessageProps> = ({ message, variant, on
   const isReducedMotion = useReducedMotion()
   const [opacity] = useState(() => new Animated.Value(0))
   const [keyboardHeight] = useState(getKeyboardHeight)
+  const isKeyboardVisible = useIsKeyboardVisible()
 
   useEffect(() => {
     const fadeSettings = {
@@ -73,7 +73,12 @@ export const ToastMessage: React.FC<ToastMessageProps> = ({ message, variant, on
       style={[
         styles.position,
         {
-          bottom: Math.max(TAB_BAR_HEIGHT, keyboardHeight) + insets.bottom + theme.spacing.lg,
+          bottom: getToastBottom({
+            isKeyboardVisible,
+            keyboardHeight,
+            safeAreaBottom: insets.bottom,
+            gap: theme.spacing.lg,
+          }),
         },
       ]}
     >

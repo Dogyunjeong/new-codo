@@ -4,7 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { getJourneyTraceRingTop, JourneyTrace, LineRing } from '../line'
+import {
+  getJourneyTraceRingTop,
+  JOURNEY_TRACE_RING_ROOM,
+  JourneyTrace,
+  LineRing,
+} from '../line'
 import { getMyJourneyTrace } from './getMyJourneyTrace'
 import { myJourneysTestIds } from './myJourneysTestIds'
 
@@ -51,6 +56,7 @@ const createStyles = (theme: Theme) =>
       pointerEvents: 'box-none',
       minHeight: 28,
       marginTop: theme.spacing.lg,
+      paddingRight: JOURNEY_TRACE_RING_ROOM,
     },
     ring: {
       position: 'absolute',

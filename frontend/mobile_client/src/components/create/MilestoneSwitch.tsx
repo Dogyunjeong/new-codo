@@ -1,16 +1,19 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Switch, Text, View } from 'react-native'
+import { Platform, StyleSheet, Switch, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { createTestIds } from './createTestIds'
+import { getMilestoneSwitchSize } from './milestoneSwitchSize'
 
 interface MilestoneSwitchProps {
   isMilestone: boolean
   onChangeMilestone: (isMilestone: boolean) => void
   isDisabled: boolean
 }
+
+const switchSize = getMilestoneSwitchSize({ os: Platform.OS, version: Platform.Version })
 
 /** The page background is white in light mode, but would hide the thumb in dark mode. */
 const getSwitchedOffThumbColor = (theme: Theme) => {
@@ -49,6 +52,7 @@ export const MilestoneSwitch: React.FC<MilestoneSwitchProps> = ({
         trackColor={{ false: theme.colors.border, true: theme.colors.primary }}
         thumbColor={isMilestone ? theme.colors.onPrimary : getSwitchedOffThumbColor(theme)}
         ios_backgroundColor={theme.colors.border}
+        style={switchSize}
         {...browserColors}
       />
     </View>
