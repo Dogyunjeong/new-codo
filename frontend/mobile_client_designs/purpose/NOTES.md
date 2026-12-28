@@ -100,18 +100,19 @@ All sizes are in points and come from the mockups. The line is decoration: scree
 ### Other components
 | Component | Status | What is needed | Used on |
 |---|---|---|---|
-| `step-line/WithYouButton` | Being built | At least 44 high, heart 18, filled when on, no number. The cards in Profile and Discover (`StepReactionCounts`) still show the number to everyone; whether to hide it is open in Decisions | Home, Step |
+| `step-line/WithYouButton` | Being built | At least 44 high, heart 18, filled when on, no number. The cards in Profile and Discover (`StepReactionCounts`) still show the number to everyone. **Still open; one switch**: `WithYouPeople` and `StepReactionCounts` are the only two places that show it | Home, Step |
 | Who is with the author | Being built (`WithYouPeople`) | Faces and one line of words. Own step: names and number. Others' step: names, no number | Journey, Step |
 | `StackedAvatars` | Being built | Up to 3 faces of 24, overlapping by 8, 2 ground ring outside the face. `Avatar`'s own border is drawn inside it (`M/components/common/Avatar.tsx:21-26` has the sizes) | Home, Journey, Step, My Journeys |
 | Who related | Being built (`RelatedPeopleRow`), list of several new | One person: open their step. Several: a `BottomSheet` with one row per step | All but Next Step |
-| Relate | Change `M/components/cards/StepRelateButton.tsx` (24 high pill today) | Outline, 44 high on Home. Full width, 48 on Step: primary, but outline when the step is a Down Moment. `Button` already has these looks | Home, Step |
+| `StepLineActions` (Relate, I'm With You, comments, save) | Being built | Relate: outline, 44 high on Home. Full width, 48 on Step: primary, but outline when the step is a Down Moment | Home, Step |
+| `PreviousStepRow`, `YourLastStepRow`, `StepAuthorRow`, `StepEntryRow`, `StepGapText`, `InspiredByRow`, `NextStepPrompt`, `NextStepRow` | Being built in `step-line/` | Use these rows; do not write new ones in the screens | All five |
 | `StepAudienceButton`, `StepVisibilitySheet`, `PrivateStepMark` | Being built | In a private journey only the mark, no choice | Next Step, Step, Journey, My Journeys, Home |
 | `StepDateSheet` | Being built | Cells 44, circle 36, no days to come | Next Step |
 | Text styles | `StepContent` sizes being built, the rest new in `M/constants/theme.ts:100-115` | Regular 16/24, 18/24, 18/28 and 20/28. Today screens write the numbers themselves. Colours need no additions | All five |
 | Photos | Change `M/components/cards/StepPhotos.tsx` | One photo 192 high, two beside each other 96 high, 8 apart | Home, Journey, Step |
 | `ScreenHeader` | Change (`M/components/common/ScreenHeader.tsx:85-94`) | The title is plain text, 50–70% wide. Needed: a title that can be pressed (journey name on Step, face and name on someone else's Journey), about 294 wide | Journey, Step |
 | Home tabs | Change `M/components/feed/HomeFeedTabs.tsx` | Only For You and Following, as underlined tabs (`UnderlineTabRow` is ready). Categories stay in Discover | Home |
-| `JourneyActivityBadge`, `BottomSheet`, `ConfirmDialog`, `EmptyState`, `ErrorState`, `SkeletonBlock`, `Toast`, `SectionBand` | Ready | The badge stands at the right edge of the journey's name, as drawn on Journey and My Journeys. Skeletons need the shape of the line | All five |
+| `JourneyActivityBadge`, `BottomSheet`, `ConfirmDialog`, `EmptyState`, `ErrorState`, `SkeletonBlock`, `Toast`, `SectionBand` | Ready | The badge stands beside the journey's name. Skeletons need the shape of the line | All five |
 
 After the switch, check who still uses `ShareBar`, `MyJourneyCard` and `JourneyCoverImage` and delete what nobody does. `StepTimelineCard` stays: Profile uses it. Journey covers stay in Discover, so the cover must still be kept up.
 
@@ -121,54 +122,60 @@ Being built in `common.stepLine`, `stepVisibility` and `stepDate`: gaps, "What h
 - **Next Step**: titles "Next Step" and "First Step" (today "New Journey Step", `M/i18n/locales/en/create.ts:2`), "Where are you starting from?", "What did you do with it?", "What happened for you?" after a Down Moment, "The rest is optional.", "Hard days belong here too.", "Save" instead of "Share" when only you can see it, "Couldn't share your step. Your words are still here."
 - **My Journeys** instead of "My Journey" (`common.ts:16`, `myJourneys.ts:2`).
 - **Journey**: "Only you can see this journey", "7 more steps over 12 days", "Where does this journey belong?" with "Not Now". **Step**: "This is where Emma is now."
-- **Milestone or Turning point**: the mockups say "Turning point", the text being built says "Milestone". The app keeps Milestone until the owner decides.
+- **Milestone or Turning point**: still open, and only a change of text (`common.stepLine.meta.milestone`, `create.ts`, the card badge). Until the owner decides, the app's word, Milestone.
 
 ## Data
-### Private steps: the model
-| Choice | What it means | Example |
+Written against the types and calls the data layer team is building (`T/steps/StepLine.type.mts`, `StepDetails.type.mts`, `T/journeys/OwnJourney.type.mts`, `M/services/`). All uncommitted and still changing.
+
+**Private steps:** `isStepPrivate` on the stored step is the author's choice, and `isPrivate` decides who can read: true when the journey or the step is private. I would keep this model. Every query and rule already filters on `isPrivate`, and with one field alone a journey made private and public again would publish its hidden steps. Careful with the name: on `StepDetails`, `isPrivate` means only this step; for the journey, read `journey.isPrivate`.
+
+### What serves what
+| Call | Fields | Screen elements |
 |---|---|---|
-| **A second field on the step (my pick, and what is being built)** | `isStepPrivate` is the author's choice. `isPrivate` stays the only thing that decides who can read: true when the journey or the step is private | Alex hides one step in a public journey: `isStepPrivate: true`, `isPrivate: true`. Opening the journey later leaves it hidden |
-| Only `isPrivate` | No new field, but nobody knows why a step is hidden | Alex makes the journey private and public again: the hidden step is published |
-| A separate collection | Hidden steps never touch public queries | Every read, comment, like and delete is written twice |
+| `FeedService.getForYouStories`, `getFollowingStories` | `StepStory`: the step, `previousStep`, `outcome`, `inspiredBy.authorDisplayName` | Home: story, step before, inspired by, who related |
+| `PostService.getOwnLastStep` | `StepStory` or null | Home: your own journey on top |
+| `PostService.getOwnStepsAround(journeyId, day)` | `previousStep`, `nextStep` | Next Step: your last step above the text, and both dates in `StepDateSheet` |
+| `PostService.createStep` | New `isPrivate`, `happenedAt`; returns the saved step | Next Step: audience, date |
+| `PostService.getJourneyLine` | `JourneyLineStep[]`, first step first: `outcome`, `likedBy` | Journey: line, fold, short line, just added. The last item is where the author is now |
+| `PostService.getStepOnLine` | `StepOnLine`: adds `previousStep`, `nextStep` | Step: everything but comments. `nextStep` null: "This is where Emma is now" |
+| `PostService.getStepsInspiredBy` | `StepDetails[]` | Home, Journey, Step: the list when several people related |
+| `PostService.setStepPrivate` | | Journey, Step: change who sees a step |
+| `ProfileService.getOwnJourneys` | `latestSteps` (12), `lastStep`, `latestAnswer`, `activity` | My Journeys: line, last step, who is with you, who related, badge |
 
-The first one wins because every query and rule already filters on `isPrivate`. Stored totals on the journey and the user always leave out `isStepPrivate` steps. Owners get their own totals by adding their private steps when reading (`DL/ownPrivatePosts.mts`, being built).
+### Missing for a screen
+| Screen | Gap | What I would do |
+|---|---|---|
+| Home | `getOwnLastStep` takes the step shared last, "whatever day it is about". After adding a step from May, Home says "Your last step, May 13" while Journey ends with June | Sort by `happenedAt`. The data team has taken this over |
+| Home | `StepStory` has no `nextStep`, so a back-dated story would get the dotted end although the journey goes on | Add `isLastStep` (the step's `journey` holds no last date to compare with) |
+| Home | One journey per page only, as their comment says. Today's list compares step ids (`M/hooks/feed/homeFeedState.ts:36-46`) | Compare journey ids too, in the screen |
+| Home | For You also holds your own steps, so your journey can appear twice | Leave them out in the screen, and load on when a page holds nothing else (as `M/hooks/discover/loadDiscoverContent.ts` does) |
+| Home | Null from `getOwnLastStep` does not tell "no journey" from "journey without steps" | Ask `getJourneySummaries` only then |
+| Journey | `likedBy` is filled only for the owner; the type does not say so. Visitors get an empty list | Fine as drawn: show no row to visitors. Say it in the type |
+| My Journeys | `latestAnswer.ownStep` can be older than the 12 steps on the line, and `JourneyTrace` draws its curve only from the first dot | Draw the curve only when it is that first step; otherwise just the words |
+| My Journeys | `latestAnswer` needs `inspiredBy.authorId`, which old quotes lack, so old answers show on Step but not here | Accept, or fill it in with the backfill |
+| My Journeys | Nothing stores when you last looked, and `JourneyTrace` gives no position for the length of a long break | Show the latest answer whenever it came, and leave the length out at first. The mockup's width for it is drawn by hand, so its rule is uncertain |
+| Next Step, Journey | `notifyStepCreated()` passes nothing (`M/contexts/AddStepModalContext.tsx:16`), so Journey cannot open at the new step | Pass on the step that `createStep` returns |
+| Next Step | Drafts drop unknown fields (`M/hooks/create/parseNewStepDraft.ts:80-89`) | Keep `isPrivate` and `happenedAt` (see leaks) |
 
-### Where a private step could leak
-| Place | Today | Fix | Status |
-|---|---|---|---|
-| Saving the journey | Copies the journey's `isPrivate` onto every step, twice (`DL/journeyPostSync.mts:30-35`, `47-54`) | Leave `isStepPrivate` steps hidden in both passes | Change. **Most dangerous one** |
-| Creating a step | Rules demand the journey's privacy (`firestore.rules:366-373`), so a private step in a public journey is refused | `isPrivate == (journey.isPrivate \|\| isStepPrivate)` | Rules being built, saving (`DL/postSaving.mts:131`) to change |
-| Journey count, last date, `updatedAt`, newest photo | Every step moves them (`DL/journeyWithPost.mts:47-52`) | Write nothing to the journey for a private step. Active / Ongoing and the order in Discover follow from the last date | Change |
-| Count again after deleting or moving | Reads all own steps (`DL/journeyWithoutPost.mts:14-47`, `65-76`) | Leave private ones out. Deleting a private step must not lower the count (`DL/journeyPostRemoval.mts:38-45`) | Change |
-| Person's step count | +1 for every step (`DL/postSaving.mts:144-146`), also in private journeys today | No +1 for a private step. Steps in private journeys stay counted unless you decide otherwise | Change |
-| Sending again with another audience | Keeps the same step id | Compare old and new audience, then move the totals once | Change |
-| Someone's step quotes yours | Quotes copy up to 120 characters | Making a step private removes its quotes from public steps. **Quotes inside other people's private steps cannot be found or changed by the author**: remove them when that step is opened to others. A public step must not quote your own private one either; today only the journey's privacy is compared (`DL/postSaving.mts:112`) | `setStepPrivate` and rules being built; the rest to check |
-| Before and after, gap words, fold count, short line, who related | New | Visitors get them only from public steps, and a private answer tells the original author nothing. A hidden step must not leave a hole with words like "2 hidden" | Being built, needs a test |
-| Feeds, search, hashtags, comments, likes, saves, reports | Ask for public steps only, or need the right to read the step (`firestore.rules:472-473` for likes) | None. People who saved it stop seeing it. No notifications exist; leave private steps out when they come | Safe |
-| Share links | Step shows Share always (`M/components/feed/step-detail/StepDetailActions.tsx:46-51`); Journey looks only at the journey (`JourneyTimeline.tsx:65`) | Hide Share when `step.isPrivate` or `journey.isPrivate` | Change |
-| Photo addresses | The address opens the photo without rules (`storage.rules:5-7`) | Nobody new gets it, but whoever has it keeps it. Accept for now; the real fix is uploading the photo again | Open |
-| Drafts | Unknown fields are dropped (`M/hooks/create/parseNewStepDraft.ts:80-89`) | Keep audience and date. When the audience cannot be read, use Only you | Change |
-| Backfill and seed scripts | Count every step (`scripts/firestore/shared/countRealDocuments.mjs:13`, `50-61`) | Leave out `isStepPrivate`, or the next run leaks all totals again. They keep the old cover when no public photo is left, so they do not repair a cover that shows a hidden step. **Hiding a step must clear or replace the cover**, as deleting one does (`DL/journeyWithoutPost.mts:73-75`) | Counts being built, cover to check |
+"Where does this journey belong?" can use today's fields: ask once after the first step when the category is `other`, which is also what "never asked" is stored as (`DL/FirestoreProfileController.mts:167`).
 
-### Everything else
-| Item | Fields, queries, rules, indexes | Status | Used on |
-|---|---|---|---|
-| Day it happened | `happenedAt: Timestamp` on `posts`. Journeys sort by it, feeds stay on `createdAt`. `lastStepAt` becomes the latest `happenedAt`; an older photo must not replace the cover. Rule: not more than a day ahead | Being built, saving to change | All five |
-| Copy of old data | `happenedAt = createdAt`. Firestore leaves out documents without the sorted field, so this has to run before queries sort by it | Being built in `scripts/firestore/backfill/` | All five |
-| Step before and after | `getStepOnLine`, `getOwnStepsAround`: one step on each side. Indexes `(isPrivate, journeyId, happenedAt)` and `(userId, journeyId, happenedAt)`, with `createdAt` as second sort. The emulator does not check indexes, so missing ones show up only on a real project | Being built | Home, Next Step, Step |
-| Home stories | `getForYouStories`, `getFollowingStories` give `StepStory` with `previousStep` and `outcome`. One extra query per story, up to 20 a page | Being built | Home |
-| One story per journey | Within a page by the service. **Across pages by the screen**: today it compares step ids only (`M/hooks/feed/homeFeedState.ts:36-46`), it needs journey ids | Change | Home |
-| Own last step | `getOwnLastStep`. Sort it by `happenedAt`, not by time of sharing. Otherwise, after adding a step from May, Home says "your last step" about May while Journey ends elsewhere | Change | Home |
-| Who related | `posts` with `isPrivate == false` and `inspiredFromPostId in [up to 30 ids]`, newest first; without the author's own steps and blocked people. New index `(isPrivate, inspiredFromPostId, createdAt)`. No stored count: other people would have to write to the author's step | Being built | All but Next Step |
-| Who is with the author, name in "Inspired by" | `posts/{id}/likes`, newest 3, plus their profiles (`likedBy`). One query per step: on a long journey load it only for steps in view, or once the fold opens. `authorDisplayName` is looked up when reading, never stored | Being built | Home, Next Step, Journey, Step |
-| Own journeys | `getOwnJourneys`: last 12 steps, last step, latest answer. The index `(userId, journeyId, createdAt)` exists | Being built | My Journeys |
-| Category after the first step | `category` is always filled; "never asked" is stored as `other` (`DL/FirestoreProfileController.mts:167`). Ask once, after the first step, when it is `other` | Ready | Journey |
-| Changing the audience later | `setStepPrivate` | Being built. **No mockup shows where**: put "Who can see it?" in the menu of your own step | Journey, Step |
-| Open the journey after sharing | `notifyStepCreated()` tells nothing about the new step (`M/contexts/AddStepModalContext.tsx`). It needs the step and journey id | Change | Next Step, Journey |
+### Leaks that may be overlooked
+Not repeated here: feeds, search, explore, saved steps, journey count, last date, cover, profile step count, quotes in "Inspired by", step before and after. The team knows those.
 
-No Cloud Functions exist (`firebase.json` has only Firestore, Storage and emulators) and none are needed.
+| Place | What happens | Fix |
+|---|---|---|
+| **Saving a journey** | Copies the journey's `isPrivate` onto every step, twice (`DL/journeyPostSync.mts:30-35`, `47-54`; not changed yet). With the new rules one hidden step makes the write fail, so a public journey could not even be renamed. Without them it would publish the step | Write `journey.isPrivate \|\| isStepPrivate` in both passes |
+| **Opening a journey** | A step in it may quote another step of yours that stays hidden. The new rules skip this check on purpose and leave it to the app | Remove such quotes before opening |
+| **Quotes in other people's private steps** | You cannot find or change them. When their step opens, your hidden words appear | Check the quoted step again when a step or journey opens |
+| **Drafts** | A saved draft forgets "Only you" and is then shared with everyone | Keep the field. When it cannot be read, choose Only you |
+| **Sending again** after a lost answer, with another audience | Same step id, but totals were moved for the old audience | Compare saved and new audience, move totals once |
+| Share | Step always offers it (`M/components/feed/step-detail/StepDetailActions.tsx:46-51`), Journey checks only the journey (`JourneyTimeline.tsx:65`) | Hide it when `step.isPrivate` or `journey.isPrivate` |
+| Journey's `updatedAt` | Anyone can read it on a public journey, so it tells that something was added | Do not touch it for a private step |
+| Photo address | Works without rules (`storage.rules:5-7`): whoever opened the step before keeps the photo | Accept, or upload the photo again when hiding |
+| Fold, gaps, "First step" | Safe with their calls, as long as screens count what they received and never `stepsCount` minus shown | No text such as "2 hidden" |
+| Comments, likes, reports; notifications | Safe: reading them needs the right to read the step. Notifications do not exist | Leave private steps out when they come |
 
-**Going live, in this order:** indexes, copy of old data, then rules together with the app. The new rule demands `happenedAt`, so **an app that is not updated can no longer share a step**.
+**Going live, in this order:** indexes, backfill, then rules together with the app. Before the backfill, old steps have no `happenedAt`: "step before" stays empty and they look like first steps. The new rules demand the field, so **an app that is not updated can no longer share a step**. The emulator does not check indexes; missing ones show only on a real project.
 
 ## Screen by screen
 "Not ready" means a part above is still being built, or new.
@@ -214,10 +221,7 @@ No Cloud Functions exist (`firebase.json` has only Firestore, Storage and emulat
 |---|---|---|---|
 | Name, badge, last step | Row, `JourneyActivityBadge` | `OwnJourney.lastStep` | Not ready |
 | Short line and ring | `JourneyTrace`, `LineRing` | `latestSteps` | Not ready |
-| Length of a long break above the line | Text over `JourneyTrace` | Same days | New. The mockup's width for it is drawn by hand, so the rule is uncertain |
-| Who answered | Grey curve and one line | `latestAnswer` | Not ready |
-
-"Since you last looked" cannot be told: nothing stores when you last looked. The first version shows the latest answer, whenever it came. Empty, loading and error can use existing parts.
+| Who related, empty, loading, error | Grey curve and one line; existing parts | `latestAnswer` | Not ready; the states are |
 
 ### Without Inspiration Chain and Hero Journey
 | In the mockups | Until then |
@@ -228,19 +232,17 @@ No Cloud Functions exist (`firebase.json` has only Firestore, Storage and emulat
 | New "Start a Journey" screen (not one of the five) | Keep `/journey-form` |
 
 ## Build order
-1. **Private steps, all layers**: types, rules, saving, journey sync, counts, scripts, tests. The audience button must not appear in any screen before this is done.
+1. **Private steps, all layers**: types, rules, saving, journey sync, drafts, counts, scripts, tests. The audience button must not appear in any screen before this is done.
 2. **At the same time**: line components, text styles, header, copy, and a new native build.
-3. **Day it happened**: old data, indexes, steps before and after.
-4. **People**: who related, who is with the author, names.
-5. **Screens**: Next Step first, because it creates the new data; Home and Step; Journey and My Journeys. Then delete the unused parts.
+3. **Day it happened** (backfill, indexes, steps before and after), then **people** (who related, who is with the author, names).
+4. **Screens**: Next Step first, because it creates the new data; Home and Step; Journey and My Journeys. Then delete the unused parts.
 
-**Can be built before the data is ready:** all line components, gap words, Journey oldest first with its fold, the badge, two tabs on Home, one story per journey, Relate and I'm With You without names, Milestone, the category question.
-
+**Can be built before the data is ready:** all line components, gap words, Journey oldest first with its fold, the badge, two tabs on Home, one story per journey, Relate and I'm With You without names, Milestone, the category question.<br>
 **Has to wait:** audience and "Only you" marks, the date, who related, the names of those with you, My Journeys' last private step.
 
 **Chosen here, easy to change**
 1. *Changing who sees an existing step* is in the menu of your own step: open yesterday's step, tap the menu, choose Only you. The other way would be to delete the step and write it again.
-2. *A back-dated step in the feed* shows the day it happened ("May 13"), not when it was shared ("2h ago"). A story that is not the journey's last step has no dotted end.
+2. *A back-dated step in the feed* shows the day it happened ("May 13"), not when it was shared ("2h ago"). The dotted end stands only below a journey's last step.
 
 ## Later
 
