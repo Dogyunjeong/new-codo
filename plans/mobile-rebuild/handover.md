@@ -22,7 +22,7 @@ deployed. Appearance and Remove Photo are not built.
    My Journeys (`03fdb82`), Home and Step (`9df96ec`). Guide: `plans/mobile-rebuild/open-line.md`.
 2. Run the tests that are still owed, listed below.
 3. Finish part 10 and open a draft pull request.
-4. Check the app on a phone, then go live. Both lists are below.
+4. Check the app on a real phone (the simulators are done, see "Phone check"), then go live. Both lists are below.
 
 ### Tests still owed
 
@@ -142,12 +142,34 @@ cd test/api-tests && yarn test:firestore
 | Mobile unit tests | 644 of 644 pass |
 | Web browser tests | All 251 pass at least once on this code. In the last full run 247 passed; the other 4 (`blockedPeople`, `connectionErrors` twice, `profileViewOwn`) failed because of the tests, were fixed and then passed repeatedly. 6 screenshot tests only run with `E2E_SCREENSHOT_FOLDER` |
 
-Not tested: the app on an iOS or Android device or simulator. iOS needs `pod install`
-and a new build first.
+## Phone check on 2026-12-28
+
+A new build of the app was tried by hand in the iPhone 18 Pro simulator (iOS 27.2) and an Android 16 emulator, against the
+local Firebase emulators: sign-in, Home, Next Step, Journey, Step and My Journeys, light and dark. Both work.
+
+What the iOS build needs since Xcode 27, all in `frontend/mobile_client/ios`:
+
+- `Podfile` raises pods that ask for a too old iOS version, and compiles `fmt` as C++17.
+- `SceneDelegate.swift`: apps built for iOS 27 crash at launch without one. Expo 53 does not bring it, so
+  `expo prebuild` would remove it. Look at this again when Expo is updated.
+- Build for the simulator with a signature (Xcode's default). Without one the keychain fails, and nobody can log in.
+
+On Android, photos of the local storage emulator only show after `adb reverse tcp:9199 tcp:9199`.
+
+Left as they are:
+
+- [ ] Numbers have no separators: "1000043" instead of "1,000,043" ("I'm With You" and the lines below it).
+- [ ] The app icon is still Expo's placeholder on both phones.
+- [ ] Android: changing between light and dark while Next Step is open leaves white status icons on white.
+- [ ] Small differences from the mockups: the badge follows the journey's name instead of standing at the right; "New Journey"
+      has a plus icon; the dotted end on Home starts above Relate instead of below.
+
+Not tried: a real phone, the camera, VoiceOver and TalkBack, large text, Google and Apple login, a release build, and
+opening a link while the app is closed (the development build catches it first).
 
 ## Private steps: failed saves
 
-Checked with unit and Firestore tests, never on a phone. All three points found on 2026-12-28 are fixed:
+Checked with unit and Firestore tests, and in both simulators. All three points found on 2026-12-28 are fixed:
 
 - [x] A late share could make a step public after its undo (`1baa53d`): making a step private now always
       changes the post, so the server refuses the late write.
@@ -161,7 +183,7 @@ Paths without a test:
 - Starting the app or signing in with a note on the device (`useUndoUnfinishedStepSharing.ts`). The function it
   calls is tested, but not that `app/_layout.tsx` calls it at the right time.
 - Two real phones that change the same step. The tests stand in for the second phone.
-- Losing the connection or closing the app while sharing, on a real phone.
+- Losing the connection or closing the app while sharing, on a real phone. Both were tried in the simulators.
 
 ## Known problems
 
