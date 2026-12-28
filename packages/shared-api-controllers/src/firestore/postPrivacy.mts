@@ -5,6 +5,7 @@ import { isJourneyPrivate } from './journeyMappers.mts';
 import { getPostFromServer } from './postLookups.mts';
 import { findPostsWithPrivateQuote } from './quotedPosts.mts';
 import { removeQuotesOf } from './quoteRemoval.mts';
+import { QuotesNotRemovedError } from './quotesNotRemovedError.mts';
 import { isSameVersion, startOverWhenStepChanged, StepChangedError } from './stepChangedError.mts';
 import { readPostWithTotals, saveAuthorTotals, saveJourneyTotals } from './stepTotals.mts';
 import type { Journey, ProgressPost } from './types.mts';
@@ -18,7 +19,16 @@ export const isPostPrivate = (
 interface PostPrivacy {
   isStepPrivate: boolean;
   isPrivate: boolean;
+  /** The try that opens the post. A private post has none. */
+  sharingId?: string;
   isQuoteRemoved?: boolean;
+}
+
+interface LookedUpPost {
+  post: ProgressPost;
+  otherPosts: OtherCountedPosts;
+  /** The post changed while this was saving it, so it had to look again. */
+  isStartedOver: boolean;
 }
 
 const getOwnPost = async (ctx: FirestoreContext, postId: string): Promise<ProgressPost> => {
@@ -47,24 +57,72 @@ const refuseLateSharing = (
   transaction.update(doc(ctx.db, 'posts', post.id), { updatedAt: new Date() });
 };
 
+/**
+ * The author shares a step that is open already, which another phone may not show yet. The
+ * last try owns the step from then on, so that undoing the one before leaves it open.
+ *
+ * When another try opened it only while this one was on its way, nobody can tell which is the
+ * last. Then this one fails, rather than be saved as part of a try that may be undone.
+ */
+const takeOverSharing = (
+  ctx: FirestoreContext,
+  transaction: Transaction,
+  post: ProgressPost,
+  { sharingId, lookedUp }: { sharingId: string | undefined; lookedUp: LookedUpPost },
+): void => {
+  // Also when this transaction runs again because its own answer got lost.
+  if (post.sharingId === sharingId) {
+    return;
+  }
+
+  const wasOpenBefore = !lookedUp.isStartedOver && lookedUp.post.isStepPrivate !== true;
+
+  if (!wasOpenBefore || lookedUp.post.sharingId !== post.sharingId) {
+    throw new Error('The step was shared in another way meanwhile');
+  }
+
+  transaction.update(doc(ctx.db, 'posts', post.id), {
+    sharingId: sharingId ?? deleteField(),
+    updatedAt: new Date(),
+  });
+};
+
+/**
+ * Leave a post open that another try opened. It changes all the same, because the try that is
+ * undone may still be on its way, and would take the post over.
+ */
+const keepPostOpen = async (ctx: FirestoreContext, lookedUpPost: ProgressPost): Promise<void> =>
+  runTransaction(ctx.db, async (transaction) => {
+    const { post } = await readPostWithTotals(ctx, transaction, lookedUpPost);
+
+    if (!post || !isSameVersion(post, lookedUpPost)) {
+      throw new StepChangedError();
+    }
+
+    refuseLateSharing(ctx, transaction, post);
+  });
+
 /** Save who can read a post, together with the totals that count it from then on, or no longer. */
 const savePostPrivacy = async (
   ctx: FirestoreContext,
-  lookedUpPost: ProgressPost,
-  otherPosts: OtherCountedPosts,
+  lookedUp: LookedUpPost,
   toPrivacy: (journey: Journey | null) => PostPrivacy,
-): Promise<void> =>
-  runTransaction(ctx.db, async (transaction) => {
+): Promise<void> => {
+  const { post: lookedUpPost, otherPosts } = lookedUp;
+
+  return runTransaction(ctx.db, async (transaction) => {
     const { post, journey, author } = await readPostWithTotals(ctx, transaction, lookedUpPost);
-    const { isQuoteRemoved, ...privacy } = toPrivacy(journey);
+    const { isQuoteRemoved, sharingId, ...privacy } = toPrivacy(journey);
     const { isPrivate, isStepPrivate } = privacy;
 
     // Also when this transaction runs again because its own answer got lost.
     if (post?.isPrivate === isPrivate && (post.isStepPrivate ?? false) === isStepPrivate) {
       if (isStepPrivate) {
         refuseLateSharing(ctx, transaction, post);
+        return;
       }
 
+      takeOverSharing(ctx, transaction, post, { sharingId, lookedUp });
       return;
     }
 
@@ -75,6 +133,7 @@ const savePostPrivacy = async (
     const change = { before: post, after: { ...post, ...privacy } };
     transaction.update(doc(ctx.db, 'posts', post.id), {
       ...privacy,
+      sharingId: sharingId ?? deleteField(),
       ...(isQuoteRemoved && { inspiredBy: deleteField() }),
       updatedAt: new Date(),
     });
@@ -87,28 +146,54 @@ const savePostPrivacy = async (
       saveAuthorTotals(ctx, transaction, author, change);
     }
   });
+};
 
-const makePostPrivate = async (ctx: FirestoreContext, postId: string): Promise<void> => {
-  await startOverWhenStepChanged(async () => {
+/**
+ * Throws a QuotesNotRemovedError when the post is private, but its words are still quoted.
+ * Leaves the post open when `isKeptOpen` says so about the post as it is stored now.
+ */
+const makePostPrivate = async (
+  ctx: FirestoreContext,
+  postId: string,
+  isKeptOpen: (post: ProgressPost) => boolean = () => false,
+): Promise<void> => {
+  const isPostPrivateNow = await startOverWhenStepChanged(async (isStartedOver) => {
     const post = await getOwnPost(ctx, postId);
-    const otherPosts = await loadOtherCountedPosts(ctx, post);
 
-    await savePostPrivacy(ctx, post, otherPosts, () => ({ isStepPrivate: true, isPrivate: true }));
+    if (isKeptOpen(post)) {
+      await keepPostOpen(ctx, post);
+      return false;
+    }
+
+    const otherPosts = await loadOtherCountedPosts(ctx, post);
+    await savePostPrivacy(ctx, { post, otherPosts, isStartedOver }, () => ({
+      isStepPrivate: true,
+      isPrivate: true,
+    }));
+    return true;
   });
 
   // Also when it was private before, because an earlier try can have stopped right here.
-  await removeQuotesOf(ctx, [postId]);
+  if (isPostPrivateNow) {
+    await removeQuotesOf(ctx, [postId]).catch((error: unknown) => {
+      throw new QuotesNotRemovedError(error);
+    });
+  }
 };
 
-const openPost = async (ctx: FirestoreContext, postId: string): Promise<void> =>
-  startOverWhenStepChanged(async () => {
+const openPost = async (
+  ctx: FirestoreContext,
+  postId: string,
+  sharingId: string | undefined,
+): Promise<void> =>
+  startOverWhenStepChanged(async (isStartedOver) => {
     const post = await getOwnPost(ctx, postId);
     const [otherPosts, postsWithPrivateQuote] = await Promise.all([
       loadOtherCountedPosts(ctx, post),
       findPostsWithPrivateQuote(ctx, [post]),
     ]);
 
-    await savePostPrivacy(ctx, post, otherPosts, (journey) => {
+    await savePostPrivacy(ctx, { post, otherPosts, isStartedOver }, (journey) => {
       if (!journey) {
         throw new Error('Journey not found');
       }
@@ -118,6 +203,7 @@ const openPost = async (ctx: FirestoreContext, postId: string): Promise<void> =>
       return {
         isStepPrivate: false,
         isPrivate,
+        sharingId,
         isQuoteRemoved: !isPrivate && postsWithPrivateQuote.has(postId),
       };
     });
@@ -125,16 +211,34 @@ const openPost = async (ctx: FirestoreContext, postId: string): Promise<void> =>
 
 /**
  * Keep one step of the signed-in user to themselves, or open it again to everyone who can
- * see its journey. Safe to repeat.
+ * see its journey. Safe to repeat. Opening it stores `sharingId`, so that `undoPostSharing`
+ * can take back this one try.
  */
 export const setPostPrivate = async (
   ctx: FirestoreContext,
   postId: string,
   isStepPrivate: boolean,
+  sharingId?: string,
 ): Promise<void> => {
   if (isStepPrivate) {
     return makePostPrivate(ctx, postId);
   }
 
-  return openPost(ctx, postId);
+  return openPost(ctx, postId, sharingId);
 };
+
+/**
+ * Make a post private again because the try to open it with this id failed, as far as the app
+ * knows. A post that is open for another reason stays open: its author decided that later,
+ * such as on another phone. Safe to repeat.
+ */
+export const undoPostSharing = async (
+  ctx: FirestoreContext,
+  postId: string,
+  sharingId: string,
+): Promise<void> =>
+  makePostPrivate(
+    ctx,
+    postId,
+    (post) => post.isStepPrivate !== true && post.sharingId !== sharingId,
+  );

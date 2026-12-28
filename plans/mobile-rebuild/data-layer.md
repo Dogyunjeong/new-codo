@@ -52,6 +52,7 @@ Fields in `posts/{id}`:
 | --- | --- |
 | `isPrivate` | Who can read the post. Always `journey.isPrivate \|\| isStepPrivate`. Every rule and every query for other people uses only this field. |
 | `isStepPrivate` | The author's choice for this one step. Missing means false. In `StepDetails` and `createStep` it is called `isPrivate`. |
+| `sharingId` | The try that opened the step, or shared it last while it was open. Missing on a private step and on one that was public from the start. |
 | `happenedAt` | When the step happened: the day the author picked, or else the moment of sharing. Required on new posts, and at most one day ahead. |
 | `createdAt` | When the step was shared. The same limits as for `happenedAt`. |
 
@@ -78,6 +79,7 @@ Methods in `frontend/mobile_client/src/services`:
 | `PostService.getStepsInspiredBy` | All public steps of others that a step inspired |
 | `PostService.createStep` | Takes `isPrivate` and `happenedAt` |
 | `PostService.setStepPrivate` | Makes a saved step private, or opens it again |
+| `FirestorePostController.createSharingId`, `undoStepSharing` | An id for one try to open a step, given to `setStepPrivate`, and the undo of that try only. `PostService` does not offer them yet |
 | `ProfileService.getOwnJourneys` | My Journeys, with the private steps |
 
 ## Report, block and usernames
@@ -114,10 +116,14 @@ Rules alone cannot close these. Cloud Functions that own the counts would.
 - [ ] The rules check a quote when it is written and when its author opens that one step, but not when a whole journey
       opens. All its posts open together, and that would take too many lookups. The app removes quotes of private and
       deleted steps then. A step that becomes private at that very moment can be missed.
-- [ ] `setStepPrivate(id, true)` fails when only the removal of quotes failed. The step is private by then, but
-      the app says it could not be saved. See "Private steps: open points" in `handover.md`.
+- [ ] When only the removal of quotes failed, `setStepPrivate(id, true)` and `undoStepSharing` throw a
+      `QuotesNotRemovedError`: the step is private by then. The app still has to count it as saved and to keep
+      trying. See "Private steps: open points" in `handover.md`.
 - [ ] When sharing a step fails on one phone and its author then shares it from another, the next start of the
-      first phone makes it private again. See the same place in `handover.md`.
+      first phone makes it private again. The data layer can tell the tries apart since 2026-12-28; the app has to
+      keep one note per try, with the step id and its `sharingId`, and call `undoStepSharing`. A new try must not
+      replace the note of an earlier one that is not undone yet. A note without a `sharingId` is from before: undo it
+      with `setStepPrivate(id, true)`. See the same place in `handover.md`.
 - [ ] `getStepsByJourney` has no caller in the mobile app any more, only tests.
 - [ ] The rules cannot check a quote of a step that does not exist, so its author and words can be made up.
 

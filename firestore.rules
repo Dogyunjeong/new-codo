@@ -367,6 +367,13 @@ service cloud.firestore {
         return request.resource.data.get('isStepPrivate', false);
       }
 
+      // A random id, only ever compared, so there is nothing more to check.
+      function isSharingIdValid() {
+        return !('sharingId' in request.resource.data)
+          || (request.resource.data.sharingId is string
+            && request.resource.data.sharingId.size() <= 64);
+      }
+
       // Lists are sorted by these times, so another kind of value could break them, and a
       // time far ahead would stay on top. The day is for phones whose clock is ahead.
       function isTimeValid(time) {
@@ -409,6 +416,7 @@ service cloud.firestore {
           && isMomentValid()
           && isLinkUrlValid()
           && isStepPrivateAfterWrite() is bool
+          && isSharingIdValid()
           && isTimeValid(request.resource.data.happenedAt)
           && isTimeValid(request.resource.data.createdAt)
           && matchesOwnJourney(journeyAfterWrite())
@@ -432,6 +440,7 @@ service cloud.firestore {
           && (!('moment' in changed) || isMomentValid())
           && (!('linkUrl' in changed) || isLinkUrlValid())
           && (!('isStepPrivate' in changed) || isStepPrivateAfterWrite() is bool)
+          && (!('sharingId' in changed) || isSharingIdValid())
           && (!('happenedAt' in changed) || isTimeValid(request.resource.data.happenedAt))
           && (!('createdAt' in changed) || isTimeValid(request.resource.data.createdAt))
           && (!('inspiredBy' in changed) || isNewQuoteValid())

@@ -12,6 +12,12 @@ export interface ProgressPost extends Post {
   isPrivate: boolean;
   /** The author's own choice for this one step. Missing on old posts, which means false. */
   isStepPrivate?: boolean;
+  /**
+   * The try to open this step to others that did it, or the last one since. Undoing a try
+   * leaves the step alone when it names another one. Missing while the step is private, and
+   * on a step that was public from the start.
+   */
+  sharingId?: string;
   /** Missing on old posts until the backfill has run. */
   happenedAt?: Date;
   // Copied from the journey, so a post can be filtered and shown on its own

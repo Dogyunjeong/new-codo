@@ -3,9 +3,9 @@ import { fetchJourneyLine } from './journeyLine.mts';
 import { removePostFromJourney } from './journeyPostRemoval.mts';
 import { fetchOwnLastStep } from './ownLastStep.mts';
 import { fetchOwnInspiredPosts, fetchSavedPosts } from './ownPostQueries.mts';
-import { createPostId, getPostFromServer } from './postLookups.mts';
+import { createPostId, createSharingId, getPostFromServer } from './postLookups.mts';
 import { getPhotosNotInPost } from './postPhotos.mts';
-import { setPostPrivate } from './postPrivacy.mts';
+import { setPostPrivate, undoPostSharing } from './postPrivacy.mts';
 import { fetchPostsByJourney, fetchPostsByUser, loadVisiblePost } from './postQueries.mts';
 import { savePost } from './postSaving.mts';
 import { buildStepDetails, toStepDetails } from './stepDetails.mts';
@@ -116,10 +116,26 @@ export class FirestorePostController extends FirestoreBaseController {
   /**
    * Keep an own step to its author, or open it again to everyone who can see its journey.
    * Safe to repeat. Making it private also takes its words out of public steps that quote
-   * them, for good.
+   * them, for good. Give every try to open it its own `sharingId`, for `undoStepSharing`.
+   *
+   * Throws a QuotesNotRemovedError when the step is private, but those words are still stored.
    */
-  public setStepPrivate = async (stepId: string, isPrivate: boolean): Promise<void> =>
-    setPostPrivate(this.ctx, stepId, isPrivate);
+  public setStepPrivate = async (
+    stepId: string,
+    isPrivate: boolean,
+    sharingId?: string,
+  ): Promise<void> => setPostPrivate(this.ctx, stepId, isPrivate, sharingId);
+
+  /** An id for one try to open a step to others. Works without a connection. */
+  public createSharingId = (): string => createSharingId(this.ctx);
+
+  /**
+   * After a try to open a step failed, or its answer got lost: make the step private, unless
+   * its author opened it in another way since. Also stops the try when it arrives late.
+   * Throws a QuotesNotRemovedError like `setStepPrivate`.
+   */
+  public undoStepSharing = async (stepId: string, sharingId: string): Promise<void> =>
+    undoPostSharing(this.ctx, stepId, sharingId);
 
   /**
    * Which uploaded photos the saved step does not show; all of them when it was

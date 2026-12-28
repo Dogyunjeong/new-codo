@@ -456,3 +456,23 @@ describe('switching a journey that holds private steps', () => {
     await expectRefused(readAsReader(privatePosts[0]));
   });
 });
+
+describe.concurrent('the id of the try that opened a step', () => {
+  it('is up to the author, as a short text', async () => {
+    const [author, stranger] = await Promise.all([signInMember('author'), signInMember('stranger')]);
+    const step = await createPrivateStep(author);
+    const opened = { isStepPrivate: false, isPrivate: false };
+
+    await Promise.all(
+      [5, null, 'x'.repeat(65)].map((sharingId) =>
+        expectRefused(updateAs(author, step, { ...opened, sharingId })),
+      ),
+    );
+    await expectAllowed(updateAs(author, step, { ...opened, sharingId: 'try-1' }));
+    await expectRefused(updateAs(stranger, step, { sharingId: 'try-2' }));
+    await expectAllowed(updateAs(author, step, { sharingId: 'try-2' }));
+    await expectAllowed(
+      updateAs(author, step, { isStepPrivate: true, isPrivate: true, sharingId: deleteField() }),
+    );
+  });
+});

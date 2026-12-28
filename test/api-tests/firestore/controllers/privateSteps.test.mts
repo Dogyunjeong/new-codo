@@ -123,6 +123,43 @@ describe.concurrent('a private step', () => {
     await expect(reader.posts.getStep(id)).rejects.toMatchObject(permissionDenied);
   });
 
+  it('is only made private again by the undo of the try that opened it', async () => {
+    const [owner, reader] = await createUsers('owner', 'reader');
+    const { journeyId } = await createJourneyWithStep(owner);
+    const { id } = await owner.posts.createStep(stepRequest(journeyId, { isPrivate: true }));
+    const [firstTry, secondTry] = [owner.posts.createSharingId(), owner.posts.createSharingId()];
+    await owner.posts.setStepPrivate(id, false, firstTry);
+    await owner.posts.setStepPrivate(id, true);
+    await owner.posts.setStepPrivate(id, false, secondTry);
+
+    await owner.posts.undoStepSharing(id, firstTry);
+    expect(await reader.posts.getStep(id)).toMatchObject({ isPrivate: false });
+
+    await owner.posts.undoStepSharing(id, secondTry);
+    await expect(reader.posts.getStep(id)).rejects.toMatchObject(permissionDenied);
+    expect(await loadCounts(reader, { owner, journeyId })).toEqual({ inJourney: 1, ofUser: 1 });
+  });
+
+  it('stays private when a try to open it arrives after its undo', async () => {
+    const owner = (await createUsers('owner'))[0];
+    const { journeyId } = await createJourneyWithStep(owner);
+    const { id } = await owner.posts.createStep(stepRequest(journeyId, { isPrivate: true }));
+    const postRef = doc(owner.db, 'posts', id);
+
+    const lateSharing = runTransaction(
+      owner.db,
+      async (transaction) => {
+        await transaction.get(postRef);
+        await owner.posts.undoStepSharing(id, 'late');
+        transaction.update(postRef, { isPrivate: false, isStepPrivate: false, sharingId: 'late' });
+      },
+      { maxAttempts: 1 },
+    );
+
+    await expect(lateSharing).rejects.toThrow();
+    expect(await readStoredPost(owner, id)).toMatchObject({ isPrivate: true });
+  });
+
   it('stays private when its public journey is saved with another name', async () => {
     const [owner, reader] = await createUsers('owner', 'reader');
     const { journeyId, step: openStep } = await createJourneyWithStep(owner);

@@ -1,3 +1,4 @@
+import { QuotesNotRemovedError } from '@base/shared-api-controllers/firestore';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import FirestorePostController from '../../../../packages/shared-api-controllers/src/firestore/FirestorePostController.mts';
 import { stepRequest } from '../support/journeyWithStep.mts';
@@ -155,18 +156,36 @@ describe('making a step private', () => {
       changeBeforeEachRemoval(...answerIds.map((id) => () => hideAnswer(id)));
 
       await expect(posts.setStepPrivate('last', true)).rejects.toMatchObject({
+        name: 'QuotesNotRemovedError',
         code: 'permission-denied',
+        cause: { code: 'permission-denied' },
       });
       expect(getPost('last')).toMatchObject({ isPrivate: true, isStepPrivate: true });
       // Five tries met five changes, so one answer never got its turn.
       expect(getPost('f')).toMatchObject({ isPrivate: false });
     });
 
-    it('does not try again without a connection', async () => {
+    it('says without a connection that only the words are left, and removes them later', async () => {
       loseConnectionAfter(1);
 
-      await expect(posts.setStepPrivate('last', true)).rejects.toThrow('connection lost');
+      const failedTry = posts.setStepPrivate('last', true);
+      await expect(failedTry).rejects.toBeInstanceOf(QuotesNotRemovedError);
+      await expect(failedTry).rejects.toMatchObject({ cause: { message: 'connection lost' } });
+      expect(getPost('last')?.isPrivate).toBe(true);
       expect(getPost('a')).toHaveProperty('inspiredBy');
+
+      removeTransactionHooks();
+      await posts.setStepPrivate('last', true);
+      answerIds.forEach((id) => expect(getPost(id)).not.toHaveProperty('inspiredBy'));
+    });
+
+    it('fails with the plain error when the step itself could not be made private', async () => {
+      loseConnectionAfter(0);
+
+      const failedTry = posts.setStepPrivate('last', true);
+      await expect(failedTry).rejects.toThrow('connection lost');
+      await expect(failedTry).rejects.not.toBeInstanceOf(QuotesNotRemovedError);
+      expect(getPost('last')?.isPrivate).toBe(false);
     });
   });
 
@@ -376,5 +395,144 @@ describe('changing who can see a step', () => {
     await expect(posts.setStepPrivate('secret', false)).rejects.toMatchObject({
       code: 'permission-denied',
     });
+  });
+});
+
+describe('undoing one try to open a step', () => {
+  const quoteOfSecret = inspiredBy('secret', 'me');
+
+  it('makes the step private again when that try opened it', async () => {
+    await posts.setStepPrivate('secret', false, 'try-1');
+    expect(getPost('secret')).toMatchObject({ isPrivate: false, sharingId: 'try-1' });
+    storeStep('answer', { userId: 'other', createdAt: day(6), ...quoteOfSecret });
+    storeRightTotals();
+
+    await posts.undoStepSharing('secret', 'try-1');
+    expect(getPost('secret')).toMatchObject({ isPrivate: true, isStepPrivate: true });
+    expect(getPost('secret')).not.toHaveProperty('sharingId');
+    expect(getPost('answer')).not.toHaveProperty('inspiredBy');
+    expectDocumentsToAgree();
+  });
+
+  it('can be repeated when only the words were left', async () => {
+    await posts.setStepPrivate('secret', false, 'try-1');
+    storeStep('answer', { userId: 'other', createdAt: day(6), ...quoteOfSecret });
+    storeRightTotals();
+    loseConnectionAfter(1);
+    await expect(posts.undoStepSharing('secret', 'try-1')).rejects.toMatchObject({
+      name: 'QuotesNotRemovedError',
+    });
+
+    removeTransactionHooks();
+    await posts.undoStepSharing('secret', 'try-1');
+    expect(getPost('answer')).not.toHaveProperty('inspiredBy');
+  });
+
+  it('leaves a step that was made private and then opened by another try', async () => {
+    await posts.setStepPrivate('secret', false, 'try-1');
+    await posts.setStepPrivate('secret', true);
+    await posts.setStepPrivate('secret', false, 'try-2');
+    storeStep('answer', { userId: 'other', createdAt: day(6), ...quoteOfSecret });
+    storeRightTotals();
+    const post = getPost('secret');
+
+    await posts.undoStepSharing('secret', 'try-1');
+    expect(getPost('secret')).toEqual({ ...post, updatedAt: expect.any(Date) });
+    expect(getPost('answer')).toHaveProperty('inspiredBy');
+  });
+
+  it('leaves a step that was shared once more while it was open', async () => {
+    await posts.setStepPrivate('secret', false, 'try-1');
+    vi.advanceTimersByTime(60_000);
+    await posts.setStepPrivate('secret', false, 'try-2');
+    expect(getPost('secret')?.sharingId).toBe('try-2');
+
+    await posts.undoStepSharing('secret', 'try-1');
+    expect(getPost('secret')?.isPrivate).toBe(false);
+    expectDocumentsToAgree();
+  });
+
+  it('leaves a step that was public from the start, or was saved as public since', async () => {
+    await posts.undoStepSharing('last', 'try-1');
+    expect(getPost('last')?.isPrivate).toBe(false);
+
+    await posts.setStepPrivate('secret', false, 'try-1');
+    vi.advanceTimersByTime(60_000);
+    await posts.createStep(stepRequest('runs', { stepId: 'secret', isPrivate: false }));
+    await posts.undoStepSharing('secret', 'try-1');
+    expect(getPost('secret')?.isPrivate).toBe(false);
+  });
+
+  it('changes a step that is still private, so that the late try is refused', async () => {
+    const post = getPost('secret');
+    vi.setSystemTime(day(101));
+    await posts.undoStepSharing('secret', 'try-1');
+
+    expect(getPost('secret')).toEqual({ ...post, updatedAt: day(101) });
+  });
+
+  it('makes a step in a private journey private by itself', async () => {
+    await posts.setStepPrivate('swim', true);
+    await posts.setStepPrivate('swim', false, 'try-1');
+    await posts.undoStepSharing('swim', 'try-1');
+
+    expect(getPost('swim')).toMatchObject({ isPrivate: true, isStepPrivate: true });
+    expectDocumentsToAgree();
+  });
+
+  it.each([
+    ['its own try arrives', 'try-1', true],
+    ['another try arrives', 'try-2', false],
+  ])('looks again when %s meanwhile', async (_name, sharingId, isPrivate) => {
+    transactionHooks.beforeNext = async () => {
+      vi.advanceTimersByTime(60_000);
+      await posts.setStepPrivate('secret', false, sharingId);
+    };
+    await posts.undoStepSharing('secret', 'try-1');
+
+    expect(getPost('secret')?.isPrivate).toBe(isPrivate);
+    expectDocumentsToAgree();
+  });
+
+  it('fails to open a step that another try opened meanwhile, so that each can be undone', async () => {
+    transactionHooks.beforeNext = async () => {
+      vi.advanceTimersByTime(60_000);
+      await posts.setStepPrivate('secret', false, 'try-2');
+    };
+    await expect(posts.setStepPrivate('secret', false, 'try-1')).rejects.toThrow('meanwhile');
+
+    await posts.undoStepSharing('secret', 'try-1');
+    expect(getPost('secret')).toMatchObject({ isPrivate: false, sharingId: 'try-2' });
+    await posts.undoStepSharing('secret', 'try-2');
+    expect(getPost('secret')?.isPrivate).toBe(true);
+  });
+
+  it('can share an open step while the undo of an earlier try changes it', async () => {
+    await posts.setStepPrivate('secret', false, 'try-2');
+    transactionHooks.beforeNext = async () => {
+      vi.advanceTimersByTime(60_000);
+      await posts.undoStepSharing('secret', 'try-1');
+    };
+    await posts.setStepPrivate('secret', false, 'try-3');
+
+    expect(getPost('secret')).toMatchObject({ isPrivate: false, sharingId: 'try-3' });
+  });
+
+  it('changes a step that it leaves open, so that its own late try cannot take it over', async () => {
+    await posts.setStepPrivate('secret', false, 'try-1');
+    vi.setSystemTime(day(101));
+    await posts.undoStepSharing('secret', 'try-2');
+
+    expect(getPost('secret')).toMatchObject({ sharingId: 'try-1', updatedAt: day(101) });
+    await posts.undoStepSharing('secret', 'try-1');
+    expect(getPost('secret')?.isPrivate).toBe(true);
+  });
+
+  it('keeps the id when the transaction runs twice', async () => {
+    transactionHooks.isEveryOneRepeated = true;
+    await posts.setStepPrivate('secret', false, 'try-1');
+
+    expect(getPost('secret')?.sharingId).toBe('try-1');
+    expectDocumentsToAgree();
   });
 });
