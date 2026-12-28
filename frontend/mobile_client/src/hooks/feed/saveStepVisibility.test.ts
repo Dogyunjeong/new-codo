@@ -3,11 +3,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { saveStepVisibility } from './saveStepVisibility'
 import { type StepChange, stepChangeChannel } from './stepChanges'
 
-const { postService } = vi.hoisted(() => ({
-  postService: { setStepPrivate: vi.fn(), getStep: vi.fn() },
+const { postService, stepPrivacy } = vi.hoisted(() => ({
+  postService: { getStep: vi.fn() },
+  stepPrivacy: { saveStepPrivate: vi.fn(), waitUntilStepPrivacySettles: vi.fn() },
 }))
 
 vi.mock('../../services/PostService', () => ({ PostService: { getInstance: () => postService } }))
+vi.mock('../journey/detail/saveStepPrivate', () => stepPrivacy)
 
 const quote = { stepId: 'step-0', authorUsername: 'mina' } as StepInspiration
 
@@ -37,7 +39,8 @@ const saveAndShow = async <Step extends StepDetails>(
 
 beforeEach(() => {
   vi.resetAllMocks()
-  postService.setStepPrivate.mockResolvedValue(undefined)
+  stepPrivacy.saveStepPrivate.mockResolvedValue(undefined)
+  stepPrivacy.waitUntilStepPrivacySettles.mockResolvedValue(undefined)
 })
 
 describe('saveStepVisibility', () => {
@@ -45,16 +48,39 @@ describe('saveStepVisibility', () => {
     const step = { ...makeStep({ inspiredBy: quote }), isLastStep: true } as StepStory
 
     expect(await saveAndShow(step, true)).toEqual({ ...step, isPrivate: true })
-    expect(postService.setStepPrivate).toHaveBeenCalledWith('step-1', true)
+    expect(stepPrivacy.saveStepPrivate).toHaveBeenCalledWith('step-1', true)
     expect(postService.getStep).not.toHaveBeenCalled()
   })
 
-  it('shows nothing when it could not be saved', async () => {
-    postService.setStepPrivate.mockRejectedValue(new Error('offline'))
+  it('shows what the server has after a failed save, but only once nothing is being saved', async () => {
+    const settled = Promise.withResolvers<void>()
+    stepPrivacy.saveStepPrivate.mockRejectedValue(new Error('offline'))
+    stepPrivacy.waitUntilStepPrivacySettles.mockReturnValue(settled.promise)
+    postService.getStep.mockResolvedValue(makeStep({ isPrivate: true }))
+    const onChange = vi.fn<(change: StepChange) => void>()
+    const stopListening = stepChangeChannel.subscribe(onChange)
+
+    await expect(saveStepVisibility(makeStep(), true)).rejects.toThrow('offline')
+    expect(postService.getStep).not.toHaveBeenCalled()
+    expect(onChange).not.toHaveBeenCalled()
+
+    settled.resolve()
+    await vi.waitFor(() => expect(onChange).toHaveBeenCalledOnce())
+    stopListening()
+
+    const change = onChange.mock.calls[0][0]
+    expect(change.type === 'updated' && change.applyChange(makeStep()).isPrivate).toBe(true)
+  })
+
+  it('shows nothing after a failed save when the step can not be looked up either', async () => {
+    stepPrivacy.saveStepPrivate.mockRejectedValue(new Error('offline'))
+    postService.getStep.mockRejectedValue(new Error('offline'))
     const onChange = vi.fn()
     const stopListening = stepChangeChannel.subscribe(onChange)
 
     await expect(saveStepVisibility(makeStep(), true)).rejects.toThrow('offline')
+    await vi.waitFor(() => expect(postService.getStep).toHaveBeenCalledOnce())
+    await new Promise((resolve) => setTimeout(resolve, 0))
     stopListening()
 
     expect(onChange).not.toHaveBeenCalled()
