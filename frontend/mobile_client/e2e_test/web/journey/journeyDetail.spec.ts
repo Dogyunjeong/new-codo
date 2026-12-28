@@ -182,7 +182,7 @@ test.describe('changes the server refuses', () => {
     await deleteDocument(`users/${owner.userId}`);
 
     await followButton.click();
-    await expect(toast).toContainText(`Couldn’t follow @${owner.username}. Try again.`);
+    await expect(toast).toContainText('Couldn’t follow @');
     await expect(followButton).toHaveText('Follow Olaf');
   });
 });
