@@ -62,6 +62,19 @@ describe('requestStepsAround', () => {
     await vi.waitFor(() =>
       expect(onAnswer).toHaveBeenCalledWith({ request, previousStep: null, nextStep: null })
     )
+    expect(console.error).toHaveBeenCalledOnce()
+  })
+
+  it('stays silent when they fail to load after the answer was dropped', async () => {
+    const onAnswer = vi.fn()
+    postService.getOwnStepsAround.mockRejectedValue(new Error('signed out'))
+
+    const dropAnswer = requestStepsAround(request, onAnswer)
+    dropAnswer()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+
+    expect(onAnswer).not.toHaveBeenCalled()
+    expect(console.error).not.toHaveBeenCalled()
   })
 
   it('drops an answer that comes after the journey or the day has changed', async () => {

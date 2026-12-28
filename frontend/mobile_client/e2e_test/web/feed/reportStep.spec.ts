@@ -141,7 +141,7 @@ test('the next report starts without the thanks of the last one', async ({
   follower,
   author,
 }) => {
-  const [firstStep, secondStep] = await feedData.createSteps(await feedData.createJourney(author), {
+  const [firstStep, secondStep] = await feedData.createStepsInSeparateJourneys(author, {
     count: 2,
   });
   await signIn(page, follower);
@@ -206,7 +206,7 @@ test('an answer after the sheet was closed leaves the menu of the next step alon
   follower,
   author,
 }) => {
-  const [firstStep, secondStep] = await feedData.createSteps(await feedData.createJourney(author), {
+  const [firstStep, secondStep] = await feedData.createStepsInSeparateJourneys(author, {
     count: 2,
   });
   const press = (testId: string) =>

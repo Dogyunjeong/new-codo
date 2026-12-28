@@ -9,7 +9,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native
 import { SplashScreen, Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { useEffect, useMemo, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 import 'react-native-reanimated'
 
 import '../src/i18n'
@@ -18,12 +18,18 @@ import { ToastProvider } from '../src/components/common/Toast'
 import { Theme } from '../src/constants/theme'
 import { AddStepModalProvider } from '../src/contexts/AddStepModalContext'
 import { AuthProvider, useAuth } from '../src/contexts/AuthContext'
+import { listenForBrowserBack } from '../src/hooks/browserBackBlocking'
 import { useUndoUnfinishedStepSharing } from '../src/hooks/journey/detail/useUndoUnfinishedStepSharing'
 import { useTheme } from '../src/hooks/useTheme'
 import { useThemedStyles } from '../src/hooks/useThemedStyles'
 import { AddNewStepModal } from '../src/screens/AddNewStepModal'
 
 SplashScreen.preventAutoHideAsync()
+
+// Phones have no browser history. Here, because it has to come before the router's own listener.
+if (Platform.OS === 'web') {
+  listenForBrowserBack()
+}
 
 const createNavigationTheme = (theme: Theme) => {
   const baseTheme = theme.colorScheme === 'dark' ? DarkTheme : DefaultTheme

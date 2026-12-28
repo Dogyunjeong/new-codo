@@ -12,7 +12,10 @@ import { readDocument, readStepsOfUser } from './helpers/storedDocuments';
 import { createTestJourney } from './helpers/testPerson';
 
 test('a step with only text is saved, with its hashtags, and counted', async ({ page, person }) => {
-  const journey = await createTestJourney(person, { title: 'Learning the cello' });
+  const journey = await createTestJourney(person, {
+    title: 'Learning the cello',
+    isPrivate: false,
+  });
   await signInAndOpenNewStep(page, person);
   await expect(page.getByTestId(createTestIds.journeySelector)).toContainText(journey.title);
   await expect(shareButton(page)).toBeDisabled();

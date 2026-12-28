@@ -29,6 +29,12 @@ export interface TestStep {
   content: string;
 }
 
+interface NewStep {
+  journey: TestJourney;
+  content: string;
+  createdAt: Date;
+}
+
 interface StepOptions {
   count?: number;
   /** When the first step was made; each next one is a minute older. */
@@ -44,6 +50,9 @@ const MINUTE_IN_MS = 60 * 1000;
  * steps never push another test's step off the first page.
  */
 const LONG_AGO = new Date('2020-06-01T12:00:00Z');
+
+const getStepTime = (newestAt: Date, index: number): Date =>
+  new Date(newestAt.getTime() - index * MINUTE_IN_MS);
 
 const createUniqueKey = (): string => randomUUID().replaceAll('-', '').slice(0, 12);
 
@@ -73,10 +82,7 @@ export class FeedData {
       ...this.userIds.map((otherUserId) => `blocks/${userId}_${otherUserId}`),
     ]);
 
-  createPerson = async (
-    displayName: string,
-    { interests = [] }: { interests?: string[] } = {},
-  ): Promise<TestPerson> => {
+  createPerson = async (displayName: string): Promise<TestPerson> => {
     const username = `e2e_${createUniqueKey()}`;
     const email = `${username}@example.com`;
     const password = 'password123';
@@ -95,7 +101,7 @@ export class FeedData {
           displayName,
           displayNameLower: displayName.toLowerCase(),
           bio: '',
-          interests,
+          interests: [],
           isPrivate: false,
           followersCount: 0,
           followingCount: 0,
@@ -142,21 +148,51 @@ export class FeedData {
     return { journeyId, owner, title, category, isPrivate };
   };
 
-  /** Newest first, as a feed shows them. */
+  /** In one journey, newest first. Home shows only the newest as a story. */
   createSteps = async (
     journey: TestJourney,
     { count = 1, newestAt = LONG_AGO, inspiredBy }: StepOptions = {},
+  ): Promise<TestStep[]> =>
+    this.saveSteps(
+      Array.from({ length: count }, (_, index) => ({
+        journey,
+        content: `Step ${index + 1} of ${count} by ${journey.owner.username}`,
+        createdAt: getStepTime(newestAt, index),
+      })),
+      inspiredBy,
+    );
+
+  /** Each in a journey of its own, newest first, so Home shows a story for every one. */
+  createStepsInSeparateJourneys = async (
+    owner: TestPerson,
+    { count, newestAt = LONG_AGO }: { count: number; newestAt?: Date },
   ): Promise<TestStep[]> => {
-    const steps = Array.from({ length: count }, (_, index) => ({
+    const journeys = await Promise.all(
+      Array.from({ length: count }, () => this.createJourney(owner)),
+    );
+
+    return this.saveSteps(
+      journeys.map((journey, index) => ({
+        journey,
+        content: `The step in journey ${index + 1} of ${count} by ${owner.username}`,
+        createdAt: getStepTime(newestAt, index),
+      })),
+    );
+  };
+
+  private saveSteps = async (
+    newSteps: NewStep[],
+    inspiredBy?: StepOptions['inspiredBy'],
+  ): Promise<TestStep[]> => {
+    const steps = newSteps.map((newStep) => ({
+      ...newStep,
       stepId: `e2e-step-${createUniqueKey()}`,
-      content: `Step ${index + 1} of ${count} by ${journey.owner.username}`,
     }));
     this.stepIds.push(...steps.map(({ stepId }) => stepId));
 
     await writeDocuments(
-      steps.map(({ stepId, content }, index): DocumentToWrite => {
-        const createdAt = new Date(newestAt.getTime() - index * MINUTE_IN_MS);
-        return {
+      steps.map(
+        ({ stepId, journey, content, createdAt }): DocumentToWrite => ({
           path: `posts/${stepId}`,
           data: {
             id: stepId,
@@ -177,11 +213,11 @@ export class FeedData {
             createdAt,
             updatedAt: createdAt,
           },
-        };
-      }),
+        }),
+      ),
     );
 
-    return steps;
+    return steps.map(({ stepId, content }) => ({ stepId, content }));
   };
 
   /** Leaves the comment count that the step stores as it is. */

@@ -6,11 +6,12 @@ import { home as homeTexts } from '../../../src/i18n/locales/en/home';
 import { signIn } from '../helpers/signIn';
 import type { TestPerson } from './support/feedData';
 import {
+  getOwnLastStep,
   getStepCard,
   goBackFromStep,
   openFollowingTab,
+  openOwnLastStepFromHome,
   openStep,
-  openStepFromHome,
   pressTwiceAtOnce,
 } from './support/feedScreen';
 import { expect, test } from './support/feedTest';
@@ -34,13 +35,10 @@ const expectProfileTabOpen = async (page: Page, { username }: TestPerson): Promi
 
 test.describe('your own name in step detail', () => {
   test('opens the Profile tab of the same tabs, with one Home', async ({ page, feedData }) => {
-    const person = await feedData.createPerson('Olive Owner', { interests: ['creativity'] });
-    const [ownStep] = await feedData.createSteps(
-      await feedData.createJourney(person, { category: 'creativity' }),
-      { newestAt: new Date() },
-    );
+    const person = await feedData.createPerson('Olive Owner');
+    const [ownStep] = await feedData.createSteps(await feedData.createJourney(person));
     await signIn(page, person);
-    await openStepFromHome(page, ownStep);
+    await openOwnLastStepFromHome(page, ownStep);
 
     await getOwnAuthorButton(page).click();
 
@@ -48,7 +46,7 @@ test.describe('your own name in step detail', () => {
     await expect(page.getByTestId(testIds.feed.feedList)).toHaveCount(1);
 
     await page.getByTestId(testIds.navigation.homeTab).click();
-    await expect(getStepCard(page, ownStep)).toBeVisible();
+    await expect(getOwnLastStep(page)).toBeVisible();
   });
 
   test('opens the Profile tab when the step was opened from a link', async ({ page, feedData }) => {

@@ -10,9 +10,15 @@ const COMMIT_REQUEST = '**/documents:commit';
 /** Also the reads inside a transaction */
 const TRANSACTION_REQUEST = '**/documents:*';
 
+interface StructuredQuery {
+  from: { collectionId: string }[];
+  where?: unknown;
+  orderBy?: { field: { fieldPath: string } }[];
+}
+
 interface ListenMessage {
   addTarget?: {
-    query?: { structuredQuery: { from: { collectionId: string }[] } };
+    query?: { structuredQuery: StructuredQuery };
   };
 }
 
@@ -31,22 +37,32 @@ const readListenMessages = (request: Request): ListenMessage[] => {
     .map(([, message]) => JSON.parse(message) as ListenMessage);
 };
 
-/** The returned function tells how many queries on the collection were sent so far. */
-export const countQueries = (page: Page, collectionId: string): (() => number) => {
-  let queriesCount = 0;
+/** The returned list grows with every query on the collection that the app sends. */
+export const collectQueries = (page: Page, collectionId: string): StructuredQuery[] => {
+  const queries: StructuredQuery[] = [];
 
   page.on('request', (request) => {
     if (!request.url().includes('/Listen/channel')) {
       return;
     }
 
-    queriesCount += readListenMessages(request).filter(
-      (message) => getQueriedCollection(message) === collectionId,
-    ).length;
+    readListenMessages(request)
+      .flatMap(({ addTarget }) => addTarget?.query?.structuredQuery ?? [])
+      .filter(({ from }) => from[0].collectionId === collectionId)
+      .forEach((query) => queries.push(query));
   });
 
-  return () => queriesCount;
+  return queries;
 };
+
+/**
+ * Whether the query asks for a page of a feed. The stories on a page need more queries on
+ * posts: for the step before each of them, and for the steps that they inspired. The reader's
+ * own journeys also ask for the steps that they inspired.
+ */
+export const isFeedPageQuery = ({ where, orderBy = [] }: StructuredQuery): boolean =>
+  orderBy[0]?.field.fieldPath === 'createdAt' &&
+  !JSON.stringify(where).includes('inspired');
 
 /** The returned function tells how often the app asked to save in the collection so far. */
 export const countSaves = (page: Page, collectionId: string): (() => number) => {
@@ -147,19 +163,17 @@ export const cutConnection = async (page: Page): Promise<() => Promise<void>> =>
   };
 };
 
-/** The connection is there until the app asks for documents of the collection. */
-export const cutConnectionAtQuery = async (page: Page, collectionId: string): Promise<void> => {
-  let isConnectionCut = false;
+/** The connection is there until something is saved in the collection. The app hears of the save. */
+export const cutConnectionAfterSave = async (page: Page, collectionId: string): Promise<void> => {
+  await page.route(COMMIT_REQUEST, async (route) => {
+    const isSave = route.request().postData()?.includes(`/documents/${collectionId}/`);
 
-  await page.route(LISTEN_CHANNEL, (route) => {
-    isConnectionCut ||= readListenMessages(route.request()).some(
-      (message) => getQueriedCollection(message) === collectionId,
-    );
-
-    if (isConnectionCut) {
-      return failWithoutConnection(route);
+    if (!isSave) {
+      return route.continue();
     }
 
-    return route.continue();
+    const response = await route.fetch();
+    await cutConnection(page);
+    return route.fulfill({ response });
   });
 };

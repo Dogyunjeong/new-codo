@@ -70,6 +70,7 @@ test('a login that could not be deleted leaves only finishing, also after a relo
 
 test('a connection lost while deleting is explained, and a reload without it stays on the screen', async ({
   page,
+  request,
 }) => {
   const { credentials } = leaving.person;
   await signIn(page, credentials);
@@ -90,8 +91,17 @@ test('a connection lost while deleting is explained, and a reload without it sta
 
   await reconnect();
   await page.reload();
-  // The deletion never reached the server, so the account is whole and opens again.
-  await expect(page.getByTestId(testIds.navigation.homeTab)).toBeVisible({ timeout: 60_000 });
+  // The deletion never reached the server, so the account is whole and can leave this screen again.
+  await expect(page.getByTestId(`${deleteAccountTestIds.header}-back-button`)).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByTestId(deleteAccountTestIds.header)).toContainText('Delete Account');
+  await expect(page.getByTestId(deleteAccountTestIds.logOutButton)).toHaveCount(0);
+  expect(await findExistingDocuments(request, leaving.documentPaths)).toEqual(
+    leaving.documentPaths,
+  );
+  await page.goto('/');
+  await expect(page.getByTestId(testIds.navigation.homeTab)).toBeVisible();
 });
 
 test('logging in to an account that another device began to delete only offers to finish', async ({

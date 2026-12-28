@@ -29,6 +29,22 @@ export const createLoadingFeed = (feedId: HomeFeedId): HomeFeedState => ({
 export const isFeedEmpty = ({ status, stories, nextCursor }: HomeFeedState): boolean =>
   status === 'loaded' && stories.length === 0 && nextCursor === null
 
+/** Fewer may leave part of the screen empty. */
+const MIN_STORIES_TO_FILL_SCREEN = 5
+
+/**
+ * A page of 20 steps can be a single story, when they are all from one journey. The list cannot
+ * scroll then, and a list without a scroll does not reliably ask for its next page.
+ */
+export const isNextPageNeeded = ({
+  stories,
+  nextCursor,
+  nextPageStatus,
+}: HomeFeedState): boolean =>
+  nextCursor !== null &&
+  nextPageStatus === 'idle' &&
+  stories.length < MIN_STORIES_TO_FILL_SCREEN
+
 /**
  * A page without stories that is not the last one reached the page limit. Loading by itself from
  * there would undo the limit, so the reader decides whether to go on.

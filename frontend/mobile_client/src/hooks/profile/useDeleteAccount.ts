@@ -1,10 +1,10 @@
-import { usePreventRemove } from '@react-navigation/native'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/common/Toast'
 import { useAuth } from '../../contexts/AuthContext'
 import { AccountDeletionError } from '../../services/auth/AccountDeletionError'
 import type { ConfirmedIdentity } from '../../services/auth/identityConfirmation'
+import { useBrowserBackBlock } from '../useBrowserBackBlock'
 import {
   DeleteAccountMessageKey,
   getSignedOutMessageKey,
@@ -26,7 +26,7 @@ export const useDeleteAccount = () => {
   const [messageKey, setMessageKey] = useState<DeleteAccountMessageKey>()
 
   // The dialog covers the screen, but the browser's back button would still leave it.
-  usePreventRemove(isDeleting, () => undefined)
+  useBrowserBackBlock(isDeleting)
 
   const keepAccount = () => setConfirmedIdentity(undefined)
 

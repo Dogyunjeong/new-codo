@@ -134,6 +134,8 @@ export interface StoredState {
   /** Changes with every write to the document */
   updateTime: string;
   isPrivate: boolean | undefined;
+  /** Only journeys have one */
+  category: string | undefined;
 }
 
 export const getStoredState = async (path: string): Promise<StoredState> => {
@@ -142,9 +144,13 @@ export const getStoredState = async (path: string): Promise<StoredState> => {
 
   const { updateTime, fields } = (await response.json()) as {
     updateTime: string;
-    fields: { isPrivate?: { booleanValue: boolean } };
+    fields: { isPrivate?: { booleanValue: boolean }; category?: { stringValue: string } };
   };
-  return { updateTime, isPrivate: fields.isPrivate?.booleanValue };
+  return {
+    updateTime,
+    isPrivate: fields.isPrivate?.booleanValue,
+    category: fields.category?.stringValue,
+  };
 };
 
 /** How many documents of a top-level collection belong to the user. */

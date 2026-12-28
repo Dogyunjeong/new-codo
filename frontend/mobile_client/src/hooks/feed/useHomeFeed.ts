@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/common/Toast'
 import { useAuth } from '../../contexts/AuthContext'
@@ -8,6 +8,7 @@ import {
   createLoadingFeed,
   HomeFeedState,
   isFeedEmpty,
+  isNextPageNeeded,
   withFirstPage,
   withNextPage,
 } from './homeFeedState'
@@ -35,6 +36,8 @@ export const useHomeFeed = (): HomeFeed => {
   // Every first page is a new load. An answer to an earlier one is from another
   // feed or is out of date, so it is dropped.
   const loadTracker = useLoadTracker()
+  // The list and the effect below can both ask for the next page before the state says it loads.
+  const isNextPageOnItsWay = useRef<() => boolean>(() => false)
   const [stepChangeRecord] = useState(createStepChangeRecord)
 
   const loadFirstPage = useCallback(
@@ -87,13 +90,14 @@ export const useHomeFeed = (): HomeFeed => {
   }, [feed.feedId, feed.status, loadFirstPage, reloadFeed, showToast, t])
 
   const loadNextPage = useCallback(async () => {
-    const { feedId, stories, nextCursor, isRefreshing, nextPageStatus } = feed
+    const { feedId, stories, nextCursor, isRefreshing } = feed
 
-    if (!nextCursor || isRefreshing || nextPageStatus === 'loading') {
+    if (!nextCursor || isRefreshing || isNextPageOnItsWay.current()) {
       return
     }
 
     const isLatestLoad = loadTracker.continueLatestLoad()
+    isNextPageOnItsWay.current = isLatestLoad
     setFeed((currentFeed) => ({ ...currentFeed, nextPageStatus: 'loading' }))
 
     try {
@@ -113,20 +117,23 @@ export const useHomeFeed = (): HomeFeed => {
       if (isLatestLoad()) {
         setFeed((currentFeed) => ({ ...currentFeed, nextPageStatus: 'failed' }))
       }
+    } finally {
+      // A newer next page may be on its way already, when a new first page outdated this one.
+      if (isNextPageOnItsWay.current === isLatestLoad) {
+        isNextPageOnItsWay.current = () => false
+      }
     }
   }, [currentUserId, feed, loadTracker, stepChangeRecord])
 
   useEffect(() => selectFeed('for-you'), [selectFeed])
 
-  // Without this, removing every loaded story would look like an empty feed. It does not go on
-  // after a load that found nothing new, because the next page is not idle then.
-  const isNextPageNeeded = feed.stories.length === 0 && feed.nextPageStatus === 'idle'
-
+  // Also after a block or a delete took stories away. It does not go on after a load that found
+  // nothing new, because the next page is not idle then.
   useEffect(() => {
-    if (isNextPageNeeded) {
+    if (isNextPageNeeded(feed)) {
       loadNextPage()
     }
-  }, [isNextPageNeeded, loadNextPage])
+  }, [feed, loadNextPage])
 
   const handleStepChange = useCallback(
     (change: StepChange) => {

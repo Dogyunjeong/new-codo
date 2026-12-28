@@ -32,8 +32,11 @@ test('a journey can be created once it has a title and a category', async ({ pag
   await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Learning to swim');
   const detailScreen = page.getByTestId(journeyTestIds.detail.screen);
   await expect(detailScreen).toContainText('Twenty lanes by summer.');
-  await expect(detailScreen).toContainText('Health');
   await expect(page.getByTestId(journeyLineTestIds.noSteps)).toBeVisible();
+  // A journey without steps does not show its category.
+  const { pathname } = new URL(page.url());
+  const journeyId = pathname.replace('/journey/', '');
+  expect((await getStoredState(`journeys/${journeyId}`)).category).toBe('health');
 });
 
 test('two quick taps on Create make one journey', async ({ page }) => {

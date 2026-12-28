@@ -19,6 +19,7 @@ const toInspirationExcerpt = (content: string): string => {
 export const toStepInspiration = (step: StepDetails): NewStepInspiration => ({
   stepId: step.id,
   authorUsername: step.author.username,
+  authorDisplayName: step.author.displayName,
   authorAvatarUrl: step.author.avatarUrl,
   excerpt: toInspirationExcerpt(step.content),
   moment: step.moment,

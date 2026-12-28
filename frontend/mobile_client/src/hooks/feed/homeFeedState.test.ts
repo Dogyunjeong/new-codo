@@ -1,6 +1,12 @@
 import type { StepStory } from '@base/shared-types'
 import { describe, expect, it } from 'vitest'
-import { createLoadingFeed, isFeedEmpty, withFirstPage, withNextPage } from './homeFeedState'
+import {
+  createLoadingFeed,
+  isFeedEmpty,
+  isNextPageNeeded,
+  withFirstPage,
+  withNextPage,
+} from './homeFeedState'
 
 const makeStory = (id: string) => ({ id }) as StepStory
 
@@ -57,6 +63,36 @@ describe('a page without stories', () => {
 
     expect(withFirstPage(loadingFeed, lastPage).nextPageStatus).toBe('idle')
     expect(withNextPage(loadingFeed, lastPage).nextPageStatus).toBe('idle')
+  })
+})
+
+describe('isNextPageNeeded', () => {
+  const makeFeed = (storiesCount: number, nextCursor: string | null) =>
+    withFirstPage(createLoadingFeed('following'), {
+      stories: Array.from({ length: storiesCount }, (_, index) => makeStory(String(index))),
+      nextCursor,
+    })
+
+  it('goes on while the stories may not fill the screen', () => {
+    expect(isNextPageNeeded(makeFeed(1, 'next'))).toBe(true)
+    expect(isNextPageNeeded(makeFeed(4, 'next'))).toBe(true)
+    expect(isNextPageNeeded(makeFeed(5, 'next'))).toBe(false)
+  })
+
+  it('goes on when every loaded story was taken away', () => {
+    expect(isNextPageNeeded({ ...makeFeed(1, 'next'), stories: [] })).toBe(true)
+  })
+
+  it('stops at the end of the feed', () => {
+    expect(isNextPageNeeded(makeFeed(1, null))).toBe(false)
+  })
+
+  it('waits while a page loads, and for the reader after a pause or a failure', () => {
+    const feed = makeFeed(1, 'next')
+
+    expect(isNextPageNeeded({ ...feed, nextPageStatus: 'loading' })).toBe(false)
+    expect(isNextPageNeeded({ ...feed, nextPageStatus: 'paused' })).toBe(false)
+    expect(isNextPageNeeded({ ...feed, nextPageStatus: 'failed' })).toBe(false)
   })
 })
 

@@ -93,7 +93,8 @@ const createStyles = (theme: Theme) =>
       minHeight: 36,
       paddingHorizontal: theme.spacing.lg,
     },
+    /** The longer word has to fit into the same width, or the title moves. */
     sharingButton: {
-      paddingHorizontal: theme.spacing.md,
+      paddingHorizontal: theme.spacing.sm,
     },
   })

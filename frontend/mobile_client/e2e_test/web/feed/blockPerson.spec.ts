@@ -1,7 +1,6 @@
 import type { Page } from '@playwright/test';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { common as commonTexts } from '../../../src/i18n/locales/en/common';
 import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
 import { signIn } from '../helpers/signIn';
 import { doesDocumentExist } from './support/emulatorAdmin';
@@ -22,6 +21,7 @@ import { expect, test as feedTest } from './support/feedTest';
 import { countSaves, refuseTransactions } from './support/firestoreTraffic';
 
 interface BlockFixtures {
+  /** In two journeys, so Home shows both. */
   authorSteps: TestStep[];
   /** Another person the follower follows. */
   friend: TestPerson;
@@ -30,10 +30,11 @@ interface BlockFixtures {
 }
 
 const test = feedTest.extend<BlockFixtures>({
-  // New and in one category, so that category's feed shows all of them on its first page.
+  // New, so that For You shows all of them on its first page.
   authorSteps: async ({ feedData, author }, provide) => {
-    const journey = await feedData.createJourney(author, { category: 'healing' });
-    await provide(await feedData.createSteps(journey, { count: 2, newestAt: new Date() }));
+    await provide(
+      await feedData.createStepsInSeparateJourneys(author, { count: 2, newestAt: new Date() }),
+    );
   },
 
   friend: async ({ feedData, follower }, provide) => {
@@ -43,7 +44,7 @@ const test = feedTest.extend<BlockFixtures>({
   },
 
   quotingStep: async ({ feedData, author, authorSteps, friend }, provide) => {
-    const journey = await feedData.createJourney(friend, { category: 'healing' });
+    const journey = await feedData.createJourney(friend);
     const [quotingStep] = await feedData.createSteps(journey, {
       newestAt: new Date(),
       inspiredBy: { step: authorSteps[0], author },
@@ -147,7 +148,7 @@ test('after a reload the blocked person stays away and is no longer followed', a
   await expectNoStepsOf(page, authorSteps);
 
   // Not following would be enough to hide them above, but not here.
-  await openFeedTab(page, commonTexts.categories.healing);
+  await openFeedTab(page, feedTexts.tabs.forYou);
   await expect(getStepCard(page, quotingStep)).toBeVisible();
   // Only in this card: other tests' people with the same name can be quoted on this tab.
   await expect(getQuoteOf(getStepCard(page, quotingStep), author)).toHaveCount(0);

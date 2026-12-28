@@ -93,6 +93,23 @@ describe('the inspiration of a kept draft', () => {
       moment: null,
     })
   })
+
+  it('comes back with the name of its author', () => {
+    const namedInspiration = { ...inspiration, authorDisplayName: 'Mina Park' }
+
+    expect(parseStoredDraft({ inspiration: namedInspiration })?.inspiration).toMatchObject(
+      namedInspiration
+    )
+  })
+
+  it.each([undefined, '', 1])('has no name when it is stored as %j', (authorDisplayName) => {
+    const storedInspiration = { ...inspiration, authorDisplayName }
+
+    expect(parseStoredDraft({ inspiration: storedInspiration })?.inspiration).toMatchObject({
+      authorUsername: 'mina',
+      authorDisplayName: undefined,
+    })
+  })
 })
 
 it('fills the audience and the date into the form', () => {

@@ -44,7 +44,7 @@ const parseInspiration = (value: unknown): NewStepInspiration | null => {
     return null
   }
 
-  const { stepId, authorUsername, authorAvatarUrl, excerpt, moment } = value
+  const { stepId, authorUsername, authorDisplayName, authorAvatarUrl, excerpt, moment } = value
 
   // A step with only photos has an empty excerpt.
   if (!isFilledText(stepId) || !isFilledText(authorUsername) || typeof excerpt !== 'string') {
@@ -54,6 +54,7 @@ const parseInspiration = (value: unknown): NewStepInspiration | null => {
   return {
     stepId,
     authorUsername,
+    authorDisplayName: isFilledText(authorDisplayName) ? authorDisplayName : undefined,
     authorAvatarUrl: isFilledText(authorAvatarUrl) ? authorAvatarUrl : undefined,
     excerpt,
     moment: parseMoment(moment),

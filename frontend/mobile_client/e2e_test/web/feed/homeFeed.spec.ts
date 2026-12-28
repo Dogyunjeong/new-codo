@@ -1,60 +1,106 @@
+import type { Locator, Page } from '@playwright/test';
 import { createTestIds } from '../../../src/components/create/createTestIds';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { homeTestIds } from '../../../src/components/home/homeTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { common as commonTexts } from '../../../src/i18n/locales/en/common';
 import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
 import { home as homeTexts } from '../../../src/i18n/locales/en/home';
 import { signIn } from '../helpers/signIn';
-import { getFeedTab, getStepCard, openFeedTab, openFollowingTab } from './support/feedScreen';
+import type { TestPerson, TestStep } from './support/feedData';
+import {
+  getFeedTab,
+  getOwnLastStep,
+  getStepCard,
+  openFeedTab,
+  openFollowingTab,
+} from './support/feedScreen';
 import { expect, test } from './support/feedTest';
 import {
-  countQueries,
+  collectQueries,
   cutConnection,
-  cutConnectionAtQuery,
+  cutConnectionAfterSave,
+  isFeedPageQuery,
   refuseQueries,
 } from './support/firestoreTraffic';
 
 const STEPS_PER_PAGE = 20;
 
+const getAllStories = (page: Page): Locator => page.locator('[data-testid^="post-card-"]');
+
 test('loads the feed once when Home opens', async ({ page, follower }) => {
   await signIn(page, follower);
   // Lets the feed after the sign-in finish, so that only the reload is counted.
-  await expect(page.locator('[data-testid^="post-card-"]').first()).toBeVisible();
-  const getFeedQueriesCount = countQueries(page, 'posts');
+  await expect(getAllStories(page).first()).toBeVisible();
+  const postQueries = collectQueries(page, 'posts');
 
   await page.reload();
   await expect(getFeedTab(page, feedTexts.tabs.forYou)).toHaveAttribute('aria-selected', 'true');
-  await expect(page.locator('[data-testid^="post-card-"]').first()).toBeVisible();
+  await expect(getAllStories(page).first()).toBeVisible();
   // A second load would start right after the first one, from an effect or a focus event.
   await page.waitForTimeout(3000);
 
-  expect(getFeedQueriesCount()).toBe(1);
+  expect(postQueries.filter(isFeedPageQuery)).toHaveLength(1);
+  // Each story asks for its own surroundings, and nothing is asked for twice.
+  const uniqueQueries = new Set(postQueries.map((query) => JSON.stringify(query)));
+  expect(postQueries).toHaveLength(uniqueQueries.size);
 });
 
-test('each tab shows its own steps', async ({ page, feedData, follower, author }) => {
+test('For You shows everyone, Following only followed people, and neither your own steps', async ({
+  page,
+  feedData,
+  follower,
+  author,
+}) => {
   const stranger = await feedData.createPerson('Sasha Stranger');
-  const [followedStep] = await feedData.createSteps(
-    await feedData.createJourney(author, { category: 'career' }),
-    { newestAt: new Date() },
-  );
-  const [strangerStep] = await feedData.createSteps(
-    await feedData.createJourney(stranger, { category: 'healing' }),
-    { newestAt: new Date() },
-  );
+  const createNewStep = async (person: TestPerson): Promise<TestStep> => {
+    const [step] = await feedData.createSteps(await feedData.createJourney(person), {
+      newestAt: new Date(),
+    });
+    return step;
+  };
+  const followedStep = await createNewStep(author);
+  const strangerStep = await createNewStep(stranger);
+  const ownStep = await createNewStep(follower);
   await signIn(page, follower);
+
+  await expect(getFeedTab(page, feedTexts.tabs.forYou)).toHaveAttribute('aria-selected', 'true');
+  await expect(getStepCard(page, strangerStep)).toBeVisible();
+  await expect(getStepCard(page, followedStep)).toBeVisible();
+  await expect(getStepCard(page, ownStep)).toHaveCount(0);
+  await expect(getOwnLastStep(page)).toContainText(ownStep.content);
 
   await openFollowingTab(page);
   await expect(getStepCard(page, followedStep)).toBeVisible();
   await expect(getStepCard(page, strangerStep)).toHaveCount(0);
+  await expect(getStepCard(page, ownStep)).toHaveCount(0);
 
-  await openFeedTab(page, commonTexts.categories.healing);
+  await openFeedTab(page, feedTexts.tabs.forYou);
   await expect(getStepCard(page, strangerStep)).toBeVisible();
-  await expect(getStepCard(page, followedStep)).toHaveCount(0);
+});
 
-  await openFeedTab(page, commonTexts.categories.career);
-  await expect(getStepCard(page, followedStep)).toBeVisible();
-  await expect(getStepCard(page, strangerStep)).toHaveCount(0);
+test('a journey has one story, also when its steps fill more than a page', async ({
+  page,
+  feedData,
+  follower,
+  author,
+}) => {
+  const [newestStep, stepBefore] = await feedData.createSteps(await feedData.createJourney(author), {
+    count: STEPS_PER_PAGE + 5,
+  });
+  const [stepOfOlderJourney] = await feedData.createSteps(await feedData.createJourney(author), {
+    newestAt: new Date('2020-05-01T12:00:00Z'),
+  });
+  await signIn(page, follower);
+
+  await openFollowingTab(page);
+
+  await expect(getStepCard(page, newestStep)).toBeVisible();
+  await expect(
+    page.getByTestId(homeTestIds.story.previousStep(newestStep.stepId)),
+  ).toContainText(stepBefore.content);
+  // It is on the second page, which loads by itself: one story leaves nothing to scroll.
+  await expect(getStepCard(page, stepOfOlderJourney)).toBeVisible();
+  await expect(getAllStories(page)).toHaveCount(2);
 });
 
 test('scrolling to the end loads every older step once', async ({
@@ -63,16 +109,16 @@ test('scrolling to the end loads every older step once', async ({
   follower,
   author,
 }) => {
-  const steps = await feedData.createSteps(await feedData.createJourney(author), {
+  const steps = await feedData.createStepsInSeparateJourneys(author, {
     count: 2 * STEPS_PER_PAGE + 5,
   });
   await signIn(page, follower);
   // Lets the first feed finish, so that only queries of Following are counted.
-  await expect(page.locator('[data-testid^="post-card-"]').first()).toBeVisible();
-  const getFeedQueriesCount = countQueries(page, 'posts');
+  await expect(getAllStories(page).first()).toBeVisible();
+  const postQueries = collectQueries(page, 'posts');
   await openFollowingTab(page);
   await expect(getStepCard(page, steps[0])).toBeVisible();
-  expect(getFeedQueriesCount()).toBe(1);
+  expect(postQueries.filter(isFeedPageQuery)).toHaveLength(1);
 
   await page.getByTestId(testIds.feed.feedList).hover();
   await expect(async () => {
@@ -81,7 +127,7 @@ test('scrolling to the end loads every older step once', async ({
   }).toPass({ timeout: 60_000 });
 
   await expect(getStepCard(page, steps[steps.length - 1])).toHaveCount(1);
-  expect(getFeedQueriesCount()).toBe(3);
+  expect(postQueries.filter(isFeedPageQuery)).toHaveLength(3);
 });
 
 test('Following is empty for a person who follows no one, and leads to Discover', async ({
@@ -137,7 +183,7 @@ test.describe('when the feed cannot load', () => {
     await page.getByTestId(homeTestIds.ownJourney.nextStep).click();
     await page.getByTestId(createTestIds.contentInput).fill('Shared just before the tunnel');
     await expect(page.getByTestId(createTestIds.shareButton)).toBeEnabled();
-    await cutConnectionAtQuery(page, 'posts');
+    await cutConnectionAfterSave(page, 'posts');
 
     await page.getByTestId(createTestIds.shareButton).click();
 

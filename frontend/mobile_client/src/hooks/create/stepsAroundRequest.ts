@@ -13,39 +13,44 @@ export interface StepsAroundAnswer extends StepNeighbors {
 
 const NO_STEPS_AROUND: StepNeighbors = { previousStep: null, nextStep: null }
 
-const loadNeighbors = async ({
+const loadNeighbors = ({
   journeyId,
   happenedAtTime,
 }: StepsAroundRequest): Promise<StepNeighbors> => {
   const happenedAt = happenedAtTime === null ? undefined : new Date(happenedAtTime)
 
-  try {
-    return await PostService.getInstance().getOwnStepsAround(journeyId, happenedAt)
-  } catch (error) {
-    console.error('[NewStep] Failed to load the steps around the new one:', error)
-    return NO_STEPS_AROUND
-  }
+  return PostService.getInstance().getOwnStepsAround(journeyId, happenedAt)
 }
 
-/** Returns a function that drops the answer, for when the journey or the day has changed. */
+/**
+ * Returns a function that drops the answer, for when the journey or the day has changed or the
+ * form is gone. A failure is dropped too: signing out, for one, makes a running request fail.
+ */
 export const requestStepsAround = (
   request: StepsAroundRequest,
   onAnswer: (answer: StepsAroundAnswer) => void
 ): (() => void) => {
-  let isNewestRequest = true
+  let isAnswerNeeded = true
 
-  const load = async () => {
-    const { previousStep, nextStep } = await loadNeighbors(request)
-
-    if (isNewestRequest) {
+  const answerWith = ({ previousStep, nextStep }: StepNeighbors) => {
+    if (isAnswerNeeded) {
       onAnswer({ request, previousStep, nextStep })
     }
   }
 
-  load()
+  const answerWithoutSteps = (error: unknown) => {
+    if (!isAnswerNeeded) {
+      return
+    }
+
+    console.error('[NewStep] Failed to load the steps around the new one:', error)
+    answerWith(NO_STEPS_AROUND)
+  }
+
+  void loadNeighbors(request).then(answerWith, answerWithoutSteps)
 
   return () => {
-    isNewestRequest = false
+    isAnswerNeeded = false
   }
 }
 

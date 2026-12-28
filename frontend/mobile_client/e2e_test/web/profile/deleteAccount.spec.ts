@@ -149,6 +149,7 @@ test('it can’t be left or pressed twice while it runs', async ({ page }) => {
   await page.evaluate(() => window.history.back());
   await page.waitForTimeout(1000);
   await expect(getDialog(page)).toContainText('Deleting your account…');
+  await expect(page).toHaveURL(/\/delete-account$/);
 
   letDeletionEnd();
   await expectAccountDeleted(page);

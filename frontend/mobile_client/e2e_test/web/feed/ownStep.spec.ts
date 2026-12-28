@@ -6,22 +6,26 @@ import { signIn } from '../helpers/signIn';
 import { doesDocumentExist } from './support/emulatorAdmin';
 import type { FeedData, TestPerson, TestStep } from './support/feedData';
 import {
-  getStepCard,
+  getOwnLastStep,
   openFollowingTab,
+  openOwnLastStepFromHome,
   openStep,
-  openStepFromHome,
   openStepMenuOnHome,
 } from './support/feedScreen';
 import { expect, test } from './support/feedTest';
 
-/** New, and in the person's own interest, so it is at the top of their For You feed. */
-const createOwnStepAtTop = async (
+const createPersonWithSteps = async (
   feedData: FeedData,
-): Promise<{ person: TestPerson; ownStep: TestStep }> => {
-  const person = await feedData.createPerson('Olive Owner', { interests: ['creativity'] });
-  const journey = await feedData.createJourney(person, { category: 'creativity' });
-  const [ownStep] = await feedData.createSteps(journey, { newestAt: new Date() });
-  return { person, ownStep };
+  count: number,
+): Promise<{ person: TestPerson; ownSteps: TestStep[] }> => {
+  const person = await feedData.createPerson('Olive Owner');
+  const ownSteps = await feedData.createSteps(await feedData.createJourney(person), { count });
+  return { person, ownSteps };
+};
+
+const openStepDetailMenu = async (page: Page): Promise<void> => {
+  await page.getByTestId(feedTestIds.stepDetail.moreButton).click();
+  await expect(page.getByTestId(feedTestIds.stepMenu.sheet)).toBeVisible();
 };
 
 const deleteStepFromOpenMenu = async (page: Page): Promise<void> => {
@@ -32,19 +36,23 @@ const deleteStepFromOpenMenu = async (page: Page): Promise<void> => {
   await expect(dialog).toHaveCount(0);
 };
 
-test('the menu offers Delete on an own step, and Save, Report and Block on another person’s', async ({
+test('the menu offers Delete and who can see it on an own step, and Save, Report and Block on another person’s', async ({
   page,
   feedData,
 }) => {
-  const { person, ownStep } = await createOwnStepAtTop(feedData);
+  const {
+    person,
+    ownSteps: [ownStep],
+  } = await createPersonWithSteps(feedData, 1);
   const author = await feedData.createPerson('Avery Author');
   const [otherStep] = await feedData.createSteps(await feedData.createJourney(author));
   await feedData.follow(person, author);
-  const { sheet, saveButton, shareButton, reportButton, blockButton, deleteButton, cancelButton } =
+  const { saveButton, shareButton, reportButton, blockButton, visibilityButton, deleteButton } =
     feedTestIds.stepMenu;
 
   const expectOwnMenu = async () => {
     await expect(page.getByTestId(deleteButton)).toBeVisible();
+    await expect(page.getByTestId(visibilityButton)).toBeVisible();
     await expect(page.getByTestId(shareButton)).toBeVisible();
     await expect(page.getByTestId(saveButton)).toHaveCount(0);
     await expect(page.getByTestId(reportButton)).toHaveCount(0);
@@ -56,55 +64,60 @@ test('the menu offers Delete on an own step, and Save, Report and Block on anoth
     await expect(page.getByTestId(reportButton)).toBeVisible();
     await expect(page.getByTestId(blockButton)).toContainText(author.displayName);
     await expect(page.getByTestId(deleteButton)).toHaveCount(0);
+    await expect(page.getByTestId(visibilityButton)).toHaveCount(0);
   };
 
   await signIn(page, person);
-  await openStepMenuOnHome(page, ownStep);
-  await expectOwnMenu();
-  await page.getByTestId(cancelButton).click();
-  await expect(page.getByTestId(sheet)).toHaveCount(0);
-
   await openFollowingTab(page);
   await openStepMenuOnHome(page, otherStep);
   await expectOtherMenu();
 
   await openStep(page, ownStep);
-  await page.getByTestId(feedTestIds.stepDetail.moreButton).click();
+  await openStepDetailMenu(page);
   await expectOwnMenu();
 
   await openStep(page, otherStep);
-  await page.getByTestId(feedTestIds.stepDetail.moreButton).click();
+  await openStepDetailMenu(page);
   await expectOtherMenu();
 });
 
-test('Cancel keeps an own step, and Delete on Home removes it', async ({ page, feedData }) => {
-  const { person, ownStep } = await createOwnStepAtTop(feedData);
+test('Cancel keeps an own step', async ({ page, feedData }) => {
+  const {
+    person,
+    ownSteps: [ownStep],
+  } = await createPersonWithSteps(feedData, 1);
   await signIn(page, person);
+  await openOwnLastStepFromHome(page, ownStep);
+  await openStepDetailMenu(page);
 
-  await openStepMenuOnHome(page, ownStep);
   await page.getByTestId(feedTestIds.stepMenu.deleteButton).click();
   const dialog = page.getByTestId(feedTestIds.deleteStepDialog);
   await dialog.getByTestId(testIds.common.cancelButton).click();
-  await expect(dialog).toHaveCount(0);
-  await expect(getStepCard(page, ownStep)).toBeVisible();
 
-  // Cancel may lead back to the menu or to the feed; a reload starts from the feed.
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByTestId(feedTestIds.stepDetail.content)).toContainText(ownStep.content);
   await page.reload();
-  await openStepMenuOnHome(page, ownStep);
-  await deleteStepFromOpenMenu(page);
-  await expect(getStepCard(page, ownStep)).toHaveCount(0);
-  await expect.poll(() => doesDocumentExist(`posts/${ownStep.stepId}`)).toBe(false);
+  await expect(page.getByTestId(feedTestIds.stepDetail.content)).toContainText(ownStep.content);
+  expect(await doesDocumentExist(`posts/${ownStep.stepId}`)).toBe(true);
 });
 
-test('Delete in step detail goes back to Home without the step', async ({ page, feedData }) => {
-  const { person, ownStep } = await createOwnStepAtTop(feedData);
+test('Delete goes back to Home, where the step before is the last one now', async ({
+  page,
+  feedData,
+}) => {
+  const {
+    person,
+    ownSteps: [lastStep, stepBefore],
+  } = await createPersonWithSteps(feedData, 2);
   await signIn(page, person);
-  await openStepFromHome(page, ownStep);
+  await openOwnLastStepFromHome(page, lastStep);
 
-  await page.getByTestId(feedTestIds.stepDetail.moreButton).click();
+  await openStepDetailMenu(page);
   await deleteStepFromOpenMenu(page);
 
   await expect(page.getByTestId(testIds.feed.feedList)).toBeVisible();
-  await expect(getStepCard(page, ownStep)).toHaveCount(0);
-  expect(await doesDocumentExist(`posts/${ownStep.stepId}`)).toBe(false);
+  await expect(getOwnLastStep(page)).toContainText(stepBefore.content);
+  await expect(page.getByText(lastStep.content)).toHaveCount(0);
+  expect(await doesDocumentExist(`posts/${lastStep.stepId}`)).toBe(false);
+  expect(await doesDocumentExist(`posts/${stepBefore.stepId}`)).toBe(true);
 });

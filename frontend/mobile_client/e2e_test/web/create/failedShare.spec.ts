@@ -13,7 +13,7 @@ import { choosePhotos, PHOTO_PATHS } from './helpers/photos';
 import { readStepsOfUser } from './helpers/storedDocuments';
 import { createTestJourney } from './helpers/testPerson';
 
-test('a failed share keeps everything, and Try Again saves it once', async ({
+test('in a private journey, a failed save keeps everything, and Try Again saves it once', async ({
   page,
   person,
   expectedConsoleErrors,
@@ -28,9 +28,14 @@ test('a failed share keeps everything, and Try Again saves it once', async ({
   await page.getByTestId(createTestIds.momentOption('up')).click();
 
   await blockSaving(page);
+  await expect(shareButton(page)).toHaveText('Save');
   await shareButton(page).click();
+  await expect(shareButton(page)).toContainText('Saving…');
   // Firestore tries a blocked save several times before it gives up.
-  await expect(page.getByTestId(createTestIds.shareError)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByTestId(createTestIds.shareError)).toContainText(
+    'Couldn’t save your step. Your words are still here.',
+    { timeout: 60_000 },
+  );
 
   await expect(contentInput(page)).toHaveValue('Written on the train');
   await expect(page.getByTestId(createTestIds.photo(0))).toBeVisible();
@@ -43,12 +48,14 @@ test('a failed share keeps everything, and Try Again saves it once', async ({
   await allowSaving(page);
   await page.getByTestId(createTestIds.shareErrorRetryButton).click();
   await expectNewStepClosed(page);
+  await expect(page.getByText('Your step is saved')).toBeVisible();
 
   expect(await readStepsOfUser(person.id)).toMatchObject([
     { content: 'Written on the train', linkUrl: 'https://example.com/train', moment: 'up' },
   ]);
-  // The photo of the failed share must not stay behind unused.
-  expect(await storageEmulator.listFileNames(`media/${person.id}/`)).toHaveLength(1);
+  // One photo per try. The first stays on purpose: after a lost connection nobody can tell
+  // whether the step was saved with it.
+  expect(await storageEmulator.listFileNames(`media/${person.id}/`)).toHaveLength(2);
 });
 
 test('while sharing, everything is locked and the title stays in place', async ({
@@ -57,10 +64,11 @@ test('while sharing, everything is locked and the title stays in place', async (
   expectedConsoleErrors,
 }) => {
   expectedConsoleErrors.push(...BLOCKED_SAVING_ERRORS);
-  await createTestJourney(person, { title: 'Learning the cello' });
+  await createTestJourney(person, { title: 'Learning the cello', isPrivate: false });
   await signInAndOpenNewStep(page, person);
   await contentInput(page).fill('Written on the train');
-  await expect(shareButton(page)).toBeEnabled();
+  // Clicks nothing: it waits until the button is enabled and the modal has stopped moving.
+  await shareButton(page).click({ trial: true });
   const title = page.getByRole('heading', { name: 'First Step', exact: true });
   const titleBeforeSharing = await title.boundingBox();
 

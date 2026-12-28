@@ -25,7 +25,11 @@ const signInAndOpenEditForm = async (
 
 test('the owner edits a journey and sees the changes on its page', async ({ page }) => {
   const owner = await createTestPerson('Edda Edit');
-  const journey = await createTestJourney(owner, { title: 'First title' });
+  const journey = await createTestJourney(owner, {
+    title: 'First title',
+    // Without a step the page does not show the category.
+    steps: [createTestStep('The very first step', hoursAgo(3))],
+  });
   await signInAndOpenEditForm(page, owner, journey.journeyId);
   const titleInput = page.getByTestId(journeyTestIds.form.titleInput);
   const submitButton = page.getByTestId(journeyTestIds.form.submitButton);
@@ -44,7 +48,7 @@ test('the owner edits a journey and sees the changes on its page', async ({ page
 
   await expect(titleInput).toBeHidden();
   await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Second title');
-  await expect(page.getByTestId(journeyTestIds.detail.screen)).toContainText('Career');
+  await expect(page.getByTestId(journeyTestIds.detail.facts)).toContainText('Career');
 
   await page.reload();
   await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Second title');
