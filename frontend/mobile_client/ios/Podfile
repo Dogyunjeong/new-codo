@@ -60,5 +60,20 @@ target 'mobileclient' do
         end
       end
     end
+
+    # Some pods ask for an iOS version older than Xcode 27 can build for (15.0).
+    app_ios_version = podfile_properties['ios.deploymentTarget'] || '15.1'
+    installer.pods_project.targets.flat_map(&:build_configurations).each do |config|
+      pod_ios_version = config.build_settings['IPHONEOS_DEPLOYMENT_TARGET']
+      next if pod_ios_version.nil? || Gem::Version.new(pod_ios_version) >= Gem::Version.new(app_ios_version)
+
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = app_ios_version
+    end
+
+    # React Native 0.79 brings a version of fmt that newer Xcode versions cannot compile as C++20.
+    fmt_target = installer.pods_project.targets.find { |target| target.name == 'fmt' }
+    fmt_target&.build_configurations&.each do |config|
+      config.build_settings['CLANG_CXX_LANGUAGE_STANDARD'] = 'c++17'
+    end
   end
 end

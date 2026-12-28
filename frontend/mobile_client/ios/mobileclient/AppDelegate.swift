@@ -9,6 +9,9 @@ public class AppDelegate: ExpoAppDelegate {
   var reactNativeDelegate: ExpoReactNativeFactoryDelegate?
   var reactNativeFactory: RCTReactNativeFactory?
 
+  private var launchOptions: [UIApplication.LaunchOptionsKey: Any]?
+
+  /// Only prepares React Native. It starts in `startReactNative`, once there is a window.
   public override func application(
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil
@@ -20,16 +23,24 @@ public class AppDelegate: ExpoAppDelegate {
     reactNativeDelegate = delegate
     reactNativeFactory = factory
     bindReactNativeFactory(factory)
+    self.launchOptions = launchOptions
 
-#if os(iOS) || os(tvOS)
-    window = UIWindow(frame: UIScreen.main.bounds)
-    factory.startReactNative(
+    return true
+  }
+
+  /// Shows the app in the window. The Expo modules hear of the launch only now, because some of
+  /// them, such as the dev launcher, look for the window right then.
+  func startReactNative(in window: UIWindow, openedURL: URL?) {
+    var launchOptions = self.launchOptions ?? [:]
+    launchOptions[.url] = openedURL
+    self.window = window
+
+    reactNativeFactory?.startReactNative(
       withModuleName: "main",
       in: window,
       launchOptions: launchOptions)
-#endif
 
-    return super.application(application, didFinishLaunchingWithOptions: launchOptions)
+    _ = super.application(UIApplication.shared, didFinishLaunchingWithOptions: launchOptions)
   }
 
   // Linking API

@@ -15,6 +15,7 @@
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
 		BC72575723B448C6901DB70E /* GoogleService-Info.plist in Resources */ = {isa = PBXBuildFile; fileRef = F77A1172CD1643C6B75E49EE /* GoogleService-Info.plist */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
+		FBBC58C68C0C3029CE43A07B /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF140651A8FC53022FBFFDAF /* SceneDelegate.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -32,6 +33,7 @@
 		F11748412D0307B40044C1D9 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AppDelegate.swift; path = mobileclient/AppDelegate.swift; sourceTree = "<group>"; };
 		F11748442D0722820044C1D9 /* mobileclient-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; name = "mobileclient-Bridging-Header.h"; path = "mobileclient/mobileclient-Bridging-Header.h"; sourceTree = "<group>"; };
 		F77A1172CD1643C6B75E49EE /* GoogleService-Info.plist */ = {isa = PBXFileReference; explicitFileType = undefined; fileEncoding = 4; includeInIndex = 0; lastKnownFileType = text.plist.xml; name = "GoogleService-Info.plist"; path = "mobileclient/GoogleService-Info.plist"; sourceTree = "<group>"; };
+		FF140651A8FC53022FBFFDAF /* SceneDelegate.swift */ = {isa = PBXFileReference; includeInIndex = 1; name = SceneDelegate.swift; path = mobileclient/SceneDelegate.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -57,6 +59,7 @@
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
 				F77A1172CD1643C6B75E49EE /* GoogleService-Info.plist */,
 				4BE87990A28629DAC5F969DC /* PrivacyInfo.xcprivacy */,
+				FF140651A8FC53022FBFFDAF /* SceneDelegate.swift */,
 			);
 			name = mobileclient;
 			sourceTree = "<group>";
@@ -350,6 +353,7 @@
 			files = (
 				F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */,
 				23F385178807C4F7CEEC7B64 /* ExpoModulesProvider.swift in Sources */,
+				FBBC58C68C0C3029CE43A07B /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
