@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<meta name="states" content="default,filled,existing,error">
+<title>Start a Journey</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* Nothing has happened yet, so the line is only dots. They lead from the top of the screen down to the button */
+.open-top { position: relative; border-color: transparent; }
+.open-top > svg.l { position: absolute; left: 0; top: 0; width: 64px; height: 56px; overflow: visible; }
+.open-top .btn { margin-right: 4px; }
+.page { min-height: 100%; display: flex; flex-direction: column; }
+.ask { flex: 1; padding-top: 22px; }
+.ask > .dot.hollow { width: 16px; height: 16px; margin: -8px 0 0 -8px; border-width: 2.5px; }
+.ask h1 { font-size: 28px; line-height: 36px; }
+.name { margin-top: 20px; min-height: 56px; font-size: 18px; line-height: 24px; }
+.ideas { padding-top: 16px; }
+.ideas > :not(p) { min-height: 44px; display: flex; align-items: center; font-size: 16px; line-height: 24px; text-decoration: underline; text-decoration-color: var(--insetBar); text-underline-offset: 5px; }
+.who { margin-top: 28px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px 0; }
+.choice { min-height: 44px; padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border-radius: var(--radiusCard); box-shadow: inset 0 0 0 1px var(--border); white-space: nowrap; }
+.choice[aria-checked='true'] { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 500; }
+.go { padding: 4px 16px 24px; }
+.toast { bottom: 88px; }
+</style>
+</head>
+<body>
+<div class="screen">
+<div class="statusbar" aria-hidden="true">9:41<span><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M488 56c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 400c0 13.3 10.7 24 24 24s24-10.7 24-24l0-400zM360 128c-13.3 0-24 10.7-24 24l0 304c0 13.3 10.7 24 24 24s24-10.7 24-24l0-304c0-13.3-10.7-24-24-24zM280 248c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 208c0 13.3 10.7 24 24 24s24-10.7 24-24l0-208zM152 320c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24s24-10.7 24-24l0-112c0-13.3-10.7-24-24-24zM48 384c-13.3 0-24 10.7-24 24l0 48c0 13.3 10.7 24 24 24s24-10.7 24-24l0-48c0-13.3-10.7-24-24-24z"/></svg><svg class="icon" aria-hidden="true" viewBox="0 0 576 512"><path d="M288 96c-90.9 0-173.2 36-233.7 94.6-12.7 12.3-33 12-45.2-.7s-12-33 .7-45.2C81.7 74.9 179.9 32 288 32S494.3 74.9 566.3 144.7c12.7 12.3 13 32.6 .7 45.2s-32.6 13-45.2 .7C461.2 132 378.9 96 288 96zM240 432a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM168 326.2c-11.7 13.3-31.9 14.5-45.2 2.8s-14.5-31.9-2.8-45.2C161 237.4 221.1 208 288 208s127 29.4 168 75.8c11.7 13.3 10.4 33.5-2.8 45.2s-33.5 10.4-45.2-2.8C378.6 292.9 335.8 272 288 272s-90.6 20.9-120 54.2z"/></svg><svg class="icon" aria-hidden="true" viewBox="0 0 640 512"><path d="M528 128c8.8 0 16 7.2 16 16l0 224c0 8.8-7.2 16-16 16l-416 0c-8.8 0-16-7.2-16-16l0-224c0-8.8 7.2-16 16-16l416 0zM112 64c-44.2 0-80 35.8-80 80l0 224c0 44.2 35.8 80 80 80l416 0c44.2 0 80-35.8 80-80l0-48c17.7 0 32-14.3 32-32l0-64c0-17.7-14.3-32-32-32l0-48c0-44.2-35.8-80-80-80L112 64zm56 112c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24l224 0c13.3 0 24-10.7 24-24l0-112c0-13.3-10.7-24-24-24l-224 0z"/></svg></span></div>
+<header class="header open-top" data-state="default filled error"><svg class="l" aria-hidden="true"><line class="dots" x1="32" y1="4" x2="32" y2="100%"/></svg><span></span><span></span><a class="btn text" href="home.html?state=new">Not Now</a></header>
+<header class="header" data-state="existing"><a class="iconbtn" href="my-journeys.html" aria-label="Back"><svg class="icon" aria-hidden="true" viewBox="0 0 320 512"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"/></svg></a><p class="t-title">New Journey</p><span></span></header>
+<main class="scroll"><div class="page">
+<div class="ln ask"><svg class="l" aria-hidden="true" style="top:0;height:100%"><line class="dots" x1="32" y1="4" x2="32" y2="100%"/></svg><span class="dot hollow" style="left:32px;top:40px"></span>
+<h1 id="q">What are you starting?</h1>
+<p class="muted" style="margin-top:8px">Big or small, chosen or not.<br>You can rename it any time.</p>
+<input class="input name" type="text" maxlength="100" aria-labelledby="q" placeholder="Name your journey" data-state="default existing">
+<input class="input name" type="text" maxlength="100" aria-labelledby="q" placeholder="Name your journey" value="Learning to Paint Again" data-state="filled error">
+<div class="ideas" data-state="default existing">
+<p class="t-caption muted">Or begin with one of these</p>
+<a role="button" href="start.html?state=filled" data-state="default">Learning to Paint Again</a>
+<button data-state="existing">Learning to Swim at Fifty</button>
+<button>Life After the Layoff</button>
+<button>Getting Well, Slowly</button>
+</div>
+<div class="who">
+<h2 id="who">Who can see it?</h2>
+<div class="pair" role="radiogroup" aria-labelledby="who" data-state="default existing"><button class="choice" role="radio" aria-checked="true"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M55.7 199.7l30.9 30.9c6 6 14.1 9.4 22.6 9.4l21.5 0c8.5 0 16.6 3.4 22.6 9.4l29.3 29.3c6 6 9.4 14.1 9.4 22.6l0 37.5c0 8.5 3.4 16.6 9.4 22.6l13.3 13.3c6 6 9.4 14.1 9.4 22.6l0 18.7c0 17.7 14.3 32 32 32s32-14.3 32-32l0-2.7c0-8.5 3.4-16.6 9.4-22.6l45.3-45.3c6-6 9.4-14.1 9.4-22.6l0-34.7c0-17.7-14.3-32-32-32l-82.7 0c-8.5 0-16.6-3.4-22.6-9.4l-16-16c-4.2-4.2-6.6-10-6.6-16 0-12.5 10.1-22.6 22.6-22.6l34.7 0c12.5 0 22.6-10.1 22.6-22.6 0-6-2.4-11.8-6.6-16l-19.7-19.7C242 130 240 125.1 240 120s2-10 5.7-13.7l17.3-17.3c5.8-5.8 9.1-13.7 9.1-21.9 0-7.2-2.4-13.7-6.4-18.9-3.2-.1-6.4-.2-9.6-.2-95.4 0-175.7 64.2-200.3 151.7zM464 256c0-34.6-8.4-67.2-23.4-95.8-6.4 .9-12.7 3.9-17.9 9.1l-13.4 13.4c-6 6-9.4 14.1-9.4 22.6l0 34.7c0 17.7 14.3 32 32 32l24.1 0c2.5 0 5-.3 7.3-.8 .4-5 .5-10.1 .5-15.2zM0 256a256 256 0 1 1 512 0 256 256 0 1 1 -512 0z"/></svg>Everyone</button><button class="choice" role="radio" aria-checked="false"><svg class="icon" aria-hidden="true" viewBox="0 0 384 512"><path d="M128 96l0 64 128 0 0-64c0-35.3-28.7-64-64-64s-64 28.7-64 64zM64 160l0-64C64 25.3 121.3-32 192-32S320 25.3 320 96l0 64c35.3 0 64 28.7 64 64l0 224c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 224c0-35.3 28.7-64 64-64z"/></svg>Only You</button></div>
+<div class="pair" role="radiogroup" aria-labelledby="who" data-state="filled error"><button class="choice" role="radio" aria-checked="false"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M55.7 199.7l30.9 30.9c6 6 14.1 9.4 22.6 9.4l21.5 0c8.5 0 16.6 3.4 22.6 9.4l29.3 29.3c6 6 9.4 14.1 9.4 22.6l0 37.5c0 8.5 3.4 16.6 9.4 22.6l13.3 13.3c6 6 9.4 14.1 9.4 22.6l0 18.7c0 17.7 14.3 32 32 32s32-14.3 32-32l0-2.7c0-8.5 3.4-16.6 9.4-22.6l45.3-45.3c6-6 9.4-14.1 9.4-22.6l0-34.7c0-17.7-14.3-32-32-32l-82.7 0c-8.5 0-16.6-3.4-22.6-9.4l-16-16c-4.2-4.2-6.6-10-6.6-16 0-12.5 10.1-22.6 22.6-22.6l34.7 0c12.5 0 22.6-10.1 22.6-22.6 0-6-2.4-11.8-6.6-16l-19.7-19.7C242 130 240 125.1 240 120s2-10 5.7-13.7l17.3-17.3c5.8-5.8 9.1-13.7 9.1-21.9 0-7.2-2.4-13.7-6.4-18.9-3.2-.1-6.4-.2-9.6-.2-95.4 0-175.7 64.2-200.3 151.7zM464 256c0-34.6-8.4-67.2-23.4-95.8-6.4 .9-12.7 3.9-17.9 9.1l-13.4 13.4c-6 6-9.4 14.1-9.4 22.6l0 34.7c0 17.7 14.3 32 32 32l24.1 0c2.5 0 5-.3 7.3-.8 .4-5 .5-10.1 .5-15.2zM0 256a256 256 0 1 1 512 0 256 256 0 1 1 -512 0z"/></svg>Everyone</button><button class="choice" role="radio" aria-checked="true"><svg class="icon" aria-hidden="true" viewBox="0 0 384 512"><path d="M128 96l0 64 128 0 0-64c0-35.3-28.7-64-64-64s-64 28.7-64 64zM64 160l0-64C64 25.3 121.3-32 192-32S320 25.3 320 96l0 64c35.3 0 64 28.7 64 64l0 224c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 224c0-35.3 28.7-64 64-64z"/></svg>Only You</button></div>
+<p class="t-caption muted" data-state="default existing">Anyone can read it and relate to it.</p>
+<p class="t-caption muted" data-state="filled error">Nobody else can see it. You can change this later.</p>
+</div>
+</div>
+<div class="go"><button class="btn primary block" disabled data-state="default existing">Add My First Step</button><a class="btn primary block" role="button" href="new-step.html?state=first" data-state="filled error">Add My First Step</a></div>
+</div></main>
+<div class="toast" role="alert" data-state="error"><span>Couldn't start your journey</span><a class="btn text" role="button" href="new-step.html?state=first">Try Again</a></div>
+</div>
+<script>
+// Mockup controls: ?theme=dark, ?state=<name>, ?full=1 (whole scroll length)
+const query = new URLSearchParams(location.search)
+const root = document.documentElement
+const state = query.get('state') || 'default'
+root.dataset.theme = query.get('theme') || 'light'
+if (query.has('full')) root.dataset.full = ''
+document.querySelectorAll('[data-state]').forEach((el) => { el.hidden = !el.dataset.state.split(' ').includes(state) })
+document.querySelectorAll('a[href*=".html"]').forEach((link) => {
+  const url = new URL(link.getAttribute('href'), location.href)
+  url.searchParams.set('theme', root.dataset.theme)
+  link.href = url.href
+})
+</script>
+</body>
+</html>
