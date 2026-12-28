@@ -10,7 +10,10 @@ const mocks = vi.hoisted(() => ({
 }))
 
 vi.mock('@react-native-async-storage/async-storage', () => ({
-  default: { removeItem: mocks.removeDraft },
+  default: {
+    removeItem: mocks.removeDraft,
+    getAllKeys: async () => [...mocks.drafts.keys()],
+  },
 }))
 vi.mock('../../services/storage/keyValueStore', () => ({
   keyValueStore: { deleteItemAsync: mocks.removeSecureValue },
@@ -35,6 +38,8 @@ beforeEach(() => {
     'new-step:last-used-journey:robin',
     'new-step:draft:sam',
     'new-step:last-used-journey:sam',
+    'journey:step-to-make-private:robin:step-1',
+    'journey:step-to-make-private:sam:step-2',
   ])
   fill(mocks.secureValues, [
     'pending_profile_robin',
@@ -56,6 +61,7 @@ describe('clearAccountFromDevice', () => {
     expect([...mocks.drafts.keys()]).toEqual([
       'new-step:draft:sam',
       'new-step:last-used-journey:sam',
+      'journey:step-to-make-private:sam:step-2',
     ])
     expect([...mocks.secureValues.keys()]).toEqual(['pending_profile_sam'])
     expect(mocks.forgetChosenAccount).toHaveBeenCalledOnce()

@@ -18,6 +18,7 @@ import { ToastProvider } from '../src/components/common/Toast'
 import { Theme } from '../src/constants/theme'
 import { AddStepModalProvider } from '../src/contexts/AddStepModalContext'
 import { AuthProvider, useAuth } from '../src/contexts/AuthContext'
+import { useUndoUnfinishedStepSharing } from '../src/hooks/journey/detail/useUndoUnfinishedStepSharing'
 import { useTheme } from '../src/hooks/useTheme'
 import { useThemedStyles } from '../src/hooks/useThemedStyles'
 import { AddNewStepModal } from '../src/screens/AddNewStepModal'
@@ -62,6 +63,7 @@ function RootNavigator() {
   const styles = useThemedStyles(createStyles)
   const { isAuthenticated, isDeletionUnfinished } = useAuth()
   const isSessionRestored = useIsSessionRestored()
+  useUndoUnfinishedStepSharing(isAuthenticated)
 
   if (!isSessionRestored) {
     return (
