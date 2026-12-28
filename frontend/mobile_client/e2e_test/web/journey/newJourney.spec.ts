@@ -1,4 +1,6 @@
+import { journeyLineTestIds } from '../../../src/components/journey/detail/line/journeyLineTestIds';
 import { journeyTestIds } from '../../../src/components/journey/journeyTestIds';
+import { myJourneysTestIds } from '../../../src/components/journey/myJourneysTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import {
   countDocumentsOfUser,
@@ -31,7 +33,7 @@ test('a journey can be created once it has a title and a category', async ({ pag
   const detailScreen = page.getByTestId(journeyTestIds.detail.screen);
   await expect(detailScreen).toContainText('Twenty lanes by summer.');
   await expect(detailScreen).toContainText('Health');
-  await expect(page.getByTestId(journeyTestIds.detail.noSteps)).toBeVisible();
+  await expect(page.getByTestId(journeyLineTestIds.noSteps)).toBeVisible();
 });
 
 test('two quick taps on Create make one journey', async ({ page }) => {
@@ -49,7 +51,7 @@ test('two quick taps on Create make one journey', async ({ page }) => {
   await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Only once');
   await page.goto('/journey');
   const journeyCards = page.getByTestId(
-    new RegExp(`^${journeyTestIds.myJourneys.journeyCard('')}`),
+    new RegExp(`^${myJourneysTestIds.journeyCard('')}`),
   );
   await expect(journeyCards).toHaveCount(1);
   expect(await countDocumentsOfUser('journeys', owner.userId)).toBe(1);
@@ -109,7 +111,7 @@ test('closing asks before it discards what was typed', async ({ page }) => {
   await closeButton.click();
   await discardDialog.getByTestId(testIds.common.confirmButton).click();
   await expect(titleInput).toBeHidden();
-  await expect(page.getByTestId(journeyTestIds.myJourneys.empty)).toBeVisible();
+  await expect(page.getByTestId(myJourneysTestIds.empty)).toBeVisible();
   expect(await countDocumentsOfUser('journeys', owner.userId)).toBe(0);
 });
 
@@ -119,7 +121,7 @@ test('an untouched form closes without a question', async ({ page }) => {
 
   await page.getByTestId(journeyTestIds.form.closeButton).click();
 
-  await expect(page.getByTestId(journeyTestIds.myJourneys.empty)).toBeVisible();
+  await expect(page.getByTestId(myJourneysTestIds.empty)).toBeVisible();
   await expect(page.getByTestId(testIds.common.confirmDialog)).toBeHidden();
 });
 

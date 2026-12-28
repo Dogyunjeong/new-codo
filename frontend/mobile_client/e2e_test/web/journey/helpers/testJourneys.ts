@@ -9,6 +9,7 @@ export interface TestStep {
   stepId: string;
   content: string;
   createdAt: Date;
+  likesCount: number;
 }
 
 export interface TestJourney {
@@ -22,10 +23,15 @@ export interface TestJourney {
 
 export const hoursAgo = (hours: number): Date => new Date(Date.now() - hours * HOUR_IN_MS);
 
-export const createTestStep = (content: string, createdAt: Date): TestStep => ({
+export const createTestStep = (
+  content: string,
+  createdAt: Date,
+  likesCount = 0,
+): TestStep => ({
   stepId: randomUUID(),
   content,
   createdAt,
+  likesCount,
 });
 
 const describeJourney = (journey: TestJourney, steps: TestStep[]): StoredDocument => {
@@ -63,7 +69,7 @@ const describeStep = (journey: TestJourney, step: TestStep): StoredDocument => (
     hashtags: [],
     isMilestone: false,
     moment: null,
-    likesCount: 0,
+    likesCount: step.likesCount,
     commentsCount: 0,
     happenedAt: step.createdAt,
     createdAt: step.createdAt,

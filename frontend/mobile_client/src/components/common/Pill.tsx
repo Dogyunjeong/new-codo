@@ -12,6 +12,8 @@ export interface PillProps {
   active?: boolean
   /** Without it the pill is a plain tag; with it, a button. */
   onPress?: () => void
+  /** Only for a pill with `onPress`; the caller decides how it looks */
+  disabled?: boolean
   size?: PillSize
   /** A FontAwesome6 icon name */
   iconName?: string
@@ -36,6 +38,7 @@ export const Pill: React.FC<PillProps> = ({
   label,
   active = false,
   onPress,
+  disabled = false,
   size = 'small',
   iconName,
   backgroundColor,
@@ -91,10 +94,12 @@ export const Pill: React.FC<PillProps> = ({
     <Pressable
       testID={testID}
       onPress={() => onPress()}
+      disabled={disabled}
       hitSlop={TOUCH_AREAS[size]}
       accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? label}
       aria-selected={active}
+      aria-disabled={disabled}
       style={({ pressed }) => [
         styles.pill,
         styles[size],

@@ -3,13 +3,14 @@ import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { testIds } from '../../../constants/testIds'
 import { Button } from '../../common/Button'
+import { getFirstName } from '../../feed/personNames'
 import { UnfollowSheet } from '../../profile/follow/UnfollowSheet'
 import { journeyTestIds } from '../journeyTestIds'
 
 interface OwnerFollowButtonProps {
   person: UserProfile
   isFollowing: boolean
-  /** Presses are ignored meanwhile, so a double tap on Follow doesn't ask to unfollow. */
+  /** The button is disabled meanwhile, so a double tap on Follow doesn't ask to unfollow. */
   isSaving: boolean
   onFollowChange: (isFollowed: boolean) => void
 }
@@ -25,10 +26,6 @@ export const OwnerFollowButton: React.FC<OwnerFollowButtonProps> = ({
   const [isUnfollowSheetVisible, setIsUnfollowSheetVisible] = useState(false)
 
   const handlePress = () => {
-    if (isSaving) {
-      return
-    }
-
     if (isFollowing) {
       setIsUnfollowSheetVisible(true)
       return
@@ -47,7 +44,9 @@ export const OwnerFollowButton: React.FC<OwnerFollowButtonProps> = ({
       <Button
         testID={journeyTestIds.detail.followButton}
         title={
-          isFollowing ? t('journey.detail.follow.following') : t('journey.detail.follow.follow')
+          isFollowing
+            ? t('journey.detail.follow.following')
+            : t('journey.detail.follow.follow', { name: getFirstName(person) })
         }
         accessibilityLabel={
           isFollowing
@@ -55,7 +54,7 @@ export const OwnerFollowButton: React.FC<OwnerFollowButtonProps> = ({
             : t('journey.detail.follow.followLabel', { name: person.displayName })
         }
         variant={isFollowing ? 'outline' : 'primary'}
-        size="small"
+        disabled={isSaving}
         onPress={handlePress}
       />
       <UnfollowSheet

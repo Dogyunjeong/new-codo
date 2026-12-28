@@ -22,13 +22,6 @@ export const restoreFirestoreConnection = async (page: Page): Promise<void> => {
 /** The request that stores something. The app saves everything in transactions, which end with it. */
 export const FIRESTORE_COMMITS = '**/documents:commit';
 
-export const slowDownFirestoreCommits = async (page: Page): Promise<void> => {
-  await page.route(FIRESTORE_COMMITS, async (route) => {
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    await route.continue();
-  });
-};
-
 /**
  * From now on no write leaves the page, as on a connection that hangs, until the
  * returned function lets them go. Reads still work: without them a save would fail

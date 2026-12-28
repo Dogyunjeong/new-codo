@@ -1,11 +1,13 @@
 import React from 'react'
+import { View } from 'react-native'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useJourneyDetail } from '../../../hooks/journey/detail/useJourneyDetail'
 import { useGoBackOr } from '../../../hooks/useGoBackOr'
+import { journeyTestIds } from '../journeyTestIds'
 import { JourneyDetailFrame } from './JourneyDetailFrame'
-import { JourneyDetailSkeleton } from './JourneyDetailSkeleton'
 import { JourneyLoadError } from './JourneyLoadError'
 import { JourneyNotAvailable } from './JourneyNotAvailable'
+import { JourneyLineSkeleton } from './line/JourneyLineSkeleton'
 import { OtherJourneyDetail } from './OtherJourneyDetail'
 import { OwnJourneyDetail } from './OwnJourneyDetail'
 
@@ -23,7 +25,9 @@ export const JourneyDetailScreen: React.FC<JourneyDetailScreenProps> = ({ journe
   if (state.status === 'loading') {
     return (
       <JourneyDetailFrame onBackPress={handleBackPress}>
-        <JourneyDetailSkeleton />
+        <View testID={journeyTestIds.detail.loading}>
+          <JourneyLineSkeleton />
+        </View>
       </JourneyDetailFrame>
     )
   }

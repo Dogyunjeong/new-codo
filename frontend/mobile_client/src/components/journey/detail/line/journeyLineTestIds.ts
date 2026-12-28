@@ -1,0 +1,16 @@
+export const journeyLineTestIds = {
+  list: 'journey-line-list',
+  skeleton: 'journey-line-skeleton',
+  noSteps: 'journey-line-no-steps',
+  addFirstStepButton: 'journey-line-add-first-step',
+  nextStepPrompt: 'journey-line-next-step',
+  showFoldedSteps: 'journey-line-show-folded-steps',
+  hideFoldedSteps: 'journey-line-hide-folded-steps',
+  categoryQuestion: 'journey-line-category-question',
+  categoryOption: (category: string) => `journey-line-category-${category}`,
+  categoryNotNowButton: 'journey-line-category-not-now',
+  step: (stepId: string) => `journey-line-step-${stepId}`,
+  stepMenuButton: (stepId: string) => `journey-line-step-menu-${stepId}`,
+  inspiredBy: (stepId: string) => `journey-line-inspired-by-${stepId}`,
+  relatedPeople: (stepId: string) => `journey-line-related-people-${stepId}`,
+} as const

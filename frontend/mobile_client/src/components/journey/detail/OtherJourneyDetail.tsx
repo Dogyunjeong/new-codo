@@ -1,17 +1,16 @@
 import { useRouter } from 'expo-router'
-import React from 'react'
+import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { JourneyDetail } from '../../../hooks/journey/detail/loadJourneyDetail'
 import type { JourneyDetailController } from '../../../hooks/journey/detail/useJourneyDetail'
 import { useJourneySharing } from '../../../hooks/journey/detail/useJourneySharing'
-import { EmptyState } from '../../common/EmptyState'
-import { getFirstName } from '../../feed/personNames'
-import { journeyTestIds } from '../journeyTestIds'
+import { getPersonName } from '../../feed/personNames'
 import { JourneyDetailFrame } from './JourneyDetailFrame'
-import { JourneyHeaderButton } from './JourneyHeaderButton'
-import { JourneyOwnerRow } from './JourneyOwnerRow'
-import { JourneyTimeline } from './JourneyTimeline'
-import { OwnerFollowButton } from './OwnerFollowButton'
+import { JourneyLineWithStepMenu } from './JourneyLineWithStepMenu'
+import { JourneyMenu } from './JourneyMenu'
+import { JourneyMenuButton } from './JourneyMenuButton'
+import { JourneySummaryHeader } from './JourneySummaryHeader'
+import { WhereTheyAreNowFooter } from './WhereTheyAreNowFooter'
 
 interface OtherJourneyDetailProps {
   detail: JourneyDetail
@@ -27,56 +26,49 @@ export const OtherJourneyDetail: React.FC<OtherJourneyDetailProps> = ({
 }) => {
   const { t } = useTranslation()
   const router = useRouter()
-  const { journey, owner, isFollowingOwner } = detail
+  const { journey, owner, isFollowingOwner, steps } = detail
   const { shareJourney } = useJourneySharing(journey)
-  const noStepsMessage = owner
-    ? t('journey.detail.noSteps.otherMessage', { name: getFirstName(owner) })
-    : t('journey.detail.noSteps.otherMessageWithoutName')
+  const [isMenuVisible, setIsMenuVisible] = useState(false)
+
+  const ownerLink = owner
+    ? {
+        onPress: () =>
+          router.push({ pathname: '/user/[userId]', params: { userId: owner.userId } }),
+        accessibilityHint: t('journey.detail.openProfileHint'),
+        avatar: { url: owner.avatarUrl },
+      }
+    : undefined
+
+  const footer =
+    owner && steps.length > 0 ? (
+      <WhereTheyAreNowFooter
+        owner={owner}
+        isFollowing={isFollowingOwner}
+        isFollowSaving={journeyDetail.isFollowSaving(owner.userId)}
+        onFollowChange={(isFollowed) => journeyDetail.setOwnerFollowed(owner, isFollowed)}
+      />
+    ) : undefined
 
   return (
     <JourneyDetailFrame
+      title={owner ? getPersonName(owner) : undefined}
+      titleLink={ownerLink}
       onBackPress={onBackPress}
       headerAction={
-        journeyDetail.isShareable && (
-          <JourneyHeaderButton
-            iconName="share-nodes"
-            accessibilityLabel={t('journey.detail.share.journeyLabel')}
-            onPress={shareJourney}
-            testID={journeyTestIds.detail.shareButton}
-          />
-        )
+        journeyDetail.isShareable && <JourneyMenuButton onPress={() => setIsMenuVisible(true)} />
       }
     >
-      <JourneyTimeline
+      <JourneyLineWithStepMenu
         detail={detail}
         journeyDetail={journeyDetail}
-        areStepsOwn={false}
-        ownerRow={
-          owner && (
-            <JourneyOwnerRow
-              owner={owner}
-              onPress={() =>
-                router.push({ pathname: '/user/[userId]', params: { userId: owner.userId } })
-              }
-              followButton={
-                <OwnerFollowButton
-                  person={owner}
-                  isFollowing={isFollowingOwner}
-                  isSaving={journeyDetail.isFollowSaving(owner.userId)}
-                  onFollowChange={(isFollowed) => journeyDetail.setOwnerFollowed(owner, isFollowed)}
-                />
-              }
-            />
-          )
-        }
-        noStepsNotice={
-          <EmptyState
-            testID={journeyTestIds.detail.noSteps}
-            iconName="door-open"
-            title={t('journey.detail.noSteps.title')}
-            message={noStepsMessage}
-          />
-        }
+        isOwnJourney={false}
+        header={<JourneySummaryHeader journey={journey} steps={steps} />}
+        footer={footer}
+      />
+      <JourneyMenu
+        isVisible={isMenuVisible}
+        onClose={() => setIsMenuVisible(false)}
+        onSharePress={shareJourney}
       />
     </JourneyDetailFrame>
   )

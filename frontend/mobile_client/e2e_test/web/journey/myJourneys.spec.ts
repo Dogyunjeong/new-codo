@@ -1,4 +1,5 @@
 import { journeyTestIds } from '../../../src/components/journey/journeyTestIds';
+import { myJourneysTestIds } from '../../../src/components/journey/myJourneysTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import {
   cutFirestoreConnection,
@@ -16,12 +17,12 @@ test('a new user sees an empty state that leads to the form', async ({ page }) =
 
   await signInAndOpenMyJourneys(page, newUser);
 
-  const emptyState = page.getByTestId(journeyTestIds.myJourneys.empty);
+  const emptyState = page.getByTestId(myJourneysTestIds.empty);
   await expect(emptyState).toContainText('No journeys yet');
   // The empty state has the only New Journey button.
-  await expect(page.getByTestId(journeyTestIds.myJourneys.newJourneyButton)).toBeHidden();
+  await expect(page.getByTestId(myJourneysTestIds.newJourneyButton)).toBeHidden();
 
-  await page.getByTestId(`${journeyTestIds.myJourneys.empty}-action-button`).click();
+  await page.getByTestId(`${myJourneysTestIds.empty}-action-button`).click();
   await expect(page.getByTestId(journeyTestIds.form.titleInput)).toBeVisible();
 });
 
@@ -47,16 +48,12 @@ test('journeys are listed by their newest step, then those without steps', async
 
   await signInAndOpenMyJourneys(page, owner);
 
-  const journeyCards = page.getByTestId(
-    new RegExp(`^${journeyTestIds.myJourneys.journeyCard('')}`),
-  );
+  const journeyCards = page.getByTestId(new RegExp(`^${myJourneysTestIds.journeyCard('')}`));
   await expect(journeyCards).toHaveCount(4);
-  await expect(journeyCards).toContainText([
-    /Journey with a new step.*2 steps/,
-    /Journey with an old step.*1 step/,
-    /Newer empty journey.*No steps yet/,
-    /Older empty journey.*No steps yet/,
-  ]);
+  await expect(journeyCards.nth(0)).toHaveAccessibleName(/Journey with a new step.*A new step/);
+  await expect(journeyCards.nth(1)).toHaveAccessibleName(/Journey with an old step.*An old step/);
+  await expect(journeyCards.nth(2)).toHaveAccessibleName(/Newer empty journey.*No steps yet/);
+  await expect(journeyCards.nth(3)).toHaveAccessibleName(/Older empty journey.*No steps yet/);
 });
 
 test('a card opens its journey, and a private one says so', async ({ page }) => {
@@ -65,10 +62,11 @@ test('a card opens its journey, and a private one says so', async ({ page }) => 
 
   await signInAndOpenMyJourneys(page, owner);
 
-  const journeyCard = page.getByTestId(journeyTestIds.myJourneys.journeyCard(journey.journeyId));
-  await expect(journeyCard).toHaveAccessibleName(/Just for me, Private/);
+  const journeyCard = page.getByTestId(myJourneysTestIds.journeyCard(journey.journeyId));
+  await expect(journeyCard).toHaveAccessibleName(/Just for me, Only you can see it/);
 
-  await journeyCard.click();
+  // The ring that adds a step lies on the card, so press beside it.
+  await journeyCard.click({ position: { x: 24, y: 12 } });
   await expect(page).toHaveURL(new RegExp(`/journey/${journey.journeyId}$`));
   await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText(journey.title);
 });
@@ -84,15 +82,15 @@ test.describe('without a connection', () => {
 
     await page.goto('/journey');
 
-    const errorState = page.getByTestId(journeyTestIds.myJourneys.error);
+    const errorState = page.getByTestId(myJourneysTestIds.error);
     await expect(errorState).toContainText('Couldn’t load your journeys');
-    await expect(page.getByTestId(journeyTestIds.myJourneys.empty)).toBeHidden();
+    await expect(page.getByTestId(myJourneysTestIds.empty)).toBeHidden();
 
     await restoreFirestoreConnection(page);
     await errorState.getByTestId(testIds.common.retryButton).click();
 
     await expect(
-      page.getByTestId(journeyTestIds.myJourneys.journeyCard(journey.journeyId)),
+      page.getByTestId(myJourneysTestIds.journeyCard(journey.journeyId)),
     ).toBeVisible();
     await expect(errorState).toBeHidden();
   });
@@ -101,7 +99,7 @@ test.describe('without a connection', () => {
     const owner = await createTestPerson('Kara Keeps');
     const journey = await createTestJourney(owner, { title: 'Still on screen' });
     await signInAndOpenMyJourneys(page, owner);
-    const journeyCard = page.getByTestId(journeyTestIds.myJourneys.journeyCard(journey.journeyId));
+    const journeyCard = page.getByTestId(myJourneysTestIds.journeyCard(journey.journeyId));
     await expect(journeyCard).toBeVisible();
 
     await page.getByTestId(testIds.navigation.homeTab).click();

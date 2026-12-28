@@ -9,15 +9,22 @@ interface StepMetaLineProps {
   title?: string
   parts: string[]
   isPrivate?: boolean
+  /** Kept free at the end, for a button that stands over it */
+  trailingSpace?: number
 }
 
 /** "4h ago • Up Moment • Milestone • Only you" */
-export const StepMetaLine: React.FC<StepMetaLineProps> = ({ title, parts, isPrivate = false }) => {
+export const StepMetaLine: React.FC<StepMetaLineProps> = ({
+  title,
+  parts,
+  isPrivate = false,
+  trailingSpace,
+}) => {
   const styles = useThemedStyles(createStyles)
   const hasText = title !== undefined || parts.length > 0
 
   return (
-    <View style={styles.line}>
+    <View style={[styles.line, trailingSpace !== undefined && { paddingRight: trailingSpace }]}>
       {title !== undefined && <Text style={styles.title}>{title}</Text>}
       {title !== undefined && parts.length > 0 && <Text style={styles.part}>•</Text>}
       {parts.length > 0 && <Text style={styles.part}>{parts.join(' • ')}</Text>}

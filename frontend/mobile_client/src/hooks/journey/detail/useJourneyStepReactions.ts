@@ -1,4 +1,4 @@
-import type { StepDetails } from '@base/shared-types'
+import type { JourneyLineStep } from '@base/shared-types'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../../components/common/Toast'
@@ -26,7 +26,7 @@ export const useJourneyStepReactions = () => {
   } = useOptimisticFlags(saveStepSaved)
 
   const applyReactions = useCallback(
-    (step: StepDetails): StepDetails =>
+    (step: JourneyLineStep): JourneyLineStep =>
       applyStepReactions(step, {
         isLikedByMe: getLikedFlag(step.id) ?? step.isLikedByMe,
         isSavedByMe: getSavedFlag(step.id) ?? step.isSavedByMe,

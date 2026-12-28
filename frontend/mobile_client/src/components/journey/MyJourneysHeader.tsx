@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { fontFamilies, Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
-import { journeyTestIds } from './journeyTestIds'
+import { myJourneysTestIds } from './myJourneysTestIds'
 
 interface MyJourneysHeaderProps {
   /** Leave out to hide the New Journey button. */
@@ -22,7 +22,7 @@ export const MyJourneysHeader: React.FC<MyJourneysHeaderProps> = ({ onNewJourney
       </Text>
       {onNewJourneyPress && (
         <Button
-          testID={journeyTestIds.myJourneys.newJourneyButton}
+          testID={myJourneysTestIds.newJourneyButton}
           title={t('journey.myJourneys.newJourney')}
           iconName="plus"
           variant="outline"

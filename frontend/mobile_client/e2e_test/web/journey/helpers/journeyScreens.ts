@@ -1,5 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
+import { journeyLineTestIds } from '../../../../src/components/journey/detail/line/journeyLineTestIds';
 import { journeyTestIds } from '../../../../src/components/journey/journeyTestIds';
+import { myJourneysTestIds } from '../../../../src/components/journey/myJourneysTestIds';
 import { testIds } from '../../../../src/constants/testIds';
 import { signIn } from '../../helpers/signIn';
 import type { TestPerson } from './testPeople';
@@ -7,7 +9,7 @@ import type { TestPerson } from './testPeople';
 /** Opens the tab from inside the app, so what the app has in memory stays. */
 export const openMyJourneysTab = async (page: Page): Promise<void> => {
   await page.getByTestId(testIds.navigation.journeyTab).click();
-  await expect(page.getByTestId(journeyTestIds.myJourneys.screen)).toBeVisible();
+  await expect(page.getByTestId(myJourneysTestIds.screen)).toBeVisible();
 };
 
 export const signInAndOpenMyJourneys = async (page: Page, person: TestPerson): Promise<void> => {
@@ -29,7 +31,7 @@ export const signInAndOpenNewJourneyForm = async (
   person: TestPerson,
 ): Promise<void> => {
   await signInAndOpenMyJourneys(page, person);
-  await page.getByTestId(`${journeyTestIds.myJourneys.empty}-action-button`).click();
+  await page.getByTestId(`${myJourneysTestIds.empty}-action-button`).click();
   await expect(page.getByTestId(journeyTestIds.form.titleInput)).toBeVisible();
 };
 
@@ -54,5 +56,5 @@ export const discardForm = async (page: Page): Promise<void> => {
 };
 
 /** The steps of the open journey, from top to bottom. */
-export const getTimelineSteps = (page: Page): Locator =>
-  page.getByTestId(new RegExp(`^${testIds.timeline.stepCard('')}`));
+export const getJourneySteps = (page: Page): Locator =>
+  page.getByTestId(new RegExp(`^${journeyLineTestIds.step('')}(?!menu-)`));
