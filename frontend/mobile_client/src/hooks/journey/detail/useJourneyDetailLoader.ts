@@ -57,7 +57,7 @@ export const useJourneyDetailLoader = ({
   const loadTracker = useLoadTracker()
   const isJourneyShownRef = useRef(false)
 
-  const load = useCallback(async (): Promise<void> => {
+  const loadJourney = useCallback(async (onFailed: () => void): Promise<void> => {
     const isLatestLoad = loadTracker.startLoad()
     const handleLoaded = onLoadStart()
 
@@ -79,10 +79,15 @@ export const useJourneyDetailLoader = ({
       setState(toFailedState)
 
       if (isJourneyShownRef.current) {
-        onReloadFailed()
+        onFailed()
       }
     }
-  }, [journeyId, loadTracker, onLoadStart, onReloadFailed, viewerId])
+  }, [journeyId, loadTracker, onLoadStart, viewerId])
+
+  const load = useCallback(() => loadJourney(onReloadFailed), [loadJourney, onReloadFailed])
+
+  /** For a reload after another failure, whose message must stay on screen. */
+  const reloadQuietly = useCallback(() => loadJourney(() => undefined), [loadJourney])
 
   useFocusEffect(
     useCallback(() => {
@@ -108,5 +113,5 @@ export const useJourneyDetailLoader = ({
     [load],
   )
 
-  return { state, load, retry, removeStep }
+  return { state, load, reloadQuietly, retry, removeStep }
 }

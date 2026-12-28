@@ -1,4 +1,4 @@
-import type { JourneySummary, StepDetails, UserProfile } from '@base/shared-types'
+import type { JourneySummary, JourneyLineStep, UserProfile } from '@base/shared-types'
 import { PostService } from '../../../services/PostService'
 import { ProfileService } from '../../../services/ProfileService'
 import { isJourneyAccessDenied } from '../isJourneyAccessDenied'
@@ -9,8 +9,8 @@ export interface JourneyDetail {
   /** Null when the owner's account no longer exists. */
   owner: UserProfile | null
   isFollowingOwner: boolean
-  /** Newest first */
-  steps: StepDetails[]
+  /** Oldest first */
+  steps: JourneyLineStep[]
 }
 
 const loadIsFollowing = async (ownerId: string, viewerId: string | undefined): Promise<boolean> => {
@@ -29,7 +29,7 @@ const loadReadableJourneyDetail = async (
   const profileService = ProfileService.getInstance()
   const [journey, steps] = await Promise.all([
     profileService.getJourneySummary(journeyId),
-    PostService.getInstance().getStepsByJourney(journeyId),
+    PostService.getInstance().getJourneyLine(journeyId),
     requireServerConnection('journeys', journeyId),
   ])
 

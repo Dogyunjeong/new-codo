@@ -1,38 +1,37 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { FlatList, RefreshControl, ScrollView, StyleSheet } from 'react-native'
-import { Theme } from '../../constants/theme'
+import { FlatList, RefreshControl, ScrollView } from 'react-native'
 import { MyJourneysState } from '../../hooks/journey/useMyJourneys'
 import { useTheme } from '../../hooks/useTheme'
-import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { EmptyState } from '../common/EmptyState'
 import { ErrorState } from '../common/ErrorState'
-import { journeyTestIds } from './journeyTestIds'
-import { MyJourneyCard } from './MyJourneyCard'
+import { SectionBand } from '../common/SectionBand'
+import { MyJourneySection, MyJourneySectionActions } from './MyJourneySection'
+import { MyJourneysEmptyState } from './MyJourneysEmptyState'
 import { MyJourneySkeletonList } from './MyJourneySkeletonList'
+import { myJourneysTestIds } from './myJourneysTestIds'
 
-interface MyJourneysContentProps {
+interface MyJourneysContentProps extends MyJourneySectionActions {
   myJourneys: MyJourneysState
-  onJourneyPress: (journeyId: string) => void
   onNewJourneyPress: () => void
 }
 
-/** The part of the My Journey tab below its header. */
+/** The part of the My Journeys tab below its header. */
 export const MyJourneysContent: React.FC<MyJourneysContentProps> = ({
   myJourneys,
-  onJourneyPress,
   onNewJourneyPress,
+  onJourneyPress,
+  onAddStepPress,
+  onAnswerPress,
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
-  const styles = useThemedStyles(createStyles)
   const { journeys, hasLoadFailed, isRefreshing, refresh, retry } = myJourneys
 
   if (hasLoadFailed) {
     return (
       <ScrollView>
         <ErrorState
-          testID={journeyTestIds.myJourneys.error}
+          testID={myJourneysTestIds.error}
           title={t('journey.myJourneys.loadError')}
           onRetry={retry}
         />
@@ -48,8 +47,15 @@ export const MyJourneysContent: React.FC<MyJourneysContentProps> = ({
     <FlatList
       data={journeys}
       keyExtractor={(journey) => journey.id}
-      renderItem={({ item }) => <MyJourneyCard journey={item} onPress={onJourneyPress} />}
-      contentContainerStyle={journeys.length > 0 && styles.list}
+      renderItem={({ item }) => (
+        <MyJourneySection
+          journey={item}
+          onJourneyPress={onJourneyPress}
+          onAddStepPress={onAddStepPress}
+          onAnswerPress={onAnswerPress}
+        />
+      )}
+      ItemSeparatorComponent={SectionBand}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
@@ -60,24 +66,7 @@ export const MyJourneysContent: React.FC<MyJourneysContentProps> = ({
           progressBackgroundColor={theme.colors.surface}
         />
       }
-      ListEmptyComponent={
-        <EmptyState
-          testID={journeyTestIds.myJourneys.empty}
-          iconName="map"
-          title={t('journey.myJourneys.empty.title')}
-          message={t('journey.myJourneys.empty.message')}
-          actionLabel={t('journey.myJourneys.newJourney')}
-          onActionPress={onNewJourneyPress}
-        />
-      }
+      ListEmptyComponent={<MyJourneysEmptyState onNewJourneyPress={onNewJourneyPress} />}
     />
   )
 }
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    list: {
-      gap: theme.spacing.lg,
-      padding: theme.spacing.lg,
-    },
-  })

@@ -1,4 +1,4 @@
-import type { JourneySummary } from '@base/shared-types'
+import type { OwnJourney } from '@base/shared-types'
 import { useIsFocused } from '@react-navigation/native'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -10,12 +10,12 @@ import { loadMyJourneys } from './loadMyJourneys'
 
 interface LoadedJourneys {
   userId: string
-  journeys: JourneySummary[]
+  journeys: OwnJourney[]
 }
 
 export interface MyJourneysState {
   /** Undefined until the first load succeeds. */
-  journeys?: JourneySummary[]
+  journeys?: OwnJourney[]
   /** The first load failed, so there is nothing to show. */
   hasLoadFailed: boolean
   /** Pulled down to refresh */
@@ -93,9 +93,14 @@ export const useMyJourneys = (): MyJourneysState => {
   }, [cancelLoad, createdStepsCount, isFocused, load])
 
   const refresh = useCallback(() => {
+    // Nothing loads without a reader, so the spinner would never stop.
+    if (!userId) {
+      return
+    }
+
     setIsRefreshing(true)
     load()
-  }, [load])
+  }, [load, userId])
 
   return { journeys, hasLoadFailed, isRefreshing, refresh, retry: load }
 }

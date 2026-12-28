@@ -42,6 +42,8 @@ interface StepEntryRowProps extends StepOnLine, Pick<LineRowProps, 'isDrawnIn' |
   /** In someone else's journey: "87 people are with Emma" instead of "with you" */
   otherAuthorName?: string
   commentsCount?: number
+  /** Kept free at the end of the first line, for a button that stands over it */
+  firstLineTrailingSpace?: number
   onPress?: () => void
   testID?: string
 }
@@ -63,6 +65,7 @@ export const StepEntryRow: React.FC<StepEntryRowProps> = ({
   withYouCount,
   otherAuthorName,
   commentsCount,
+  firstLineTrailingSpace,
   enters,
   leaves,
   isDrawnIn,
@@ -108,7 +111,12 @@ export const StepEntryRow: React.FC<StepEntryRowProps> = ({
         accessibilityHint={t('common.cards.openStepHint')}
         testID={testID}
       >
-        <StepMetaLine title={day} parts={metaParts} isPrivate={isPrivate} />
+        <StepMetaLine
+          title={day}
+          parts={metaParts}
+          isPrivate={isPrivate}
+          trailingSpace={firstLineTrailingSpace}
+        />
         <View style={styles.step}>
           <StepContent content={text} textSize="large" />
           <StepPhotos photoUrls={photoUrls} />

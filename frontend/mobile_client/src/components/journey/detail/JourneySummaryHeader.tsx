@@ -1,69 +1,62 @@
-import type { JourneySummary } from '@base/shared-types'
-import React, { ReactNode } from 'react'
+import type { JourneySummary, StepDetails } from '@base/shared-types'
+import { FontAwesome6 } from '@expo/vector-icons'
+import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
-import { fontFamilies, Theme } from '../../../constants/theme'
+import { Theme } from '../../../constants/theme'
+import { useTheme } from '../../../hooks/useTheme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { formatLongDate } from '../../cards/cardDates'
-import { Pill } from '../../common/Pill'
 import { JourneyActivityBadge } from '../JourneyActivityBadge'
-import { JourneyCoverImage } from '../JourneyCoverImage'
 import { journeyTestIds } from '../journeyTestIds'
-import { JOURNEY_COVER_HEIGHT } from './journeyDetailSizes'
+import { getJourneyFacts } from './getJourneyFacts'
+import { JourneyHeaderTrace } from './JourneyHeaderTrace'
 
 interface JourneySummaryHeaderProps {
   journey: JourneySummary
-  stepsCount: number
-  ownerRow: ReactNode
+  /** The oldest step first. */
+  steps: StepDetails[]
+  /** For your own journey */
+  onAddStepPress?: () => void
 }
 
 /** Everything above the steps; it scrolls away with them. */
 export const JourneySummaryHeader: React.FC<JourneySummaryHeaderProps> = ({
   journey,
-  stepsCount,
-  ownerRow,
+  steps,
+  onAddStepPress,
 }) => {
   const { t, i18n } = useTranslation()
+  const theme = useTheme()
   const styles = useThemedStyles(createStyles)
-  const facts = [
-    t(`common.categories.${journey.category}`),
-    t('journey.detail.startedOn', { date: formatLongDate(journey.createdAt, i18n.language) }),
-    t('common.stepsCount', { count: stepsCount }),
-  ]
+  const facts = getJourneyFacts({ journey, steps, now: new Date(), language: i18n.language, t })
 
   return (
-    <View>
-      <JourneyCoverImage journey={journey} height={JOURNEY_COVER_HEIGHT} />
-      <View style={styles.summary}>
-        <View style={styles.titleAndBadges}>
-          <Text
-            testID={journeyTestIds.detail.title}
-            accessibilityRole="header"
-            style={styles.title}
-          >
-            {journey.title}
-          </Text>
-          <View style={styles.badges}>
-            <JourneyActivityBadge activity={journey.activity} stepsCount={stepsCount} />
-            {journey.isPrivate && (
-              <Pill
-                label={t('common.cards.privateJourney')}
-                iconName="lock"
-                style={styles.privateBadge}
-              />
-            )}
-          </View>
-        </View>
-        <Text style={styles.facts}>{facts.join(' • ')}</Text>
-        {journey.description !== '' && <Text style={styles.description}>{journey.description}</Text>}
-      </View>
-      {ownerRow}
-      <View style={styles.band} />
-      {stepsCount > 0 && (
-        <Text accessibilityRole="header" style={styles.stepsTitle}>
-          {t('journey.detail.stepsTitle')}
+    <View style={styles.summary}>
+      <View style={styles.nameAndBadge}>
+        <Text testID={journeyTestIds.detail.title} accessibilityRole="header" style={styles.name}>
+          {journey.title}
         </Text>
+        <JourneyActivityBadge activity={journey.activity} stepsCount={steps.length} />
+      </View>
+      <Text testID={journeyTestIds.detail.facts} style={styles.facts}>
+        {facts}
+      </Text>
+      {journey.isPrivate && (
+        <View testID={journeyTestIds.detail.onlyYouCanSee} style={styles.onlyYouCanSee}>
+          <FontAwesome6
+            aria-hidden
+            name="lock"
+            size={10}
+            color={theme.colors.secondaryText}
+            solid
+          />
+          <Text style={styles.onlyYouCanSeeText}>{t('journey.detail.onlyYouCanSee')}</Text>
+        </View>
       )}
+      {journey.description !== '' && <Text style={styles.description}>{journey.description}</Text>}
+      <View style={styles.trace}>
+        <JourneyHeaderTrace steps={steps} onAddStepPress={onAddStepPress} />
+      </View>
     </View>
   )
 }
@@ -71,54 +64,44 @@ export const JourneySummaryHeader: React.FC<JourneySummaryHeaderProps> = ({
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     summary: {
-      gap: theme.spacing.sm,
       paddingHorizontal: theme.spacing.lg,
       paddingTop: theme.spacing.lg,
-      paddingBottom: theme.spacing.sm,
+      paddingBottom: 20,
     },
-    titleAndBadges: {
+    nameAndBadge: {
       flexDirection: 'row',
-      alignItems: 'flex-start',
-      gap: theme.spacing.md,
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: theme.spacing.sm,
+      rowGap: theme.spacing.xs,
     },
-    title: {
-      flex: 1,
-      fontFamily: fontFamilies.regular,
-      fontSize: 18,
-      lineHeight: 24,
+    name: {
+      ...theme.typography.journeyName,
+      flexShrink: 1,
       color: theme.colors.primaryText,
-    },
-    badges: {
-      flexShrink: 0,
-      flexDirection: 'row',
-      gap: theme.spacing.xs,
-      // Centres the badges on the first line of the title.
-      marginTop: 2,
-    },
-    privateBadge: {
-      minHeight: 20,
-      // Together with the pill's 1px border this makes 8.
-      paddingHorizontal: 7,
-      backgroundColor: theme.colors.border,
     },
     facts: {
       ...theme.typography.caption,
+      marginTop: theme.spacing.xs,
+      color: theme.colors.secondaryText,
+    },
+    onlyYouCanSee: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginTop: theme.spacing.xs,
+    },
+    onlyYouCanSeeText: {
+      ...theme.typography.caption,
+      flexShrink: 1,
       color: theme.colors.secondaryText,
     },
     description: {
       ...theme.typography.body,
-      color: theme.colors.primaryText,
-    },
-    band: {
-      height: theme.spacing.md,
       marginTop: theme.spacing.sm,
-      backgroundColor: theme.colors.surfaceMuted,
-    },
-    stepsTitle: {
-      padding: theme.spacing.lg,
-      fontFamily: fontFamilies.regular,
-      fontSize: 16,
-      lineHeight: 24,
       color: theme.colors.primaryText,
+    },
+    trace: {
+      marginTop: theme.spacing.lg,
     },
   })

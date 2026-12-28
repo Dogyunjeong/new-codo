@@ -1,4 +1,4 @@
-import { doc, getDoc, updateDoc } from 'firebase/firestore';
+import { doc, getDoc, runTransaction, updateDoc } from 'firebase/firestore';
 import { describe, expect, it } from 'vitest';
 import type { StepDetails } from '@base/shared-types';
 import type { EmulatorUser } from '../support/emulatorUser.mts';
@@ -100,6 +100,27 @@ describe.concurrent('a private step', () => {
     expect((await reader.profiles.getJourneySummary(journeyId))?.coverImageUrl).toBe(
       toPhotoUrl('first'),
     );
+  });
+
+  it('stays private when a try to open it arrives after its author took that back', async () => {
+    const [owner, reader] = await createUsers('owner', 'reader');
+    const { journeyId } = await createJourneyWithStep(owner);
+    const { id } = await owner.posts.createStep(stepRequest(journeyId, { isPrivate: true }));
+    const postRef = doc(owner.db, 'posts', id);
+
+    const lateSharing = runTransaction(
+      owner.db,
+      async (transaction) => {
+        await transaction.get(postRef);
+        await owner.posts.setStepPrivate(id, true);
+        transaction.update(postRef, { isPrivate: false, isStepPrivate: false });
+      },
+      { maxAttempts: 1 },
+    );
+
+    await expect(lateSharing).rejects.toThrow();
+    expect(await readStoredPost(owner, id)).toMatchObject({ isPrivate: true, isStepPrivate: true });
+    await expect(reader.posts.getStep(id)).rejects.toMatchObject(permissionDenied);
   });
 
   it('stays private when its public journey is saved with another name', async () => {

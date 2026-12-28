@@ -1,12 +1,15 @@
 export const journeyDetail = {
   screenTitle: 'Journey',
-  startedOn: 'Started {{date}}',
-  stepsTitle: 'Steps',
-  addStep: 'Add Step',
+  ownScreenTitle: 'Your Journey',
+  openProfileHint: 'Opens their profile',
+  /** Under the journey's name, after its category */
+  stepsSince_one: '{{count}} step since {{date}}',
+  stepsSince_other: '{{count}} steps since {{date}}',
+  beganToday: 'Began today',
+  addNextStepLabel: 'Add the next step',
   onlyYouCanSee: 'Only you can see this journey',
   /** Below the last step of someone else's journey, also on the page of that step */
   whereTheyAreNow: 'This is where {{name}} is now.',
-  whereTheyAreNowWithoutName: 'This is where they are now.',
   /** Folded steps: "7 more steps over 12 days". `duration` is one of the texts below it. */
   foldedSteps: {
     moreSteps_one: '{{count}} more step over {{duration}}',
@@ -30,6 +33,7 @@ export const journeyDetail = {
     title: 'Where does this journey belong?',
     message: 'Pick the closest. You can change it later.',
     notNow: 'Not Now',
+    error: 'Couldn’t save your choice. Try again.',
   },
   loadError: 'Couldn’t load this journey',
   refreshError: 'Couldn’t refresh this journey. Try again.',
@@ -39,13 +43,12 @@ export const journeyDetail = {
   },
   noSteps: {
     title: 'No steps yet',
-    ownMessage: 'Start small. A line or a photo will do.',
     otherMessage: 'Steps will show here when {{name}} adds one.',
     otherMessageWithoutName: 'Steps will show here when one is added.',
   },
   menu: {
     title: 'Journey options',
-    openLabel: 'More for this journey',
+    openLabel: 'Journey options',
     edit: 'Edit Journey',
     share: 'Share',
     delete: 'Delete Journey',
@@ -62,6 +65,7 @@ export const journeyDetail = {
   },
   stepMenu: {
     title: 'Step options',
+    audience: 'Who can see it?',
     save: 'Save',
     removeFromSaved: 'Remove from Saved',
     share: 'Share',
@@ -74,13 +78,15 @@ export const journeyDetail = {
     error: 'Couldn’t delete this step. Try again.',
   },
   reactionErrors: {
-    like: 'Couldn’t send “I’m With You”. Try again.',
-    unlike: 'Couldn’t take back “I’m With You”. Try again.',
     save: 'Couldn’t save this step. Try again.',
     removeFromSaved: 'Couldn’t remove this step from Saved. Try again.',
   },
+  visibilityErrors: {
+    makePrivate: 'Couldn’t make this step private. Try again.',
+    showToEveryone: 'Couldn’t show this step to everyone. Try again.',
+  },
   follow: {
-    follow: 'Follow',
+    follow: 'Follow {{name}}',
     following: 'Following',
     followLabel: 'Follow {{name}}',
     followingLabel: 'Following {{name}}. Unfollow',
@@ -88,7 +94,6 @@ export const journeyDetail = {
     unfollowError: 'Couldn’t unfollow @{{username}}. Try again.',
   },
   share: {
-    journeyLabel: 'Share this journey',
     journeyMessage: '“{{title}}” on {{appName}}',
     stepMessage: 'A step from “{{title}}” on {{appName}}',
     linkCopied: 'Link copied',

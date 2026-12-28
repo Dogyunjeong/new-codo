@@ -2,27 +2,31 @@ import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../../components/common/Toast'
 import { useJourneyDetailLoader, type JourneyDetailState } from './useJourneyDetailLoader'
-import { useJourneyStepReactions } from './useJourneyStepReactions'
 import { useOwnerFollow } from './useOwnerFollow'
+import { useReloadAfterFailedPrivacy } from './useReloadAfterFailedPrivacy'
+import { useStepPrivacy } from './useStepPrivacy'
+import { useStepSaves } from './useStepSaves'
 
-/** The journey page's data, with the viewer's own likes, saves and follow already applied. */
+/** The journey page's data, with the viewer's own saves, follow and step privacy already applied. */
 export const useJourneyDetail = (journeyId: string, viewerId: string | undefined) => {
   const { t } = useTranslation()
   const { showToast } = useToast()
   const [isRefreshing, setIsRefreshing] = useState(false)
-  const { applyReactions, setStepLiked, setStepSaved, trackReactionsReload } =
-    useJourneyStepReactions()
+  const { applySaves, setStepSaved, trackSavesReload } = useStepSaves()
   const { getFollowedFlag, isFollowSaving, setOwnerFollowed, trackFollowReload } = useOwnerFollow()
+  const { applyPrivacy, setStepPrivate: saveStepPrivacy, trackPrivacyReload } = useStepPrivacy()
 
   const trackReload = useCallback(() => {
-    const showReloadedReactions = trackReactionsReload()
+    const showReloadedSaves = trackSavesReload()
     const showReloadedFollow = trackFollowReload()
+    const showReloadedPrivacy = trackPrivacyReload()
 
     return () => {
-      showReloadedReactions()
+      showReloadedSaves()
       showReloadedFollow()
+      showReloadedPrivacy()
     }
-  }, [trackFollowReload, trackReactionsReload])
+  }, [trackFollowReload, trackPrivacyReload, trackSavesReload])
 
   const showReloadError = useCallback(
     () => showToast({ variant: 'error', message: t('journey.detail.refreshError') }),
@@ -32,9 +36,11 @@ export const useJourneyDetail = (journeyId: string, viewerId: string | undefined
   const {
     state: loadedState,
     load,
+    reloadQuietly,
     retry,
     removeStep,
   } = useJourneyDetailLoader({ journeyId, viewerId, onLoadStart: trackReload, onReloadFailed: showReloadError })
+  const setStepPrivate = useReloadAfterFailedPrivacy(saveStepPrivacy, reloadQuietly)
 
   const state = useMemo((): JourneyDetailState => {
     if (loadedState.status !== 'ready') {
@@ -48,10 +54,10 @@ export const useJourneyDetail = (journeyId: string, viewerId: string | undefined
       detail: {
         ...detail,
         isFollowingOwner: getFollowedFlag(detail.journey.userId) ?? detail.isFollowingOwner,
-        steps: detail.steps.map(applyReactions),
+        steps: detail.steps.map(applySaves).map(applyPrivacy),
       },
     }
-  }, [applyReactions, getFollowedFlag, loadedState])
+  }, [applyPrivacy, applySaves, getFollowedFlag, loadedState])
 
   const refresh = useCallback(async () => {
     setIsRefreshing(true)
@@ -71,8 +77,8 @@ export const useJourneyDetail = (journeyId: string, viewerId: string | undefined
     reload: load,
     retry,
     removeStep,
-    setStepLiked,
     setStepSaved,
+    setStepPrivate,
     isFollowSaving,
     setOwnerFollowed,
   }

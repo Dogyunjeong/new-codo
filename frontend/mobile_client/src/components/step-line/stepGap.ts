@@ -17,6 +17,30 @@ const getCalendarDay = (date: Date): number =>
 export const getCalendarDaysBetween = (earlierDate: Date, laterDate: Date): number =>
   Math.round((getCalendarDay(laterDate) - getCalendarDay(earlierDate)) / DAY_IN_MS)
 
+export interface StepDuration {
+  unit: 'days' | 'weeks' | 'months' | 'years'
+  count: number
+}
+
+/** A number of days in the unit every text on a line tells it in, so 21 days are 3 weeks everywhere. */
+export const getStepDuration = (days: number): StepDuration => {
+  if (days < FIRST_DAYS_TOLD_IN_WEEKS) {
+    return { unit: 'days', count: days }
+  }
+
+  if (days < FIRST_DAYS_TOLD_IN_MONTHS) {
+    return { unit: 'weeks', count: Math.round(days / DAYS_IN_WEEK) }
+  }
+
+  const months = Math.round(days / AVERAGE_DAYS_IN_MONTH)
+
+  if (months < FIRST_MONTHS_TOLD_IN_YEARS) {
+    return { unit: 'months', count: months }
+  }
+
+  return { unit: 'years', count: Math.round(months / MONTHS_IN_YEAR) }
+}
+
 /** The time between two steps in words, in the same tone for any length: "9 days later". */
 export const getStepGapText = (
   earlierDate: Date | null | undefined,
@@ -42,19 +66,7 @@ export const getStepGapText = (
     return t('common.stepLine.gap.nextDay')
   }
 
-  if (days < FIRST_DAYS_TOLD_IN_WEEKS) {
-    return t('common.stepLine.gap.days', { count: days })
-  }
+  const { unit, count } = getStepDuration(days)
 
-  if (days < FIRST_DAYS_TOLD_IN_MONTHS) {
-    return t('common.stepLine.gap.weeks', { count: Math.round(days / DAYS_IN_WEEK) })
-  }
-
-  const months = Math.round(days / AVERAGE_DAYS_IN_MONTH)
-
-  if (months < FIRST_MONTHS_TOLD_IN_YEARS) {
-    return t('common.stepLine.gap.months', { count: months })
-  }
-
-  return t('common.stepLine.gap.years', { count: Math.round(months / MONTHS_IN_YEAR) })
+  return t(`common.stepLine.gap.${unit}`, { count })
 }

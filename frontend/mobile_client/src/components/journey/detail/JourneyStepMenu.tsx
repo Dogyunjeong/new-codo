@@ -8,8 +8,10 @@ interface JourneyStepMenuProps {
   onClose: () => void
   isStepSaved: boolean
   onSavePress: () => void
-  /** Leave out for a step of a private journey: nobody else could open the link. */
+  /** Leave out for a step that only its author can see: nobody else could open the link. */
   onSharePress?: () => void
+  /** Leave out for someone else's step, and in a private journey, where nobody else sees any step. */
+  onAudiencePress?: () => void
   /** Leave out for someone else's step. */
   onDeletePress?: () => void
 }
@@ -21,6 +23,7 @@ export const JourneyStepMenu: React.FC<JourneyStepMenuProps> = ({
   isStepSaved,
   onSavePress,
   onSharePress,
+  onAudiencePress,
   onDeletePress,
 }) => {
   const { t } = useTranslation()
@@ -43,6 +46,16 @@ export const JourneyStepMenu: React.FC<JourneyStepMenuProps> = ({
         },
       ]
     : []
+  const audienceOptions: SheetOption[] = onAudiencePress
+    ? [
+        {
+          label: t('journey.detail.stepMenu.audience'),
+          iconName: 'lock',
+          onSelect: onAudiencePress,
+          testID: journeyTestIds.detail.stepMenuAudience,
+        },
+      ]
+    : []
   const deleteOptions: SheetOption[] = onDeletePress
     ? [
         {
@@ -54,7 +67,7 @@ export const JourneyStepMenu: React.FC<JourneyStepMenuProps> = ({
         },
       ]
     : []
-  const options = [saveOption, ...shareOptions, ...deleteOptions]
+  const options = [saveOption, ...shareOptions, ...audienceOptions, ...deleteOptions]
 
   return (
     <OptionsSheet

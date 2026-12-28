@@ -6,13 +6,15 @@ import { OptionsSheet, SheetOption } from './OptionsSheet'
 interface JourneyMenuProps {
   isVisible: boolean
   onClose: () => void
-  onEditPress: () => void
+  /** Leave out for someone else's journey. */
+  onEditPress?: () => void
   /** Leave out for a private journey: nobody else could open the link. */
   onSharePress?: () => void
-  onDeletePress: () => void
+  /** Leave out for someone else's journey. */
+  onDeletePress?: () => void
 }
 
-/** The ⋮ menu of the viewer's own journey. */
+/** The ⋮ menu of a journey. */
 export const JourneyMenu: React.FC<JourneyMenuProps> = ({
   isVisible,
   onClose,
@@ -22,12 +24,16 @@ export const JourneyMenu: React.FC<JourneyMenuProps> = ({
 }) => {
   const { t } = useTranslation()
 
-  const editOption: SheetOption = {
-    label: t('journey.detail.menu.edit'),
-    iconName: 'pen',
-    onSelect: onEditPress,
-    testID: journeyTestIds.detail.menuEdit,
-  }
+  const editOptions: SheetOption[] = onEditPress
+    ? [
+        {
+          label: t('journey.detail.menu.edit'),
+          iconName: 'pen',
+          onSelect: onEditPress,
+          testID: journeyTestIds.detail.menuEdit,
+        },
+      ]
+    : []
   const shareOptions: SheetOption[] = onSharePress
     ? [
         {
@@ -38,19 +44,23 @@ export const JourneyMenu: React.FC<JourneyMenuProps> = ({
         },
       ]
     : []
-  const deleteOption: SheetOption = {
-    label: t('journey.detail.menu.delete'),
-    iconName: 'trash',
-    onSelect: onDeletePress,
-    isDestructive: true,
-    testID: journeyTestIds.detail.menuDelete,
-  }
+  const deleteOptions: SheetOption[] = onDeletePress
+    ? [
+        {
+          label: t('journey.detail.menu.delete'),
+          iconName: 'trash',
+          onSelect: onDeletePress,
+          isDestructive: true,
+          testID: journeyTestIds.detail.menuDelete,
+        },
+      ]
+    : []
 
   return (
     <OptionsSheet
       isVisible={isVisible}
       title={t('journey.detail.menu.title')}
-      options={[editOption, ...shareOptions, deleteOption]}
+      options={[...editOptions, ...shareOptions, ...deleteOptions]}
       onClose={onClose}
     />
   )
