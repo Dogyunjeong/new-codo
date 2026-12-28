@@ -115,9 +115,9 @@ Rules alone cannot close these. Cloud Functions that own the counts would.
       opens. All its posts open together, and that would take too many lookups. The app removes quotes of private and
       deleted steps then. A step that becomes private at that very moment can be missed.
 - [ ] `setStepPrivate(id, true)` fails when only the removal of quotes failed. The step is private by then, but
-      the app says it could not be saved. Trying again removes the quotes.
+      the app says it could not be saved. See "Private steps: open points" in `handover.md`.
 - [ ] When sharing a step fails on one phone and its author then shares it from another, the next start of the
-      first phone makes it private again. A full fix needs an id for each try on the post.
+      first phone makes it private again. See the same place in `handover.md`.
 - [ ] `getStepsByJourney` has no caller in the mobile app any more, only tests.
 - [ ] The rules cannot check a quote of a step that does not exist, so its author and words can be made up.
 
