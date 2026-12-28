@@ -3,6 +3,34 @@ export const journeyDetail = {
   startedOn: 'Started {{date}}',
   stepsTitle: 'Steps',
   addStep: 'Add Step',
+  onlyYouCanSee: 'Only you can see this journey',
+  /** Below the last step of someone else's journey, also on the page of that step */
+  whereTheyAreNow: 'This is where {{name}} is now.',
+  whereTheyAreNowWithoutName: 'This is where they are now.',
+  /** Folded steps: "7 more steps over 12 days". `duration` is one of the texts below it. */
+  foldedSteps: {
+    moreSteps_one: '{{count}} more step over {{duration}}',
+    moreSteps_other: '{{count}} more steps over {{duration}}',
+    moreStepsOnOneDay_one: '{{count}} more step',
+    moreStepsOnOneDay_other: '{{count}} more steps on one day',
+    duration: {
+      days_one: '{{count}} day',
+      days_other: '{{count}} days',
+      weeks_one: '{{count}} week',
+      weeks_other: '{{count}} weeks',
+      months_one: '{{count}} month',
+      months_other: '{{count}} months',
+      years_one: '{{count}} year',
+      years_other: '{{count}} years',
+    },
+    showLabel: 'Show {{moreSteps}}',
+  },
+  /** Asked once, after the first step */
+  categoryQuestion: {
+    title: 'Where does this journey belong?',
+    message: 'Pick the closest. You can change it later.',
+    notNow: 'Not Now',
+  },
   loadError: 'Couldn’t load this journey',
   refreshError: 'Couldn’t refresh this journey. Try again.',
   notAvailable: {
@@ -26,9 +54,9 @@ export const journeyDetail = {
     title: 'Delete this journey?',
     messageWithoutSteps: '{{title}} will be deleted. This can’t be undone.',
     messageWithSteps_one:
-      '{{title}} and its {{count}} step will be deleted, along with its photos, likes and comments. This can’t be undone.',
+      '{{title}} and its {{count}} step will be deleted, along with its photos, comments and every “I’m With You”. This can’t be undone.',
     messageWithSteps_other:
-      '{{title}} and its {{count}} steps will be deleted, along with their photos, likes and comments. This can’t be undone.',
+      '{{title}} and its {{count}} steps will be deleted, along with their photos, comments and every “I’m With You”. This can’t be undone.',
     confirm: 'Delete',
     error: 'Couldn’t delete your journey. Try again.',
   },
@@ -46,8 +74,8 @@ export const journeyDetail = {
     error: 'Couldn’t delete this step. Try again.',
   },
   reactionErrors: {
-    like: 'Couldn’t like this step. Try again.',
-    unlike: 'Couldn’t remove your like. Try again.',
+    like: 'Couldn’t send “I’m With You”. Try again.',
+    unlike: 'Couldn’t take back “I’m With You”. Try again.',
     save: 'Couldn’t save this step. Try again.',
     removeFromSaved: 'Couldn’t remove this step from Saved. Try again.',
   },

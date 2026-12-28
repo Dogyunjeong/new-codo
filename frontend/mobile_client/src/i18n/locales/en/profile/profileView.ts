@@ -72,8 +72,8 @@ export const profileView = {
   },
   actionError: {
     refresh: 'Couldn’t refresh. Check your connection and try again.',
-    like: 'Couldn’t like this step',
-    unlike: 'Couldn’t remove your like',
+    like: 'Couldn’t send “I’m With You”',
+    unlike: 'Couldn’t take back “I’m With You”',
     save: 'Couldn’t save this step',
     unsave: 'Couldn’t remove this step from Saved',
     share: 'Couldn’t share this step',

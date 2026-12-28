@@ -6,7 +6,7 @@ export const deleteAccount = {
     login: 'Your login and email address',
     profile: 'Your profile, username and photos',
     journeys: 'Your journeys and steps',
-    activity: 'Your comments, likes and saved steps',
+    activity: 'Your comments, your saved steps and every “I’m With You” you sent',
     people: 'Your followers, the people you follow and the people you blocked',
   },
   kept: {

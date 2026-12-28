@@ -50,7 +50,7 @@ export const StepTimelineCard: React.FC<StepTimelineCardProps> = ({
         </View>
         <View style={styles.kindAndDate}>
           <Text style={styles.kind}>{t(getStepKindLabelKey(stepKind))}</Text>
-          <Text style={styles.date}>{formatLongDate(step.createdAt, i18n.language)}</Text>
+          <Text style={styles.date}>{formatLongDate(step.happenedAt, i18n.language)}</Text>
         </View>
         {onMorePress && (
           <CardIconButton

@@ -122,6 +122,30 @@ const sharedTokens = {
       fontFamily: fontFamilies.semiBold,
       lineHeight: 20,
     },
+    // The name of a journey at the top of its page
+    journeyName: {
+      fontSize: 20,
+      fontFamily: fontFamilies.regular,
+      lineHeight: 28,
+    },
+    // What the app asks, such as "What happened next?"
+    question: {
+      fontSize: 18,
+      fontFamily: fontFamilies.regular,
+      lineHeight: 24,
+    },
+    // The words of a step on its own page
+    stepWords: {
+      fontSize: 18,
+      fontFamily: fontFamilies.regular,
+      lineHeight: 28,
+    },
+    // The words of a step between others, and the names of options in a sheet
+    largeBody: {
+      fontSize: 16,
+      fontFamily: fontFamilies.regular,
+      lineHeight: 24,
+    },
     // Body text
     body: {
       fontSize: 14,

@@ -65,6 +65,7 @@ const describeStep = (journey: TestJourney, step: TestStep): StoredDocument => (
     moment: null,
     likesCount: 0,
     commentsCount: 0,
+    happenedAt: step.createdAt,
     createdAt: step.createdAt,
     updatedAt: step.createdAt,
   },

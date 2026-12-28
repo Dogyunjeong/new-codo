@@ -6,13 +6,14 @@ import { testIds } from '../../constants/testIds'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { CardIconButton, ICON_BUTTON_SIDE_SPACE } from './CardIconButton'
+import { isStepShareable } from './isStepShareable'
 import { StepReactionCounts } from './StepReactionCounts'
 
 interface StepActionsRowProps {
   step: StepDetails
   onLikePress?: (step: StepDetails) => void
   onCommentPress?: (step: StepDetails) => void
-  /** Save and share only show with their callback. */
+  /** Save and share only show with their callback, and share never on a private step. */
   onSavePress?: (step: StepDetails) => void
   onSharePress?: (step: StepDetails) => void
 }
@@ -36,6 +37,7 @@ export const StepActionsRow: React.FC<StepActionsRowProps> = ({
         onCommentPress={onCommentPress}
         likeButtonTestID={testIds.timeline.likeButton(step.id)}
         commentButtonTestID={testIds.timeline.commentButton(step.id)}
+        isWithYouTextShown
       />
       <View style={styles.saveAndShare}>
         {onSavePress && (
@@ -48,7 +50,7 @@ export const StepActionsRow: React.FC<StepActionsRowProps> = ({
             testID={testIds.timeline.saveButton(step.id)}
           />
         )}
-        {onSharePress && (
+        {onSharePress && isStepShareable(step) && (
           <CardIconButton
             iconName="share-nodes"
             onPress={() => onSharePress(step)}

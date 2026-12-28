@@ -4,6 +4,7 @@ import React, { ReactElement, ReactNode, useState } from 'react'
 import type { JourneyDetail } from '../../../hooks/journey/detail/loadJourneyDetail'
 import type { JourneyDetailController } from '../../../hooks/journey/detail/useJourneyDetail'
 import { useJourneySharing } from '../../../hooks/journey/detail/useJourneySharing'
+import { isStepShareable } from '../../cards/isStepShareable'
 import { DeleteStepFromJourneyDialog } from './DeleteStepFromJourneyDialog'
 import { JourneyStepMenu } from './JourneyStepMenu'
 import { JourneySummaryHeader } from './JourneySummaryHeader'
@@ -62,7 +63,9 @@ export const JourneyTimeline: React.FC<JourneyTimelineProps> = ({
           onClose={() => setIsMenuVisible(false)}
           isStepSaved={menuStep.isSavedByMe}
           onSavePress={() => setStepSaved(menuStep.id, !menuStep.isSavedByMe)}
-          onSharePress={isShareable ? () => shareStep(menuStep) : undefined}
+          onSharePress={
+            isShareable && isStepShareable(menuStep) ? () => shareStep(menuStep) : undefined
+          }
           onDeletePress={areStepsOwn ? () => setIsDeleteDialogVisible(true) : undefined}
         />
       )}

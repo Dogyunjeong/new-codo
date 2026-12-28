@@ -28,6 +28,8 @@ const draft: NewStepDraft = {
   moment: 'up',
   isMilestone: true,
   inspiration,
+  isPrivate: false,
+  happenedAt: null,
 }
 
 /** A form that was just opened, with an id of its own */

@@ -72,6 +72,7 @@ export const createStepOfSofia = async (
               moment: { nullValue: null },
               likesCount: { integerValue: '0' },
               commentsCount: { integerValue: '0' },
+              happenedAt: { timestampValue: now },
               createdAt: { timestampValue: now },
               updatedAt: { timestampValue: now },
             },

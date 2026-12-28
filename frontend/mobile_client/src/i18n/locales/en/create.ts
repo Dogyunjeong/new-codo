@@ -9,6 +9,26 @@ export const create = {
   shareFailedInspirationPrivate:
     'The step that inspired you is private. Remove it, or choose a private journey.',
   removeRefusedInspiration: 'Remove',
+  /** The New Step modal on the open line. "What happened next?" is in `common.stepLine`. */
+  openLine: {
+    screenTitle: 'Next Step',
+    firstStepScreenTitle: 'First Step',
+    firstStepQuestion: 'Where are you starting from?',
+    /** After a step that inspired yours */
+    inspiredQuestion: 'What did you do with it?',
+    /** After a Down Moment that inspired yours */
+    inspiredByDownMomentQuestion: 'What happened for you?',
+    restIsOptional: 'The rest is optional.',
+    downMomentChosen: 'Hard days belong here too.',
+    shareFailed: 'Couldn’t share your step. Your words are still here.',
+    /** For a step that only you can see */
+    privateStep: {
+      save: 'Save',
+      saving: 'Saving…',
+      saveSucceeded: 'Your step is saved',
+      saveFailed: 'Couldn’t save your step. Your words are still here.',
+    },
+  },
   tryAgain: 'Try Again',
   loadFailedMessage: 'Check your connection and try again.',
   content: {

@@ -7,15 +7,22 @@ export interface AddStepModalParams {
   inspiredByStepId?: string
 }
 
+export interface CreatedStep {
+  stepId: string
+  journeyId: string
+}
+
 interface AddStepModalContextType {
   isModalVisible: boolean
   modalParams: AddStepModalParams
   showModal: (params?: AddStepModalParams) => void
   hideModal: () => void
   /** The modal calls this after a step is saved. */
-  notifyStepCreated: () => void
+  notifyStepCreated: (createdStep: CreatedStep) => void
   /** Goes up by one per saved step. Screens reload when it changes. */
   createdStepsCount: number
+  /** Null until a step is saved. It stays, so check that `createdStepsCount` went up too. */
+  lastCreatedStep: CreatedStep | null
 }
 
 const AddStepModalContext = createContext<AddStepModalContextType | undefined>(undefined)
@@ -38,6 +45,7 @@ export const AddStepModalProvider: React.FC<AddStepModalProviderProps> = ({ chil
   const [isModalVisible, setIsModalVisible] = useState(false)
   const [modalParams, setModalParams] = useState<AddStepModalParams>({})
   const [createdStepsCount, setCreatedStepsCount] = useState(0)
+  const [lastCreatedStep, setLastCreatedStep] = useState<CreatedStep | null>(null)
 
   const showModal = useCallback((params: AddStepModalParams = {}) => {
     setModalParams(params)
@@ -46,7 +54,10 @@ export const AddStepModalProvider: React.FC<AddStepModalProviderProps> = ({ chil
 
   const hideModal = useCallback(() => setIsModalVisible(false), [])
 
-  const notifyStepCreated = useCallback(() => setCreatedStepsCount((count) => count + 1), [])
+  const notifyStepCreated = useCallback((createdStep: CreatedStep) => {
+    setLastCreatedStep(createdStep)
+    setCreatedStepsCount((count) => count + 1)
+  }, [])
 
   const contextValue = useMemo(
     () => ({
@@ -56,8 +67,17 @@ export const AddStepModalProvider: React.FC<AddStepModalProviderProps> = ({ chil
       hideModal,
       notifyStepCreated,
       createdStepsCount,
+      lastCreatedStep,
     }),
-    [isModalVisible, modalParams, showModal, hideModal, notifyStepCreated, createdStepsCount],
+    [
+      isModalVisible,
+      modalParams,
+      showModal,
+      hideModal,
+      notifyStepCreated,
+      createdStepsCount,
+      lastCreatedStep,
+    ],
   )
 
   return <AddStepModalContext.Provider value={contextValue}>{children}</AddStepModalContext.Provider>

@@ -1,3 +1,4 @@
+import type { JourneySummary } from '@base/shared-types'
 import { useIsFocused } from '@react-navigation/native'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -5,16 +6,16 @@ import { useToast } from '../../components/common/Toast'
 import { useAddStepModal } from '../../contexts/AddStepModalContext'
 import { useAuth } from '../../contexts/AuthContext'
 import { useLoadTracker } from '../loading/useLoadTracker'
-import { loadMyJourneys, MyJourney } from './loadMyJourneys'
+import { loadMyJourneys } from './loadMyJourneys'
 
 interface LoadedJourneys {
   userId: string
-  journeys: MyJourney[]
+  journeys: JourneySummary[]
 }
 
 export interface MyJourneysState {
   /** Undefined until the first load succeeds. */
-  journeys?: MyJourney[]
+  journeys?: JourneySummary[]
   /** The first load failed, so there is nothing to show. */
   hasLoadFailed: boolean
   /** Pulled down to refresh */

@@ -23,27 +23,27 @@ test('a like and an unlike are still right after a reload', async ({
   const likeButton = page.getByTestId(testIds.feed.likeButton(authorStep.stepId));
   await signIn(page, follower);
   await openFollowingTab(page);
-  await expect(likeButton).toHaveAccessibleName('Like, 0 likes');
+  await expect(likeButton).toHaveAccessibleName('I’m with you, Avery');
   await expect(likeButton).toHaveAttribute('aria-pressed', 'false');
 
   await likeButton.click();
-  await expect(likeButton).toHaveAccessibleName('Like, 1 like');
+  await expect(likeButton).toHaveAccessibleName('I’m with you, Avery. 1 person is with Avery');
   await expect(likeButton).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(() => doesDocumentExist(likePath)).toBe(true);
 
   await page.reload();
   await openFollowingTab(page);
-  await expect(likeButton).toHaveAccessibleName('Like, 1 like');
+  await expect(likeButton).toHaveAccessibleName('I’m with you, Avery. 1 person is with Avery');
   await expect(likeButton).toHaveAttribute('aria-pressed', 'true');
 
   await likeButton.click();
-  await expect(likeButton).toHaveAccessibleName('Like, 0 likes');
+  await expect(likeButton).toHaveAccessibleName('I’m with you, Avery');
   await expect(likeButton).toHaveAttribute('aria-pressed', 'false');
   await expect.poll(() => doesDocumentExist(likePath)).toBe(false);
 
   await page.reload();
   await openFollowingTab(page);
-  await expect(likeButton).toHaveAccessibleName('Like, 0 likes');
+  await expect(likeButton).toHaveAccessibleName('I’m with you, Avery');
   await expect(likeButton).toHaveAttribute('aria-pressed', 'false');
 });
 
@@ -61,7 +61,7 @@ test('a like in step detail also shows on Home', async ({ page, follower, author
   await goBackFromStep(page);
 
   const homeLikeButton = page.getByTestId(testIds.feed.likeButton(authorStep.stepId));
-  await expect(homeLikeButton).toHaveAccessibleName('Like, 1 like');
+  await expect(homeLikeButton).toHaveAccessibleName('I’m with you, Avery. 1 person is with Avery');
   await expect(homeLikeButton).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -107,7 +107,7 @@ test.describe('when the server refuses a like', () => {
     await likeButton.click();
 
     await expectToast(page, feedTexts.toasts.likeFailed);
-    await expect(likeButton).toHaveAccessibleName('Like, 0 likes');
+    await expect(likeButton).toHaveAccessibleName('I’m with you, Avery');
     await expect(likeButton).toHaveAttribute('aria-pressed', 'false');
     expect(
       await doesDocumentExist(`posts/${authorStep.stepId}/likes/${follower.userId}`),

@@ -16,6 +16,10 @@ export interface NewStepFormValues {
   moment: StepMoment
   isMilestone: boolean
   inspiration: StepInspiration | null
+  /** Only the author sees the step, also in a public journey */
+  isPrivate: boolean
+  /** Null for today: the moment the step is shared, also when that is days after the draft was kept */
+  happenedAt: Date | null
 }
 
 /** The form as it is kept on the phone */
@@ -35,4 +39,6 @@ export const EMPTY_NEW_STEP_FORM_VALUES: NewStepFormValues = {
   moment: null,
   isMilestone: false,
   inspiration: null,
+  isPrivate: false,
+  happenedAt: null,
 }

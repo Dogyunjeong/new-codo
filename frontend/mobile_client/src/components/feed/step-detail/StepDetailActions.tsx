@@ -7,6 +7,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useStepActions } from '../../../hooks/feed/useStepActions'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { CardIconButton } from '../../cards/CardIconButton'
+import { isStepShareable } from '../../cards/isStepShareable'
 import { StepReactionCounts } from '../../cards/StepReactionCounts'
 import { StepRelateButton } from '../../cards/StepRelateButton'
 import { feedTestIds } from '../feedTestIds'
@@ -43,12 +44,14 @@ export const StepDetailActions: React.FC<StepDetailActionsProps> = ({ step, onCo
           testID={feedTestIds.stepDetail.saveButton}
         />
       )}
-      <CardIconButton
-        iconName="share-nodes"
-        onPress={() => shareStep(step)}
-        accessibilityLabel={t('feed.stepDetail.share')}
-        testID={feedTestIds.stepDetail.shareButton}
-      />
+      {isStepShareable(step) && (
+        <CardIconButton
+          iconName="share-nodes"
+          onPress={() => shareStep(step)}
+          accessibilityLabel={t('feed.stepDetail.share')}
+          testID={feedTestIds.stepDetail.shareButton}
+        />
+      )}
       {!isOwnStep && (
         <View style={styles.relate}>
           <StepRelateButton stepId={step.id} onPress={() => relateToStep(step.id)} />

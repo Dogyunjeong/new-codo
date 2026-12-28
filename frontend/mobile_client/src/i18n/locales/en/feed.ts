@@ -66,7 +66,7 @@ export const feed = {
     confirm: 'Delete',
   },
   toasts: {
-    likeFailed: 'Couldn’t update your like',
+    likeFailed: 'Couldn’t update “I’m With You”',
     saveFailed: 'Couldn’t update your saved steps',
     refreshFailed: 'Couldn’t refresh your feed',
     shareFailed: 'Couldn’t share this step',

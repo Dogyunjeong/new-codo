@@ -69,7 +69,7 @@ test('a like and a save are still there after a reload', async ({ page }) => {
   await page.reload();
 
   await expect(likeButton).toHaveAttribute('aria-pressed', 'true');
-  await expect(likeButton).toHaveAccessibleName('Like, 1 like');
+  await expect(likeButton).toHaveAccessibleName('I’m with you, Owen. 1 person is with Owen');
   await moreButton.click();
   await expect(saveMenuItem).toHaveAccessibleName('Remove from Saved');
 });
@@ -187,7 +187,7 @@ test.describe('changes the server refuses', () => {
     ]);
 
     await likeButton.click();
-    await expect(toast).toContainText('like');
+    await expect(toast).toContainText('I’m With You');
     await expect(likeButton).toHaveAttribute('aria-pressed', 'false');
 
     await followButton.click();

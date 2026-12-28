@@ -120,6 +120,7 @@ export const createTestStep = async (
     moment: null,
     likesCount: 0,
     commentsCount: 0,
+    happenedAt: createdAt,
     createdAt,
     updatedAt: createdAt,
   });

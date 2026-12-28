@@ -3,6 +3,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../contexts/AuthContext'
 import { useStepActions } from '../../hooks/feed/useStepActions'
+import { isStepShareable } from '../cards/isStepShareable'
 import { BottomSheet } from '../common/BottomSheet'
 import { MenuRow } from '../common/MenuRow'
 import { SheetClosedObserver } from '../common/SheetClosedObserver'
@@ -63,7 +64,7 @@ export const StepMenuSheet: React.FC<StepMenuSheetProps> = ({
           testID={feedTestIds.stepMenu.saveButton}
         />
       )}
-      {!isShareHidden && (
+      {!isShareHidden && isStepShareable(step) && (
         <MenuRow
           iconName="share-nodes"
           label={t('feed.stepMenu.share')}

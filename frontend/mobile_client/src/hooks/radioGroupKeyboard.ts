@@ -1,12 +1,17 @@
 import type { KeyboardEvent } from 'react'
 import { Platform, ViewProps } from 'react-native'
+import { getNextRadioIndex } from './getNextRadioIndex'
 
 interface RadioGroupKeyboardOptions<Value> {
   /** In the order in which the options are shown */
   values: readonly Value[]
   selectedValue: Value | undefined
   onSelect: (value: Value) => void
+  /** Arrow keys call it instead of `onSelect`, for a choice that takes effect at once. */
+  onArrowMove?: (value: Value) => void
   isLocked: boolean
+  /** Set for options in a grid, where up and down move by a whole row */
+  valuesPerRow?: number
 }
 
 interface RadioGroupKeyboard<Value> {
@@ -14,19 +19,14 @@ interface RadioGroupKeyboard<Value> {
   getOptionProps: (value: Value) => Pick<ViewProps, 'tabIndex'>
 }
 
-const ARROW_KEY_STEPS: Partial<Record<string, number>> = {
-  ArrowRight: 1,
-  ArrowDown: 1,
-  ArrowLeft: -1,
-  ArrowUp: -1,
-}
-
-/** One Tab stop for the group; arrows move and select, Space selects. */
+/** One Tab stop for the group; arrows move, and select unless `onArrowMove` is set. Space selects. */
 const createWebKeyboard = <Value>({
   values,
   selectedValue,
   onSelect,
+  onArrowMove = onSelect,
   isLocked,
+  valuesPerRow,
 }: RadioGroupKeyboardOptions<Value>): RadioGroupKeyboard<Value> => {
   const isAnySelected = values.some((value) => value === selectedValue)
   const tabStopValue = isAnySelected ? selectedValue : values[0]
@@ -49,16 +49,20 @@ const createWebKeyboard = <Value>({
       return
     }
 
-    const step = ARROW_KEY_STEPS[event.key]
+    const nextIndex = getNextRadioIndex({
+      key: event.key,
+      focusedIndex,
+      optionsCount: values.length,
+      optionsPerRow: valuesPerRow,
+    })
 
-    if (step === undefined) {
+    if (nextIndex === undefined) {
       return
     }
 
     event.preventDefault()
-    const nextIndex = (focusedIndex + step + values.length) % values.length
     options[nextIndex].focus()
-    onSelect(values[nextIndex])
+    onArrowMove(values[nextIndex])
   }
 
   return {

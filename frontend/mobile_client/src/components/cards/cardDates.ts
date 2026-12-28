@@ -13,8 +13,8 @@ export const formatLongDate = (date: Date, language: string): string =>
 export const formatShortDate = (date: Date, language: string): string =>
   date.toLocaleDateString(language, { year: 'numeric', month: 'short', day: 'numeric' })
 
-/** "2h ago", or the short date once a week has passed. */
-export const formatRelativeTime = (date: Date, t: TFunction, language: string): string => {
+/** "2h ago", or null once a week has passed. */
+export const formatRecentTime = (date: Date, t: TFunction): string | null => {
   const elapsedMs = Date.now() - date.getTime()
 
   // Also covers a date slightly in the future, when the phone's clock runs behind.
@@ -34,5 +34,9 @@ export const formatRelativeTime = (date: Date, t: TFunction, language: string): 
     return t('common.time.daysAgo', { count: Math.floor(elapsedMs / DAY_IN_MS) })
   }
 
-  return formatShortDate(date, language)
+  return null
 }
+
+/** "2h ago", or the short date once a week has passed. */
+export const formatRelativeTime = (date: Date, t: TFunction, language: string): string =>
+  formatRecentTime(date, t) ?? formatShortDate(date, language)

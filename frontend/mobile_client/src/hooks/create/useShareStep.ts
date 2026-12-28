@@ -36,6 +36,8 @@ export const useShareStep = ({ userId, stepId, journeyId, values }: UseShareStep
       await PostService.getInstance().createStep({
         stepId,
         journeyId: chosenJourneyId,
+        isPrivate: values.isPrivate,
+        happenedAt: values.happenedAt ?? undefined,
         content,
         localPhotoUris: values.photoUris,
         linkUrl: values.linkUrl ?? undefined,
@@ -72,7 +74,7 @@ export const useShareStep = ({ userId, stepId, journeyId, values }: UseShareStep
     // Sharing stays locked from here, so nothing can be sent again while the modal closes.
     setIsStepShared(true)
     await Promise.all([saveLastUsedJourneyId(userId, journeyId), clearNewStepDraft(userId)])
-    notifyStepCreated()
+    notifyStepCreated({ stepId, journeyId })
     hideModal()
     showToast({ message: t('create.shareSucceeded'), variant: 'success' })
   }

@@ -18,8 +18,10 @@ deployed. Appearance and Remove Photo are not built.
 
 ## What to do next
 
-1. The planned screens and the refactor are all merged. Until the final browser run, check merges with
-   typecheck, lint, builds and unit tests only, as the user decided.
+1. Build the approved "open line" design for Home, Next Step, Journey, Step and My Journeys. The shared
+   pieces and the data are ready: start with `plans/mobile-rebuild/open-line.md`. Until all five screens
+   are built, check merges with typecheck, lint, builds, unit tests and Firestore tests only. The user
+   decided on 2026-12-28 that the full browser run waits for the new design.
 2. Run the tests that are still owed, listed below.
 3. Finish part 10 and open a draft pull request.
 4. Check the app on a phone, then go live. Both lists are below.
@@ -54,6 +56,11 @@ deployed. Appearance and Remove Photo are not built.
       It expects one photo in storage after a failed try, but since `99e22a2` the photo of such a try
       is kept on purpose. Expect 2 photos and a failure, and adjust the test, or clean such photos up.
 - [ ] `create/draft.spec.ts` and `create/draftSafety.spec.ts`, because loading a draft changed.
+- [ ] The tests whose texts or stored steps changed for the open line: `feed/stepReactions.spec.ts`,
+      `journey/journeyDetail.spec.ts`, `profile/profileViewSteps.spec.ts`, and every test that stores
+      steps itself (they now have `happenedAt`). Restart the emulators with the new rules and indexes
+      and run the seed again before any browser run.
+- [ ] New browser tests for the open line: private steps, "When did it happen?", the related steps sheet.
 
 Web sign-in works, so browser tests of every part can sign in.
 `src/services/storage/keyValueStore.ts` picks the storage for each platform.

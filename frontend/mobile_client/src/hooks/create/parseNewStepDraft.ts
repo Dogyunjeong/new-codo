@@ -58,6 +58,24 @@ const parseInspiration = (value: unknown): StepInspiration | null => {
   }
 }
 
+/** Drafts from before the choice existed are public. A choice that can't be read must not publish the step. */
+const parseIsPrivate = (value: unknown): boolean => value !== undefined && value !== false
+
+/** Null, which is today, for anything but a past date as `JSON.stringify` writes it. */
+const parseHappenedAt = (value: unknown): Date | null => {
+  if (!isFilledText(value)) {
+    return null
+  }
+
+  const happenedAt = new Date(value)
+
+  if (Number.isNaN(happenedAt.getTime()) || happenedAt.toISOString() !== value) {
+    return null
+  }
+
+  return happenedAt.getTime() > Date.now() ? null : happenedAt
+}
+
 const parseJson = (storedText: string): unknown => {
   try {
     return JSON.parse(storedText)
@@ -69,6 +87,7 @@ const parseJson = (storedText: string): unknown => {
 /**
  * Reads a stored draft without trusting it: an older version of the app may have
  * written it. A field that makes no sense is left empty, so the text survives.
+ * Only the audience is not left empty then: it becomes private.
  */
 export const parseNewStepDraft = (storedText: string): NewStepDraft | null => {
   const storedFields = parseJson(storedText)
@@ -86,5 +105,7 @@ export const parseNewStepDraft = (storedText: string): NewStepDraft | null => {
     moment: parseMoment(storedFields.moment),
     isMilestone: storedFields.isMilestone === true,
     inspiration: parseInspiration(storedFields.inspiration),
+    isPrivate: parseIsPrivate(storedFields.isPrivate),
+    happenedAt: parseHappenedAt(storedFields.happenedAt),
   }
 }

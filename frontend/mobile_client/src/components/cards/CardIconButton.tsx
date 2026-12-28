@@ -5,12 +5,14 @@ import { useTheme } from '../../hooks/useTheme'
 import { CardPressable } from './CardPressable'
 
 interface CardIconButtonProps {
-  iconName: 'ellipsis-vertical' | 'bookmark' | 'share-nodes'
+  iconName: 'ellipsis-vertical' | 'bookmark' | 'share-nodes' | 'comment'
   isIconFilled?: boolean
+  /** Larger and in the text color, for the actions beside the open line */
+  isProminent?: boolean
   onPress: () => void
   accessibilityLabel: string
   isSelected?: boolean
-  testID: string
+  testID?: string
   style?: StyleProp<ViewStyle>
 }
 
@@ -20,6 +22,7 @@ export const ICON_BUTTON_SIDE_SPACE = (44 - 16) / 2
 export const CardIconButton: React.FC<CardIconButtonProps> = ({
   iconName,
   isIconFilled = true,
+  isProminent = false,
   onPress,
   accessibilityLabel,
   isSelected,
@@ -36,7 +39,12 @@ export const CardIconButton: React.FC<CardIconButtonProps> = ({
       isSelected={isSelected}
       testID={testID}
     >
-      <FontAwesome6 name={iconName} size={16} color={theme.colors.secondaryText} solid={isIconFilled} />
+      <FontAwesome6
+        name={iconName}
+        size={isProminent ? 18 : 16}
+        color={isProminent ? theme.colors.primaryText : theme.colors.secondaryText}
+        solid={isIconFilled}
+      />
     </CardPressable>
   )
 }

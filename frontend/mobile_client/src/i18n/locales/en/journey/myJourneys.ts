@@ -1,5 +1,5 @@
 export const myJourneys = {
-  screenTitle: 'My Journey',
+  screenTitle: 'My Journeys',
   newJourney: 'New Journey',
   lastStep: 'Last step {{date}}',
   noSteps: 'No steps yet',

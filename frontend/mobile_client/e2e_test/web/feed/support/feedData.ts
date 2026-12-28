@@ -173,6 +173,7 @@ export class FeedData {
             ...(inspiredBy && toStoredInspiration(inspiredBy)),
             likesCount: 0,
             commentsCount: 0,
+            happenedAt: createdAt,
             createdAt,
             updatedAt: createdAt,
           },

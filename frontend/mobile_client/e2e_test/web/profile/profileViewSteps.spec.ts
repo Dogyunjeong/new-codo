@@ -86,7 +86,7 @@ test('a refused like changes back and says so', async ({ page }) => {
   );
   await likeButton.click();
 
-  await expect(page.getByTestId(testIds.common.toast)).toContainText('Couldn’t like this step');
+  await expect(page.getByTestId(testIds.common.toast)).toContainText('Couldn’t send “I’m With You”');
   await expect(likeButton).toHaveAttribute('aria-pressed', 'false');
   await expect(likeButton).toHaveText(likesBefore ?? '');
 });

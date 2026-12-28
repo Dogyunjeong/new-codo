@@ -1,7 +1,7 @@
 import React, { ReactNode } from 'react'
 import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native'
 import { Theme } from '../../../constants/theme'
-import { getRadioGroupKeyboard } from '../../../hooks/journey/form/radioGroupKeyboard'
+import { getRadioGroupKeyboard } from '../../../hooks/radioGroupKeyboard'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 
 export interface JourneyRadioOption<Value> {

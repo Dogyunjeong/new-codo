@@ -78,6 +78,7 @@ export const StepCard: React.FC<StepCardProps> = ({
           onCommentPress={onCommentPress}
           likeButtonTestID={testIds.feed.likeButton(step.id)}
           commentButtonTestID={testIds.feed.commentButton(step.id)}
+          isWithYouTextShown
         />
         {onRelatePress && <StepRelateButton stepId={step.id} onPress={() => onRelatePress(step)} />}
       </View>

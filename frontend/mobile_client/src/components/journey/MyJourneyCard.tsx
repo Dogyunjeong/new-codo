@@ -1,9 +1,9 @@
+import type { JourneySummary } from '@base/shared-types'
 import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { fontFamilies, Theme } from '../../constants/theme'
-import { MyJourney } from '../../hooks/journey/loadMyJourneys'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { formatLongDate } from '../cards/cardDates'
@@ -15,7 +15,7 @@ import { journeyTestIds } from './journeyTestIds'
 import { createMyJourneyCardStyles, MY_JOURNEY_COVER_HEIGHT } from './myJourneyCardStyles'
 
 interface MyJourneyCardProps {
-  journey: MyJourney
+  journey: JourneySummary
   onPress: (journeyId: string) => void
 }
 
