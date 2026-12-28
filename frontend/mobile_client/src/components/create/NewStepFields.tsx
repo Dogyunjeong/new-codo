@@ -1,100 +1,55 @@
 import React from 'react'
 import { StyleSheet, View } from 'react-native'
-import { Theme } from '../../constants/theme'
-import type { NewStepOpeningController } from '../../hooks/create/useNewStepOpening'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { InspirationSection } from './InspirationSection'
-import { JourneySelector } from './JourneySelector'
-import { MediaToolbar } from './MediaToolbar'
-import { MilestoneSwitch } from './MilestoneSwitch'
-import { MomentSelector } from './MomentSelector'
-import type { NewStepPicker } from './newStepTypes'
-import { ReminderNote } from './ReminderNote'
-import { StepContentInput } from './StepContentInput'
+import { NewStepOptions } from './NewStepOptions'
+import { NewStepStory } from './NewStepStory'
 import { StepLinkRow } from './StepLinkRow'
 import { StepPhotoStrip } from './StepPhotoStrip'
+import type { NewStepOpeningController } from '../../hooks/create/useNewStepOpening'
+import type { NewStepPicker } from './newStepTypes'
+import type { Theme } from '../../constants/theme'
 
 interface NewStepFieldsProps {
   newStep: NewStepOpeningController
   onOpenPicker: (picker: NewStepPicker) => void
+  onShare: () => void
 }
 
-/** Everything to fill in, from top to bottom. */
-export const NewStepFields: React.FC<NewStepFieldsProps> = ({
-  newStep: {
-    values,
-    changeValues,
-    journey,
-    journeysState,
-    changeInspiration,
-    isInspirationLoading,
-    hasInspirationFailed,
-    photos,
-    detour,
-    isDisabled,
-  },
-  onOpenPicker,
-}) => {
+export const NewStepFields: React.FC<NewStepFieldsProps> = ({ newStep, onOpenPicker, onShare }) => {
   const styles = useThemedStyles(createStyles)
-  const hasAttachments = values.photoUris.length > 0 || values.linkUrl !== null
+  const { values, changeValues, photos, sharing, isDisabled } = newStep
+  const hasPhotos = values.photoUris.length > 0
 
   return (
     <>
-      <JourneySelector
-        journey={journey}
-        journeysState={journeysState}
-        onPress={() => onOpenPicker('journey')}
-        onCreateJourney={detour.openJourneyForm}
-        isDisabled={isDisabled}
-      />
-      <StepContentInput
-        content={values.content}
-        onChangeContent={(content) => changeValues({ content })}
-        isCompact={hasAttachments}
-        isDisabled={isDisabled}
-      />
-      <View style={styles.attachments}>
-        {values.photoUris.length > 0 && (
-          <StepPhotoStrip
-            photoUris={values.photoUris}
-            onRemovePhoto={photos.removePhoto}
-            onPhotoUnavailable={photos.removeUnavailablePhoto}
-            isDisabled={isDisabled}
-          />
-        )}
-        {values.linkUrl !== null && (
-          <StepLinkRow
-            linkUrl={values.linkUrl}
-            onRemove={() => changeValues({ linkUrl: null })}
-            isDisabled={isDisabled}
-          />
-        )}
-        <MediaToolbar
-          photos={photos}
-          onAddLink={() => onOpenPicker('link')}
+      <NewStepStory newStep={newStep} onOpenPicker={onOpenPicker} onShare={onShare} />
+      {(hasPhotos || values.linkUrl) && (
+        <View style={styles.attachments}>
+          {hasPhotos && (
+            <StepPhotoStrip
+              photoUris={values.photoUris}
+              onRemovePhoto={photos.removePhoto}
+              onPhotoUnavailable={photos.removeUnavailablePhoto}
+              isDisabled={isDisabled}
+            />
+          )}
+          {values.linkUrl && (
+            <StepLinkRow
+              linkUrl={values.linkUrl}
+              onRemove={() => changeValues({ linkUrl: null })}
+              isDisabled={isDisabled}
+            />
+          )}
+        </View>
+      )}
+      <View style={[styles.options, sharing.isSharing && styles.veiled]}>
+        <NewStepOptions
+          values={values}
+          changeValues={changeValues}
           isDisabled={isDisabled}
-          contentLength={values.content.length}
+          onOpenPicker={onOpenPicker}
         />
       </View>
-      <MomentSelector
-        moment={values.moment}
-        onChangeMoment={(moment) => changeValues({ moment })}
-        isDisabled={isDisabled}
-      />
-      <MilestoneSwitch
-        isMilestone={values.isMilestone}
-        onChangeMilestone={(isMilestone) => changeValues({ isMilestone })}
-        isDisabled={isDisabled}
-      />
-      <InspirationSection
-        inspiration={values.inspiration}
-        isLoading={isInspirationLoading}
-        hasFailed={hasInspirationFailed}
-        onAdd={() => onOpenPicker('inspiration')}
-        onRemove={() => changeInspiration(null)}
-        isDisabled={isDisabled}
-      />
-      <ReminderNote />
     </>
   )
 }
@@ -104,5 +59,12 @@ const createStyles = (theme: Theme) =>
     attachments: {
       gap: theme.spacing.md,
       paddingHorizontal: theme.spacing.lg,
+      paddingTop: theme.spacing.lg,
+    },
+    options: {
+      paddingTop: theme.spacing.lg,
+    },
+    veiled: {
+      opacity: 0.6,
     },
   })

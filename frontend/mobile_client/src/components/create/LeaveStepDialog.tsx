@@ -53,24 +53,29 @@ export const LeaveStepDialog: React.FC<LeaveStepDialogProps> = ({
         <Button
           testID={createTestIds.keepDraftButton}
           title={t('create.leave.keepDraft')}
+          size="large"
           loading={isKeepingDraft || isAddingPhotos}
           onPress={onKeepDraft}
         />
-        <Button
-          testID={createTestIds.discardButton}
-          title={t('create.leave.discard')}
-          variant="outline"
-          disabled={isKeepingDraft}
-          onPress={onDiscard}
-          textStyle={styles.discardTitle}
-        />
-        <Button
-          testID={createTestIds.keepEditingButton}
-          title={t('create.leave.keepEditing')}
-          variant="ghost"
-          disabled={isKeepingDraft}
-          onPress={onKeepEditing}
-        />
+        <View style={styles.otherButtons}>
+          <Button
+            testID={createTestIds.discardButton}
+            title={t('create.leave.discard')}
+            variant="ghost"
+            disabled={isKeepingDraft}
+            onPress={onDiscard}
+            style={styles.otherButton}
+            textStyle={styles.discardTitle}
+          />
+          <Button
+            testID={createTestIds.keepEditingButton}
+            title={t('create.leave.keepEditing')}
+            variant="ghost"
+            disabled={isKeepingDraft}
+            onPress={onKeepEditing}
+            style={styles.otherButton}
+          />
+        </View>
       </View>
     </DialogFrame>
   )
@@ -87,6 +92,15 @@ const createStyles = (theme: Theme) =>
     buttons: {
       gap: theme.spacing.sm,
       marginTop: theme.spacing.xxl,
+    },
+    otherButtons: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: theme.spacing.sm,
+    },
+    otherButton: {
+      flexGrow: 1,
+      flexBasis: 110,
     },
     discardTitle: {
       color: theme.colors.danger,

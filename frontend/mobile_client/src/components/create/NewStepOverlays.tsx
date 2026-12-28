@@ -1,5 +1,8 @@
 import React from 'react'
 import type { NewStepOpeningController } from '../../hooks/create/useNewStepOpening'
+import { StepDateSheet } from '../step-date'
+import { isSameCalendarDay, toCalendarDay } from '../step-date/calendarDay'
+import { StepVisibilitySheet } from '../step-visibility'
 import { AddLinkDialog } from './AddLinkDialog'
 import { InspirationPickerSheet } from './InspirationPickerSheet'
 import { JourneyPickerSheet } from './JourneyPickerSheet'
@@ -20,6 +23,7 @@ export const NewStepOverlays: React.FC<NewStepOverlaysProps> = ({
     journey,
     journeysState,
     chooseJourney,
+    stepsAround,
     changeInspiration,
     photos,
     detour,
@@ -31,6 +35,13 @@ export const NewStepOverlays: React.FC<NewStepOverlaysProps> = ({
   const handleConfirmLink = (linkUrl: string) => {
     changeValues({ linkUrl })
     onClosePicker()
+  }
+
+  /** Today is stored as null, so a draft shared days later gets the day it is shared. */
+  const handleChangeDate = (date: Date) => {
+    const isToday = isSameCalendarDay(toCalendarDay(date), toCalendarDay(new Date()))
+
+    changeValues({ happenedAt: isToday ? null : date })
   }
 
   return (
@@ -52,6 +63,20 @@ export const NewStepOverlays: React.FC<NewStepOverlaysProps> = ({
       <InspirationPickerSheet
         isVisible={openPicker === 'inspiration'}
         onSelect={changeInspiration}
+        onClose={onClosePicker}
+      />
+      <StepVisibilitySheet
+        isVisible={openPicker === 'audience'}
+        isPrivate={values.isPrivate}
+        onChangeIsPrivate={(isPrivate) => changeValues({ isPrivate })}
+        onClose={onClosePicker}
+      />
+      <StepDateSheet
+        isVisible={openPicker === 'date'}
+        date={values.happenedAt ?? new Date()}
+        earlierStepDate={stepsAround.previousStep?.happenedAt}
+        laterStepDate={stepsAround.nextStep?.happenedAt}
+        onChangeDate={handleChangeDate}
         onClose={onClosePicker}
       />
       <LeaveStepDialog

@@ -13,14 +13,15 @@ import { createTestIds } from './createTestIds'
 
 interface ShareErrorNoticeProps {
   reason: ShareFailureReason
+  /** For a failure that trying again can fix */
+  shareFailedMessage: string
   onRetry: () => void
   isRetryDisabled: boolean
   onRemoveInspiration: () => void
   isRemoveDisabled: boolean
 }
 
-const MESSAGE_KEYS = {
-  other: 'create.shareFailed',
+const REFUSED_INSPIRATION_MESSAGE_KEYS = {
   missing: 'create.shareFailedInspirationMissing',
   private: 'create.shareFailedInspirationPrivate',
 } as const
@@ -28,6 +29,7 @@ const MESSAGE_KEYS = {
 /** Looks like a toast. A real one would be hidden behind the modal on Android and the web. */
 export const ShareErrorNotice: React.FC<ShareErrorNoticeProps> = ({
   reason,
+  shareFailedMessage,
   onRetry,
   isRetryDisabled,
   onRemoveInspiration,
@@ -37,7 +39,8 @@ export const ShareErrorNotice: React.FC<ShareErrorNoticeProps> = ({
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
 
-  const message = t(MESSAGE_KEYS[reason])
+  const message =
+    reason === 'other' ? shareFailedMessage : t(REFUSED_INSPIRATION_MESSAGE_KEYS[reason])
   // Sharing again can't help while the same inspiration is in the step.
   const isInspirationRefused = reason !== 'other'
 
@@ -78,7 +81,6 @@ const createStyles = (theme: Theme) => {
       ...toastStyles.box,
       marginTop: theme.spacing.sm,
       marginBottom: theme.spacing.lg,
-      marginHorizontal: theme.spacing.lg,
       paddingLeft: theme.spacing.lg,
       paddingRight: theme.spacing.sm,
     },

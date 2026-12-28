@@ -1,31 +1,29 @@
 import React from 'react'
-import { useTranslation } from 'react-i18next'
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native'
-import { Theme } from '../../constants/theme'
+import { useTranslation } from 'react-i18next'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { createTestIds } from './createTestIds'
 import { STEP_CONTENT_MAX_LENGTH } from './newStepTypes'
+import type { Theme } from '../../constants/theme'
 
 interface StepContentInputProps {
   content: string
   onChangeContent: (content: string) => void
-  /** Leaves room for photos and a link: only as tall as the text. */
-  isCompact: boolean
+  /** What the text answers; read out as the name of the field */
+  question: string
   isDisabled: boolean
 }
 
-/** Grows with its text; the form around it scrolls. */
 export const StepContentInput: React.FC<StepContentInputProps> = ({
   content,
   onChangeContent,
-  isCompact,
+  question,
   isDisabled,
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
-  const sizeStyles = [styles.input, isCompact && styles.compactInput]
 
   const textInput = (
     <TextInput
@@ -36,22 +34,22 @@ export const StepContentInput: React.FC<StepContentInputProps> = ({
       multiline
       scrollEnabled={false}
       editable={!isDisabled}
-      placeholder={t('create.content.placeholder')}
+      placeholder={t('create.openLine.contentPlaceholder')}
       placeholderTextColor={theme.colors.secondaryText}
+      cursorColor={theme.colors.primary}
+      selectionColor={theme.colors.primary}
       keyboardAppearance={theme.colorScheme}
-      accessibilityLabel={t('create.content.label')}
-      style={[sizeStyles, Platform.OS === 'web' && styles.browserInput]}
+      accessibilityLabel={question}
+      style={[styles.input, Platform.OS === 'web' && styles.browserInput]}
     />
   )
 
-  // A browser's text area keeps its height, unlike a phone's. Here it covers an
-  // invisible copy of the text, which gives it the right height.
+  // A browser's text area does not grow with its text, so an invisible copy of the text sets the
+  // height there.
   if (Platform.OS === 'web') {
     return (
       <View>
-        <Text aria-hidden style={[sizeStyles, styles.invisible]}>
-          {`${content}\n`}
-        </Text>
+        <Text aria-hidden style={[styles.input, styles.invisible]}>{`${content}\n`}</Text>
         {textInput}
       </View>
     )
@@ -63,22 +61,16 @@ export const StepContentInput: React.FC<StepContentInputProps> = ({
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     input: {
-      ...theme.typography.body,
-      fontSize: 16,
-      lineHeight: 24,
-      minHeight: 208,
-      paddingTop: theme.spacing.xxl,
-      paddingBottom: theme.spacing.sm,
-      paddingHorizontal: theme.spacing.xxxl,
+      ...theme.typography.largeBody,
+      minHeight: 120,
+      paddingTop: 2,
+      paddingBottom: theme.spacing.lg,
+      paddingHorizontal: 0,
       textAlignVertical: 'top',
       color: theme.colors.primaryText,
       // The cursor shows the focus; browsers would add a frame around the whole area.
       outlineStyle: 'solid',
       outlineWidth: 0,
-    },
-    compactInput: {
-      minHeight: 104,
-      paddingTop: theme.spacing.lg,
     },
     browserInput: {
       ...StyleSheet.absoluteFillObject,

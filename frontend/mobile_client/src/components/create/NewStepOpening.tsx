@@ -3,10 +3,10 @@ import { Keyboard } from 'react-native'
 import { useNewStepOpening } from '../../hooks/create/useNewStepOpening'
 import { CreateStepHeader } from './CreateStepHeader'
 import { NewStepFields } from './NewStepFields'
+import { NewStepFooter } from './NewStepFooter'
 import { NewStepModalFrame } from './NewStepModalFrame'
 import { NewStepOverlays } from './NewStepOverlays'
 import type { NewStepPicker } from './newStepTypes'
-import { ShareErrorNotice } from './ShareErrorNotice'
 
 interface NewStepOpeningProps {
   userId: string
@@ -19,7 +19,7 @@ interface NewStepOpeningProps {
  */
 export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
   const newStep = useNewStepOpening(userId)
-  const { sharing, leaving, isShareEnabled } = newStep
+  const { sharing, leaving, stepTexts } = newStep
   const [openPicker, setOpenPicker] = useState<NewStepPicker | null>(null)
 
   const showPicker = (picker: NewStepPicker) => {
@@ -39,28 +39,20 @@ export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
 
   return (
     <NewStepModalFrame
+      title={stepTexts.screenTitle}
       isVisible={newStep.isOnScreen}
       onRequestClose={handleRequestClose}
       header={
         <CreateStepHeader
+          stepTexts={stepTexts}
           onClose={handleRequestClose}
           onShare={handleShare}
-          isShareEnabled={isShareEnabled}
+          isShareEnabled={newStep.isShareEnabled}
           isSharing={sharing.isSharing}
           isCloseDisabled={newStep.isCloseDisabled}
         />
       }
-      footer={
-        sharing.shareFailureReason && (
-          <ShareErrorNotice
-            reason={sharing.shareFailureReason}
-            onRetry={handleShare}
-            isRetryDisabled={!isShareEnabled}
-            onRemoveInspiration={() => newStep.changeInspiration(null)}
-            isRemoveDisabled={newStep.isDisabled}
-          />
-        )
-      }
+      footer={<NewStepFooter newStep={newStep} onAddLink={() => showPicker('link')} />}
       overlays={
         <NewStepOverlays
           newStep={newStep}
@@ -69,7 +61,7 @@ export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
         />
       }
     >
-      <NewStepFields newStep={newStep} onOpenPicker={showPicker} />
+      <NewStepFields newStep={newStep} onOpenPicker={showPicker} onShare={handleShare} />
     </NewStepModalFrame>
   )
 }

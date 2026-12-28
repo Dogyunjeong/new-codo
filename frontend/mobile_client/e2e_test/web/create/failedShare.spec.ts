@@ -61,7 +61,7 @@ test('while sharing, everything is locked and the title stays in place', async (
   await signInAndOpenNewStep(page, person);
   await contentInput(page).fill('Written on the train');
   await expect(shareButton(page)).toBeEnabled();
-  const title = page.getByText('New Journey Step', { exact: true });
+  const title = page.getByRole('heading', { name: 'First Step', exact: true });
   const titleBeforeSharing = await title.boundingBox();
 
   // A blocked save is tried several times, which leaves time to look.

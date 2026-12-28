@@ -16,6 +16,7 @@ export interface TestStep {
 export interface TestPerson {
   id: string;
   username: string;
+  displayName: string;
   credentials: SignInCredentials;
 }
 
@@ -29,15 +30,16 @@ const minutesAgo = (minutes: number): Date => new Date(Date.now() - minutes * MI
 export const createTestPerson = async (): Promise<TestPerson> => {
   const id = createId();
   const username = id.replaceAll('-', '_');
+  const displayName = 'Robin Vale';
   const credentials = { email: `${id}@example.com`, password: 'password123' };
   const createdAt = minutesAgo(600);
 
-  await authEmulator.createAccount({ localId: id, displayName: 'Robin Vale', ...credentials });
+  await authEmulator.createAccount({ localId: id, displayName, ...credentials });
   await saveDocument(`users/${id}`, {
     id,
     username,
-    displayName: 'Robin Vale',
-    displayNameLower: 'robin vale',
+    displayName,
+    displayNameLower: displayName.toLowerCase(),
     interests: [],
     isPrivate: false,
     followersCount: 0,
@@ -48,7 +50,7 @@ export const createTestPerson = async (): Promise<TestPerson> => {
     updatedAt: createdAt,
   });
 
-  return { id, username, credentials };
+  return { id, username, displayName, credentials };
 };
 
 interface JourneyOptions {

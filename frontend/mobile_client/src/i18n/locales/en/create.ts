@@ -1,9 +1,7 @@
 export const create = {
-  screenTitle: 'New Journey Step',
   share: 'Share',
   sharing: 'Sharing…',
   shareSucceeded: 'Your step is shared',
-  shareFailed: 'Couldn’t share your step',
   shareFailedInspirationMissing:
     'The step that inspired you is no longer available. Remove it to share yours.',
   shareFailedInspirationPrivate:
@@ -18,6 +16,7 @@ export const create = {
     inspiredQuestion: 'What did you do with it?',
     /** After a Down Moment that inspired yours */
     inspiredByDownMomentQuestion: 'What happened for you?',
+    contentPlaceholder: 'One line is enough.',
     restIsOptional: 'The rest is optional.',
     downMomentChosen: 'Hard days belong here too.',
     shareFailed: 'Couldn’t share your step. Your words are still here.',
@@ -32,8 +31,6 @@ export const create = {
   tryAgain: 'Try Again',
   loadFailedMessage: 'Check your connection and try again.',
   content: {
-    label: 'Your step',
-    placeholder: 'What step would you add?',
     counter: '{{used}}/{{maxLength}}',
     counterLabel: '{{used}} of {{maxLength}} characters',
   },
@@ -71,19 +68,17 @@ export const create = {
     remove: 'Remove link',
   },
   moment: {
-    question: 'How are you feeling about this step?',
+    question: 'How did it feel?',
     up: 'Up Moment',
-    upHint: 'Victory & Progress',
     down: 'Down Moment',
-    downHint: 'Challenge & Setback',
   },
   milestone: {
     title: 'Milestone',
-    hint: 'Mark this step as a breakthrough on your journey',
+    hint: 'It changed your direction',
   },
   inspiration: {
-    question: 'What inspired this step?',
-    add: 'Add inspiring step',
+    question: 'What inspired it?',
+    add: 'Choose a Step',
     remove: 'Remove inspiration',
     loading: 'Loading the step that inspired you',
     unavailable: 'Couldn’t add the step that inspired you. You can pick it again below.',
@@ -96,14 +91,12 @@ export const create = {
     noResultsHint: 'Try another word.',
     loadFailed: 'Couldn’t load steps',
   },
-  reminder:
-    'Remember: Every hero faces ups and downs. Your authentic sharing - victories and struggles alike - lights the path for others on their journey.',
   leave: {
     title: 'Keep this step for later?',
-    message: 'Your draft will be here the next time you add a step.',
+    message: 'Your words will be here when you come back.',
     keepDraft: 'Keep Draft',
     discard: 'Discard',
-    keepEditing: 'Keep Editing',
+    keepEditing: 'Keep Writing',
     draftKept: 'Draft kept',
     draftKeptWithoutPhotos: 'Draft kept without its photos, because they take too much space',
     draftFailed: 'Couldn’t keep your draft. Please try again.',

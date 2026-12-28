@@ -14,21 +14,28 @@ interface MediaToolbarProps {
   photos: StepPhotos
   onAddLink: () => void
   isDisabled: boolean
-  contentLength: number
+  usedCharacters: number
+  maxCharacters: number
 }
 
 export const MediaToolbar: React.FC<MediaToolbarProps> = ({
   photos,
   onAddLink,
   isDisabled,
-  contentLength,
+  usedCharacters,
+  maxCharacters,
 }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
   const isAddingPhotosDisabled = isDisabled || photos.isAddingPhotos || !photos.canAddPhotos
 
   return (
-    <View style={styles.container}>
+    <View>
+      {photos.notice && (
+        <View style={styles.notice}>
+          <StepPhotoNoticeBox notice={photos.notice} isDisabled={isDisabled} />
+        </View>
+      )}
       <View style={styles.tools}>
         {photos.isCameraOffered && (
           <IconButton
@@ -37,46 +44,44 @@ export const MediaToolbar: React.FC<MediaToolbarProps> = ({
             accessibilityLabel={t('create.photos.take')}
             onPress={photos.takePhoto}
             disabled={isAddingPhotosDisabled}
-            style={styles.tool}
           />
         )}
-        <IconButton
-          testID={createTestIds.linkButton}
-          iconName="link"
-          accessibilityLabel={t('create.link.add')}
-          onPress={onAddLink}
-          disabled={isDisabled}
-          style={styles.tool}
-        />
         <IconButton
           testID={createTestIds.galleryButton}
           iconName="image"
           accessibilityLabel={t('create.photos.choose')}
           onPress={photos.choosePhotos}
           disabled={isAddingPhotosDisabled}
-          style={styles.tool}
         />
-        {contentLength > 0 && <StepContentCounter contentLength={contentLength} />}
+        <IconButton
+          testID={createTestIds.linkButton}
+          iconName="link"
+          accessibilityLabel={t('create.link.add')}
+          onPress={onAddLink}
+          disabled={isDisabled}
+        />
+        {usedCharacters > 0 && (
+          <StepContentCounter usedCharacters={usedCharacters} maxCharacters={maxCharacters} />
+        )}
       </View>
-      {photos.notice && <StepPhotoNoticeBox notice={photos.notice} isDisabled={isDisabled} />}
     </View>
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    container: {
-      gap: theme.spacing.md,
+    notice: {
+      paddingHorizontal: theme.spacing.lg,
+      paddingBottom: theme.spacing.md,
     },
     tools: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: theme.spacing.lg,
-    },
-    tool: {
-      width: 48,
-      height: 48,
-      borderRadius: theme.borderRadius.lg,
-      backgroundColor: theme.colors.surfaceMuted,
+      minHeight: 56,
+      paddingLeft: theme.spacing.xs,
+      paddingRight: theme.spacing.lg,
+      borderTopWidth: 1,
+      borderTopColor: theme.colors.border,
+      backgroundColor: theme.colors.background,
     },
   })

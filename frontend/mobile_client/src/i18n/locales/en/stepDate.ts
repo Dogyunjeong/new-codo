@@ -1,5 +1,6 @@
 export const stepDate = {
   question: 'When did it happen?',
+  today: 'Today',
   betweenSteps: 'Between your steps from {{earlierDate}} and {{laterDate}}',
   betweenStepsOfOneDay: 'Between two of your steps from {{date}}',
   afterStep: 'After your step from {{earlierDate}}',

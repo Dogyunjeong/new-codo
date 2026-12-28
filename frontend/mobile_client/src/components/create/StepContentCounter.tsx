@@ -5,22 +5,25 @@ import { Theme } from '../../constants/theme'
 import { useIosAnnouncement } from '../../hooks/create/useIosAnnouncement'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { createTestIds } from './createTestIds'
-import { STEP_CONTENT_MAX_LENGTH } from './newStepTypes'
 
 /** Screen readers hear the count only when the limit is near. */
-const ANNOUNCED_FROM_LENGTH = 450
+const ANNOUNCED_CHARACTERS_LEFT = 50
 const TYPING_PAUSE_MS = 1000
 
 interface StepContentCounterProps {
-  contentLength: number
+  usedCharacters: number
+  maxCharacters: number
 }
 
-export const StepContentCounter: React.FC<StepContentCounterProps> = ({ contentLength }) => {
+export const StepContentCounter: React.FC<StepContentCounterProps> = ({
+  usedCharacters,
+  maxCharacters,
+}) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
-  const counts = { used: contentLength, maxLength: STEP_CONTENT_MAX_LENGTH }
+  const counts = { used: usedCharacters, maxLength: maxCharacters }
   const label = t('create.content.counterLabel', counts)
-  const isAnnounced = contentLength >= ANNOUNCED_FROM_LENGTH
+  const isAnnounced = maxCharacters - usedCharacters <= ANNOUNCED_CHARACTERS_LEFT
 
   useIosAnnouncement(isAnnounced ? label : null, TYPING_PAUSE_MS)
 

@@ -35,8 +35,16 @@ const values: NewStepFormValues = {
   happenedAt: null,
 }
 
+interface OpenFormOptions {
+  journeyId?: string
+  isSavedPrivately?: boolean
+}
+
 /** One opening of the form. Rendered once, as text, so no phone or browser is needed. */
-const openForm = (formValues: NewStepFormValues = values): ReturnType<typeof useShareStep> => {
+const openForm = (
+  formValues: NewStepFormValues = values,
+  { journeyId = 'journey-1', isSavedPrivately = formValues.isPrivate }: OpenFormOptions = {}
+): ReturnType<typeof useShareStep> => {
   const opened: ReturnType<typeof useShareStep>[] = []
 
   const Form = () => {
@@ -44,8 +52,9 @@ const openForm = (formValues: NewStepFormValues = values): ReturnType<typeof use
       useShareStep({
         userId: 'me',
         stepId: 'step-1',
-        journeyId: 'journey-1',
+        journeyId,
         values: formValues,
+        isSavedPrivately,
       })
     )
     return null
@@ -115,6 +124,41 @@ describe('useShareStep', () => {
       happenedAt,
       happenedAt,
     ])
+  })
+
+  it('sends the audience, the day and the journey chosen since the last try', async () => {
+    postService.createStep.mockRejectedValueOnce(new Error('answer lost')).mockResolvedValueOnce({})
+    const happenedAt = new Date(2025, 5, 2, 12)
+
+    await openForm().shareStep()
+    await openForm(
+      { ...values, isPrivate: true, happenedAt },
+      { journeyId: 'journey-2' }
+    ).shareStep()
+
+    expect(postService.createStep).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        stepId: 'step-1',
+        journeyId: 'journey-2',
+        isPrivate: true,
+        happenedAt,
+      })
+    )
+  })
+
+  it.each([
+    { step: 'a public step', isSavedPrivately: false, message: 'create.shareSucceeded' },
+    {
+      step: 'a step only the author can see',
+      isSavedPrivately: true,
+      message: 'create.openLine.privateStep.saveSucceeded',
+    },
+  ])('tells what happened to $step', async ({ isSavedPrivately, message }) => {
+    postService.createStep.mockResolvedValue({})
+
+    await openForm(values, { isSavedPrivately }).shareStep()
+
+    expect(showToast).toHaveBeenCalledWith({ message, variant: 'success' })
   })
 
   it('leaves the day out for a public step of today', async () => {

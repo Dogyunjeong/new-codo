@@ -75,7 +75,7 @@ test('a discarded step does not return', async ({ page, person }) => {
   await expect(contentInput(page)).toHaveValue('');
 });
 
-test('Keep Editing goes back to the step', async ({ page, person }) => {
+test('Keep Writing goes back to the step', async ({ page, person }) => {
   await createTestJourney(person, { title: 'Learning the cello' });
   await signInAndOpenNewStep(page, person);
   await contentInput(page).fill('Not done yet');
