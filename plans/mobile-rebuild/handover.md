@@ -65,7 +65,7 @@ deployed. Appearance and Remove Photo are not built.
       `shareStep.spec.ts`, `inspiration.spec.ts` and `feed/newStep.spec.ts`.
 - [ ] `journey/myJourneys.spec.ts` (adapted) and `journey/journeyPrivacy.spec.ts` (new).
 - [ ] The specs in `e2e_test/web/feed`, changed with the new Home and Step.
-- [ ] The phone tests: `e2e_test/detox/02-feed/feed-navigation.test.js` and `helpers/testIds.js` still look for
+- [ ] The phone tests: `e2e_test/detox/tests/02-feed/feed-navigation.test.js` and `helpers/testIds.js` still look for
       `storyBar` and `addStepButton`, which are gone.
 - [ ] New browser tests for the open line: private steps, "When did it happen?", the related steps sheet.
 
