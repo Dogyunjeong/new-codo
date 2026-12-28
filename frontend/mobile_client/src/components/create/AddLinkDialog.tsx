@@ -1,6 +1,7 @@
 import React, { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { TextInput } from 'react-native'
+import { focusFieldInShownModal } from '../../hooks/focusFieldInShownModal'
 import { DialogFrame } from '../common/DialogFrame'
 import { AddLinkForm } from './AddLinkForm'
 import { createTestIds } from './createTestIds'
@@ -31,8 +32,7 @@ export const AddLinkDialog: React.FC<AddLinkDialogProps> = ({
       isVisible={isVisible}
       title={t('create.link.title')}
       isAvoidingKeyboard
-      // Android opens no keyboard for a field that gets the focus before the modal is on screen.
-      onShow={() => inputRef.current?.focus()}
+      onShow={() => focusFieldInShownModal(inputRef)}
       onDismiss={onCancel}
       testID={createTestIds.linkDialog}
     >

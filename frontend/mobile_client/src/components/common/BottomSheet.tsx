@@ -1,13 +1,15 @@
 import React, { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { testIds } from '../../constants/testIds'
 import { Theme } from '../../constants/theme'
+import { useModalCloseRequest } from '../../hooks/useModalCloseRequest'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { IconButton } from './IconButton'
+import { KeyboardArea } from './KeyboardArea'
 import { ModalBackdrop } from './ModalBackdrop'
 
 export interface BottomSheetProps {
@@ -30,6 +32,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
   const styles = useThemedStyles(createStyles)
   const insets = useSafeAreaInsets()
   const isReducedMotion = useReducedMotion()
+  const handleRequestClose = useModalCloseRequest(onClose)
 
   return (
     <Modal
@@ -38,10 +41,10 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
       statusBarTranslucent
       navigationBarTranslucent
       animationType={isReducedMotion ? 'none' : 'fade'}
-      onRequestClose={() => onClose()}
+      onRequestClose={handleRequestClose}
       accessibilityLabel={title}
     >
-      <KeyboardAvoidingView behavior="padding" style={[styles.screen, { paddingTop: insets.top }]}>
+      <KeyboardArea style={[styles.screen, { paddingTop: insets.top }]}>
         <View
           testID={testID}
           accessibilityViewIsModal
@@ -69,7 +72,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
           </ScrollView>
         </View>
         <ModalBackdrop onPress={onClose} />
-      </KeyboardAvoidingView>
+      </KeyboardArea>
     </Modal>
   )
 }

@@ -2,18 +2,12 @@ import type { UsernameErrorCode } from '@base/shared-api-controllers/firestore'
 import type { UserProfile } from '@base/shared-types'
 import React, { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
-import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  TextInput,
-  View,
-} from 'react-native'
+import { ScrollView, StyleSheet, TextInput, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { MAX_NAME_LENGTH } from '../../../hooks/profile/editProfileValues'
 import { useEditProfileForm } from '../../../hooks/profile/useEditProfileForm'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { KeyboardArea } from '../../common/KeyboardArea'
 import { TextField } from '../../common/TextField'
 import { EditProfileBio } from './EditProfileBio'
 import { EditProfilePhoto } from './EditProfilePhoto'
@@ -46,11 +40,7 @@ export const EditProfileFields: React.FC<EditProfileFieldsProps> = ({
 
   return (
     // iOS moves the content itself, see automaticallyAdjustKeyboardInsets.
-    <KeyboardAvoidingView
-      behavior="padding"
-      enabled={Platform.OS === 'android'}
-      style={styles.keyboardArea}
-    >
+    <KeyboardArea isOnlyForAndroid style={styles.keyboardArea}>
       <ScrollView
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
@@ -98,7 +88,7 @@ export const EditProfileFields: React.FC<EditProfileFieldsProps> = ({
           />
         </View>
       </ScrollView>
-    </KeyboardAvoidingView>
+    </KeyboardArea>
   )
 }
 

@@ -1,8 +1,10 @@
 import React, { PropsWithChildren } from 'react'
-import { KeyboardAvoidingView, Modal, StyleSheet, Text, View } from 'react-native'
+import { Modal, StyleSheet, Text, View } from 'react-native'
 import { useReducedMotion } from 'react-native-reanimated'
 import { Theme } from '../../constants/theme'
+import { useModalCloseRequest } from '../../hooks/useModalCloseRequest'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { KeyboardArea } from './KeyboardArea'
 import { ModalBackdrop } from './ModalBackdrop'
 
 interface DialogScreenProps extends PropsWithChildren {
@@ -27,9 +29,9 @@ const DialogScreen: React.FC<DialogScreenProps> = ({ isAvoidingKeyboard, childre
 
   if (isAvoidingKeyboard) {
     return (
-      <KeyboardAvoidingView behavior="padding" style={styles.screen}>
+      <KeyboardArea style={styles.screen}>
         {children}
-      </KeyboardAvoidingView>
+      </KeyboardArea>
     )
   }
 
@@ -49,6 +51,7 @@ export const DialogFrame: React.FC<DialogFrameProps> = ({
 }) => {
   const styles = useThemedStyles(createStyles)
   const isReducedMotion = useReducedMotion()
+  const handleRequestClose = useModalCloseRequest(onDismiss)
 
   return (
     <Modal
@@ -58,7 +61,7 @@ export const DialogFrame: React.FC<DialogFrameProps> = ({
       navigationBarTranslucent
       animationType={isReducedMotion ? 'none' : 'fade'}
       onShow={onShow}
-      onRequestClose={() => onDismiss()}
+      onRequestClose={handleRequestClose}
       accessibilityLabel={title}
     >
       <DialogScreen isAvoidingKeyboard={isAvoidingKeyboard}>

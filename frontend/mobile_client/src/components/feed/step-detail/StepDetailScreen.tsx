@@ -1,7 +1,7 @@
 import { useNavigation, useRouter } from 'expo-router'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useAddStepModal } from '../../../contexts/AddStepModalContext'
 import { useHoldModalTurn, useModalTurn } from '../../../hooks/feed/step-detail/useModalTurn'
@@ -12,6 +12,7 @@ import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { EmptyState } from '../../common/EmptyState'
 import { ErrorState } from '../../common/ErrorState'
 import { IconButton } from '../../common/IconButton'
+import { KeyboardArea } from '../../common/KeyboardArea'
 import { ScreenFrame } from '../../common/ScreenFrame'
 import { ScreenHeader } from '../../common/ScreenHeader'
 import { feedTestIds } from '../feedTestIds'
@@ -89,7 +90,7 @@ export const StepDetailScreen: React.FC<StepDetailScreenProps> = ({ stepId }) =>
   return (
     <ScreenFrame>
       {/* Android draws edge to edge, so there too the keyboard covers the screen without padding. */}
-      <KeyboardAvoidingView behavior="padding" style={styles.keyboardArea}>
+      <KeyboardArea style={styles.keyboardArea}>
         <ScreenHeader
           title={journey?.title ?? t('feed.stepDetail.title')}
           titleLink={
@@ -115,7 +116,7 @@ export const StepDetailScreen: React.FC<StepDetailScreenProps> = ({ stepId }) =>
           testID={feedTestIds.stepDetail.header}
         />
         {renderStepState()}
-      </KeyboardAvoidingView>
+      </KeyboardArea>
 
       <StepMenu
         step={isMenuOpen ? step : null}

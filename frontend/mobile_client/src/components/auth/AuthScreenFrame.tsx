@@ -1,9 +1,10 @@
 import React, { ReactNode, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
-import { KeyboardAvoidingView, ScrollView, StyleProp, StyleSheet, ViewStyle } from 'react-native'
+import { ScrollView, StyleProp, StyleSheet, ViewStyle } from 'react-native'
 import { Theme } from '../../constants/theme'
 import type { AuthMessageKey } from '../../hooks/auth/useAuthRequest'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { KeyboardArea } from '../common/KeyboardArea'
 import { ScreenFrame } from '../common/ScreenFrame'
 import { AuthMessageBox } from './AuthMessageBox'
 
@@ -39,7 +40,7 @@ export const AuthScreenFrame: React.FC<AuthScreenFrameProps> = ({
   return (
     <ScreenFrame>
       {header}
-      <KeyboardAvoidingView behavior="padding" style={styles.keyboardArea}>
+      <KeyboardArea style={styles.keyboardArea}>
         <ScrollView
           ref={scrollViewRef}
           contentContainerStyle={[styles.content, contentStyle]}
@@ -49,7 +50,7 @@ export const AuthScreenFrame: React.FC<AuthScreenFrameProps> = ({
           {message && <AuthMessageBox message={message} />}
           {children}
         </ScrollView>
-      </KeyboardAvoidingView>
+      </KeyboardArea>
     </ScreenFrame>
   )
 }

@@ -1,6 +1,5 @@
 import React, { ReactNode, useState } from 'react'
 import {
-  KeyboardAvoidingView,
   Modal,
   Platform,
   ScrollView,
@@ -12,7 +11,9 @@ import { useReducedMotion } from 'react-native-reanimated'
 import { EdgeInsets, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Theme } from '../../constants/theme'
 import { useIsKeyboardVisible } from '../../hooks/useIsKeyboardVisible'
+import { useModalCloseRequest } from '../../hooks/useModalCloseRequest'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { KeyboardArea } from '../common/KeyboardArea'
 import { createTestIds } from './createTestIds'
 
 interface NewStepModalFrameProps {
@@ -64,6 +65,7 @@ export const NewStepModalFrame: React.FC<NewStepModalFrameProps> = ({
   const insets = useSafeAreaInsets()
   const isReducedMotion = useReducedMotion()
   const isKeyboardVisible = useIsKeyboardVisible()
+  const handleRequestClose = useModalCloseRequest(onRequestClose)
   const { height: windowHeight } = useWindowDimensions()
   const [modalHeight, setModalHeight] = useState(windowHeight)
   const { headerInset, keyboardOffset } = getFramePosition(insets, windowHeight, modalHeight)
@@ -75,7 +77,7 @@ export const NewStepModalFrame: React.FC<NewStepModalFrameProps> = ({
       presentationStyle="pageSheet"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={() => onRequestClose()}
+      onRequestClose={handleRequestClose}
       accessibilityLabel={title}
     >
       <View
@@ -83,8 +85,7 @@ export const NewStepModalFrame: React.FC<NewStepModalFrameProps> = ({
         onLayout={({ nativeEvent }) => setModalHeight(nativeEvent.layout.height)}
         style={[styles.modal, { paddingTop: headerInset }]}
       >
-        <KeyboardAvoidingView
-          behavior="padding"
+        <KeyboardArea
           keyboardVerticalOffset={keyboardOffset}
           style={styles.keyboardArea}
         >
@@ -99,7 +100,7 @@ export const NewStepModalFrame: React.FC<NewStepModalFrameProps> = ({
           </ScrollView>
           {/* The open keyboard already covers the strip that the inset keeps free. */}
           <View style={{ paddingBottom: isKeyboardVisible ? 0 : insets.bottom }}>{footer}</View>
-        </KeyboardAvoidingView>
+        </KeyboardArea>
       </View>
       {overlays}
     </Modal>

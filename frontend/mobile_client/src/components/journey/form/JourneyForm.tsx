@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet } from 'react-native'
+import { Keyboard, ScrollView, StyleSheet } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Theme } from '../../../constants/theme'
 import { JourneyFormValues } from '../../../hooks/journey/form/journeyFormValues'
@@ -9,6 +9,7 @@ import { useJourneySave, useLeaveOnceSaved } from '../../../hooks/journey/form/u
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { useUnsavedChangesGuard } from '../../../hooks/useUnsavedChangesGuard'
 import { ConfirmDialog } from '../../common'
+import { KeyboardArea } from '../../common/KeyboardArea'
 import { JourneyFormFields } from './JourneyFormFields'
 import { JourneyFormFrame } from './JourneyFormFrame'
 import { JourneySaveFailedToast } from './JourneySaveFailedToast'
@@ -83,11 +84,7 @@ export const JourneyForm: React.FC<JourneyFormProps> = ({
     >
       {/* iOS moves the scroll view itself, which also works in a modal that starts
           below the top of the screen. Android has no such setting. */}
-      <KeyboardAvoidingView
-        behavior="padding"
-        enabled={Platform.OS === 'android'}
-        style={styles.keyboardArea}
-      >
+      <KeyboardArea isOnlyForAndroid style={styles.keyboardArea}>
         <ScrollView
           automaticallyAdjustKeyboardInsets
           keyboardShouldPersistTaps="handled"
@@ -103,7 +100,7 @@ export const JourneyForm: React.FC<JourneyFormProps> = ({
             onHidden={hideSaveFailure}
           />
         )}
-      </KeyboardAvoidingView>
+      </KeyboardArea>
       <ConfirmDialog
         isVisible={isDiscardQuestionVisible}
         title={t(`journey.form.${mode}.discardTitle`)}
