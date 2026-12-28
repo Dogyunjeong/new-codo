@@ -4,10 +4,11 @@ import {
   getQuotedUserIds,
   withoutQuotesOf,
   withoutQuotesOfMissingUsers,
+  withoutQuotesOfUnreadablePosts,
 } from '../../../../packages/shared-api-controllers/src/firestore/stepQuotes.mts';
 import type { StoredUser } from '../../../../packages/shared-api-controllers/src/firestore/types.mts';
 
-const createPost = (id: string, quote?: { authorId?: unknown }): ProgressPost =>
+const createPost = (id: string, quote?: { authorId?: unknown; stepId?: string }): ProgressPost =>
   ({
     id,
     ...(quote && {
@@ -38,6 +39,17 @@ describe('leaving out the quotes of some authors', () => {
 
     expect(getQuotingPostIds(withoutQuotesOf(posts, isAuthorLeftOut))).toEqual(['old quote']);
     expect(isAuthorLeftOut.mock.calls).toEqual([['mina'], ['theo']]);
+  });
+});
+
+describe('leaving out the quotes of steps that the reader may not read', () => {
+  it('keeps every post and all other quotes, whoever they are from', () => {
+    const quoteOfPrivateStep = createPost('quote of private step', { stepId: 'private' });
+    const allPosts = [...posts, quoteOfPrivateStep];
+    const shownPosts = withoutQuotesOfUnreadablePosts(allPosts, (postId) => postId !== 'private');
+
+    expect(shownPosts.map(({ id }) => id)).toEqual(allPosts.map(({ id }) => id));
+    expect(getQuotingPostIds(shownPosts)).toEqual(['old quote', 'quote of mina', 'quote of theo']);
   });
 });
 

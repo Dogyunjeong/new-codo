@@ -30,11 +30,15 @@ const friendId = toTestId('omar');
 const publicJourneyId = toTestId('garden');
 const unmarkedJourneyId = toTestId('diary');
 const emptyJourneyId = toTestId('empty');
+const exposedJourneyId = toTestId('exposed');
 const olderPostId = toTestId('older-post');
 const newerPostId = toTestId('newer-post');
 const diaryPostId = toTestId('diary-post');
 const orphanPostId = toTestId('orphan-post');
 const hiddenPostId = toTestId('hidden-post');
+const privateStepId = toTestId('private-step');
+const pastStepId = toTestId('past-step');
+const exposedStepId = toTestId('exposed-step');
 
 // Usernames are shared by the whole emulator and shorter than ids.
 const toTestUsername = (name) => `${name}_${testRunId.slice(-10)}`;
@@ -60,6 +64,8 @@ const usersCount = usersWithUnusableNames.length + 2;
 
 const createdAt = Timestamp.fromDate(new Date('2025-03-01T10:00:00Z'));
 const newerPostCreatedAt = Timestamp.fromDate(new Date('2025-04-01T10:00:00Z'));
+const latestCreatedAt = Timestamp.fromDate(new Date('2025-05-01T10:00:00Z'));
+const longAgo = Timestamp.fromDate(new Date('2025-01-01T12:00:00Z'));
 
 const createPhoto = (name) => ({
   type: 'image',
@@ -68,6 +74,7 @@ const createPhoto = (name) => ({
 });
 const oldPhoto = createPhoto('old');
 const newPhoto = createPhoto('new');
+const exposedPhoto = createPhoto('exposed');
 
 const createOldUser = (id, fields) => ({
   id,
@@ -167,6 +174,19 @@ const oldDocuments = {
     coverImageUrl: oldPhoto.originalUrl,
     stepsCount: 7,
   }),
+  // Its cover is a photo of its only step, which is private.
+  [`journeys/${exposedJourneyId}`]: createOldJourney(exposedJourneyId, {
+    title: 'Exposed',
+    isPrivate: false,
+    coverImageUrl: exposedPhoto.originalUrl,
+    stepsCount: 1,
+  }),
+  [`posts/${exposedStepId}`]: createOldPost(exposedStepId, {
+    journeyId: exposedJourneyId,
+    isPrivate: true,
+    isStepPrivate: true,
+    mediaFiles: [exposedPhoto],
+  }),
   [`posts/${olderPostId}`]: createOldPost(olderPostId, {
     journeyId: publicJourneyId,
     hashtags: ['Garden', '#SPRING', 'garden', ' ', 'First Bloom'],
@@ -198,6 +218,21 @@ const oldDocuments = {
   [`posts/${hiddenPostId}`]: createOldPost(hiddenPostId, {
     journeyId: publicJourneyId,
     isPrivate: true,
+  }),
+  // Both were shared after all the others, and neither may change what the journey shows.
+  [`posts/${privateStepId}`]: createOldPost(privateStepId, {
+    journeyId: publicJourneyId,
+    isPrivate: true,
+    isStepPrivate: true,
+    createdAt: latestCreatedAt,
+    happenedAt: latestCreatedAt,
+    mediaFiles: [createPhoto('secret')],
+  }),
+  [`posts/${pastStepId}`]: createOldPost(pastStepId, {
+    journeyId: publicJourneyId,
+    createdAt: latestCreatedAt,
+    happenedAt: longAgo,
+    mediaFiles: [createPhoto('long-ago')],
   }),
   [`posts/${diaryPostId}`]: createOldPost(diaryPostId, { journeyId: unmarkedJourneyId }),
   [`posts/${orphanPostId}`]: createOldPost(orphanPostId, { journeyId: toTestId('deleted') }),
@@ -329,8 +364,9 @@ test('applying brings every old document to the data contract', async () => {
     displayNameLower: 'mina kang',
     interests: [],
     followersCount: 1,
-    journeysCount: 3,
-    stepsCount: 5,
+    journeysCount: 4,
+    // All but the two private steps.
+    stepsCount: 6,
   });
   assert.equal(documents[createdAccountPath].email, email);
   assert.ok(documents[createdAccountPath].updatedAt instanceof Timestamp);
@@ -345,7 +381,7 @@ test('applying brings every old document to the data contract', async () => {
     ...oldDocuments[`journeys/${publicJourneyId}`],
     category: 'other',
     titleLower: 'my garden',
-    stepsCount: 3,
+    stepsCount: 4,
     lastStepAt: newerPostCreatedAt,
     coverImageUrl: newPhoto.originalUrl,
   });
@@ -354,6 +390,8 @@ test('applying brings every old document to the data contract', async () => {
   assert.equal(documents[`journeys/${emptyJourneyId}`].stepsCount, 0);
   assert.equal(documents[`journeys/${emptyJourneyId}`].lastStepAt, null);
   assert.equal(documents[`journeys/${emptyJourneyId}`].coverImageUrl, oldPhoto.originalUrl);
+  assert.equal(documents[`journeys/${exposedJourneyId}`].stepsCount, 0);
+  assert.equal('coverImageUrl' in documents[`journeys/${exposedJourneyId}`], false);
 
   assert.deepEqual(documents[`posts/${olderPostId}`], {
     ...oldDocuments[`posts/${olderPostId}`],
@@ -364,8 +402,15 @@ test('applying brings every old document to the data contract', async () => {
     hashtags: ['#garden', '#spring', '#firstbloom'],
     likesCount: 1,
     commentsCount: 1,
+    happenedAt: createdAt,
   });
   assert.equal(documents[`posts/${hiddenPostId}`].isPrivate, true);
+  assert.deepEqual(documents[`posts/${newerPostId}`].happenedAt, newerPostCreatedAt);
+  assert.deepEqual(documents[`posts/${pastStepId}`].happenedAt, longAgo);
+  assert.equal(documents[`posts/${pastStepId}`].isPrivate, false);
+  assert.equal(documents[`posts/${privateStepId}`].isPrivate, true);
+  assert.equal(documents[`posts/${privateStepId}`].isStepPrivate, true);
+  assert.deepEqual(documents[`posts/${privateStepId}`].happenedAt, latestCreatedAt);
   assert.equal(documents[`posts/${diaryPostId}`].isPrivate, true);
   assert.equal(documents[`posts/${diaryPostId}`].journeyTitle, 'Diary');
 
@@ -401,8 +446,8 @@ test('a second run finds nothing left to change', async () => {
     results.map(({ name, readCount, changedPlans }) => [name, readCount, changedPlans.length]),
     [
       ['users', usersCount, 0],
-      ['journeys', 3, 0],
-      ['posts', 5, 0],
+      ['journeys', 4, 0],
+      ['posts', 8, 0],
     ],
   );
   assert.deepEqual(await readOwnDocuments(), documentsBefore);
@@ -443,6 +488,7 @@ test('documents that already follow the contract give no changes', () => {
     journeyCategory: 'creativity',
     moment: 'up',
     hashtags: ['#clay'],
+    happenedAt: createdAt,
     ...postTotals,
   };
 

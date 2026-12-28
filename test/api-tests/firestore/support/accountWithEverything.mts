@@ -1,7 +1,7 @@
 import { expect, onTestFinished } from 'vitest';
 import { deleteAsAdmin, withAdminAccess } from './adminAccess.mts';
 import type { EmulatorUser } from './emulatorUser.mts';
-import { createJourneyWithStep } from './journeyWithStep.mts';
+import { createJourneyWithStep, stepRequest } from './journeyWithStep.mts';
 import {
   deleteFilesOf,
   findFilesOf,
@@ -42,7 +42,8 @@ const createOwnContent = async (leaver: EmulatorUser, words: string): Promise<st
     avatarUrl,
   });
 
-  const { step } = await createJourneyWithStep(leaver, { content: words });
+  const { step, journeyId } = await createJourneyWithStep(leaver, { content: words });
+  await leaver.posts.createStep(stepRequest(journeyId, { content: words, isPrivate: true }));
   await createJourneyWithStep(leaver, { content: words, isPrivate: true });
   await leaver.profiles.createJourney({ title: 'Without steps', description: words });
   await storeOldStepWithoutJourney(leaver.uid, words);

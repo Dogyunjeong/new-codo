@@ -12,6 +12,7 @@ import { toSeedId } from './seedIds.mjs';
 const MINUTE_IN_MS = 60 * 1000;
 const HOUR_IN_MS = 60 * MINUTE_IN_MS;
 const DAY_IN_MS = 24 * HOUR_IN_MS;
+const MIDDAY_HOUR = 12;
 
 // The same length the app uses when it copies an inspiring step.
 const INSPIRATION_EXCERPT_LENGTH = 120;
@@ -46,14 +47,28 @@ const toMediaFile = (userId, photoKey) => {
   };
 };
 
-const createDateReader = (now) => ({
-  daysBeforeNow: (days) => new Date(now.getTime() - days * DAY_IN_MS),
+const createDateReader = (now) => {
+  const daysBeforeNow = (days) => new Date(now.getTime() - days * DAY_IN_MS);
+
   // Without a stated hour, steps are spread over the day instead of all at once.
-  stepDate: (step) => {
+  const stepDate = (step) => {
     const hoursAgo = step.hoursAgo ?? (steps.indexOf(step) * 5) % 11;
-    return new Date(now.getTime() - step.daysAgo * DAY_IN_MS - hoursAgo * HOUR_IN_MS);
-  },
-});
+    return new Date(daysBeforeNow(step.daysAgo).getTime() - hoursAgo * HOUR_IN_MS);
+  };
+
+  // A step on a picked day happened at midday, as in the app's stepTime.mts.
+  const stepHappenedDate = (step) => {
+    if (step.happenedDaysAgo === undefined) {
+      return stepDate(step);
+    }
+
+    const midday = daysBeforeNow(step.happenedDaysAgo);
+    midday.setHours(MIDDAY_HOUR, 0, 0, 0);
+    return midday;
+  };
+
+  return { daysBeforeNow, stepDate, stepHappenedDate };
+};
 
 const buildUser = (person, dates) => {
   const createdAt = dates.daysBeforeNow(person.joinedDaysAgo);
@@ -91,10 +106,11 @@ const buildAccount = (person, dates) => ({
 const buildJourney = (journey, dates) => {
   const userId = toSeedId(findByKey(people, journey.owner).key);
   const createdAt = dates.daysBeforeNow(journey.startedDaysAgo);
+  // Everyone can read this date, so a private step must not show in it.
   const newestStepTime = Math.max(
     createdAt.getTime(),
     ...steps
-      .filter((step) => step.journey === journey.key)
+      .filter((step) => step.journey === journey.key && !step.isPrivate)
       .map((step) => dates.stepDate(step).getTime()),
   );
 
@@ -140,6 +156,7 @@ const buildPost = (step, dates) => {
   const journey = findByKey(journeys, step.journey);
   const userId = toSeedId(journey.owner);
   const createdAt = dates.stepDate(step);
+  const isStepPrivate = step.isPrivate ?? false;
 
   return {
     path: `posts/${toSeedId(step.key)}`,
@@ -149,7 +166,8 @@ const buildPost = (step, dates) => {
       journeyId: toSeedId(journey.key),
       journeyTitle: journey.title,
       journeyCategory: journey.category,
-      isPrivate: journey.isPrivate ?? false,
+      isPrivate: isStepPrivate || (journey.isPrivate ?? false),
+      isStepPrivate,
       content: step.content,
       mediaFiles: (step.photos ?? []).map((photoKey) => toMediaFile(userId, photoKey)),
       hashtags: step.hashtags,
@@ -157,6 +175,7 @@ const buildPost = (step, dates) => {
       moment: step.moment ?? null,
       linkUrl: step.linkUrl,
       ...buildInspiration(step),
+      happenedAt: dates.stepHappenedDate(step),
       createdAt,
       updatedAt: createdAt,
     },

@@ -1,20 +1,26 @@
-import { doc, getDoc } from 'firebase/firestore';
-import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
-import { getHiddenUserIds, toVisiblePosts } from './hiddenUsers.mts';
+import { FirestoreBaseController } from './FirestoreContext.mts';
+import { fetchJourneyLine } from './journeyLine.mts';
 import { removePostFromJourney } from './journeyPostRemoval.mts';
-import { snapshotToEntity } from './mappers.mts';
+import { fetchOwnLastStep } from './ownLastStep.mts';
 import { fetchOwnInspiredPosts, fetchSavedPosts } from './ownPostQueries.mts';
-import { createPostId, getPostFromServer, getStoredPost } from './postLookups.mts';
+import { createPostId, getPostFromServer } from './postLookups.mts';
 import { getPhotosNotInPost } from './postPhotos.mts';
-import { fetchPostsByJourney, fetchPostsByUser } from './postQueries.mts';
+import { setPostPrivate } from './postPrivacy.mts';
+import { fetchPostsByJourney, fetchPostsByUser, loadVisiblePost } from './postQueries.mts';
 import { savePost } from './postSaving.mts';
 import { buildStepDetails, toStepDetails } from './stepDetails.mts';
+import { fetchOwnStepsAround } from './stepNeighbors.mts';
+import { fetchStepOnLine } from './stepOnLine.mts';
+import { fetchStepsInspiredBy } from './stepOutcomes.mts';
+import { compareLatestStepFirst } from './stepTime.mts';
 import type {
   CreateStepRequest,
   FileTypes,
-  ProgressPost,
+  JourneyLineStep,
   StepDetails,
-  StoredUser,
+  StepNeighbors,
+  StepOnLine,
+  StepStory,
 } from './types.mts';
 
 /**
@@ -29,7 +35,7 @@ export class FirestorePostController extends FirestoreBaseController {
    * Throws when it is someone else's private step.
    */
   public getStep = async (stepId: string): Promise<StepDetails | null> => {
-    const post = await this.getVisiblePost(stepId);
+    const { post } = await loadVisiblePost(this.ctx, stepId);
 
     if (!post) {
       return null;
@@ -39,11 +45,42 @@ export class FirestorePostController extends FirestoreBaseController {
     return step;
   };
 
+  /**
+   * One step with the steps around it. Null when it no longer exists or its author is
+   * hidden by a block. Throws when it is someone else's private step.
+   */
+  public getStepOnLine = async (stepId: string): Promise<StepOnLine | null> =>
+    fetchStepOnLine(this.ctx, stepId);
+
+  /**
+   * Every step of a journey that the reader may see, the first one first. Throws for
+   * someone else's private journey.
+   */
+  public getJourneyLine = async (journeyId: string): Promise<JourneyLineStep[]> =>
+    fetchJourneyLine(this.ctx, journeyId);
+
+  /** The signed-in user's step that happened last, in any journey. Null without steps. */
+  public getOwnLastStep = async (): Promise<StepStory | null> => fetchOwnLastStep(this.ctx);
+
+  /**
+   * The own steps that a new one would stand between. Without a day it happens today.
+   * Throws when the day is still to come.
+   */
+  public getOwnStepsAround = async (journeyId: string, happenedAt?: Date): Promise<StepNeighbors> =>
+    fetchOwnStepsAround(this.ctx, journeyId, happenedAt);
+
+  /** The public steps of other people that were inspired by a step, newest first. */
+  public getStepsInspiredBy = async (stepId: string): Promise<StepDetails[]> =>
+    fetchStepsInspiredBy(this.ctx, stepId);
+
   public getStepsByUser = async (userId: string): Promise<StepDetails[]> =>
     buildStepDetails(this.ctx, await fetchPostsByUser(this.ctx, userId));
 
-  public getStepsByJourney = async (journeyId: string): Promise<StepDetails[]> =>
-    buildStepDetails(this.ctx, await fetchPostsByJourney(this.ctx, journeyId));
+  /** The step that happened last comes first. */
+  public getStepsByJourney = async (journeyId: string): Promise<StepDetails[]> => {
+    const posts = await fetchPostsByJourney(this.ctx, journeyId);
+    return buildStepDetails(this.ctx, [...posts].sort(compareLatestStepFirst));
+  };
 
   /**
    * Last saved first. Leaves out steps that were since deleted or made private,
@@ -72,18 +109,17 @@ export class FirestorePostController extends FirestoreBaseController {
    * Throws a StepInspirationError when the inspiring step cannot be quoted.
    */
   public createStep = async (request: CreateStepRequest): Promise<StepDetails> => {
-    const author = snapshotToEntity<StoredUser>(
-      await getDoc(doc(this.ctx.db, 'users', requireUid(this.ctx))),
-    );
-    const { post, journey } = await savePost(this.ctx, request);
-
-    return toStepDetails(post, {
-      author: author ?? undefined,
-      journey,
-      isLikedByMe: false,
-      isSavedByMe: false,
-    });
+    const { post, ...surroundings } = await savePost(this.ctx, request);
+    return toStepDetails(post, { ...surroundings, isLikedByMe: false, isSavedByMe: false });
   };
+
+  /**
+   * Keep an own step to its author, or open it again to everyone who can see its journey.
+   * Safe to repeat. Making it private also takes its words out of public steps that quote
+   * them, for good.
+   */
+  public setStepPrivate = async (stepId: string, isPrivate: boolean): Promise<void> =>
+    setPostPrivate(this.ctx, stepId, isPrivate);
 
   /**
    * Which uploaded photos the saved step does not show; all of them when it was
@@ -99,16 +135,6 @@ export class FirestorePostController extends FirestoreBaseController {
 
   public deleteStep = async (stepId: string): Promise<void> =>
     removePostFromJourney(this.ctx, stepId);
-
-  /** Null when the post no longer exists or its author is hidden by a block. */
-  private getVisiblePost = async (postId: string): Promise<ProgressPost | null> => {
-    const [storedPost, hiddenUserIds] = await Promise.all([
-      getStoredPost(this.ctx, postId),
-      getHiddenUserIds(this.ctx),
-    ]);
-    const [visiblePost = null] = toVisiblePosts(storedPost ? [storedPost] : [], hiddenUserIds);
-    return visiblePost;
-  };
 }
 
 export default FirestorePostController;

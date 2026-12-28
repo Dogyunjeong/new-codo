@@ -5,8 +5,16 @@ import type { Post } from './PostBasic.type.mts';
 export interface ProgressPost extends Post {
   journeyId: string;
   isMilestone: boolean;
-  // Copied from the journey, so a post can be filtered and shown on its own
+  /**
+   * Who can read it, as firestore.rules and every query see it: true when the journey
+   * is private or `isStepPrivate` is.
+   */
   isPrivate: boolean;
+  /** The author's own choice for this one step. Missing on old posts, which means false. */
+  isStepPrivate?: boolean;
+  /** Missing on old posts until the backfill has run. */
+  happenedAt?: Date;
+  // Copied from the journey, so a post can be filtered and shown on its own
   journeyTitle: string;
   journeyCategory: JourneyCategory;
   moment: StepMoment;

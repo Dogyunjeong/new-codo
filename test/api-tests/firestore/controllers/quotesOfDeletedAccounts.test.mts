@@ -1,4 +1,3 @@
-import { doc, updateDoc } from 'firebase/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
 import { describe, expect, it } from 'vitest';
 import type { StepDetails, StepInspiration } from '@base/shared-types';
@@ -62,7 +61,11 @@ describe('quotes of someone who deleted their account', () => {
         [quoteOfOther.id]: 'Other',
         [oldQuoteOfLeaver.id]: 'Leaver',
       };
-      const quotesAfterwards: QuotesByStep = { ...quotesBefore, [quoteOfLeaver.id]: null };
+      const quotesAfterwards: QuotesByStep = {
+        ...quotesBefore,
+        [quoteOfLeaver.id]: null,
+        [oldQuoteOfLeaver.id]: null,
+      };
       expect(getQuotes(await friend.posts.getRelatedSteps(), stepIds)).toEqual(quotesBefore);
 
       await leaver.accountDeletion.deleteAccountData(leaver.uid);
@@ -108,15 +111,21 @@ describe('quotes of someone who deleted their account', () => {
   });
 });
 
-// Firestore refuses a whole lookup for one id like these, and anybody can store them.
+const storeQuoteBy = (stepId: string, authorId: unknown): Promise<void> =>
+  withAdminAccess(async ({ db }) => {
+    await db.doc(`posts/${stepId}`).update({
+      inspiredBy: { stepId, authorId, authorUsername: 'nobody', excerpt: 'Forged' },
+    });
+  });
+
+// Firestore refuses a whole lookup for one id like these. The rules let nobody name one as
+// the author of a step that exists, but one may be stored from before they checked.
 it.each(['a/b', '..', '__name__', 5, { id: 'nobody' }])(
   'a quote by the impossible author %j is hidden, and breaks no feed',
   async (authorId) => {
     const [forger, reader] = await createUsers('forger', 'reader');
     const { step, journeyId } = await createJourneyWithStep(forger);
-    await updateDoc(doc(forger.db, 'posts', step.id), {
-      inspiredBy: { stepId: step.id, authorId, authorUsername: 'nobody', excerpt: 'Forged' },
-    });
+    await storeQuoteBy(step.id, authorId);
 
     expect(await reader.posts.getStepsByJourney(journeyId)).toMatchObject([
       { id: step.id, inspiredBy: null },

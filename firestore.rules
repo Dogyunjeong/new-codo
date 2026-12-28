@@ -5,6 +5,12 @@ rules_version = '2';
 //
 // Privacy: a journey or post is public only when it says `isPrivate: false`.
 // Documents from before that field existed count as private.
+// A post is private when its journey is, or when its author keeps this one step to
+// themselves (`isStepPrivate`). Everyone else is let in by `isPrivate` alone, so the
+// rules for writing posts keep it true whenever `isStepPrivate` is.
+// A journey and a user document show how many steps there are and when the last one
+// was. Rules cannot tell which post such a change belongs to, so leaving private steps
+// out of them is up to the app.
 //
 // Counts are kept by the client, so these rules decide which changes are real.
 // Rules cannot search a collection, but they can look up a document whose path
@@ -356,6 +362,45 @@ service cloud.firestore {
           && request.resource.data.get('journeyCategory', 'other') == journey.get('category', 'other');
       }
 
+      // The author's own choice for this step. Posts from before it existed lack it.
+      function isStepPrivateAfterWrite() {
+        return request.resource.data.get('isStepPrivate', false);
+      }
+
+      // Lists are sorted by these times, so another kind of value could break them, and a
+      // time far ahead would stay on top. The day is for phones whose clock is ahead.
+      function isTimeValid(time) {
+        return time is timestamp && time <= request.time + duration.value(1, 'd');
+      }
+
+      function quotedPostPath() {
+        return postPath(request.resource.data.inspiredBy.stepId);
+      }
+
+      // A quoted post that is gone cannot be checked: the app hides such a quote, and
+      // drops it when the quoting post opens.
+      function quotesNoStoredPost() {
+        return !('inspiredBy' in request.resource.data) || !existsAfter(quotedPostPath());
+      }
+
+      // A quote copies words, so everyone who can read this post must be able to read
+      // the quoted one too.
+      function isAsOpenAsThisPost(quotedPost) {
+        return isPublic(quotedPost)
+          || (isOwnedByCaller(quotedPost) && request.resource.data.isPrivate == true);
+      }
+
+      function hasNoQuoteOfHiddenPost() {
+        return quotesNoStoredPost() || isAsOpenAsThisPost(getAfter(quotedPostPath()).data);
+      }
+
+      // Only the author that a quote names can take it out of someone else's post.
+      function isNewQuoteValid() {
+        return quotesNoStoredPost()
+          || (isAsOpenAsThisPost(getAfter(quotedPostPath()).data)
+            && getAfter(quotedPostPath()).data.userId == request.resource.data.inspiredBy.authorId);
+      }
+
       function isNewPostValid() {
         return request.resource.data.id == postId
           && startsAtZero('likesCount')
@@ -363,41 +408,56 @@ service cloud.firestore {
           && isContentValid()
           && isMomentValid()
           && isLinkUrlValid()
-          && matchesOwnJourney(journeyAfterWrite());
+          && isStepPrivateAfterWrite() is bool
+          && isTimeValid(request.resource.data.happenedAt)
+          && isTimeValid(request.resource.data.createdAt)
+          && matchesOwnJourney(journeyAfterWrite())
+          && isNewQuoteValid();
       }
 
       function matchesOwnJourney(journey) {
         return isOwnedByCaller(journey)
-          && request.resource.data.isPrivate == journey.isPrivate
+          && request.resource.data.isPrivate == (journey.isPrivate || isStepPrivateAfterWrite())
           && copiesJourneyDetails(journey);
       }
 
-      // Checks only what changed, so a post from before a limit can still be edited.
+      // Checks only what changed, so a post from before a limit can still be edited. The
+      // changed keys are looked up once and passed on: Firestore refuses a write that
+      // needs more than 1000 expressions.
       function isOwnPostEditValid() {
+        let changed = changedKeys();
         return isOwnedByCaller(resource.data)
-          && !changedKeys().hasAny(['id', 'userId', 'likesCount', 'commentsCount'])
-          && (isUnchanged('content') || isContentValid())
-          && (isUnchanged('moment') || isMomentValid())
-          && (isUnchanged('linkUrl') || isLinkUrlValid())
-          && isJourneyMoveValid()
-          && isPrivacyValid();
-      }
-
-      function isJourneyMoveValid() {
-        return isUnchanged('journeyId') || isOwnedByCaller(journeyAfterWrite());
+          && !changed.hasAny(['id', 'userId', 'likesCount', 'commentsCount'])
+          && (!('content' in changed) || isContentValid())
+          && (!('moment' in changed) || isMomentValid())
+          && (!('linkUrl' in changed) || isLinkUrlValid())
+          && (!('isStepPrivate' in changed) || isStepPrivateAfterWrite() is bool)
+          && (!('happenedAt' in changed) || isTimeValid(request.resource.data.happenedAt))
+          && (!('createdAt' in changed) || isTimeValid(request.resource.data.createdAt))
+          && (!('inspiredBy' in changed) || isNewQuoteValid())
+          && (!('journeyId' in changed) || isOwnedByCaller(journeyAfterWrite()))
+          && isPrivacyValid(changed);
       }
 
       // A post may be hidden at any time. When a journey goes private its posts are
       // hidden first, so a hidden post may also differ from its journey for a while.
-      function isPrivacyValid() {
+      //
+      // When its author opens this one step, the quoted post is looked up once more: it
+      // may have become private at the same moment. Only who can read it counts then,
+      // because old quotes name no author. When a journey opens, `isStepPrivate` stays as
+      // it is and nothing is looked up: all its posts open in one batch, and that many
+      // lookups are refused. The app removes quotes of private posts itself.
+      function isPrivacyValid(changed) {
         return request.resource.data.get('isPrivate', true) == true
-          || matchesOwnPublicJourney(journeyAfterWrite());
+          || (isStepPrivateAfterWrite() == false
+            && matchesOwnPublicJourney(journeyAfterWrite(), changed)
+            && (!('isStepPrivate' in changed) || hasNoQuoteOfHiddenPost()));
       }
 
-      function matchesOwnPublicJourney(journey) {
+      function matchesOwnPublicJourney(journey, changed) {
         return isOwnedByCaller(journey)
           && isPublic(journey)
-          && (!changedKeys().hasAny(['journeyId', 'journeyTitle', 'journeyCategory'])
+          && (!changed.hasAny(['journeyId', 'journeyTitle', 'journeyCategory'])
             || copiesJourneyDetails(journey));
       }
 

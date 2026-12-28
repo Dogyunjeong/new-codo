@@ -8,8 +8,9 @@ const MESSAGES: Record<StepInspirationErrorCode, string> = {
 
 /**
  * Why a step cannot be shared with its inspiring step. Trying again does not
- * help: the user has to remove the inspiration, or for 'private' may also pick
- * a private journey. Screens show their own text for each code.
+ * help: the user has to remove the inspiration, or for 'private' may also keep
+ * the step private or pick a private journey. Screens show their own text for
+ * each code.
  */
 export class StepInspirationError extends Error {
   constructor(public readonly code: StepInspirationErrorCode) {

@@ -1,164 +1,184 @@
-import { doc, increment, runTransaction } from 'firebase/firestore';
+import { doc, runTransaction, type Transaction } from 'firebase/firestore';
+import { loadOtherCountedPosts, type OtherCountedPosts } from './countedPosts.mts';
 import { requireUid, type FirestoreContext } from './FirestoreContext.mts';
-import { getInspiringPost, toStepInspiration } from './inspiringPosts.mts';
-import {
-  getRemainingJourneyPosts,
-  toJourneyWithoutPost,
-  type RemainingJourneyPosts,
-} from './journeyWithoutPost.mts';
-import { STEP_CHANGED_MESSAGE, toJourneyWithPost } from './journeyWithPost.mts';
-import { snapshotToEntity } from './mappers.mts';
+import { loadInspiringPost, toInspirationFields, type InspiringPost } from './inspiringPosts.mts';
+import { withOwnPrivatePosts } from './journeyMappers.mts';
+import { fetchOwnPrivatePosts } from './ownPrivatePosts.mts';
+import { toDraftPost, type DraftPost } from './postDrafts.mts';
 import { createPostId, getPostFromServer } from './postLookups.mts';
 import { getPhotosNotInPost } from './postPhotos.mts';
-import { normalizeHashtags } from './searchText.mts';
-import { toValidContent, toValidLinkUrl } from './stepContent.mts';
+import { isPostPrivate } from './postPrivacy.mts';
+import { removeQuotesOf } from './quoteRemoval.mts';
+import { isSameVersion, startOverWhenStepChanged, StepChangedError } from './stepChangedError.mts';
 import { StepInspirationError } from './stepInspirationError.mts';
+import {
+  readJourney,
+  readPostWithTotals,
+  saveAuthorTotals,
+  saveJourneyTotals,
+} from './stepTotals.mts';
 import { deleteStoredPhotos } from './storedPhotos.mts';
-import type { CreateStepRequest, Journey, ProgressPost, StepInspiration } from './types.mts';
+import type { CreateStepRequest, Journey, ProgressPost, StoredUser } from './types.mts';
 
 interface SavedPost {
   post: ProgressPost;
   journey: Journey;
+  author: StoredUser;
 }
 
 interface RelatedPosts {
-  inspiringPost: ProgressPost | null;
-  inspiredBy: StepInspiration | undefined;
+  inspiringPost: InspiringPost | null;
   /** The post as an earlier try saved it, although the app never heard back. */
   earlierPost: ProgressPost | null;
-  /** What the journey of the earlier post shows without it. */
-  remainingPosts: RemainingJourneyPosts | null;
+  /** Null for a new step that looks like the latest of all, or that is not counted. */
+  otherPosts: OtherCountedPosts | null;
+  /** Of the journey that the earlier try named, if that was another one. */
+  otherPostsOfEarlierJourney: OtherCountedPosts | null;
 }
-
-/** The part of a post that the user wrote. Throws when it is empty or not valid. */
-const toWrittenPart = (request: CreateStepRequest) => {
-  const content = toValidContent(request.content);
-
-  if (!content && request.mediaFiles.length === 0) {
-    throw new Error('Step is empty');
-  }
-
-  return {
-    content,
-    mediaFiles: request.mediaFiles,
-    linkUrl: toValidLinkUrl(request.linkUrl),
-    hashtags: normalizeHashtags(request.hashtags),
-    isMilestone: request.isMilestone,
-    moment: request.moment,
-  };
-};
-
-const getEarlierPost = async (
-  ctx: FirestoreContext,
-  postId: string | undefined,
-): Promise<ProgressPost | null> => {
-  if (!postId) {
-    return null;
-  }
-
-  return getPostFromServer(ctx, postId);
-};
 
 /** Queries cannot run inside a transaction, so call this before starting one. */
 const loadRelatedPosts = async (
   ctx: FirestoreContext,
-  request: CreateStepRequest,
+  draft: DraftPost,
+  { inspiringPostId, isStartedOver }: { inspiringPostId?: string; isStartedOver: boolean },
 ): Promise<RelatedPosts> => {
   const [inspiringPost, earlierPost] = await Promise.all([
-    getInspiringPost(ctx, request.inspiredFromStepId),
-    getEarlierPost(ctx, request.stepId),
+    loadInspiringPost(ctx, inspiringPostId),
+    getPostFromServer(ctx, draft.id),
   ]);
-  const [inspiredBy, remainingPosts] = await Promise.all([
-    toStepInspiration(ctx, inspiringPost),
-    earlierPost && getRemainingJourneyPosts(ctx, earlierPost),
+  // Most steps are new ones of today. They need no look at the others, unless one of those
+  // turned out to be later: from another device, whose clock may be ahead.
+  const isOrdinaryNewStep =
+    !isStartedOver && !earlierPost && (draft.isStepPrivate || draft.happenedAt >= draft.createdAt);
+  const isMoved = earlierPost !== null && earlierPost.journeyId !== draft.journeyId;
+  const [otherPosts, otherPostsOfEarlierJourney] = await Promise.all([
+    isOrdinaryNewStep ? null : loadOtherCountedPosts(ctx, draft),
+    isMoved ? loadOtherCountedPosts(ctx, earlierPost) : null,
   ]);
 
-  return { inspiringPost, inspiredBy, earlierPost, remainingPosts };
+  return { inspiringPost, earlierPost, otherPosts, otherPostsOfEarlierJourney };
+};
+
+const saveDraft = async (
+  ctx: FirestoreContext,
+  transaction: Transaction,
+  draft: DraftPost,
+  { inspiringPost, earlierPost, otherPosts, otherPostsOfEarlierJourney }: RelatedPosts,
+): Promise<SavedPost> => {
+  const earlierJourneyId = otherPostsOfEarlierJourney?.journey?.id;
+  const [{ post: savedPost, journey, author }, earlierJourney] = await Promise.all([
+    readPostWithTotals(ctx, transaction, draft),
+    earlierJourneyId ? readJourney(ctx, transaction, earlierJourneyId) : null,
+  ]);
+
+  if (!journey) {
+    throw new Error('Journey not found');
+  }
+
+  if (!author) {
+    throw new Error('Profile not found');
+  }
+
+  const isPrivate = isPostPrivate(journey, draft);
+
+  if (inspiringPost && inspiringPost.post.isPrivate !== false && !isPrivate) {
+    throw new StepInspirationError('private');
+  }
+
+  const post: ProgressPost = {
+    ...draft,
+    ...toInspirationFields(inspiringPost),
+    journeyTitle: journey.title,
+    journeyCategory: journey.category,
+    isPrivate,
+    likesCount: savedPost?.likesCount ?? 0,
+    commentsCount: savedPost?.commentsCount ?? 0,
+  };
+
+  // This transaction runs again when its own answer got lost. Then everything is saved.
+  if (isSameVersion(savedPost, post)) {
+    return { post, journey, author };
+  }
+
+  if (!isSameVersion(savedPost, earlierPost)) {
+    throw new StepChangedError();
+  }
+
+  const change = { before: savedPost, after: post };
+  transaction.set(doc(ctx.db, 'posts', post.id), post);
+  saveAuthorTotals(ctx, transaction, author, change);
+
+  if (earlierJourney) {
+    saveJourneyTotals(ctx, transaction, earlierJourney, change, otherPostsOfEarlierJourney);
+  }
+
+  return {
+    post,
+    journey: saveJourneyTotals(ctx, transaction, journey, change, otherPosts),
+    author,
+  };
+};
+
+/** Take back what other people could see of an earlier try, and this one no longer shows. */
+const removeRestOfEarlierPost = async (
+  ctx: FirestoreContext,
+  earlierPost: ProgressPost,
+  post: ProgressPost,
+): Promise<void> => {
+  // Not awaited: the step is saved, and the photos it no longer shows can go later.
+  void deleteStoredPhotos(ctx, getPhotosNotInPost(earlierPost.mediaFiles ?? [], post));
+
+  // Awaited, unlike the photos: if it fails, trying once more takes these words back.
+  if (post.isPrivate) {
+    await removeQuotesOf(ctx, [post.id]);
+  }
+};
+
+/** The journey as its owner sees it, now that the post is in it. */
+const toJourneyOfOwner = (
+  journey: Journey,
+  post: ProgressPost,
+  ownPrivatePosts: ProgressPost[],
+): Journey => {
+  const otherPrivatePosts = ownPrivatePosts.filter(({ id }) => id !== post.id);
+
+  return withOwnPrivatePosts(
+    journey,
+    post.isStepPrivate ? [post, ...otherPrivatePosts] : otherPrivatePosts,
+  );
 };
 
 /**
- * Add a post to a journey. When an earlier try already saved it, this updates
- * that post to the request, and moves it when the request names another journey.
+ * Add a post to a journey. When an earlier try already saved it, this updates that post to
+ * the request, and moves it when the request names another journey. Returns the journey as
+ * its owner sees it, and the author of the quoted post.
  */
 export const savePost = async (
   ctx: FirestoreContext,
   request: CreateStepRequest,
-): Promise<SavedPost> => {
-  const uid = requireUid(ctx);
-  const writtenPart = toWrittenPart(request);
-  const { inspiringPost, inspiredBy, earlierPost, remainingPosts } = await loadRelatedPosts(
-    ctx,
-    request,
-  );
-  const isMoved = Boolean(earlierPost && earlierPost.journeyId !== request.journeyId);
-  const postRef = doc(ctx.db, 'posts', request.stepId ?? createPostId(ctx));
-  const journeyRef = doc(ctx.db, 'journeys', request.journeyId);
-  const earlierJourneyRef = doc(ctx.db, 'journeys', earlierPost?.journeyId || 'none');
+): Promise<SavedPost & { quotedAuthor: StoredUser | undefined }> => {
+  // One id, also when it has to start over, so that it never saves the step twice.
+  const ids = { id: request.stepId ?? createPostId(ctx), userId: requireUid(ctx) };
 
-  const { replacedPost, ...saved } = await runTransaction(ctx.db, async (transaction) => {
-    const [journeySnapshot, postSnapshot, earlierJourneySnapshot] = await Promise.all([
-      transaction.get(journeyRef),
-      transaction.get(postRef),
-      isMoved ? transaction.get(earlierJourneyRef) : null,
+  return startOverWhenStepChanged(async (isStartedOver) => {
+    const draft = toDraftPost(request, ids);
+    const [relatedPosts, ownPrivatePosts] = await Promise.all([
+      loadRelatedPosts(ctx, draft, { inspiringPostId: request.inspiredFromStepId, isStartedOver }),
+      fetchOwnPrivatePosts(ctx),
     ]);
-    const journey = snapshotToEntity<Journey>(journeySnapshot);
-    // Also set when this transaction runs again because its own answer got lost.
-    const savedPost = snapshotToEntity<ProgressPost>(postSnapshot);
+    const { post, journey, author } = await runTransaction(ctx.db, (transaction) =>
+      saveDraft(ctx, transaction, draft, relatedPosts),
+    );
 
-    if (!journey) {
-      throw new Error('Journey not found');
+    if (relatedPosts.earlierPost) {
+      await removeRestOfEarlierPost(ctx, relatedPosts.earlierPost, post);
     }
 
-    if (inspiringPost?.isPrivate && !journey.isPrivate) {
-      throw new StepInspirationError('private');
-    }
-
-    const isAlreadyInJourney = savedPost?.journeyId === journey.id;
-
-    // An earlier try arrived only after the step was looked up above.
-    if (savedPost && !isAlreadyInJourney && savedPost.journeyId !== earlierPost?.journeyId) {
-      throw new Error(STEP_CHANGED_MESSAGE);
-    }
-
-    const now = new Date();
-    const post: ProgressPost = {
-      ...writtenPart,
-      id: postRef.id,
-      userId: uid,
-      journeyId: journey.id,
-      journeyTitle: journey.title,
-      journeyCategory: journey.category,
-      isPrivate: journey.isPrivate,
-      inspiredFromPostId: inspiringPost?.id,
-      inspiredBy,
-      likesCount: savedPost?.likesCount ?? 0,
-      commentsCount: savedPost?.commentsCount ?? 0,
-      createdAt: now,
-      updatedAt: now,
+    return {
+      post,
+      journey: toJourneyOfOwner(journey, post, ownPrivatePosts),
+      author,
+      quotedAuthor: relatedPosts.inspiringPost?.author,
     };
-    const journeyWithPost = toJourneyWithPost(journey, { post, savedPost, remainingPosts });
-
-    transaction.set(postRef, post);
-    transaction.update(journeyRef, journeyWithPost);
-
-    if (!savedPost) {
-      transaction.update(doc(ctx.db, 'users', uid), { stepsCount: increment(1) });
-    }
-
-    if (savedPost && !isAlreadyInJourney && remainingPosts && earlierJourneySnapshot?.exists()) {
-      transaction.update(
-        earlierJourneyRef,
-        toJourneyWithoutPost(earlierJourneySnapshot, savedPost, remainingPosts),
-      );
-    }
-
-    const stepsCount = (journey.stepsCount ?? 0) + (isAlreadyInJourney ? 0 : 1);
-    return { post, journey: { ...journey, stepsCount }, replacedPost: savedPost };
   });
-
-  // When the transaction ran twice, replacedPost already has the new photos.
-  const earlierPhotos = earlierPost?.mediaFiles ?? replacedPost?.mediaFiles ?? [];
-  // Not awaited: the step is saved, and the photos it no longer shows can go later.
-  void deleteStoredPhotos(ctx, getPhotosNotInPost(earlierPhotos, saved.post));
-  return saved;
 };

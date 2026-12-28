@@ -1,53 +1,38 @@
-import { deleteField, increment, type UpdateData } from 'firebase/firestore';
-import { isCoverFromPost, type RemainingJourneyPosts } from './journeyWithoutPost.mts';
-import { getPhotoUrls } from './postPhotos.mts';
+import { moveCount } from './counts.mts';
+import { getCoverWithoutPhotosOf, getLatestPhotoUrl } from './journeyCover.mts';
+import { getLastStepAt } from './journeyMappers.mts';
 import type { Journey, ProgressPost } from './types.mts';
 
-export const STEP_CHANGED_MESSAGE = 'The step changed while saving it';
-
-interface PostToSave {
-  post: ProgressPost;
-  /** The same post as an earlier try saved it. */
-  savedPost: ProgressPost | null;
-  /** Null when no earlier try was known before saving, so nothing was looked up. */
-  remainingPosts: RemainingJourneyPosts | null;
-}
-
-/** The cover is always the newest step photo. */
-const getCoverWithPost = (
+/**
+ * The totals of a journey that counts one more post. The others matter only when one of
+ * them is later, so leave them out when the new post is the latest.
+ */
+export const toJourneyWithNewPost = (
   journey: Journey,
-  { post, savedPost, remainingPosts }: PostToSave,
-): UpdateData<Journey>['coverImageUrl'] => {
-  const newPhotoUrl = getPhotoUrls(post)[0];
-
-  if (newPhotoUrl) {
-    return newPhotoUrl;
-  }
-
-  if (!savedPost || !isCoverFromPost(journey.coverImageUrl, savedPost)) {
-    return journey.coverImageUrl;
-  }
-
-  // An earlier try arrived so late that the photos of the older steps were not looked up.
-  if (!remainingPosts) {
-    throw new Error(STEP_CHANGED_MESSAGE);
-  }
-
-  return remainingPosts.newestPhotoUrl ?? deleteField();
-};
-
-/** The changes to a journey when a post is added to it, or saved in it once more. */
-export const toJourneyWithPost = (
-  journey: Journey,
-  postToSave: PostToSave,
-): UpdateData<Journey> => {
-  const { post, savedPost } = postToSave;
-  const isAlreadyInJourney = savedPost?.journeyId === journey.id;
+  newPost: ProgressPost,
+  otherPosts: ProgressPost[],
+): Journey => {
+  const posts = [newPost, ...otherPosts];
 
   return {
-    ...(!isAlreadyInJourney && { stepsCount: increment(1) }),
-    lastStepAt: post.createdAt,
-    updatedAt: post.updatedAt,
-    coverImageUrl: getCoverWithPost(journey, postToSave),
+    ...journey,
+    stepsCount: moveCount(journey.stepsCount, 1),
+    lastStepAt: getLastStepAt(posts),
+    coverImageUrl: getLatestPhotoUrl(posts) ?? journey.coverImageUrl,
+  };
+};
+
+/** The totals of a journey once a post that it counts has another date or other photos. */
+export const toJourneyWithChangedPost = (
+  journey: Journey,
+  { before, after }: { before: ProgressPost; after: ProgressPost },
+  otherPosts: ProgressPost[],
+): Journey => {
+  const posts = [after, ...otherPosts];
+
+  return {
+    ...journey,
+    lastStepAt: getLastStepAt(posts),
+    coverImageUrl: getLatestPhotoUrl(posts) ?? getCoverWithoutPhotosOf(journey, before),
   };
 };

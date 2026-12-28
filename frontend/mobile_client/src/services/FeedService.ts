@@ -10,6 +10,7 @@ import type {
   JourneySummary,
   StepDetails,
   StepPage,
+  StepStoryPage,
   UserSummary,
 } from '@base/shared-types';
 import { ApiClientManager } from './api/ApiClientManager';
@@ -34,6 +35,18 @@ export class FeedService {
   }
 
   // ----- Feeds, one page at a time. Pass the last nextCursor to load more. -----
+
+  /**
+   * For Home: the newest step of each journey. Within one page a journey appears once; a
+   * later page can hold an older step of it, so leave out journeys that are already shown.
+   */
+  async getForYouStories(cursor?: string): Promise<StepStoryPage> {
+    return this.feedController.getForYouStories(cursor);
+  }
+
+  async getFollowingStories(cursor?: string): Promise<StepStoryPage> {
+    return this.feedController.getFollowingStories(cursor);
+  }
 
   async getForYouFeed(cursor?: string): Promise<StepPage> {
     return this.feedController.getForYouFeed(cursor);

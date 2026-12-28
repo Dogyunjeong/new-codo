@@ -11,8 +11,9 @@ export interface Journey {
   category: JourneyCategory;
   emoji?: string;
   color?: string;
+  // The three below are public with the journey, so they leave out private steps.
   coverImageUrl?: string;
-  /** Null until the first step is added. */
+  /** When its latest step happened. Null while there is none. */
   lastStepAt?: Date | null;
   /** Lowercase title, kept only so journeys can be found by prefix search. */
   titleLower: string;

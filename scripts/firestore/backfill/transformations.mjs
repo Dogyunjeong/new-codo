@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import { DEFAULT_JOURNEY_CATEGORY, JOURNEY_CATEGORIES } from '../shared/journeyCategories.mjs';
+import { readHappenedAt } from '../shared/stepTotals.mjs';
 import { toLowerForSearch } from '../shared/text.mjs';
 
 // Pure functions: old document in, only the fields that must change out. A
@@ -77,18 +78,32 @@ const copyFieldsFromJourney = (post, journey) => {
   }
 
   return {
-    // A post that is already private stays private. Its journey may be on the way
-    // to private, because the app hides the posts first and the journey last.
-    isPrivate: isJourneyPrivate(journey) || post.isPrivate === true,
+    // A post that is already private stays private. Its author may keep just this step
+    // to themselves, or its journey may be on the way to private, because the app hides
+    // the posts first and the journey last.
+    isPrivate:
+      isJourneyPrivate(journey) || post.isStepPrivate === true || post.isPrivate === true,
     journeyTitle: journey.title ?? '',
     journeyCategory: normalizeCategory(journey.category),
   };
+};
+
+/** A post without any date gets none: there is nothing to go by. */
+const fillHappenedAt = (post) => {
+  const happenedAt = readHappenedAt(post);
+
+  if (!happenedAt) {
+    return {};
+  }
+
+  return { happenedAt };
 };
 
 /** `journey` is null when the post's journey no longer exists. */
 export const findPostChanges = (post, journey, realTotals) =>
   pickChangedFields(post, {
     ...copyFieldsFromJourney(post, journey),
+    ...fillHappenedAt(post),
     moment: normalizeMoment(post.moment),
     hashtags: normalizeHashtags(post.hashtags),
     ...realTotals,

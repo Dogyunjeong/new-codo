@@ -1,4 +1,4 @@
-import { Timestamp } from 'firebase-admin/firestore';
+import { countSteps, getJourneyTotals } from './stepTotals.mjs';
 
 // Every stored count is a copy of how many documents there really are. These
 // functions count the documents themselves.
@@ -8,58 +8,38 @@ const countMatches = async (query) => {
   return snapshot.data().count;
 };
 
+const readPosts = async (query, ...fields) => {
+  const { docs } = await query.select(...fields).get();
+  return docs.map((post) => post.data());
+};
+
+/**
+ * The posts are read instead of counted: a query cannot ask for posts that are not
+ * private, because it skips the old ones that never say.
+ */
 export const countRealUserTotals = async (firestore, userId) => {
-  const [stepsCount, journeysCount, followersCount, followingCount] = await Promise.all([
-    countMatches(firestore.collection('posts').where('userId', '==', userId)),
+  const [posts, journeysCount, followersCount, followingCount] = await Promise.all([
+    readPosts(firestore.collection('posts').where('userId', '==', userId), 'isStepPrivate'),
     countMatches(firestore.collection('journeys').where('userId', '==', userId)),
     countMatches(firestore.collection('follows').where('followingId', '==', userId)),
     countMatches(firestore.collection('follows').where('followerId', '==', userId)),
   ]);
 
-  return { stepsCount, journeysCount, followersCount, followingCount };
+  return { stepsCount: countSteps(posts), journeysCount, followersCount, followingCount };
 };
 
-const getPhotoUrls = (post) =>
-  (post.get('mediaFiles') ?? [])
-    .filter((mediaFile) => mediaFile.type === 'image')
-    .map((mediaFile) => mediaFile.originalUrl ?? mediaFile.gcsUrl)
-    .filter(Boolean);
+/** Not sorted: a query sorted by `happenedAt` would leave out posts without it. */
+export const readPostsOfJourney = (firestore, journeyId) =>
+  readPosts(
+    firestore.collection('posts').where('journeyId', '==', journeyId),
+    'isStepPrivate',
+    'happenedAt',
+    'createdAt',
+    'mediaFiles',
+  );
 
-/** The newest step photo, as in the app. A journey without photos keeps what it has. */
-const readCover = (newestPostsFirst) => {
-  const [coverImageUrl] = newestPostsFirst.flatMap(getPhotoUrls);
-
-  if (!coverImageUrl) {
-    return {};
-  }
-
-  return { coverImageUrl };
-};
-
-const readLastStepAt = (newestPostsFirst) => {
-  const newestCreatedAt = newestPostsFirst[0]?.get('createdAt');
-
-  if (newestCreatedAt instanceof Timestamp) {
-    return newestCreatedAt;
-  }
-
-  return null;
-};
-
-/** Everything a journey copies from its steps: their number, the last date and the cover. */
-export const readRealJourneyTotals = async (firestore, journeyId) => {
-  const journeyPosts = firestore.collection('posts').where('journeyId', '==', journeyId);
-  const [stepsCount, { docs: newestPostsFirst }] = await Promise.all([
-    countMatches(journeyPosts),
-    journeyPosts.orderBy('createdAt', 'desc').select('createdAt', 'mediaFiles').get(),
-  ]);
-
-  return {
-    stepsCount,
-    lastStepAt: readLastStepAt(newestPostsFirst),
-    ...readCover(newestPostsFirst),
-  };
-};
+export const readRealJourneyTotals = async (firestore, journeyId) =>
+  getJourneyTotals(await readPostsOfJourney(firestore, journeyId));
 
 export const countRealPostTotals = async (firestore, postId) => {
   const post = firestore.collection('posts').doc(postId);

@@ -36,7 +36,11 @@ export const expectAllowed = async (request: Promise<unknown>): Promise<void> =>
 // Plain assert, because the shared `expect` of vitest reports a failed `rejects` on
 // every test that runs at the same time.
 export const expectRefused = async (request: Promise<unknown>): Promise<void> => {
-  await assert.rejects(request, { code: /^(permission-denied|storage\/unauthorized)$/ });
+  await assert.rejects(request, {
+    code: /^(permission-denied|storage\/unauthorized)$/,
+    // Rules that need too many expressions refuse everything, so that proves nothing.
+    message: /^(?![^]*maximum of 1000 expressions)/,
+  });
 };
 
 // ----- Users -----
@@ -129,6 +133,7 @@ export const newPost = (
   journeyTitle: journey.title,
   journeyCategory: journey.category,
   isPrivate: journey.isPrivate,
+  isStepPrivate: false,
   content: 'First sketch done',
   mediaFiles: [],
   hashtags: [],
@@ -136,6 +141,7 @@ export const newPost = (
   moment: null,
   likesCount: 0,
   commentsCount: 0,
+  happenedAt: new Date(),
   createdAt: new Date(),
   updatedAt: new Date(),
   ...overrides,
@@ -152,6 +158,32 @@ export const createPost = async (
   const post = newPost(author, journey, overrides);
   await writePost(author, post);
   return post;
+};
+
+/** A step its author keeps to themselves, in a journey that everyone can read. */
+export const createPrivateStep = async (
+  author: SignedInFirebase,
+  overrides: DocumentData = {},
+): Promise<StoredDocument> => {
+  const journey = await createJourney(author);
+  const post = newPost(author, journey, { isPrivate: true, isStepPrivate: true, ...overrides });
+  await writePost(author, post);
+  return post;
+};
+
+// ----- Quotes -----
+
+export const quoteOf = (author: SignedInFirebase, stepId = 'quoted-step'): DocumentData => ({
+  stepId,
+  authorId: author.uid,
+  authorUsername: 'quoted',
+  excerpt: 'My own words',
+});
+
+/** Everything a post keeps of the step that inspired it. */
+export const inspirationFrom = (author: SignedInFirebase, stepId?: string): DocumentData => {
+  const inspiredBy = quoteOf(author, stepId);
+  return { inspiredFromPostId: inspiredBy.stepId, inspiredBy };
 };
 
 // ----- Likes and comments -----

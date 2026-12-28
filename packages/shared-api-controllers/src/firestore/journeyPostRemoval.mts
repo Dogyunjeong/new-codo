@@ -1,49 +1,52 @@
 import { doc, runTransaction } from 'firebase/firestore';
-import { lowerCount } from './counts.mts';
+import { isCountedPost, loadOtherCountedPosts } from './countedPosts.mts';
 import type { FirestoreContext } from './FirestoreContext.mts';
-import { getRemainingJourneyPosts, toJourneyWithoutPost } from './journeyWithoutPost.mts';
 import { deleteCommentsAndLikes, deletePhotoFiles } from './postDeletion.mts';
-import { getStoredPost } from './postLookups.mts';
+import { getPostFromServer } from './postLookups.mts';
+import { removeQuotesOfPrivatePosts } from './quoteRemoval.mts';
+import { isSameVersion, startOverWhenStepChanged, StepChangedError } from './stepChangedError.mts';
+import { readPostWithTotals, saveAuthorTotals, saveJourneyTotals } from './stepTotals.mts';
 
-/** Delete one post and everything on it, and take it out of its journey and the user's count. */
-export const removePostFromJourney = async (
-  ctx: FirestoreContext,
-  postId: string,
-): Promise<void> => {
-  const post = await getStoredPost(ctx, postId);
+const removePost = async (ctx: FirestoreContext, postId: string): Promise<void> => {
+  const lookedUpPost = await getPostFromServer(ctx, postId);
 
-  if (!post) {
+  if (!lookedUpPost) {
     return;
   }
 
-  const remainingPosts = await getRemainingJourneyPosts(ctx, post);
+  const otherPosts = isCountedPost(lookedUpPost)
+    ? await loadOtherCountedPosts(ctx, lookedUpPost)
+    : null;
+  await removeQuotesOfPrivatePosts(ctx, [lookedUpPost]);
   await deleteCommentsAndLikes(ctx, postId);
 
-  const postRef = doc(ctx.db, 'posts', postId);
-  const userRef = doc(ctx.db, 'users', post.userId);
-  // Old posts may have no journey; Firestore refuses an empty id, a missing one is fine.
-  const journeyRef = doc(ctx.db, 'journeys', post.journeyId || 'none');
-
   await runTransaction(ctx.db, async (transaction) => {
-    const [currentPost, user, journeySnapshot] = await Promise.all([
-      transaction.get(postRef),
-      transaction.get(userRef),
-      transaction.get(journeyRef),
-    ]);
+    const { post, journey, author } = await readPostWithTotals(ctx, transaction, lookedUpPost);
 
-    if (!currentPost.exists()) {
+    // Also when this transaction runs again because its own answer got lost.
+    if (!post) {
       return;
     }
 
-    transaction.delete(postRef);
-    transaction.update(userRef, { stepsCount: lowerCount(user, 'stepsCount') });
-
-    if (!journeySnapshot.exists()) {
-      return;
+    if (!isSameVersion(post, lookedUpPost)) {
+      throw new StepChangedError();
     }
 
-    transaction.update(journeyRef, toJourneyWithoutPost(journeySnapshot, post, remainingPosts));
+    const change = { before: post, after: null };
+    transaction.delete(doc(ctx.db, 'posts', postId));
+
+    if (journey) {
+      saveJourneyTotals(ctx, transaction, journey, change, otherPosts);
+    }
+
+    if (author) {
+      saveAuthorTotals(ctx, transaction, author, change);
+    }
   });
 
-  await deletePhotoFiles(ctx, [post]);
+  await deletePhotoFiles(ctx, [lookedUpPost]);
 };
+
+/** Delete one post and everything on it, and take it out of its journey and the user's count. */
+export const removePostFromJourney = async (ctx: FirestoreContext, postId: string): Promise<void> =>
+  startOverWhenStepChanged(() => removePost(ctx, postId));

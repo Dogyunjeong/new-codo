@@ -28,9 +28,11 @@ import {
   expectAllowed,
   expectRefused,
   followMember,
+  inspirationFrom,
   likePost,
   newPost,
   newProfile,
+  quoteOf,
   savedStepRef,
   saveStep,
   signInMember,
@@ -194,23 +196,12 @@ describe.concurrent('comments across all posts', () => {
 
 // ----- Quotes -----
 
-const quoteOf = (quotedMember: SignedInFirebase): DocumentData => ({
-  stepId: 'quoted-step',
-  authorId: quotedMember.uid,
-  authorUsername: 'quoted',
-  excerpt: 'My own words',
-});
-
 const createQuotingPost = (
   author: SignedInFirebase,
   quotedMember: SignedInFirebase,
   overrides: DocumentData = {},
 ): Promise<StoredDocument> =>
-  createPost(author, {
-    inspiredFromPostId: 'quoted-step',
-    inspiredBy: quoteOf(quotedMember),
-    ...overrides,
-  });
+  createPost(author, { ...inspirationFrom(quotedMember), ...overrides });
 
 const updateAs = (
   member: SignedInFirebase,
@@ -237,6 +228,7 @@ describe.concurrent('a quote in the post of somebody else', () => {
     const storedPost = (await getDoc(doc(author.db, 'posts', post.id))).data();
     expect(storedPost).toEqual({
       ...postWithoutQuote,
+      happenedAt: storedPost?.happenedAt,
       createdAt: storedPost?.createdAt,
       updatedAt: storedPost?.updatedAt,
     });

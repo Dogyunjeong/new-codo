@@ -3,14 +3,20 @@ import { MAX_IN_FILTER_VALUES, splitIntoChunks } from './chunks.mts';
 import { requireUid, type FirestoreContext } from './FirestoreContext.mts';
 import { getHiddenUserIds } from './hiddenUsers.mts';
 import { fetchPublicPostPage, toStepPage } from './publicStepPages.mts';
-import { compareNewestFirst } from './stepPages.mts';
-import type { StepPage } from './types.mts';
+import { compareNewestFirst, toPostPage } from './stepPages.mts';
+import { buildStepStories, pickNewestPostPerJourney } from './stepStories.mts';
+import type { ProgressPost, StepPage, StepStoryPage } from './types.mts';
 
-/** Newest public steps of the people the signed-in user follows. */
-export const fetchFollowingFeed = async (
+interface FollowingPosts {
+  /** Newest first: enough for one page and to know of a next one. */
+  posts: ProgressPost[];
+  hiddenUserIds: Set<string>;
+}
+
+const loadFollowingPosts = async (
   ctx: FirestoreContext,
   cursor?: string,
-): Promise<StepPage> => {
+): Promise<FollowingPosts> => {
   const uid = requireUid(ctx);
   const [follows, hiddenUserIds] = await Promise.all([
     getDocsFromServer(query(collection(ctx.db, 'follows'), where('followerId', '==', uid))),
@@ -25,5 +31,26 @@ export const fetchFollowingFeed = async (
     ),
   );
 
-  return toStepPage(ctx, postsPerGroup.flat().sort(compareNewestFirst));
+  return { posts: postsPerGroup.flat().sort(compareNewestFirst), hiddenUserIds };
+};
+
+/** Newest public steps of the people the signed-in user follows. */
+export const fetchFollowingFeed = async (
+  ctx: FirestoreContext,
+  cursor?: string,
+): Promise<StepPage> => {
+  const { posts } = await loadFollowingPosts(ctx, cursor);
+  return toStepPage(ctx, posts);
+};
+
+/** The following feed with the newest step of each journey in a page. */
+export const fetchFollowingStories = async (
+  ctx: FirestoreContext,
+  cursor?: string,
+): Promise<StepStoryPage> => {
+  const { posts, hiddenUserIds } = await loadFollowingPosts(ctx, cursor);
+  const { posts: pagePosts, nextCursor } = toPostPage(posts);
+  const shownPosts = pickNewestPostPerJourney(pagePosts);
+
+  return { stories: await buildStepStories(ctx, shownPosts, hiddenUserIds), nextCursor };
 };

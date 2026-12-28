@@ -10,6 +10,7 @@ import type {
   CreateJourneyRequest,
   Journey,
   JourneySummary,
+  OwnJourney,
   UpdateJourneyRequest,
   UserProfile,
   UserRelationship,
@@ -104,6 +105,11 @@ export class ProfileService {
   /** Newest first. Holds private journeys only for the signed-in user. */
   async getJourneySummaries(userId: string): Promise<JourneySummary[]> {
     return this.profileController.getJourneySummaries(userId);
+  }
+
+  /** For My Journeys: the one with the latest step first, those without steps last. */
+  async getOwnJourneys(): Promise<OwnJourney[]> {
+    return this.profileController.getOwnJourneys();
   }
 
   /** Null when the journey no longer exists. */

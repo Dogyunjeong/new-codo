@@ -43,7 +43,12 @@ describe.concurrent('reading posts', () => {
   it('treats an old post without isPrivate as private, and leaves it editable', async () => {
     const [owner, visitor] = await Promise.all([signInMember('owner'), signInMember('visitor')]);
     const post = await createPost(owner);
-    await patchAsAdmin(`posts/${post.id}`, { isPrivate: null, content: 'x'.repeat(600) });
+    await patchAsAdmin(`posts/${post.id}`, {
+      isPrivate: null,
+      isStepPrivate: null,
+      happenedAt: null,
+      content: 'x'.repeat(600),
+    });
 
     await expectRefused(getDoc(doc(visitor.db, 'posts', post.id)));
     await expectAllowed(getDoc(doc(owner.db, 'posts', post.id)));
@@ -66,6 +71,8 @@ describe.concurrent('reading posts', () => {
     const isMine = where('userId', '==', owner.uid);
     const isInJourney = where('journeyId', '==', post.journeyId);
     const newestFirst = [orderBy('createdAt', 'desc'), orderBy('__name__', 'desc'), limit(5)];
+    const firstStepFirst = [orderBy('happenedAt', 'asc'), orderBy('createdAt', 'asc'), limit(5)];
+    const latestStepFirst = [orderBy('happenedAt', 'desc'), orderBy('createdAt', 'desc'), limit(5)];
     const runAs = (db: typeof owner.db, constraints: QueryConstraint[]) =>
       expectAllowed(getDocs(query(collection(db, 'posts'), ...constraints)));
 
@@ -75,10 +82,18 @@ describe.concurrent('reading posts', () => {
     await runAs(visitor.db, [isPublic, where('userId', 'in', [owner.uid, visitor.uid]), ...newestFirst]);
     await runAs(visitor.db, [isPublic, isMine, ...newestFirst]);
     await runAs(visitor.db, [isPublic, isInJourney, ...newestFirst]);
+    await runAs(visitor.db, [isPublic, isInJourney, ...firstStepFirst]);
+    await runAs(visitor.db, [isPublic, isInJourney, ...latestStepFirst, startAfter(new Date(), new Date())]);
+    await runAs(visitor.db, [isPublic, where('inspiredFromPostId', '==', post.id), ...newestFirst]);
+    await runAs(visitor.db, [isPublic, where('inspiredBy.authorId', '==', visitor.uid), ...newestFirst]);
     await runAs(visitor.db, [isPublic, where('hashtags', 'array-contains', '#ink'), ...newestFirst]);
     await runAs(visitor.db, [isPublic, orderBy('likesCount', 'desc'), orderBy('createdAt', 'desc'), limit(5)]);
     await runAs(owner.db, [isMine, ...newestFirst]);
     await runAs(owner.db, [isMine, isInJourney, ...newestFirst]);
+    await runAs(owner.db, [isMine, isInJourney, ...firstStepFirst]);
+    await runAs(owner.db, [isMine, isInJourney, ...latestStepFirst, startAfter(new Date(), new Date())]);
+    await runAs(owner.db, [isMine, where('isStepPrivate', '==', true)]);
+    await runAs(owner.db, [isMine, ...latestStepFirst]);
     await runAs(owner.db, [isMine, isInJourney]);
     await runAs(owner.db, [isMine, isInJourney, isPublic]);
     await runAs(owner.db, [isMine, where('inspiredFromPostId', '>', '')]);

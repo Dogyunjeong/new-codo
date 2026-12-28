@@ -15,7 +15,7 @@ const describeValue = (value) => {
 };
 
 const describeFieldChange = (snapshot, field, newValue) => {
-  // An email address does not belong in a terminal log.
+  // An email address or a photo of a private step does not belong in a terminal log.
   if (newValue instanceof FieldValue) {
     return `    ${field}: removed from the public document`;
   }

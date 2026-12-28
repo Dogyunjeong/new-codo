@@ -57,6 +57,11 @@ export const photoScenes = {
     sun: { color: '#FFF7DF', x: 0.55, y: 0.36 },
     hills: ['#EBA6A6', '#C97784', '#7E4257'],
   },
+  'car-park-dusk': {
+    sky: ['#3B3F63', '#E0A08C'],
+    sun: { color: '#FFDDBF', x: 0.68, y: 0.48 },
+    hills: ['#75658A', '#4C4668', '#262842'],
+  },
   'quiet-corner': {
     sky: ['#A9CBC4', '#E9F2E8'],
     sun: { color: '#FFFFFF', x: 0.7, y: 0.22 },
@@ -91,6 +96,11 @@ export const photoScenes = {
     sky: ['#AEB9C4', '#E8EBEC'],
     sun: { color: '#F9FAFA', x: 0.52, y: 0.3 },
     hills: ['#98A5B1', '#6F7F8E', '#3F4D5C'],
+  },
+  'allotment-gate': {
+    sky: ['#B9CFD6', '#F4EFDC'],
+    sun: { color: '#FFFBE6', x: 0.34, y: 0.3 },
+    hills: ['#A9B584', '#76874F', '#44522C'],
   },
   'allotment-field': {
     sky: ['#A8D0E6', '#F2F6DF'],

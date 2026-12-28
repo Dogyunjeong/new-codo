@@ -1,5 +1,6 @@
 import type { CreateStepRequest } from '@base/shared-types';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { daysAgo } from '../support/daysAgo.mts';
 import type { EmulatorUser } from '../support/emulatorUser.mts';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 import { createJourneyWithStep, stepRequest } from '../support/journeyWithStep.mts';
@@ -8,6 +9,7 @@ import { toPhotos, toPhotoUrl } from '../support/photos.mts';
 const connection = vi.hoisted(() => ({
   endsAfterSaving: false,
   isAnswerLost: false,
+  isEveryTransactionRepeated: false,
   isLost: false,
 }));
 
@@ -32,7 +34,10 @@ vi.mock('firebase/firestore', async (importOriginal) => {
     getDocFromServer: failWhenLost(firestore.getDocFromServer),
     getDocsFromServer: failWhenLost(firestore.getDocsFromServer),
     runTransaction: async (...args: Parameters<typeof firestore.runTransaction>) => {
-      const result = await firestore.runTransaction(...args);
+      const firstResult = await firestore.runTransaction(...args);
+      const result = connection.isEveryTransactionRepeated
+        ? await firestore.runTransaction(...args)
+        : firstResult;
       connection.isLost = connection.endsAfterSaving;
 
       if (connection.isAnswerLost) {
@@ -49,6 +54,7 @@ const createUsers = setUpEmulatorUsers();
 afterEach(() => {
   connection.endsAfterSaving = false;
   connection.isAnswerLost = false;
+  connection.isEveryTransactionRepeated = false;
   connection.isLost = false;
 });
 
@@ -152,6 +158,32 @@ describe('trying again after a step was saved but the answer got lost', () => {
     expect((await owner.profiles.getProfile(owner.uid))?.stepsCount).toBe(1);
   });
 
+  it('takes over another day, and that only the author may see the step', async () => {
+    const [owner, reader] = await createUsers('owner', 'reader');
+    const { journey } = await owner.profiles.createJourney({ title: 'Runs', description: '' });
+    const firstTry = stepRequest(journey.id, {
+      stepId: owner.posts.createStepId(),
+      mediaFiles: toPhotos('private now'),
+    });
+
+    await shareWithLostAnswer(owner, firstTry);
+    const step = await owner.posts.createStep({
+      ...firstTry,
+      isPrivate: true,
+      happenedAt: daysAgo(2),
+    });
+
+    expect(step.happenedAt.toDateString()).toBe(daysAgo(2).toDateString());
+    expect(step).toMatchObject({
+      isPrivate: true,
+      journey: { stepsCount: 1, lastStepAt: step.happenedAt },
+    });
+    const journeyForReader = await reader.profiles.getJourneySummary(journey.id);
+    expect(journeyForReader).toMatchObject({ stepsCount: 0, lastStepAt: null });
+    expect(journeyForReader?.coverImageUrl).toBeUndefined();
+    expect((await reader.profiles.getProfile(owner.uid))?.stepsCount).toBe(0);
+  });
+
   it('takes over a removed inspiration and keeps the likes', async () => {
     const [owner, reader] = await createUsers('owner', 'reader');
     const { journey } = await owner.profiles.createJourney({ title: 'Runs', description: '' });
@@ -181,6 +213,49 @@ describe('trying again after a step was saved but the answer got lost', () => {
 
     connection.isLost = true;
     await expect(owner.posts.getPhotosNotInStep(stepId, photos)).rejects.toThrow('connection lost');
+  });
+});
+
+// The SDK does so itself when the answer to a transaction got lost.
+it('counts a step once when every transaction runs twice', async () => {
+  const [owner, reader] = await createUsers('owner', 'reader');
+  const { journey } = await owner.profiles.createJourney({ title: 'Runs', description: '' });
+  const loadCounts = () =>
+    Promise.all(
+      [owner, reader].map(async ({ profiles }) => {
+        const [summary, profile] = await Promise.all([
+          profiles.getJourneySummary(journey.id),
+          profiles.getProfile(owner.uid),
+        ]);
+        return [summary?.stepsCount, profile?.stepsCount];
+      }),
+    );
+
+  connection.isEveryTransactionRepeated = true;
+  const step = await owner.posts.createStep(stepRequest(journey.id));
+  await owner.posts.createStep(stepRequest(journey.id, { isPrivate: true }));
+  expect(await loadCounts()).toEqual([
+    [2, 2],
+    [1, 1],
+  ]);
+
+  await owner.posts.setStepPrivate(step.id, true);
+  expect(await loadCounts()).toEqual([
+    [2, 2],
+    [0, 0],
+  ]);
+
+  await owner.posts.setStepPrivate(step.id, false);
+  await owner.posts.deleteStep(step.id);
+  expect(await loadCounts()).toEqual([
+    [1, 1],
+    [0, 0],
+  ]);
+
+  await owner.profiles.deleteJourney(journey.id);
+  expect(await owner.profiles.getProfile(owner.uid)).toMatchObject({
+    stepsCount: 0,
+    journeysCount: 0,
   });
 });
 

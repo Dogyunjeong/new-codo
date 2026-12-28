@@ -2,8 +2,9 @@ import { FieldValue, Timestamp } from 'firebase-admin/firestore';
 import {
   countRealPostTotals,
   countRealUserTotals,
-  readRealJourneyTotals,
+  readPostsOfJourney,
 } from '../shared/countRealDocuments.mjs';
+import { findCoverRemoval, getJourneyTotals } from '../shared/stepTotals.mjs';
 import { findJourneyChanges, findPostChanges, findUserChanges } from './transformations.mjs';
 import { planUsername } from './usernames.mjs';
 
@@ -61,8 +62,13 @@ export const planUsers = (firestore, snapshots, oldestUsernameOwners) =>
 export const planJourneys = (firestore, snapshots) =>
   Promise.all(
     snapshots.map(async (snapshot) => {
-      const realTotals = await readRealJourneyTotals(firestore, snapshot.id);
-      return { snapshot, changes: findJourneyChanges(snapshot.data(), realTotals), newDocuments: [] };
+      const journey = snapshot.data();
+      const posts = await readPostsOfJourney(firestore, snapshot.id);
+      const changes = {
+        ...findJourneyChanges(journey, getJourneyTotals(posts)),
+        ...findCoverRemoval(journey, posts),
+      };
+      return { snapshot, changes, newDocuments: [] };
     }),
   );
 

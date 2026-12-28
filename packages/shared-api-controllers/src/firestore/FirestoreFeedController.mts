@@ -1,7 +1,7 @@
 import { orderBy, where } from 'firebase/firestore';
 import { FirestoreBaseController } from './FirestoreContext.mts';
-import { fetchFollowingFeed } from './followingFeed.mts';
-import { fetchForYouFeed } from './forYouFeed.mts';
+import { fetchFollowingFeed, fetchFollowingStories } from './followingFeed.mts';
+import { fetchForYouFeed, fetchForYouStories } from './forYouFeed.mts';
 import { getHiddenUserIds } from './hiddenUsers.mts';
 import { fetchVisiblePosts, onlyPublicPosts } from './postQueries.mts';
 import { fetchPublicJourneys } from './publicJourneys.mts';
@@ -13,16 +13,29 @@ import type {
   JourneySummary,
   StepDetails,
   StepPage,
+  StepStoryPage,
 } from './types.mts';
 
 const EXPLORE_LIMIT = 10;
 
 /**
- * Feeds, explore and search. Everything here shows public steps only, and
- * nothing of people hidden by a block.
+ * Feeds, explore and search. They list public steps only, and nothing of people hidden by
+ * a block. The one private step in here is the `previousStep` of a story from the reader's
+ * own journey, which nobody else gets to see.
  */
 export class FirestoreFeedController extends FirestoreBaseController {
   // ----- Feeds, one page at a time -----
+
+  /**
+   * For Home: the for-you feed with only the newest step of each journey in a page. A later
+   * page can hold an older step of the same journey.
+   */
+  public getForYouStories = async (cursor?: string): Promise<StepStoryPage> =>
+    fetchForYouStories(this.ctx, cursor);
+
+  /** For Home: the following feed, also with one step per journey in a page. */
+  public getFollowingStories = async (cursor?: string): Promise<StepStoryPage> =>
+    fetchFollowingStories(this.ctx, cursor);
 
   /** Newest public steps; within a page, the user's interests come first. */
   public getForYouFeed = async (cursor?: string): Promise<StepPage> =>

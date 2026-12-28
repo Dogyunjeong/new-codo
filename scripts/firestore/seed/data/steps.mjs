@@ -2,6 +2,8 @@
  * `journey` is a key in journeys.mjs; the step's author is that journey's owner.
  * `photos` are keys in photoScenes.mjs. `inspiredBy` is another step's key.
  * `likedBy` are keys in people.mjs. Left out: no photos, no link, moment null.
+ * `isPrivate` keeps one step to its author, so nobody else likes, comments, saves or
+ * quotes it. `happenedDaysAgo` is for a step that happened before the day it was shared.
  */
 export const steps = [
   // Jamie: Learning pottery at thirty-four
@@ -184,6 +186,19 @@ export const steps = [
     hashtags: ['#firststeps', '#parenting'],
     likedBy: ['jamie', 'marcus', 'sofia', 'theo'],
   },
+  // The latest step of a public journey, with a photo: none of it may show outside.
+  {
+    key: 'mira-first-day-back',
+    journey: 'first-year-with-mira',
+    daysAgo: 0,
+    hoursAgo: 6,
+    isPrivate: true,
+    content:
+      'First day back at work. I told everyone it went fine. Then I sat in the car park for twenty minutes with her sock in my hand. Not ready to say this out loud yet.',
+    photos: ['car-park-dusk'],
+    moment: 'down',
+    hashtags: ['#parenting', '#backtowork'],
+  },
 
   // Priya: Ten quiet minutes (older)
   {
@@ -204,6 +219,7 @@ export const steps = [
       'Missed a whole week and noticed I was shorter with everybody. No streak to protect any more, so today I simply sat down again.',
     photos: ['quiet-corner'],
     hashtags: ['#mindfulness', '#startingagain'],
+    inspiredBy: 'pottery-centering',
     likedBy: ['jamie', 'marcus'],
   },
   {
@@ -281,6 +297,7 @@ export const steps = [
       'Did too much on Tuesday and my knee is the size of a grapefruit. My physio drew a line on the calendar and said "nothing brave until here." Ice, sofa, sulking.',
     moment: 'down',
     hashtags: ['#recovery'],
+    inspiredBy: 'pottery-centering',
     likedBy: ['jamie', 'priya', 'marcus'],
   },
   {
@@ -336,10 +353,23 @@ export const steps = [
     photos: ['waiting-room'],
     moment: 'down',
     hashtags: ['#sketchaday'],
+    inspiredBy: 'pottery-centering',
     likedBy: ['jamie', 'priya', 'marcus', 'sofia'],
   },
 
   // Theo: Allotment 14B (older)
+  // The first step of the journey, though it was shared after all the others.
+  {
+    key: 'allotment-gate-key',
+    journey: 'allotment-14b',
+    daysAgo: 14,
+    happenedDaysAgo: 278,
+    content:
+      'Found this on my old phone: the day they gave us the key to the gate. We could not get the gate open for the brambles, so we ate our sandwiches on the outside.',
+    photos: ['allotment-gate'],
+    hashtags: ['#allotment', '#gardening'],
+    likedBy: ['marcus', 'sofia'],
+  },
   {
     key: 'allotment-brambles',
     journey: 'allotment-14b',

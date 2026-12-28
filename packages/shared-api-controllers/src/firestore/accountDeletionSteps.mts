@@ -1,6 +1,5 @@
 import {
   collection,
-  deleteField,
   doc,
   getDocsFromServer,
   query,
@@ -13,9 +12,10 @@ import type { FirestoreContext } from './FirestoreContext.mts';
 import { removeFollow } from './followRemoval.mts';
 import { snapshotToEntity } from './mappers.mts';
 import { deleteMediaFolder } from './mediaFolder.mts';
-import { deleteDocuments, runSignedInTransaction, updateDocuments } from './onlineWrites.mts';
+import { deleteDocuments, runSignedInTransaction } from './onlineWrites.mts';
 import { deletePostsOfUser, hidePosts } from './postDeletion.mts';
 import { fetchPosts, onlyPublicPosts } from './postQueries.mts';
+import { removeQuotesFrom } from './quoteRemoval.mts';
 import { removeReactionsOfUser } from './reactionsOfDeletedAccount.mts';
 import type { StoredUser } from './types.mts';
 import { getHeldReservationRef } from './usernameReservations.mts';
@@ -76,10 +76,7 @@ const removeQuotes: AccountDeletionStep = async (ctx, uid) => {
   const quotingPostRefs = await findRefs(
     query(collection(ctx.db, 'posts'), onlyPublicPosts, where('inspiredBy.authorId', '==', uid)),
   );
-  await updateDocuments(
-    ctx,
-    quotingPostRefs.map((ref) => ({ ref, changes: { inspiredBy: deleteField() } })),
-  );
+  await removeQuotesFrom(ctx, quotingPostRefs);
 
   return quotingPostRefs.length > 0;
 };

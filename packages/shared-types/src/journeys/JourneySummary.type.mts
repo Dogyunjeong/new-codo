@@ -15,7 +15,10 @@ export interface JourneySummary {
   emoji?: string;
   color?: string;
   coverImageUrl?: string;
+  /** This and `lastStepAt` hold the private steps too, but only for the owner. */
   stepsCount: number;
+  /** Null while there is no step. */
+  lastStepAt: Date | null;
   isPrivate: boolean;
   activity: JourneyActivity;
   createdAt: Date;

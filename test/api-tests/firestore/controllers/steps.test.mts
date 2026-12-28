@@ -1,5 +1,6 @@
 import { FirestoreMediaController } from '@base/shared-api-controllers/firestore';
 import { describe, expect, it } from 'vitest';
+import { daysAgo } from '../support/daysAgo.mts';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 import { createJourneyWithStep, stepRequest } from '../support/journeyWithStep.mts';
 import { keepPhotoUnchanged } from '../support/keepPhotoUnchanged.mts';
@@ -49,7 +50,10 @@ describe.concurrent('steps', () => {
         title: `Morning runs ${owner.uid}`,
         category: 'health',
         stepsCount: 1,
+        lastStepAt: createdAt,
+        isPrivate: false,
       },
+      isPrivate: false,
       content: 'Ran five kilometres before breakfast.',
       photoUrls: [],
       linkUrl: 'https://example.com/route',
@@ -57,11 +61,34 @@ describe.concurrent('steps', () => {
       moment: 'down',
       isMilestone: true,
       inspiredBy: null,
+      happenedAt: createdAt,
       likesCount: 0,
       commentsCount: 0,
       isLikedByMe: false,
       isSavedByMe: false,
     });
+  });
+
+  it('puts a step about an earlier day at that day in its journey, but first in lists', async () => {
+    const [owner, reader] = await createUsers('owner', 'reader');
+    const { journeyId, step: stepOfToday } = await createJourneyWithStep(owner);
+    const createAt = (happenedAt: Date) =>
+      owner.posts.createStep(stepRequest(journeyId, { happenedAt }));
+    const pastStep = await createAt(daysAgo(3));
+
+    expect(pastStep.happenedAt.toDateString()).toBe(daysAgo(3).toDateString());
+    expect((await reader.profiles.getJourneySummary(journeyId))?.lastStepAt).toEqual(
+      stepOfToday.happenedAt,
+    );
+    expect(await reader.posts.getStepsByJourney(journeyId)).toMatchObject([
+      { id: stepOfToday.id },
+      { id: pastStep.id },
+    ]);
+    expect(await reader.posts.getStepsByUser(owner.uid)).toMatchObject([
+      { id: pastStep.id },
+      { id: stepOfToday.id },
+    ]);
+    await expect(createAt(daysAgo(-2))).rejects.toThrow('in the future');
   });
 
   it('uploads photos others can open, makes the first one the cover, and deletes them', async () => {
@@ -126,6 +153,7 @@ describe.concurrent('steps', () => {
       stepId: inspiringStep.id,
       authorId: inspirer.uid,
       authorUsername: inspirerProfile?.username,
+      authorDisplayName: 'inspirer',
       excerpt: `${'a'.repeat(120)}…`,
     });
     expect((await follower.posts.getRelatedSteps()).map(({ id }) => id)).toEqual([step.id]);

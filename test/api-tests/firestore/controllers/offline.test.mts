@@ -53,12 +53,16 @@ const lists: [string, () => Promise<unknown>][] = [
 
 const saves: [string, () => Promise<unknown>][] = [
   ['a step', () => posts.createStep(newStep)],
+  ['who can see a step', () => posts.setStepPrivate('step', true)],
+  ['the deletion of a step', () => posts.deleteStep('step')],
   ['a comment', () => comments.addComment('step', 'Hello')],
   ['a like', () => reactions.setStepLiked('step', true)],
   ['a saved step', () => reactions.setStepSaved('step', true)],
   ['a removed save', () => reactions.setStepSaved('step', false)],
   ['a profile', () => profiles.updateOwnProfile(profileChanges)],
   ['a journey', () => profiles.createJourney(newJourney)],
+  ['who can see a journey', () => profiles.updateJourney('journey', { isPrivate: true })],
+  ['the deletion of a journey', () => profiles.deleteJourney('journey')],
   ['a report', () => safety.reportStep('step', 'spam')],
   ['a block', () => safety.blockUser('someone')],
   ['an unblock', () => safety.unblockUser('someone')],

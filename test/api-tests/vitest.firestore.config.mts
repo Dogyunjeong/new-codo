@@ -16,7 +16,8 @@ export default defineConfig({
     minWorkers: 1,
     // The Node SDK's gRPC stream to the emulator sometimes breaks ("Received
     // message larger than max") while several queries run at once, and is then
-    // offline for about 10 seconds. Every try starts with new users.
-    retry: 2,
+    // offline for about 10 seconds. Tests with many reads hit this several times in a
+    // row. Every try starts with new users.
+    retry: 4,
   },
 });

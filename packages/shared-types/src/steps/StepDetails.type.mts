@@ -13,6 +13,8 @@ export interface StepInspiration {
   /** Missing on quotes from before people could block each other. */
   authorId?: string;
   authorUsername: string;
+  /** The author's name as it is now. Only filled in when a step is read, never stored. */
+  authorDisplayName?: string;
   authorAvatarUrl?: string;
   excerpt: string;
 }
@@ -22,7 +24,12 @@ export interface StepJourney {
   journeyId: string;
   title: string;
   category: JourneyCategory;
+  /** Holds the private steps too, but only for the owner of the journey. */
   stepsCount: number;
+  /** Null while there is no step. Like `stepsCount`, it follows private steps only for the owner. */
+  lastStepAt: Date | null;
+  /** Whether the whole journey is private, and with it every step in it. */
+  isPrivate: boolean;
 }
 
 /** A step with everything a card or the step page needs to show it. */
@@ -30,6 +37,8 @@ export interface StepDetails {
   id: string;
   author: AuthorDetails;
   journey: StepJourney | null;
+  /** The author keeps this one step to themselves, whatever the journey is. */
+  isPrivate: boolean;
   content: string;
   photoUrls: string[];
   linkUrl?: string;
@@ -38,10 +47,14 @@ export interface StepDetails {
   moment: StepMoment;
   isMilestone: boolean;
   /**
-   * Also null when the quoted author has no profile any more, or when a block hides
-   * them and the reader from each other. A quote without `authorId` is always shown.
+   * Also null when the quoted step was deleted or the reader may not read it, when the
+   * quoted author has no profile any more, or when a block hides them and the reader from
+   * each other.
    */
   inspiredBy: StepInspiration | null;
+  /** When it happened: the day the author picked, or else the moment of sharing. */
+  happenedAt: Date;
+  /** When it was shared. Feeds are sorted by this, journeys by `happenedAt`. */
   createdAt: Date;
   likesCount: number;
   commentsCount: number;
@@ -56,6 +69,13 @@ export interface CreateStepRequest {
    */
   stepId?: string;
   journeyId: string;
+  /** True keeps this step to its author, also in a public journey. */
+  isPrivate?: boolean;
+  /**
+   * Any time on the day the user picked, also in the past. Leave it out for today.
+   * Throws when the day is still to come.
+   */
+  happenedAt?: Date;
   content: string;
   mediaFiles: UploadedMediaFile[];
   linkUrl?: string;

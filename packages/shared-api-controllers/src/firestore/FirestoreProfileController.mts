@@ -9,17 +9,17 @@ import {
   runTransaction,
   where,
 } from 'firebase/firestore';
-import { lowerCount } from './counts.mts';
 import { getUserSummaries } from './documentLookups.mts';
 import { FirestoreBaseController, requireUid } from './FirestoreContext.mts';
 import { removeFollow } from './followRemoval.mts';
 import { getHiddenUserIds } from './hiddenUsers.mts';
-import { toJourneySummary } from './journeyMappers.mts';
+import { deleteJourneyAndItsPosts } from './journeyDeletion.mts';
+import { toJourneySummary, toOwnJourneySummary } from './journeyMappers.mts';
 import { updateJourneyAndItsPosts } from './journeyPostSync.mts';
 import { snapshotToEntity, snapshotsToEntities } from './mappers.mts';
 import { commitWrites } from './onlineWrites.mts';
-import { deletePhotoFiles, deletePostsOfUser } from './postDeletion.mts';
-import { fetchPosts } from './postQueries.mts';
+import { fetchOwnJourneys } from './ownJourneys.mts';
+import { fetchOwnPrivatePosts } from './ownPrivatePosts.mts';
 import { toBlockId, toFollowId } from './relationIds.mts';
 import { toSearchKey } from './searchText.mts';
 import {
@@ -28,6 +28,7 @@ import {
   type Journey,
   type JourneySummary,
   type MutationResult,
+  type OwnJourney,
   type StoredUser,
   type UpdateJourneyRequest,
   type UpdateOwnProfileRequest,
@@ -35,7 +36,7 @@ import {
   type UserRelationship,
   type UserSummary,
 } from './types.mts';
-import { toUserProfile } from './userMappers.mts';
+import { toOwnUserProfile, toUserProfile } from './userMappers.mts';
 
 const toNameChanges = (
   typedName: string | undefined,
@@ -59,8 +60,20 @@ export class FirestoreProfileController extends FirestoreBaseController {
 
   /** Null when the user does not exist. Also works for people hidden by a block. */
   public getProfile = async (userId: string): Promise<UserProfile | null> => {
+    if (userId === this.ctx.getCurrentUid()) {
+      return this.getOwnProfile(userId);
+    }
+
     const user = await this.getUserProfile(userId);
     return user && toUserProfile(user);
+  };
+
+  private getOwnProfile = async (uid: string): Promise<UserProfile | null> => {
+    const [user, ownPrivatePosts] = await Promise.all([
+      this.getUserProfile(uid),
+      fetchOwnPrivatePosts(this.ctx),
+    ]);
+    return user && toOwnUserProfile(user, ownPrivatePosts);
   };
 
   /** The stored user document, used by the old screens. */
@@ -75,8 +88,10 @@ export class FirestoreProfileController extends FirestoreBaseController {
 
     const userRef = doc(this.ctx.db, 'users', uid);
 
-    // The result comes from here and not from a read after saving: if that read
+    // Everything in the result is read before saving, never after it: if such a read
     // failed, the app would delete the new avatar while the profile shows it.
+    const ownPrivatePosts = await fetchOwnPrivatePosts(this.ctx);
+
     return runTransaction(this.ctx.db, async (transaction) => {
       const user = snapshotToEntity<StoredUser>(await transaction.get(userRef));
 
@@ -93,7 +108,7 @@ export class FirestoreProfileController extends FirestoreBaseController {
       };
       transaction.update(userRef, changes);
 
-      return toUserProfile({ ...user, ...changes });
+      return toOwnUserProfile({ ...user, ...changes }, ownPrivatePosts);
     });
   };
 
@@ -126,9 +141,27 @@ export class FirestoreProfileController extends FirestoreBaseController {
   };
 
   public getJourneySummaries = async (userId: string): Promise<JourneySummary[]> => {
+    if (userId === this.ctx.getCurrentUid()) {
+      return this.getOwnJourneySummaries(userId);
+    }
+
     const journeys = await this.getUserJourneys(userId);
     return journeys.map(toJourneySummary);
   };
+
+  private getOwnJourneySummaries = async (uid: string): Promise<JourneySummary[]> => {
+    const [journeys, ownPrivatePosts] = await Promise.all([
+      this.getUserJourneys(uid),
+      fetchOwnPrivatePosts(this.ctx),
+    ]);
+    return journeys.map((journey) => toOwnJourneySummary(journey, ownPrivatePosts));
+  };
+
+  /**
+   * The signed-in user's journeys with their last steps: the one with the latest step
+   * first, those without steps last.
+   */
+  public getOwnJourneys = async (): Promise<OwnJourney[]> => fetchOwnJourneys(this.ctx);
 
   /** Null when the journey no longer exists or its owner is hidden by a block. */
   public getJourney = async (journeyId: string): Promise<{ journey: Journey | null }> => {
@@ -150,7 +183,16 @@ export class FirestoreProfileController extends FirestoreBaseController {
    */
   public getJourneySummary = async (journeyId: string): Promise<JourneySummary | null> => {
     const { journey } = await this.getJourney(journeyId);
-    return journey && toJourneySummary(journey);
+
+    if (!journey) {
+      return null;
+    }
+
+    if (journey.userId === this.ctx.getCurrentUid()) {
+      return toOwnJourneySummary(journey, await fetchOwnPrivatePosts(this.ctx));
+    }
+
+    return toJourneySummary(journey);
   };
 
   public createJourney = async (request: CreateJourneyRequest): Promise<{ journey: Journey }> => {
@@ -227,37 +269,7 @@ export class FirestoreProfileController extends FirestoreBaseController {
 
   /** Deletes the journey and all its steps. Safe to repeat if it stops halfway. */
   public deleteJourney = async (journeyId: string): Promise<MutationResult> => {
-    const journey = await this.getStoredJourney(journeyId);
-
-    if (!journey) {
-      return { success: true };
-    }
-
-    const posts = await fetchPosts(
-      this.ctx,
-      where('userId', '==', journey.userId),
-      where('journeyId', '==', journeyId),
-    );
-    await deletePostsOfUser(this.ctx, journey.userId, posts);
-    await deletePhotoFiles(this.ctx, posts);
-
-    const journeyRef = doc(this.ctx.db, 'journeys', journeyId);
-    const userRef = doc(this.ctx.db, 'users', journey.userId);
-
-    await runTransaction(this.ctx.db, async (transaction) => {
-      const [currentJourney, user] = await Promise.all([
-        transaction.get(journeyRef),
-        transaction.get(userRef),
-      ]);
-
-      if (!currentJourney.exists()) {
-        return;
-      }
-
-      transaction.delete(journeyRef);
-      transaction.update(userRef, { journeysCount: lowerCount(user, 'journeysCount') });
-    });
-
+    await deleteJourneyAndItsPosts(this.ctx, journeyId);
     return { success: true };
   };
 

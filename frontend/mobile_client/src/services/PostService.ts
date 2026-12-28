@@ -5,7 +5,16 @@
  * auth handlers are properly configured.
  */
 
-import type { CommentDetails, FileTypes, StepDetails, StepMoment } from '@base/shared-types';
+import type {
+  CommentDetails,
+  FileTypes,
+  JourneyLineStep,
+  StepDetails,
+  StepMoment,
+  StepNeighbors,
+  StepOnLine,
+  StepStory,
+} from '@base/shared-types';
 import { isStepSaveRefused } from '@base/shared-api-controllers/firestore';
 import { ApiClientManager } from './api/ApiClientManager';
 
@@ -13,6 +22,10 @@ export interface CreateStepInput {
   /** From createStepId. Keep it when trying again, or the step can be saved twice. */
   stepId: string;
   journeyId: string;
+  /** True keeps this step to its author, also in a public journey. */
+  isPrivate?: boolean;
+  /** Any time on the day the user picked. Leave it out for today. */
+  happenedAt?: Date;
   content: string;
   /** Photos as they are on the phone; they are uploaded with the step. */
   localPhotoUris: string[];
@@ -55,6 +68,37 @@ export class PostService {
 
   async getStepsByJourney(journeyId: string): Promise<StepDetails[]> {
     return this.postController.getStepsByJourney(journeyId);
+  }
+
+  /** For the Step screen. Null when the step no longer exists; throws when it is private. */
+  async getStepOnLine(stepId: string): Promise<StepOnLine | null> {
+    return this.postController.getStepOnLine(stepId);
+  }
+
+  /** For the Journey screen: every step the reader may see, the first one first. */
+  async getJourneyLine(journeyId: string): Promise<JourneyLineStep[]> {
+    return this.postController.getJourneyLine(journeyId);
+  }
+
+  /** For the top of Home: the signed-in user's step that happened last. Null without steps. */
+  async getOwnLastStep(): Promise<StepStory | null> {
+    return this.postController.getOwnLastStep();
+  }
+
+  /**
+   * For Next Step: the own steps that a new one would stand between. Give the day the
+   * user picked, or leave it out for today.
+   */
+  async getOwnStepsAround(journeyId: string, happenedAt?: Date): Promise<StepNeighbors> {
+    return this.postController.getOwnStepsAround(journeyId, happenedAt);
+  }
+
+  /**
+   * The public steps of others that were inspired by this one, newest first. Only the
+   * latest 300 are looked at, so a step with more answers does not show its oldest ones.
+   */
+  async getStepsInspiredBy(stepId: string): Promise<StepDetails[]> {
+    return this.postController.getStepsInspiredBy(stepId);
   }
 
   async getSavedSteps(): Promise<StepDetails[]> {
@@ -106,6 +150,14 @@ export class PostService {
     } catch (error) {
       console.warn('[PostService] Kept photos that may belong to a saved step:', error);
     }
+  }
+
+  /**
+   * Keep a saved step to its author, or open it to everyone again. Making it private
+   * also takes its words out of the steps of others that quote it, for good.
+   */
+  async setStepPrivate(stepId: string, isPrivate: boolean): Promise<void> {
+    return this.postController.setStepPrivate(stepId, isPrivate);
   }
 
   async deleteStep(stepId: string): Promise<void> {
