@@ -38,8 +38,8 @@ beforeEach(() => {
     'new-step:last-used-journey:robin',
     'new-step:draft:sam',
     'new-step:last-used-journey:sam',
-    'journey:step-to-make-private:robin:step-1',
-    'journey:step-to-make-private:sam:step-2',
+    'journey:sharing-to-undo:robin:step-1:first',
+    'journey:sharing-to-undo:sam:step-2:first',
   ])
   fill(mocks.secureValues, [
     'pending_profile_robin',
@@ -61,7 +61,7 @@ describe('clearAccountFromDevice', () => {
     expect([...mocks.drafts.keys()]).toEqual([
       'new-step:draft:sam',
       'new-step:last-used-journey:sam',
-      'journey:step-to-make-private:sam:step-2',
+      'journey:sharing-to-undo:sam:step-2:first',
     ])
     expect([...mocks.secureValues.keys()]).toEqual(['pending_profile_sam'])
     expect(mocks.forgetChosenAccount).toHaveBeenCalledOnce()

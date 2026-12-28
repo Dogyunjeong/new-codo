@@ -4,7 +4,7 @@ import { clearPendingProfile } from '../../services/auth/pendingProfile'
 import { forgetStartedDeletion } from '../../services/auth/startedDeletion'
 import { SecureStorage } from '../../services/storage/SecureStorage'
 import { clearLastUsedJourneyId } from '../create/lastUsedJourney'
-import { clearStepsToMakePrivate } from '../journey/detail/stepsToMakePrivate'
+import { clearSharingsToUndo } from '../journey/detail/sharingsToUndo'
 import { clearNewStepDraft } from '../create/newStepDraftStorage'
 
 /**
@@ -15,7 +15,7 @@ export const clearAccountFromDevice = async (userId: string): Promise<void> => {
   await Promise.all([
     clearNewStepDraft(userId),
     clearLastUsedJourneyId(userId),
-    clearStepsToMakePrivate(userId),
+    clearSharingsToUndo(userId),
     clearPendingProfile(userId),
     forgetStartedDeletion(userId),
     BiometricAuthService.disableBiometric(),

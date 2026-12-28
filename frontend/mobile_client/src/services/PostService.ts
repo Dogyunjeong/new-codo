@@ -156,8 +156,18 @@ export class PostService {
    * Keep a saved step to its author, or open it to everyone again. Making it private
    * also takes its words out of the steps of others that quote it, for good.
    */
-  async setStepPrivate(stepId: string, isPrivate: boolean): Promise<void> {
-    return this.postController.setStepPrivate(stepId, isPrivate);
+  async setStepPrivate(stepId: string, isPrivate: boolean, sharingId?: string): Promise<void> {
+    return this.postController.setStepPrivate(stepId, isPrivate, sharingId);
+  }
+
+  /** Names one try to open a step to everyone, for `undoStepSharing`. Works offline. */
+  createSharingId(): string {
+    return this.postController.createSharingId();
+  }
+
+  /** Makes a step private that this try opened. One opened in another way since stays open. */
+  async undoStepSharing(stepId: string, sharingId: string): Promise<void> {
+    return this.postController.undoStepSharing(stepId, sharingId);
   }
 
   async deleteStep(stepId: string): Promise<void> {

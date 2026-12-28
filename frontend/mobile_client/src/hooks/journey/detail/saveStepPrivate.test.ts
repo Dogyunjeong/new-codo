@@ -1,3 +1,4 @@
+import { QuotesNotRemovedError } from '@base/shared-api-controllers/firestore'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   saveStepPrivate,
@@ -5,8 +6,10 @@ import {
   waitUntilStepPrivacySettles,
 } from './saveStepPrivate'
 
-const { setStepPrivate, device } = vi.hoisted(() => ({
+const { setStepPrivate, undoStepSharing, createSharingId, device } = vi.hoisted(() => ({
   setStepPrivate: vi.fn(),
+  undoStepSharing: vi.fn(),
+  createSharingId: vi.fn(),
   device: {
     values: new Map<string, string>(),
     isFull: false,
@@ -36,16 +39,38 @@ vi.mock('../../profile/signedInUserId', () => ({
 }))
 
 vi.mock('../../../services/PostService', () => ({
-  PostService: { getInstance: () => ({ setStepPrivate }) },
+  PostService: { getInstance: () => ({ setStepPrivate, undoStepSharing, createSharingId }) },
 }))
 
 const LONGER_THAN_THE_TIMEOUT_MS = 11_000
 const TEN_MINUTES_MS = 600_000
 
-const getNoteKey = (stepId: string) => `journey:step-to-make-private:robin:${stepId}`
+const getNoteKey = (stepId: string, sharingId = 'sharing-1') =>
+  `journey:sharing-to-undo:robin:${stepId}:${sharingId}`
+
+const numberSharings = () => {
+  let sharingsCount = 0
+  createSharingId.mockImplementation(() => {
+    sharingsCount += 1
+    return `sharing-${sharingsCount}`
+  })
+}
 
 describe('saveStepPrivate', () => {
   let isPrivateOnServer: boolean
+  let sharingIdOnServer: string | undefined
+
+  const writeToServer = async (_stepId: string, isPrivate: boolean, sharingId?: string) => {
+    isPrivateOnServer = isPrivate
+    sharingIdOnServer = sharingId
+  }
+
+  const undoOnServer = async (_stepId: string, sharingId: string) => {
+    if (sharingIdOnServer === sharingId) {
+      isPrivateOnServer = true
+      sharingIdOnServer = undefined
+    }
+  }
 
   /** The first write arrives only when the returned function is called. */
   const holdFirstWrite = () => {
@@ -53,9 +78,9 @@ describe('saveStepPrivate', () => {
     const writeReleased = new Promise<void>((resolve) => {
       releaseWrite = resolve
     })
-    setStepPrivate.mockImplementationOnce(async (_stepId: string, isPrivate: boolean) => {
+    setStepPrivate.mockImplementationOnce(async (stepId: string, isPrivate: boolean, sharingId?: string) => {
       await writeReleased
-      isPrivateOnServer = isPrivate
+      await writeToServer(stepId, isPrivate, sharingId)
     })
 
     return () => releaseWrite()
@@ -68,9 +93,10 @@ describe('saveStepPrivate', () => {
     device.isFull = false
     device.signedInUserId = 'robin'
     isPrivateOnServer = false
-    setStepPrivate.mockImplementation(async (_stepId: string, isPrivate: boolean) => {
-      isPrivateOnServer = isPrivate
-    })
+    sharingIdOnServer = undefined
+    numberSharings()
+    setStepPrivate.mockImplementation(writeToServer)
+    undoStepSharing.mockImplementation(undoOnServer)
   })
 
   afterEach(() => {
@@ -89,15 +115,13 @@ describe('saveStepPrivate', () => {
     const failedSave = expect(saveStepPrivate('late', false)).rejects.toThrow()
     await vi.advanceTimersByTimeAsync(LONGER_THAN_THE_TIMEOUT_MS)
     await failedSave
-    expect(setStepPrivate).toHaveBeenCalledTimes(1)
+    expect(undoStepSharing).not.toHaveBeenCalled()
 
     releaseWrite()
     await vi.advanceTimersByTimeAsync(0)
 
-    expect(setStepPrivate.mock.calls).toEqual([
-      ['late', false],
-      ['late', true],
-    ])
+    expect(setStepPrivate.mock.calls).toEqual([['late', false, 'sharing-1']])
+    expect(undoStepSharing.mock.calls).toEqual([['late', 'sharing-1']])
     expect(isPrivateOnServer).toBe(true)
   })
 
@@ -116,22 +140,29 @@ describe('saveStepPrivate', () => {
 
   it('tries again when making the step private again is refused', async () => {
     const refusal = new Error('refused')
-    setStepPrivate.mockRejectedValueOnce(refusal).mockRejectedValueOnce(refusal)
+    setStepPrivate.mockImplementationOnce(async (stepId: string, isPrivate: boolean, sharingId?: string) => {
+      await writeToServer(stepId, isPrivate, sharingId)
+      throw refusal
+    })
+    undoStepSharing.mockRejectedValueOnce(refusal)
 
     await expect(saveStepPrivate('retried', false)).rejects.toThrow('refused')
     await vi.advanceTimersByTimeAsync(LONGER_THAN_THE_TIMEOUT_MS)
 
-    expect(setStepPrivate.mock.calls).toEqual([
-      ['retried', false],
-      ['retried', true],
-      ['retried', true],
+    expect(undoStepSharing.mock.calls).toEqual([
+      ['retried', 'sharing-1'],
+      ['retried', 'sharing-1'],
     ])
     expect(isPrivateOnServer).toBe(true)
   })
 
   it('settles only once the step is private again', async () => {
     const refusal = new Error('refused')
-    setStepPrivate.mockRejectedValueOnce(refusal).mockRejectedValueOnce(refusal)
+    setStepPrivate.mockImplementationOnce(async (stepId: string, isPrivate: boolean, sharingId?: string) => {
+      await writeToServer(stepId, isPrivate, sharingId)
+      throw refusal
+    })
+    undoStepSharing.mockRejectedValueOnce(refusal)
     await expect(saveStepPrivate('settling', false)).rejects.toThrow('refused')
     const handleSettled = vi.fn()
     waitUntilStepPrivacySettles('settling').then(handleSettled)
@@ -172,21 +203,18 @@ describe('saveStepPrivate', () => {
 
   it('keeps trying to undo a failed sharing through a long time offline', async () => {
     // The write reached the server, only its answer was lost.
-    setStepPrivate.mockImplementationOnce(async () => {
-      isPrivateOnServer = false
+    setStepPrivate.mockImplementationOnce(async (stepId: string, isPrivate: boolean, sharingId?: string) => {
+      await writeToServer(stepId, isPrivate, sharingId)
       throw new Error('offline')
     })
-    const offline = vi.fn().mockRejectedValue(new Error('offline'))
-    setStepPrivate.mockImplementation(offline)
+    undoStepSharing.mockRejectedValue(new Error('offline'))
 
     await expect(saveStepPrivate('offline', false)).rejects.toThrow('offline')
     await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS)
-    expect(offline.mock.calls.length).toBeGreaterThan(10)
+    expect(undoStepSharing.mock.calls.length).toBeGreaterThan(10)
     expect(device.values.has(getNoteKey('offline'))).toBe(true)
 
-    setStepPrivate.mockImplementation(async (_stepId: string, isPrivate: boolean) => {
-      isPrivateOnServer = isPrivate
-    })
+    undoStepSharing.mockImplementation(undoOnServer)
     await vi.advanceTimersByTimeAsync(60_000)
 
     expect(isPrivateOnServer).toBe(true)
@@ -226,28 +254,30 @@ describe('saveStepPrivate', () => {
 
   it('stops when the author signs out, and keeps the note for their next sign-in', async () => {
     setStepPrivate.mockRejectedValue(new Error('offline'))
+    undoStepSharing.mockRejectedValue(new Error('offline'))
     await expect(saveStepPrivate('switched', false)).rejects.toThrow('offline')
     await vi.advanceTimersByTimeAsync(0)
 
     device.signedInUserId = 'sam'
-    setStepPrivate.mockClear()
+    undoStepSharing.mockClear()
     await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS)
 
-    expect(setStepPrivate).not.toHaveBeenCalled()
+    expect(undoStepSharing).not.toHaveBeenCalled()
     expect(device.values.has(getNoteKey('switched'))).toBe(true)
   })
 
   it('stops when the server keeps refusing, keeps the note and lets later saves through', async () => {
     const refusal = Object.assign(new Error('refused'), { code: 'permission-denied' })
     setStepPrivate.mockRejectedValue(refusal)
+    undoStepSharing.mockRejectedValue(refusal)
     const saved = saveStepPrivate('step-1', false).catch(() => undefined)
     await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS)
     await saved
 
-    const attemptsUntilStop = setStepPrivate.mock.calls.length
+    const attemptsUntilStop = undoStepSharing.mock.calls.length
     await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS)
 
-    expect(setStepPrivate.mock.calls.length).toBe(attemptsUntilStop)
+    expect(undoStepSharing.mock.calls.length).toBe(attemptsUntilStop)
     expect(device.values.has(getNoteKey('step-1'))).toBe(true)
 
     setStepPrivate.mockResolvedValue(undefined)
@@ -256,47 +286,98 @@ describe('saveStepPrivate', () => {
 
   it('lets a save that waits behind the undo succeed once the phone is online again', async () => {
     setStepPrivate.mockRejectedValue(new Error('offline'))
+    undoStepSharing.mockRejectedValue(new Error('offline'))
     const failedSave = saveStepPrivate('step-1', false).catch(() => undefined)
     await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS)
     await failedSave
 
     setStepPrivate.mockResolvedValue(undefined)
+    undoStepSharing.mockResolvedValue(undefined)
     const nextSave = saveStepPrivate('step-1', false)
     await vi.advanceTimersByTimeAsync(9_000)
 
     await expect(nextSave).resolves.toBeUndefined()
-    expect(setStepPrivate).toHaveBeenLastCalledWith('step-1', false)
-    expect(device.values.has(getNoteKey('step-1'))).toBe(false)
+    expect(setStepPrivate).toHaveBeenLastCalledWith('step-1', false, 'sharing-2')
+    expect(device.values.size).toBe(0)
   })
 
   it('stops for a step that no longer exists', async () => {
     setStepPrivate.mockRejectedValue(new Error('Step not found'))
+    undoStepSharing.mockRejectedValue(new Error('Step not found'))
 
     await expect(saveStepPrivate('gone', false)).rejects.toThrow('Step not found')
     await vi.advanceTimersByTimeAsync(TEN_MINUTES_MS)
 
-    expect(setStepPrivate).toHaveBeenCalledTimes(2)
+    expect(undoStepSharing).toHaveBeenCalledTimes(1)
     expect(device.values.size).toBe(0)
+  })
+
+  it('leaves a step open that was shared from another phone while the undo waited', async () => {
+    setStepPrivate.mockRejectedValueOnce(new Error('offline'))
+    undoStepSharing.mockRejectedValueOnce(new Error('offline'))
+    await expect(saveStepPrivate('two-phones', false)).rejects.toThrow('offline')
+
+    await writeToServer('two-phones', false, 'from another phone')
+    await vi.advanceTimersByTimeAsync(LONGER_THAN_THE_TIMEOUT_MS)
+
+    expect(undoStepSharing).toHaveBeenCalledTimes(2)
+    expect(isPrivateOnServer).toBe(false)
+    expect(device.values.size).toBe(0)
+  })
+
+  describe('when a step is private but its quotes could not be removed', () => {
+    const failToRemoveQuotes = async () => {
+      isPrivateOnServer = true
+      throw new QuotesNotRemovedError(new Error('offline'))
+    }
+
+    it('counts as saved, and keeps trying to remove them', async () => {
+      setStepPrivate.mockImplementationOnce(failToRemoveQuotes)
+      undoStepSharing.mockImplementationOnce(failToRemoveQuotes)
+
+      await expect(saveStepPrivate('quoted', true)).resolves.toBeUndefined()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(device.values.has(getNoteKey('quoted'))).toBe(true)
+
+      await vi.advanceTimersByTimeAsync(LONGER_THAN_THE_TIMEOUT_MS)
+      expect(undoStepSharing).toHaveBeenCalledTimes(2)
+      expect(device.values.size).toBe(0)
+    })
+
+    it('also counts as saved when the device cannot note it', async () => {
+      device.isFull = true
+      setStepPrivate.mockImplementationOnce(failToRemoveQuotes)
+
+      await expect(saveStepPrivate('quoted-full', true)).resolves.toBeUndefined()
+      await vi.advanceTimersByTimeAsync(0)
+      expect(undoStepSharing).toHaveBeenCalledTimes(1)
+    })
   })
 })
 
 describe('undoUnfinishedStepSharing', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    numberSharings()
     setStepPrivate.mockResolvedValue(undefined)
+    undoStepSharing.mockResolvedValue(undefined)
     device.values.clear()
     device.isFull = false
     device.signedInUserId = 'robin'
   })
 
-  it('makes the steps private that were noted before the app was closed', async () => {
-    device.values.set(getNoteKey('closed'), 'true')
-    device.values.set('journey:step-to-make-private:sam:other', 'true')
+  it('undoes each try that was noted before the app was closed', async () => {
+    device.values.set(getNoteKey('closed', 'first'), 'true')
+    device.values.set(getNoteKey('closed', 'second'), 'true')
+    device.values.set('journey:sharing-to-undo:sam:other:first', 'true')
 
     await undoUnfinishedStepSharing('robin')
 
-    expect(setStepPrivate.mock.calls).toEqual([['closed', true]])
-    expect([...device.values.keys()]).toEqual(['journey:step-to-make-private:sam:other'])
+    expect(undoStepSharing.mock.calls).toEqual([
+      ['closed', 'first'],
+      ['closed', 'second'],
+    ])
+    expect([...device.values.keys()]).toEqual(['journey:sharing-to-undo:sam:other:first'])
   })
 
   it('leaves a step alone whose running save succeeds', async () => {
@@ -314,6 +395,6 @@ describe('undoUnfinishedStepSharing', () => {
     finishWrite()
     await Promise.all([save, undo])
 
-    expect(setStepPrivate.mock.calls).toEqual([['running', false]])
+    expect(undoStepSharing).not.toHaveBeenCalled()
   })
 })

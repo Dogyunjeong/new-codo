@@ -1,6 +1,6 @@
 import { PostService } from '../../../services/PostService'
 import { getSignedInUserId } from '../../profile/signedInUserId'
-import { forgetStepToMakePrivate } from './stepsToMakePrivate'
+import { forgetSharingToUndo, type StepSharing } from './sharingsToUndo'
 
 const FIRST_RETRY_DELAY_MS = 1_000
 /** Shorter than the time limit of a save, so that a save waiting behind this one still gets its turn. */
@@ -30,13 +30,15 @@ const wait = (delayMs: number) =>
   })
 
 /**
- * Makes a step private and keeps trying until it is, however long the phone is offline.
+ * Makes a step private that this try showed to everyone, also takes its words out of the steps
+ * that quote it, and keeps trying until both are done, however long the phone is offline. A step
+ * that its author shared again since, such as from another phone, stays open.
  * It stops when its author signs out or the server keeps refusing: the note on the device then
  * waits for their next sign-in or the next start of the app.
  */
 export const makeStepPrivateAgain = async (
   userId: string,
-  stepId: string,
+  sharing: StepSharing,
   retryDelayMs = FIRST_RETRY_DELAY_MS
 ): Promise<void> => {
   if (getSignedInUserId() !== userId) {
@@ -44,7 +46,7 @@ export const makeStepPrivateAgain = async (
   }
 
   try {
-    await PostService.getInstance().setStepPrivate(stepId, true)
+    await PostService.getInstance().undoStepSharing(sharing.stepId, sharing.sharingId)
   } catch (error) {
     // After a switch of accounts, "not your step" says nothing about the author's own step.
     const isAuthorSignedIn = getSignedInUserId() === userId
@@ -57,11 +59,11 @@ export const makeStepPrivateAgain = async (
       await wait(retryDelayMs)
       return makeStepPrivateAgain(
         userId,
-        stepId,
+        sharing,
         Math.min(retryDelayMs * 2, LONGEST_RETRY_DELAY_MS)
       )
     }
   }
 
-  await forgetStepToMakePrivate(userId, stepId)
+  await forgetSharingToUndo(userId, sharing)
 }

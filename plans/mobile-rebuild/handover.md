@@ -176,31 +176,22 @@ cd test/api-tests && yarn test:firestore
 Not tested: the app on an iOS or Android device or simulator. iOS needs `pod install`
 and a new build first.
 
-## Private steps: open points
+## Private steps: failed saves
 
-Checked on 2026-12-28 by reading the code and with unit and Firestore tests, never in the running app.
+Checked with unit and Firestore tests, never on a phone. All three points found on 2026-12-28 are fixed:
 
-- [ ] **A step shared from another phone becomes private again.** Sharing fails on phone A, which notes on the
-      device that the step must become private. The author shares it from phone B. At its next start phone A
-      follows its note without asking whether something newer happened. Nothing leaks, but the author's later
-      choice is lost. Fix: every try to share stores its own id on the post and in the note, and phone A only
-      undoes a post that still has the id of its own try. This changes the stored data, `firestore.rules` and
-      `createStep`/`setStepPrivate`, so it belongs to the data layer.
-- [ ] **"Couldn't make this step private" although it worked.** `makePostPrivate` first hides the step and then
-      removes its words from public steps that quote it. When only the second part fails, the app shows the
-      error, and the step shows as "Only you" after the reload. Choosing "Only you" again then saves nothing,
-      so the words stay stored in the other person's public step. The app hides them, but someone who reads
-      the database directly can see them. Fix, without a change to the stored data: a separate error for this
-      case, which the app counts as saved, and a note on the device to keep trying, as after a failed share.
-      Do it once Home and Step are merged, because they use the same `saveStepPrivate.ts`.
-- [x] A late share could make a step public after its undo. Confirmed with a test on the emulator and fixed in
-      `1baa53d`: making a step private now always changes the post, so the server refuses the late write.
+- [x] A late share could make a step public after its undo (`1baa53d`): making a step private now always
+      changes the post, so the server refuses the late write.
+- [x] A step shared from another phone became private again when the first phone started (`07b394d`): every
+      try to share has its own id, on the post and in the note on the device (`sharingsToUndo.ts`), and an undo
+      only takes back its own try.
+- [x] "Couldn't make this step private" although it worked, when only its quotes could not be removed. The app now
+      counts it as saved and keeps trying to remove the quotes, also after a restart (`saveStepPrivate.ts`).
 
 Paths without a test:
 - Starting the app or signing in with a note on the device (`useUndoUnfinishedStepSharing.ts`). The function it
   calls is tested, but not that `app/_layout.tsx` calls it at the right time.
-- The first open point across two devices, and the second one in the app. Only the shared code has a test that the step stays
-  private when removing the quotes fails.
+- Two real phones that change the same step. The tests stand in for the second phone.
 - `journeyPrivacy.spec.ts` and `myJourneys.spec.ts` have not run in a browser.
 - Losing the connection or closing the app while sharing, on a real phone.
 
