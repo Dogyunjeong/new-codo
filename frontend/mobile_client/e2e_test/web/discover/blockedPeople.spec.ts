@@ -1,4 +1,6 @@
 import { discoverTestIds, searchTestIds } from '../../../src/components/discover/discoverTestIds';
+import { profileViewTestIds } from '../../../src/components/profile/view/profileViewTestIds';
+import { testIds } from '../../../src/constants/testIds';
 import { signIn } from '../helpers/signIn';
 import { expect, test } from './support/discoverTest';
 import {
@@ -82,6 +84,10 @@ test('somebody blocked on their profile is gone from Search and Discover on retu
   await openSearchTab(page, 'people');
   await page.getByTestId(searchTestIds.person(author.id)).click();
   await expect(page).toHaveURL(new RegExp(`/user/${author.id}`));
+  // A profile that still loads is asking for blocks too, and Firestore would answer the question
+  // after the return with that older answer. A person can only block once the profile is there.
+  await expect(page.getByTestId(testIds.profile.journeyCard(journey.id))).toBeVisible();
+  await expect(page.getByTestId(profileViewTestIds.stepRow(journey.stepIds[0]))).toBeVisible();
 
   // Blocked behind the app's back, so this test does not depend on the profile screen.
   await blockAsTestPerson(viewer.id, author.id);

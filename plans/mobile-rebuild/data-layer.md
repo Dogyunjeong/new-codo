@@ -116,14 +116,6 @@ Rules alone cannot close these. Cloud Functions that own the counts would.
 - [ ] The rules check a quote when it is written and when its author opens that one step, but not when a whole journey
       opens. All its posts open together, and that would take too many lookups. The app removes quotes of private and
       deleted steps then. A step that becomes private at that very moment can be missed.
-- [ ] When only the removal of quotes failed, `setStepPrivate(id, true)` and `undoStepSharing` throw a
-      `QuotesNotRemovedError`: the step is private by then. The app still has to count it as saved and to keep
-      trying. See "Private steps: open points" in `handover.md`.
-- [ ] When sharing a step fails on one phone and its author then shares it from another, the next start of the
-      first phone makes it private again. The data layer can tell the tries apart since 2026-12-28; the app has to
-      keep one note per try, with the step id and its `sharingId`, and call `undoStepSharing`. A new try must not
-      replace the note of an earlier one that is not undone yet. A note without a `sharingId` is from before: undo it
-      with `setStepPrivate(id, true)`. See the same place in `handover.md`.
 - [ ] `getStepsByJourney` has no caller in the mobile app any more, only tests.
 - [ ] The rules cannot check a quote of a step that does not exist, so its author and words can be made up.
 

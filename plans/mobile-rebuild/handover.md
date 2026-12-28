@@ -18,56 +18,26 @@ deployed. Appearance and Remove Photo are not built.
 
 ## What to do next
 
-1. Finish the two open points under "Private steps" below. The five open line screens are built and merged:
-   Next Step (`7f24fac`), Journey and My Journeys (`03fdb82`), Home and Step (`9df96ec`). Guide:
-   `plans/mobile-rebuild/open-line.md`. So far they were checked with typecheck, lint, builds, unit tests and
-   Firestore tests only. The user decided on 2026-12-28 that the full browser run waits for the new
-   design, so it is due once those points are in.
+1. Done: the five open line screens are built, merged and checked in a browser: Next Step (`7f24fac`), Journey and
+   My Journeys (`03fdb82`), Home and Step (`9df96ec`). Guide: `plans/mobile-rebuild/open-line.md`.
 2. Run the tests that are still owed, listed below.
 3. Finish part 10 and open a draft pull request.
 4. Check the app on a phone, then go live. Both lists are below.
 
-### Tests still owed (run them when everything is built)
+### Tests still owed
 
-- [ ] The full browser suite (`e2e:web`), 242 tests when it last ran. The last run was stopped at commit `49e2af0`,
-      after 220 tests: 214 passed and 6 failed. Nothing newer was tried in a browser. Since
-      then the refactor `d6a1017` to `7c1331f` changed most screens, so every test is owed again.
-- [ ] All of `e2e_test/web/journey`, because its shared helper changed. Five of the six failures were
-      here (`journeyDetail.spec.ts` and `newJourney.spec.ts`). The cause was found and fixed in
-      `90ff868`: saves now run in transactions, which no longer wait in line behind each other, and
-      the tests held back the wrong requests. The fix has unit tests but has not run in a browser.
-- [ ] The 11 tests of Delete Account, which have never run:
-      `e2e_test/web/profile/deleteAccount.spec.ts` (6),
-      `e2e_test/web/profile/deleteAccountGoogle.spec.ts` (2) and
-      `e2e_test/web/profile/deleteAccountUnfinished.spec.ts` (3).
+The full browser suite (`e2e:web`) ran on 2026-12-28 with the new design. See "Check results" below. Still owed:
+
+- [ ] The phone tests: `e2e_test/detox/tests/02-feed/feed-navigation.test.js` (lines 37 to 48) and
+      `e2e_test/detox/helpers/testIds.js` (lines 30 and 31) still look for `storyBar` and `addStepButton`, which are
+      gone. They fail until they are rewritten for the new Home. No phone test has run since the rebuild.
 - [ ] An account switch between two browser tabs: start Delete Account in one tab, log in to another
       account in the second tab, then confirm in the first. Neither account's data may be deleted by
       mistake. No browser test covers this yet, only unit tests.
-- [ ] `editProfile.spec.ts` "a chosen photo ... is stored without hidden data". The old version
-      failed because it expected the unchanged file. The new version has not been run.
-- [ ] `editProfileUsernameTests.ts` "someone without a name does not get their username stored as
-      their name". Never passed yet: it was not run since the fix.
-- [ ] `create/failedShare.spec.ts:54` "while sharing, everything is locked". It failed 5 of 6 repeats
-      on the Home branch and passed once on `feat/integration` (`49e2af0`). This is probably the test
-      and not the app: it ends while the app is still trying to save, its cleanup (`person` in
-      `newStepTest.ts`) deletes the journey, and the next try logs "Journey not found", which the test
-      does not expect. A stopped run left exactly that error. Let the test wait for the share error
-      before it ends, then repeat it.
-- [ ] `create/failedShare.spec.ts:16` "a failed share keeps everything, and Try Again saves it once".
-      It expects one photo in storage after a failed try, but since `99e22a2` the photo of such a try
-      is kept on purpose. Expect 2 photos and a failure, and adjust the test, or clean such photos up.
-- [ ] `create/draft.spec.ts` and `create/draftSafety.spec.ts`, because loading a draft changed.
-- [ ] The tests whose texts or stored steps changed for the open line: `feed/stepReactions.spec.ts`,
-      `journey/journeyDetail.spec.ts`, `profile/profileViewSteps.spec.ts`, and every test that stores
-      steps itself (they now have `happenedAt`). Restart the emulators with the new rules and indexes
-      and run the seed again before any browser run.
-- [ ] The specs changed with the new Next Step screen: `create/draft.spec.ts`, `failedShare.spec.ts`,
-      `shareStep.spec.ts`, `inspiration.spec.ts` and `feed/newStep.spec.ts`.
-- [ ] `journey/myJourneys.spec.ts` (adapted) and `journey/journeyPrivacy.spec.ts` (new).
-- [ ] The specs in `e2e_test/web/feed`, changed with the new Home and Step.
-- [ ] The phone tests: `e2e_test/detox/tests/02-feed/feed-navigation.test.js` and `helpers/testIds.js` still look for
-      `storyBar` and `addStepButton`, which are gone.
 - [ ] New browser tests for the open line: private steps, "When did it happen?", the related steps sheet.
+- [ ] Web only: the browser's back button in Edit Profile and the journey form with unsaved changes. It probably leaves
+      without asking, because `useUnsavedChangesGuard.ts` uses the hook that did not work for Delete Account
+      (see `browserBackBlocking.ts`). Not tried.
 
 Web sign-in works, so browser tests of every part can sign in.
 `src/services/storage/keyValueStore.ts` picks the storage for each platform.
@@ -165,13 +135,12 @@ cd test/api-tests && yarn test:firestore
 
 | Check | Result |
 | --- | --- |
-| Firestore rules and controllers | 298 of 298 pass. A failure with "Failed to get documents from server" next to "Received message larger than max" in the log is a fault of the emulator: run it again |
-| Backfill | 9 of 9 pass |
+| Firestore rules and controllers | 591 of 591 pass. A failure with "Failed to get documents from server" next to "Received message larger than max" in the log is a fault of the emulator: run it again |
+| Backfill and seed scripts | All pass |
 | Web, iOS and Android bundles | All build |
-| Lint | 0 errors, 0 warnings |
-| Mobile unit tests | 189 of 189 pass |
-| Mobile typecheck | 0 errors. If it complains about a route, start Expo once: the generated list is old |
-| Web browser tests | Not finished, see "Tests still owed" |
+| Lint and mobile typecheck | 0 errors. If the typecheck complains about a route, start Expo once: the generated list is old |
+| Mobile unit tests | 644 of 644 pass |
+| Web browser tests | All 251 pass at least once on this code. In the last full run 247 passed; the other 4 (`blockedPeople`, `connectionErrors` twice, `profileViewOwn`) failed because of the tests, were fixed and then passed repeatedly. 6 screenshot tests only run with `E2E_SCREENSHOT_FOLDER` |
 
 Not tested: the app on an iOS or Android device or simulator. iOS needs `pod install`
 and a new build first.
@@ -192,13 +161,14 @@ Paths without a test:
 - Starting the app or signing in with a note on the device (`useUndoUnfinishedStepSharing.ts`). The function it
   calls is tested, but not that `app/_layout.tsx` calls it at the right time.
 - Two real phones that change the same step. The tests stand in for the second phone.
-- `journeyPrivacy.spec.ts` and `myJourneys.spec.ts` have not run in a browser.
 - Losing the connection or closing the app while sharing, on a real phone.
 
 ## Known problems
 
 - Sheets show a handle but do not close by swiping down yet, and they fade in instead of sliding
   up. `SPECS.md` asks for both (`BottomSheet.tsx`, part 10).
+- Seen once in the full browser run, not in 3 repeats: an internal error of the Firestore SDK 11.10.0 ("Unexpected
+  state (ID: ca9)") after a block and a reload. If it comes back, look for a newer SDK.
 - Part 10 must check two things with the real screens, because the New Step tests used stand-ins:
   Relate on Home opens New Step with that step filled in, and New Journey in New Step opens the
   journey form and comes back with the new journey chosen.

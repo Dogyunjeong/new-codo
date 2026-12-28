@@ -137,7 +137,11 @@ test('a tab that cannot load says so instead of looking empty', async ({ page, c
   await expect(page.getByTestId(profileViewTestIds.stepsLoadError)).toBeVisible({ timeout: 45_000 });
 
   await context.setOffline(false);
-  await page.getByTestId(testIds.common.retryButton).click();
+  // Home, behind Profile, can have a retry button too.
+  await page
+    .getByTestId(profileViewTestIds.stepsLoadError)
+    .getByTestId(testIds.common.retryButton)
+    .click();
   await expect(
     page.getByTestId(profileViewTestIds.stepRow('demoseed-pottery-first-mug')),
   ).toBeVisible({ timeout: 45_000 });
