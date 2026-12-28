@@ -78,8 +78,6 @@ export const journeyDetail = {
     error: 'Couldn’t delete this step. Try again.',
   },
   reactionErrors: {
-    like: 'Couldn’t send “I’m With You”. Try again.',
-    unlike: 'Couldn’t take back “I’m With You”. Try again.',
     save: 'Couldn’t save this step. Try again.',
     removeFromSaved: 'Couldn’t remove this step from Saved. Try again.',
   },
