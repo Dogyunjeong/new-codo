@@ -1,7 +1,9 @@
 import type { StepDetails } from '@base/shared-types'
 import React, { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { useStepActions } from '../../hooks/feed/useStepActions'
 import { useStepMenuPanels } from '../../hooks/feed/useStepMenuPanels'
+import { StepVisibilitySheet } from '../step-visibility'
 import { BlockPersonDialog } from './BlockPersonDialog'
 import { DeleteStepDialog } from './DeleteStepDialog'
 import { ReportStepSheet } from './ReportStepSheet'
@@ -14,8 +16,6 @@ interface StepMenuProps {
   onDeleted?: () => void
   /** For what the screen itself must do, such as closing when it is about the author */
   onAuthorBlocked?: () => void
-  /** For the steps of a private journey */
-  isShareHidden?: boolean
 }
 
 /** Keeps the last step, so the menu doesn't go empty while it fades out. */
@@ -39,8 +39,8 @@ export const StepMenu: React.FC<StepMenuProps> = ({
   onClose,
   onDeleted,
   onAuthorBlocked,
-  isShareHidden = false,
 }) => {
+  const { changeStepVisibility } = useStepActions()
   const shownStep = useLastStep(step)
   const {
     panel,
@@ -65,11 +65,11 @@ export const StepMenu: React.FC<StepMenuProps> = ({
       <StepMenuSheet
         step={shownStep}
         isVisible={isPanelVisible && panel === 'menu'}
-        isShareHidden={isShareHidden}
         onClose={onClose}
         onGone={handlePanelGone}
         onReportPress={() => openAfterThisPanel('report')}
         onBlockPress={() => openAfterThisPanel('block')}
+        onVisibilityPress={() => openAfterThisPanel('visibility')}
         onDeletePress={() => openAfterThisPanel('delete')}
       />
       <ReportStepSheet
@@ -86,6 +86,13 @@ export const StepMenu: React.FC<StepMenuProps> = ({
         isVisible={isPanelVisible && panel === 'block'}
         onClose={onClose}
         onBlocked={onAuthorBlocked}
+      />
+      <StepVisibilitySheet
+        isVisible={isPanelVisible && panel === 'visibility'}
+        isPrivate={shownStep.isPrivate}
+        onChangeIsPrivate={(isPrivate) => changeStepVisibility(shownStep, isPrivate)}
+        onClose={onClose}
+        onGone={handlePanelGone}
       />
       <DeleteStepDialog
         step={shownStep}

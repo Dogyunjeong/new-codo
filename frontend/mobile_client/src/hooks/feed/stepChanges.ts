@@ -6,8 +6,11 @@ export type StepChange =
   | {
       type: 'updated'
       stepId: string
-      /** Gets the step as each screen has it, so counts change relative to what is shown. */
-      applyChange: (step: StepDetails) => StepDetails
+      /**
+       * Gets the step as each screen has it, so counts change relative to what is shown, and
+       * keeps what that screen's kind of step has on top of `StepDetails`.
+       */
+      applyChange: <Step extends StepDetails>(step: Step) => Step
     }
   | { type: 'deleted'; stepId: string }
   /** Everything from this person leaves the screen: steps, comments and quotes, which only know the username. */

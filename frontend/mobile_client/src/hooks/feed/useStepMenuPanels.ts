@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 
 /** `reported` is what the report sheet changes to, so both are one modal. */
-export type StepMenuPanel = 'menu' | 'report' | 'reported' | 'block' | 'delete'
+export type StepMenuPanel = 'menu' | 'report' | 'reported' | 'block' | 'visibility' | 'delete'
 
 interface PanelState {
   /** The panel on screen, also while it closes */

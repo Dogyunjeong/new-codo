@@ -1,22 +1,23 @@
-import type { StepDetails } from '@base/shared-types'
 import { useNavigation } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
 import { PostService } from '../../../services/PostService'
 import { isPermissionDenied } from '../../isPermissionDenied'
+import { useLoadTracker } from '../../loading/useLoadTracker'
 import { StepChange, useStepChanges } from '../stepChanges'
 import { withoutQuoteOf } from '../stepValues'
-
-export type StepState =
-  | { status: 'loading' }
-  | { status: 'ready'; step: StepDetails }
-  | { status: 'error' }
-  | { status: 'notFound' }
-
-type ApplyStepChange = (step: StepDetails) => StepDetails
+import {
+  ApplyStepChange,
+  mergeLoadedState,
+  StepState,
+  withChangedStepAround,
+  withoutDeletedStepAround,
+  withoutPersonAroundStep,
+  withoutStepOf,
+} from './stepState'
 
 const fetchStepState = async (stepId: string): Promise<StepState> => {
   try {
-    const step = await PostService.getInstance().getStep(stepId)
+    const step = await PostService.getInstance().getStepOnLine(stepId)
 
     if (!step) {
       return { status: 'notFound' }
@@ -33,61 +34,27 @@ const fetchStepState = async (stepId: string): Promise<StepState> => {
   }
 }
 
-const mergeLoadedState = (
-  currentState: StepState,
-  loadedState: StepState,
-  changesDuringLoad: ApplyStepChange[],
-): StepState => {
-  // A load that started before the step was deleted must not bring it back.
-  if (currentState.status === 'notFound') {
-    return currentState
-  }
-
-  if (loadedState.status === 'error' && currentState.status === 'ready') {
-    return currentState
-  }
-
-  if (loadedState.status !== 'ready') {
-    return loadedState
-  }
-
-  // The shown step already has the changes, and the loaded one may or may not.
-  if (currentState.status === 'ready' && changesDuringLoad.length > 0) {
-    return currentState
-  }
-
-  const step = changesDuringLoad.reduce(
-    (changedStep, applyChange) => applyChange(changedStep),
-    loadedState.step,
-  )
-
-  return { status: 'ready', step }
-}
-
-const withoutStepOf = (currentState: StepState, blockedUserId: string): StepState => {
-  if (currentState.status !== 'ready' || currentState.step.author.userId !== blockedUserId) {
-    return currentState
-  }
-
-  return { status: 'notFound' }
-}
-
-/** One step, kept equal to what the other screens show. */
+/** One step and what is around it, kept equal to what the other screens show. */
 export const useLoadedStep = (stepId: string) => {
   const navigation = useNavigation()
   const [stepState, setStepState] = useState<StepState>({ status: 'loading' })
-  const changesDuringLoadRef = useRef<ApplyStepChange[]>([])
+  const appliedChangesRef = useRef<ApplyStepChange[]>([])
+  const loadTracker = useLoadTracker()
 
   /** Resolves to how the load ended. After a failure a step that is already shown stays. */
   const loadStep = useCallback(async (): Promise<StepState['status']> => {
-    changesDuringLoadRef.current = []
+    const isLatestLoad = loadTracker.startLoad()
+    const changesBeforeLoadCount = appliedChangesRef.current.length
     const loadedState = await fetchStepState(stepId)
-    const changesDuringLoad = changesDuringLoadRef.current
+    const changesDuringLoad = appliedChangesRef.current.slice(changesBeforeLoadCount)
 
-    setStepState((currentState) => mergeLoadedState(currentState, loadedState, changesDuringLoad))
+    // An older load must not replace what a newer one brought.
+    if (isLatestLoad()) {
+      setStepState((currentState) => mergeLoadedState(currentState, loadedState, changesDuringLoad))
+    }
 
     return loadedState.status
-  }, [stepId])
+  }, [loadTracker, stepId])
 
   const showStepLoading = useCallback(
     () =>
@@ -98,7 +65,7 @@ export const useLoadedStep = (stepId: string) => {
   )
 
   const applyToShownStep = useCallback((applyChange: ApplyStepChange) => {
-    changesDuringLoadRef.current = [...changesDuringLoadRef.current, applyChange]
+    appliedChangesRef.current = [...appliedChangesRef.current, applyChange]
     setStepState((currentState) => {
       if (currentState.status !== 'ready') {
         return currentState
@@ -118,17 +85,29 @@ export const useLoadedStep = (stepId: string) => {
         case 'updated':
           if (change.stepId === stepId) {
             applyToShownStep(change.applyChange)
+            return
           }
 
+          applyToShownStep((step) =>
+            withChangedStepAround(step, change.stepId, change.applyChange),
+          )
           return
         case 'deleted':
-          if (change.stepId === stepId && !isScreenOpen) {
+          if (change.stepId !== stepId) {
+            applyToShownStep((step) => withoutDeletedStepAround(step, change.stepId))
+
+            return
+          }
+
+          if (!isScreenOpen) {
             setStepState({ status: 'notFound' })
           }
 
           return
         case 'authorBlocked':
-          applyToShownStep((step) => withoutQuoteOf(step, change.username))
+          applyToShownStep((step) =>
+            withoutPersonAroundStep(withoutQuoteOf(step, change.username), change.userId),
+          )
 
           if (!isScreenOpen) {
             setStepState((currentState) => withoutStepOf(currentState, change.userId))

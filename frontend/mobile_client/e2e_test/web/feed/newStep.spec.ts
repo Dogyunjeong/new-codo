@@ -1,6 +1,6 @@
 import { createTestIds } from '../../../src/components/create/createTestIds';
+import { homeTestIds } from '../../../src/components/home/homeTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
 import { signIn } from '../helpers/signIn';
 import { openFollowingTab } from './support/feedScreen';
 import { expect, test } from './support/feedTest';
@@ -24,7 +24,7 @@ test('Relate opens New Step with that step as the inspiration', async ({
   await expect(quote).toContainText(authorStep.content);
 });
 
-test('the share bar opens New Step without an inspiration', async ({
+test('the next step button on Home opens New Step without an inspiration', async ({
   page,
   feedData,
   follower,
@@ -32,7 +32,7 @@ test('the share bar opens New Step without an inspiration', async ({
   await feedData.createJourney(follower);
   await signIn(page, follower);
 
-  await page.getByRole('button', { name: feedTexts.shareBar.placeholder }).click();
+  await page.getByTestId(homeTestIds.ownJourney.nextStep).click();
 
   await expect(page.getByTestId(createTestIds.modal)).toBeVisible();
   await expect(page.getByTestId(createTestIds.addInspirationButton)).toBeVisible();

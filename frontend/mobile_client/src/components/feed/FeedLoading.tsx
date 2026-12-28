@@ -1,41 +1,21 @@
-import React from 'react'
-import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
-import { Theme } from '../../constants/theme'
-import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { StepCardSkeleton } from './StepCardSkeleton'
+import React, { Fragment } from 'react'
+import { SkeletonLoadingArea } from '../common/SkeletonLoadingArea'
+import { HomeStoryBand } from '../home/HomeStoryBand'
+import { HomeStorySkeleton } from '../home/HomeStorySkeleton'
 
 interface FeedLoadingProps {
   skeletonsCount: number
   testID?: string
 }
 
-/** Skeleton cards that screen readers hear as one "Loading". */
-export const FeedLoading: React.FC<FeedLoadingProps> = ({ skeletonsCount, testID }) => {
-  const { t } = useTranslation()
-  const styles = useThemedStyles(createStyles)
-
-  return (
-    <View
-      testID={testID}
-      accessible
-      role="status"
-      aria-busy
-      aria-label={t('common.loading')}
-      style={styles.skeletons}
-    >
-      {Array.from({ length: skeletonsCount }, (_, skeletonIndex) => (
-        <StepCardSkeleton key={skeletonIndex} />
-      ))}
-    </View>
-  )
-}
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    skeletons: {
-      gap: theme.spacing.xxl,
-      paddingHorizontal: theme.spacing.lg,
-      paddingBottom: theme.spacing.xxl,
-    },
-  })
+/** The shapes of the stories that are on their way */
+export const FeedLoading: React.FC<FeedLoadingProps> = ({ skeletonsCount, testID }) => (
+  <SkeletonLoadingArea testID={testID}>
+    {Array.from({ length: skeletonsCount }, (_, skeletonIndex) => (
+      <Fragment key={skeletonIndex}>
+        {skeletonIndex > 0 ? <HomeStoryBand /> : null}
+        <HomeStorySkeleton />
+      </Fragment>
+    ))}
+  </SkeletonLoadingArea>
+)

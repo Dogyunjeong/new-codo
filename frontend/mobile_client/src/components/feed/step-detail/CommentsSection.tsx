@@ -131,9 +131,10 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.primaryText,
     },
     list: {
-      paddingBottom: theme.spacing.md,
+      paddingBottom: theme.spacing.xxl,
     },
     showMore: {
       alignSelf: 'flex-start',
+      marginLeft: theme.spacing.sm,
     },
   })

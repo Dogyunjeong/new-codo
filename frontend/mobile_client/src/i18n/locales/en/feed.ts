@@ -4,24 +4,10 @@ export const feed = {
     forYou: 'For You',
     following: 'Following',
   },
-  shareBar: {
-    placeholder: 'Share your next step...',
-    openOwnProfile: 'Your profile',
-    addStep: 'Add a step',
-  },
-  empty: {
-    title: 'No steps here yet',
-    message: 'Share your first step to get started.',
-    action: 'Add Step',
-  },
-  emptyFollowing: {
-    title: 'Your Following feed is empty',
-    message: 'Steps from the people you follow show up here.',
-    action: 'Go to Discover',
-  },
   error: {
     title: 'Couldn’t load your feed',
   },
+  loadMore: 'Load More',
   loadMoreAgain: 'Try Again',
   stepMenu: {
     title: 'Step options',
@@ -73,6 +59,7 @@ export const feed = {
     shareCopied: 'Copied to share',
     openLinkFailed: 'Couldn’t open this link',
     deleteStepFailed: 'Couldn’t delete this step',
+    changeStepVisibilityFailed: 'Couldn’t change who can see this step',
     reportFailed: 'Couldn’t send your report',
     blockFailed: 'Couldn’t block {{name}}',
     blocked: 'You blocked {{name}}',
@@ -82,10 +69,6 @@ export const feed = {
   stepDetail: {
     title: 'Step',
     options: 'Step options',
-    save: 'Save',
-    share: 'Share',
-    upMoment: 'Up Moment',
-    downMoment: 'Down Moment',
     error: {
       title: 'Couldn’t load this step',
     },

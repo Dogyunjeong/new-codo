@@ -86,7 +86,7 @@ export const CommentRow: React.FC<CommentRowProps> = ({
                 accessibilityLabel={t('feed.comments.deleteYourComment')}
                 onPress={() => onDeletePress(comment)}
                 style={styles.button}
-                textStyle={[styles.buttonText, styles.deleteButtonText]}
+                textStyle={styles.buttonText}
                 testID={feedTestIds.comments.deleteButton(comment.id)}
               />
             )}
@@ -158,8 +158,5 @@ const createStyles = (theme: Theme) =>
     buttonText: {
       fontSize: theme.typography.caption.fontSize,
       lineHeight: theme.typography.caption.lineHeight,
-    },
-    deleteButtonText: {
-      color: theme.colors.danger,
     },
   })

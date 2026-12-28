@@ -5,30 +5,47 @@ import { Theme } from '../../constants/theme'
 import { HomeFeedState } from '../../hooks/feed/homeFeedState'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
+import { HomeStoryBand } from '../home/HomeStoryBand'
 import { FeedLoading } from './FeedLoading'
 import { feedTestIds } from './feedTestIds'
 
 interface HomeFeedFooterProps {
   nextPageStatus: HomeFeedState['nextPageStatus']
-  onRetry: () => void
+  onLoadMore: () => void
 }
 
-/** The end of the list, while the next page loads or after it failed. */
-export const HomeFeedFooter: React.FC<HomeFeedFooterProps> = ({ nextPageStatus, onRetry }) => {
+/** The end of the list, while the next page loads or when it waits for the reader. */
+export const HomeFeedFooter: React.FC<HomeFeedFooterProps> = ({ nextPageStatus, onLoadMore }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
 
   switch (nextPageStatus) {
     case 'loading':
-      return <FeedLoading skeletonsCount={1} />
+      return (
+        <>
+          <HomeStoryBand />
+          <FeedLoading skeletonsCount={1} />
+        </>
+      )
+    case 'paused':
+      return (
+        <View style={styles.button}>
+          <Button
+            testID={feedTestIds.home.loadMoreButton}
+            title={t('feed.loadMore')}
+            variant="outline"
+            onPress={onLoadMore}
+          />
+        </View>
+      )
     case 'failed':
       return (
-        <View style={styles.retry}>
+        <View style={styles.button}>
           <Button
             testID={feedTestIds.home.loadMoreAgainButton}
             title={t('feed.loadMoreAgain')}
             variant="outline"
-            onPress={onRetry}
+            onPress={onLoadMore}
           />
         </View>
       )
@@ -39,9 +56,9 @@ export const HomeFeedFooter: React.FC<HomeFeedFooterProps> = ({ nextPageStatus, 
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    retry: {
+    button: {
       alignItems: 'center',
       paddingHorizontal: theme.spacing.lg,
-      paddingBottom: theme.spacing.xxl,
+      paddingVertical: theme.spacing.xl,
     },
   })

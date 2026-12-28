@@ -26,8 +26,6 @@ export const testIds = {
     refreshControl: 'feed-refresh',
     tabBar: 'feed-tab-bar',
     tab: (name: string) => `tab-${name}`,
-    storyBar: 'feed-story-bar',
-    addStepButton: 'feed-add-step-button',
     likeButton: (postId: string) => `like-button-${postId}`,
     commentButton: (postId: string) => `comment-button-${postId}`,
     relateButton: (postId: string) => `relate-button-${postId}`,
@@ -96,7 +94,7 @@ export const testIds = {
     bottomSheet: 'bottom-sheet',
   },
 
-  // A step in a profile's or journey's timeline. The feed's StepCard uses the
+  // A step in a profile's or journey's timeline. A story on Home uses the
   // `feed` ids: the tabs stay mounted together, so one step can be on both.
   timeline: {
     stepCard: (stepId: string) => `timeline-step-card-${stepId}`,

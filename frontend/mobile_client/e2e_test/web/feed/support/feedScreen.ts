@@ -26,8 +26,8 @@ export const openStepMenuOnHome = async (page: Page, { stepId }: TestStep): Prom
 };
 
 /** What a step shows of the step by this person that inspired it. */
-export const getQuoteOf = (container: Page | Locator, { username }: TestPerson): Locator =>
-  container.getByText(commonTexts.cards.inspiredBy.replace('{{username}}', username), {
+export const getQuoteOf = (container: Page | Locator, { displayName }: TestPerson): Locator =>
+  container.getByText(commonTexts.stepLine.inspiredBy.replace('{{name}}', displayName), {
     exact: true,
   });
 

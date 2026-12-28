@@ -1,18 +1,19 @@
-import type { StepPage } from '@base/shared-types'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/common/Toast'
+import { useAuth } from '../../contexts/AuthContext'
 import { useLoadTracker } from '../loading/useLoadTracker'
-import { fetchHomeFeedPage, HomeFeedId } from './homeFeeds'
+import { HomeFeedId, loadStoriesOfOthers } from './homeFeeds'
 import {
-  applyStepChange,
   createLoadingFeed,
   HomeFeedState,
   isFeedEmpty,
   withFirstPage,
   withNextPage,
 } from './homeFeedState'
+import { createStepChangeRecord } from './stepChangeRecord'
 import { StepChange, useStepChanges } from './stepChanges'
+import { applyStoryChangeToAll } from './storyChanges'
 import { useScreenReturn } from './useScreenReturn'
 
 interface HomeFeed {
@@ -20,37 +21,34 @@ interface HomeFeed {
   selectFeed: (feedId: HomeFeedId) => void
   /** Starts over with the skeletons, after the first page failed. */
   reloadFeed: () => void
-  /** Keeps the steps on screen until the new ones are there. */
+  /** Keeps the stories on screen until the new ones are there. */
   refreshFeed: () => void
   loadNextPage: () => void
 }
 
-/** The steps of the selected feed. Loads once when Home opens. */
+/** The stories of the selected feed. Loads once when Home opens. */
 export const useHomeFeed = (): HomeFeed => {
   const { t } = useTranslation()
   const { showToast } = useToast()
+  const currentUserId = useAuth().user?.userId
   const [feed, setFeed] = useState(() => createLoadingFeed('for-you'))
   // Every first page is a new load. An answer to an earlier one is from another
   // feed or is out of date, so it is dropped.
   const loadTracker = useLoadTracker()
-  // Deletes and blocks since Home opened
-  const removals = useRef<StepChange[]>([])
-
-  const fetchPage = useCallback(async (feedId: HomeFeedId, cursor?: string): Promise<StepPage> => {
-    const earlierRemovalsCount = removals.current.length
-    const page = await fetchHomeFeedPage(feedId, cursor)
-    // The page was requested before these, so it can still contain what they took away.
-    const removalsDuringLoad = removals.current.slice(earlierRemovalsCount)
-
-    return { ...page, steps: removalsDuringLoad.reduce(applyStepChange, page.steps) }
-  }, [])
+  const [stepChangeRecord] = useState(createStepChangeRecord)
 
   const loadFirstPage = useCallback(
     async (feedId: HomeFeedId, onFailed: () => void) => {
       const isLatestLoad = loadTracker.startLoad()
 
       try {
-        const page = await fetchPage(feedId)
+        const page = await loadStoriesOfOthers({
+          feedId,
+          shownStories: [],
+          currentUserId,
+          stepChangeRecord,
+          isLatestLoad,
+        })
 
         if (isLatestLoad()) {
           setFeed((currentFeed) => withFirstPage(currentFeed, page))
@@ -61,15 +59,13 @@ export const useHomeFeed = (): HomeFeed => {
         }
       }
     },
-    [fetchPage, loadTracker],
+    [currentUserId, loadTracker, stepChangeRecord],
   )
 
   const selectFeed = useCallback(
     (feedId: HomeFeedId) => {
       setFeed(createLoadingFeed(feedId))
-      loadFirstPage(feedId, () =>
-        setFeed((currentFeed) => ({ ...currentFeed, status: 'failed' })),
-      )
+      loadFirstPage(feedId, () => setFeed((currentFeed) => ({ ...currentFeed, status: 'failed' })))
     },
     [loadFirstPage],
   )
@@ -91,7 +87,7 @@ export const useHomeFeed = (): HomeFeed => {
   }, [feed.feedId, feed.status, loadFirstPage, reloadFeed, showToast, t])
 
   const loadNextPage = useCallback(async () => {
-    const { feedId, nextCursor, isRefreshing, nextPageStatus } = feed
+    const { feedId, stories, nextCursor, isRefreshing, nextPageStatus } = feed
 
     if (!nextCursor || isRefreshing || nextPageStatus === 'loading') {
       return
@@ -101,7 +97,14 @@ export const useHomeFeed = (): HomeFeed => {
     setFeed((currentFeed) => ({ ...currentFeed, nextPageStatus: 'loading' }))
 
     try {
-      const page = await fetchPage(feedId, nextCursor)
+      const page = await loadStoriesOfOthers({
+        feedId,
+        shownStories: stories,
+        currentUserId,
+        cursor: nextCursor,
+        stepChangeRecord,
+        isLatestLoad,
+      })
 
       if (isLatestLoad()) {
         setFeed((currentFeed) => withNextPage(currentFeed, page))
@@ -111,12 +114,13 @@ export const useHomeFeed = (): HomeFeed => {
         setFeed((currentFeed) => ({ ...currentFeed, nextPageStatus: 'failed' }))
       }
     }
-  }, [feed, fetchPage, loadTracker])
+  }, [currentUserId, feed, loadTracker, stepChangeRecord])
 
   useEffect(() => selectFeed('for-you'), [selectFeed])
 
-  // Without this, removing every loaded step would look like an empty feed.
-  const isNextPageNeeded = feed.steps.length === 0 && feed.nextPageStatus === 'idle'
+  // Without this, removing every loaded story would look like an empty feed. It does not go on
+  // after a load that found nothing new, because the next page is not idle then.
+  const isNextPageNeeded = feed.stories.length === 0 && feed.nextPageStatus === 'idle'
 
   useEffect(() => {
     if (isNextPageNeeded) {
@@ -124,16 +128,16 @@ export const useHomeFeed = (): HomeFeed => {
     }
   }, [isNextPageNeeded, loadNextPage])
 
-  const handleStepChange = useCallback((change: StepChange) => {
-    if (change.type !== 'updated') {
-      removals.current = [...removals.current, change]
-    }
-
-    setFeed((currentFeed) => ({
-      ...currentFeed,
-      steps: applyStepChange(currentFeed.steps, change),
-    }))
-  }, [])
+  const handleStepChange = useCallback(
+    (change: StepChange) => {
+      stepChangeRecord.addChange(change)
+      setFeed((currentFeed) => ({
+        ...currentFeed,
+        stories: applyStoryChangeToAll(currentFeed.stories, change),
+      }))
+    },
+    [stepChangeRecord],
+  )
 
   useStepChanges(handleStepChange)
 

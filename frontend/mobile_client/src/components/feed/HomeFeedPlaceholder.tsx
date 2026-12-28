@@ -9,15 +9,13 @@ import { feedTestIds } from './feedTestIds'
 interface HomeFeedPlaceholderProps {
   feed: HomeFeedState
   onRetry: () => void
-  onAddStepPress: () => void
   onDiscoverPress: () => void
 }
 
-/** What Home shows in place of steps. */
+/** What Home shows in place of stories. */
 export const HomeFeedPlaceholder: React.FC<HomeFeedPlaceholderProps> = ({
   feed,
   onRetry,
-  onAddStepPress,
   onDiscoverPress,
 }) => {
   const { t } = useTranslation()
@@ -45,9 +43,9 @@ export const HomeFeedPlaceholder: React.FC<HomeFeedPlaceholderProps> = ({
     return (
       <EmptyState
         iconName="user-group"
-        title={t('feed.emptyFollowing.title')}
-        message={t('feed.emptyFollowing.message')}
-        actionLabel={t('feed.emptyFollowing.action')}
+        title={t('home.emptyFollowing.title')}
+        message={t('home.emptyFollowing.message')}
+        actionLabel={t('home.emptyFollowing.action')}
         onActionPress={onDiscoverPress}
         testID={feedTestIds.home.empty}
       />
@@ -57,10 +55,8 @@ export const HomeFeedPlaceholder: React.FC<HomeFeedPlaceholderProps> = ({
   return (
     <EmptyState
       iconName="mountain"
-      title={t('feed.empty.title')}
-      message={t('feed.empty.message')}
-      actionLabel={t('feed.empty.action')}
-      onActionPress={onAddStepPress}
+      title={t('home.emptyForYou.title')}
+      message={t('home.emptyForYou.message')}
       testID={feedTestIds.home.empty}
     />
   )

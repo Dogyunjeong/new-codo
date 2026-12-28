@@ -1,32 +1,45 @@
-import type { StepDetails } from '@base/shared-types'
+import type { StepOnLine } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { useAddStepModal } from '../../../contexts/AddStepModalContext'
 import { useCommentComposer } from '../../../hooks/feed/step-detail/useCommentComposer'
 import { useCommentDeletion } from '../../../hooks/feed/step-detail/useCommentDeletion'
+import { type ModalTurn, useHoldModalTurn } from '../../../hooks/feed/step-detail/useModalTurn'
 import { useScreenReaderAnnouncement } from '../../../hooks/feed/step-detail/useScreenReaderAnnouncement'
 import { useShownCommentThreads } from '../../../hooks/feed/step-detail/useShownCommentThreads'
 import type { StepDetailData } from '../../../hooks/feed/step-detail/useStepDetail'
 import { useStepDetailScroll } from '../../../hooks/feed/step-detail/useStepDetailScroll'
+import { useRelatedSteps } from '../../../hooks/feed/useRelatedSteps'
 import { useStepActions } from '../../../hooks/feed/useStepActions'
 import { useTheme } from '../../../hooks/useTheme'
 import { ConfirmDialog } from '../../common/ConfirmDialog'
+import { HomeStoryBand } from '../../home/HomeStoryBand'
+import { RelatedStepsSheet } from '../../related-steps'
 import { feedTestIds } from '../feedTestIds'
 import { CommentComposer } from './CommentComposer'
 import { CommentsSection } from './CommentsSection'
+import { getRelatedStepListItem } from './relatedStepListItems'
 import { ScreenReaderAnnouncement } from './ScreenReaderAnnouncement'
 import { StepDetailBody } from './StepDetailBody'
 
 interface StepDetailContentProps {
-  step: StepDetails
+  step: StepOnLine
   stepDetail: StepDetailData
+  modalTurn: ModalTurn
 }
 
 /** The loaded step, its comments and the field to add one. */
-export const StepDetailContent: React.FC<StepDetailContentProps> = ({ step, stepDetail }) => {
+export const StepDetailContent: React.FC<StepDetailContentProps> = ({
+  step,
+  stepDetail,
+  modalTurn,
+}) => {
   const { t } = useTranslation()
   const theme = useTheme()
-  const { openAuthor } = useStepActions()
+  const { openAuthor, openStep, relateToStep } = useStepActions()
+  const { showModal } = useAddStepModal()
+  const relatedStepsSheet = useRelatedSteps()
   const { commentsState, isRefreshing, refresh, retry } = stepDetail
   const { announcement, announce } = useScreenReaderAnnouncement()
   const { shownThreads, hasMoreThreads, showMoreThreads, showAllThreads } =
@@ -53,6 +66,8 @@ export const StepDetailContent: React.FC<StepDetailContentProps> = ({ step, step
     sentCommentId: composer.sentCommentId,
   })
 
+  useHoldModalTurn(modalTurn, relatedStepsSheet.isOpen || deletion.isDialogVisible)
+
   return (
     <>
       <ScrollView
@@ -71,7 +86,18 @@ export const StepDetailContent: React.FC<StepDetailContentProps> = ({ step, step
         testID={feedTestIds.stepDetail.content}
       >
         <View ref={scroll.contentRef} collapsable={false}>
-          <StepDetailBody step={step} onCommentPress={scroll.scrollToComments} />
+          <StepDetailBody
+            step={step}
+            onCommentPress={scroll.scrollToComments}
+            onRelatePress={() => modalTurn.openInTurn(() => relateToStep(step.id))}
+            onRelatedStepsPress={() =>
+              modalTurn.openInTurn(() => relatedStepsSheet.openRelatedSteps(step.id))
+            }
+            onNextStepPromptPress={() =>
+              modalTurn.openInTurn(() => showModal({ journeyId: step.journey?.journeyId }))
+            }
+          />
+          <HomeStoryBand />
           <CommentsSection
             ref={scroll.commentsSectionRef}
             commentsState={commentsState}
@@ -82,7 +108,7 @@ export const StepDetailContent: React.FC<StepDetailContentProps> = ({ step, step
             onAuthorPress={openAuthor}
             onRetry={retry}
             onReplyPress={composer.startReply}
-            onDeletePress={deletion.askToDelete}
+            onDeletePress={(comment) => modalTurn.openInTurn(() => deletion.askToDelete(comment))}
             onCommentRowRef={scroll.setCommentRow}
           />
         </View>
@@ -90,6 +116,15 @@ export const StepDetailContent: React.FC<StepDetailContentProps> = ({ step, step
 
       <CommentComposer composer={composer} />
       <ScreenReaderAnnouncement announcement={announcement} />
+      <RelatedStepsSheet
+        isVisible={relatedStepsSheet.isOpen}
+        relatedSteps={relatedStepsSheet.relatedSteps.map(getRelatedStepListItem)}
+        isLoading={relatedStepsSheet.isLoading}
+        hasFailed={relatedStepsSheet.hasFailed}
+        onRetry={relatedStepsSheet.reloadRelatedSteps}
+        onStepPress={openStep}
+        onClose={relatedStepsSheet.closeRelatedSteps}
+      />
 
       <ConfirmDialog
         isVisible={deletion.isDialogVisible}

@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../../components/common/Toast'
+import { useScreenReturn } from '../useScreenReturn'
+import { useStepCreated } from '../useStepCreated'
 import { useLoadedStep } from './useLoadedStep'
 import { useStepComments } from './useStepComments'
 
@@ -17,6 +19,14 @@ export const useStepDetail = (stepId: string) => {
     loadStep()
     loadComments()
   }, [loadComments, loadStep])
+
+  /** The step before, the step after and who related to it change on other screens, or with a new step. */
+  const reloadStepSilently = useCallback(() => {
+    loadStep()
+  }, [loadStep])
+
+  useStepCreated(reloadStepSilently)
+  useScreenReturn(reloadStepSilently)
 
   /** Serves both error notices: what is already shown stays while it loads. */
   const retry = async () => {

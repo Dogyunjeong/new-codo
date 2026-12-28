@@ -4,6 +4,7 @@ export const feedTestIds = {
     loading: 'home-feed-loading',
     empty: 'home-feed-empty',
     error: 'home-feed-error',
+    loadMoreButton: 'home-feed-load-more-button',
     loadMoreAgainButton: 'home-feed-load-more-again-button',
   },
   stepMenu: {
@@ -12,6 +13,7 @@ export const feedTestIds = {
     shareButton: 'step-menu-share-button',
     reportButton: 'step-menu-report-button',
     blockButton: 'step-menu-block-button',
+    visibilityButton: 'step-menu-visibility-button',
     deleteButton: 'step-menu-delete-button',
     cancelButton: 'step-menu-cancel-button',
   },
@@ -34,7 +36,6 @@ export const feedTestIds = {
     likeButton: 'step-detail-like-button',
     commentButton: 'step-detail-comment-button',
     saveButton: 'step-detail-save-button',
-    shareButton: 'step-detail-share-button',
     loading: 'step-detail-loading',
     error: 'step-detail-error',
     notFound: 'step-detail-not-found',

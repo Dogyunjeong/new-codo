@@ -7,28 +7,29 @@ import { isStepShareable } from '../cards/isStepShareable'
 import { BottomSheet } from '../common/BottomSheet'
 import { MenuRow } from '../common/MenuRow'
 import { SheetClosedObserver } from '../common/SheetClosedObserver'
+import { canChooseStepVisibility } from '../step-visibility/canChooseStepVisibility'
 import { feedTestIds } from './feedTestIds'
 import { getPersonName } from './personNames'
 
 interface StepMenuSheetProps {
   step: StepDetails
   isVisible: boolean
-  isShareHidden: boolean
   onClose: () => void
   onGone: () => void
   onReportPress: () => void
   onBlockPress: () => void
+  onVisibilityPress: () => void
   onDeletePress: () => void
 }
 
 export const StepMenuSheet: React.FC<StepMenuSheetProps> = ({
   step,
   isVisible,
-  isShareHidden,
   onClose,
   onGone,
   onReportPress,
   onBlockPress,
+  onVisibilityPress,
   onDeletePress,
 }) => {
   const { t } = useTranslation()
@@ -64,7 +65,7 @@ export const StepMenuSheet: React.FC<StepMenuSheetProps> = ({
           testID={feedTestIds.stepMenu.saveButton}
         />
       )}
-      {!isShareHidden && isStepShareable(step) && (
+      {isStepShareable(step) && (
         <MenuRow
           iconName="share-nodes"
           label={t('feed.stepMenu.share')}
@@ -87,6 +88,14 @@ export const StepMenuSheet: React.FC<StepMenuSheetProps> = ({
           label={t('feed.stepMenu.block', { name: getPersonName(step.author) })}
           onPress={onBlockPress}
           testID={feedTestIds.stepMenu.blockButton}
+        />
+      )}
+      {isOwnStep && canChooseStepVisibility(step) && (
+        <MenuRow
+          iconName="eye"
+          label={t('stepVisibility.question')}
+          onPress={onVisibilityPress}
+          testID={feedTestIds.stepMenu.visibilityButton}
         />
       )}
       {isOwnStep && (

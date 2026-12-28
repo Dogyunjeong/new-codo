@@ -17,6 +17,8 @@ export interface TextFieldProps extends TextInputProps {
   /** Shows how much of `maxLength` is used. */
   showCharacterCount?: boolean
   containerStyle?: StyleProp<ViewStyle>
+  /** Changes the bordered box around the input, such as its height or corners. */
+  inputContainerStyle?: StyleProp<ViewStyle>
   ref?: Ref<TextInput>
 }
 
@@ -27,6 +29,7 @@ export const TextField: React.FC<TextFieldProps> = ({
   isPassword = false,
   showCharacterCount = false,
   containerStyle,
+  inputContainerStyle,
   style,
   value,
   defaultValue,
@@ -80,6 +83,7 @@ export const TextField: React.FC<TextFieldProps> = ({
       <View
         style={[
           styles.inputContainer,
+          inputContainerStyle,
           !editable && styles.readOnlyInputContainer,
           isFocused && styles.focusedInputContainer,
           Boolean(errorMessage) && styles.invalidInputContainer,

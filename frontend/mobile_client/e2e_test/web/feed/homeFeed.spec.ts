@@ -1,8 +1,10 @@
 import { createTestIds } from '../../../src/components/create/createTestIds';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
+import { homeTestIds } from '../../../src/components/home/homeTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import { common as commonTexts } from '../../../src/i18n/locales/en/common';
 import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
+import { home as homeTexts } from '../../../src/i18n/locales/en/home';
 import { signIn } from '../helpers/signIn';
 import { getFeedTab, getStepCard, openFeedTab, openFollowingTab } from './support/feedScreen';
 import { expect, test } from './support/feedTest';
@@ -90,8 +92,8 @@ test('Following is empty for a person who follows no one, and leads to Discover'
 
   await openFollowingTab(page);
   const emptyState = page.getByTestId(feedTestIds.home.empty);
-  await expect(emptyState).toContainText(feedTexts.emptyFollowing.title);
-  await expect(emptyState).toContainText(feedTexts.emptyFollowing.message);
+  await expect(emptyState).toContainText(homeTexts.emptyFollowing.title);
+  await expect(emptyState).toContainText(homeTexts.emptyFollowing.message);
   await expect(page.getByTestId(feedTestIds.home.error)).toHaveCount(0);
 
   await page.getByTestId(`${feedTestIds.home.empty}-action-button`).click();
@@ -132,7 +134,7 @@ test.describe('when the feed cannot load', () => {
     await signIn(page, follower);
     await openFollowingTab(page);
     await expect(getStepCard(page, authorStep)).toBeVisible();
-    await page.getByRole('button', { name: feedTexts.shareBar.placeholder }).click();
+    await page.getByTestId(homeTestIds.ownJourney.nextStep).click();
     await page.getByTestId(createTestIds.contentInput).fill('Shared just before the tunnel');
     await expect(page.getByTestId(createTestIds.shareButton)).toBeEnabled();
     await cutConnectionAtQuery(page, 'posts');

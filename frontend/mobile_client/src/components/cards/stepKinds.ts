@@ -34,7 +34,7 @@ const getMomentKinds = (moment: StepDetails['moment']): StepKind[] => {
 }
 
 /** Everything the author marked on the step: a milestone, a moment, both, or nothing. */
-export const getMarkedStepKinds = ({ isMilestone, moment }: StepFeeling): StepKind[] => {
+const getMarkedStepKinds = ({ isMilestone, moment }: StepFeeling): StepKind[] => {
   const momentKinds = getMomentKinds(moment)
 
   if (isMilestone) {

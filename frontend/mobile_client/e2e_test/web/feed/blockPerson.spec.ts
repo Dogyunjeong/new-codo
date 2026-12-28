@@ -149,7 +149,8 @@ test('after a reload the blocked person stays away and is no longer followed', a
   // Not following would be enough to hide them above, but not here.
   await openFeedTab(page, commonTexts.categories.healing);
   await expect(getStepCard(page, quotingStep)).toBeVisible();
-  await expect(getQuoteOf(page, author)).toHaveCount(0);
+  // Only in this card: other tests' people with the same name can be quoted on this tab.
+  await expect(getQuoteOf(getStepCard(page, quotingStep), author)).toHaveCount(0);
   await expectNoStepsOf(page, authorSteps);
 
   expect(await doesBlockExist(follower, author)).toBe(true);

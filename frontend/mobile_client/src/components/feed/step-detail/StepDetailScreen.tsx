@@ -3,7 +3,10 @@ import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { KeyboardAvoidingView, StyleSheet, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
+import { useAddStepModal } from '../../../contexts/AddStepModalContext'
+import { useHoldModalTurn, useModalTurn } from '../../../hooks/feed/step-detail/useModalTurn'
 import { useStepDetail } from '../../../hooks/feed/step-detail/useStepDetail'
+import { useStepNavigation } from '../../../hooks/feed/useStepNavigation'
 import { useGoBackOr } from '../../../hooks/useGoBackOr'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { EmptyState } from '../../common/EmptyState'
@@ -22,14 +25,20 @@ interface StepDetailScreenProps {
 
 export const StepDetailScreen: React.FC<StepDetailScreenProps> = ({ stepId }) => {
   const { t } = useTranslation()
+  const { openJourney } = useStepNavigation()
   const styles = useThemedStyles(createStyles)
   const router = useRouter()
   const navigation = useNavigation()
   const leaveStepDetail = useGoBackOr('/')
   const stepDetail = useStepDetail(stepId)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const { isModalVisible: isAddStepModalOpen } = useAddStepModal()
+  const modalTurn = useModalTurn()
   const { stepState } = stepDetail
   const step = stepState.status === 'ready' ? stepState.step : null
+  const journey = step?.journey
+
+  useHoldModalTurn(modalTurn, (isMenuOpen && step !== null) || isAddStepModalOpen)
 
   const handleStepGone = () => {
     // The browser's own back button may have left this screen in the meantime.
@@ -67,7 +76,13 @@ export const StepDetailScreen: React.FC<StepDetailScreenProps> = ({ stepId }) =>
           </View>
         )
       case 'ready':
-        return <StepDetailContent step={stepState.step} stepDetail={stepDetail} />
+        return (
+          <StepDetailContent
+            step={stepState.step}
+            stepDetail={stepDetail}
+            modalTurn={modalTurn}
+          />
+        )
     }
   }
 
@@ -76,14 +91,22 @@ export const StepDetailScreen: React.FC<StepDetailScreenProps> = ({ stepId }) =>
       {/* Android draws edge to edge, so there too the keyboard covers the screen without padding. */}
       <KeyboardAvoidingView behavior="padding" style={styles.keyboardArea}>
         <ScreenHeader
-          title={t('feed.stepDetail.title')}
+          title={journey?.title ?? t('feed.stepDetail.title')}
+          titleLink={
+            journey
+              ? {
+                  onPress: () => openJourney(journey.journeyId),
+                  accessibilityHint: t('common.cards.openJourneyHint'),
+                }
+              : undefined
+          }
           onBackPress={leaveStepDetail}
           rightContent={
             step && (
               <IconButton
                 iconName="ellipsis-vertical"
                 accessibilityLabel={t('feed.stepDetail.options')}
-                onPress={() => setIsMenuOpen(true)}
+                onPress={() => modalTurn.openInTurn(() => setIsMenuOpen(true))}
                 style={styles.moreButton}
                 testID={feedTestIds.stepDetail.moreButton}
               />

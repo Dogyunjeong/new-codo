@@ -3,12 +3,15 @@ import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/common/Toast'
 import { PostService } from '../../services/PostService'
+import { saveStepVisibility } from './saveStepVisibility'
 import { publishStepChange } from './stepChanges'
 import { toggleLikeReaction, toggleSaveReaction } from './stepReactions'
 
 export interface StepSaving {
   toggleStepLiked: (step: StepDetails) => Promise<void>
   toggleStepSaved: (step: StepDetails) => Promise<void>
+  /** The author's choice for this one step, in a public journey */
+  changeStepVisibility: (step: StepDetails, isPrivate: boolean) => Promise<void>
   /** Resolves to whether the step is gone. */
   deleteStep: (step: StepDetails) => Promise<boolean>
 }
@@ -40,6 +43,17 @@ export const useStepSaving = (): StepSaving => {
     [showToast, t],
   )
 
+  const changeStepVisibility = useCallback(
+    async (step: StepDetails, isPrivate: boolean) => {
+      try {
+        await saveStepVisibility(step, isPrivate)
+      } catch {
+        showToast({ message: t('feed.toasts.changeStepVisibilityFailed'), variant: 'error' })
+      }
+    },
+    [showToast, t],
+  )
+
   const deleteStep = useCallback(
     async (step: StepDetails) => {
       try {
@@ -56,7 +70,7 @@ export const useStepSaving = (): StepSaving => {
   )
 
   return useMemo(
-    () => ({ toggleStepLiked, toggleStepSaved, deleteStep }),
-    [toggleStepLiked, toggleStepSaved, deleteStep],
+    () => ({ toggleStepLiked, toggleStepSaved, changeStepVisibility, deleteStep }),
+    [toggleStepLiked, toggleStepSaved, changeStepVisibility, deleteStep],
   )
 }

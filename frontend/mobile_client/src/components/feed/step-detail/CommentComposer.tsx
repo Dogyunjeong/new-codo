@@ -43,6 +43,7 @@ export const CommentComposer: React.FC<CommentComposerProps> = ({ composer }) =>
         <TextField
           ref={inputRef}
           containerStyle={styles.field}
+          inputContainerStyle={styles.inputContainer}
           style={styles.input}
           value={text}
           onChangeText={setText}
@@ -62,7 +63,7 @@ export const CommentComposer: React.FC<CommentComposerProps> = ({ composer }) =>
           onPress={send}
           disabled={isTextEmpty}
           loading={isSending}
-          style={styles.sendButton}
+          style={[styles.sendButton, isTextEmpty && styles.disabledSendButton]}
           testID={feedTestIds.comments.sendButton}
         />
       </View>
@@ -70,8 +71,11 @@ export const CommentComposer: React.FC<CommentComposerProps> = ({ composer }) =>
   )
 }
 
-/** The height of a TextField with one line */
-const FIELD_HEIGHT = 48
+/** The height of the field with one line of text */
+const FIELD_HEIGHT = 44
+const FIELD_BORDER_WIDTH = 1
+const TEXT_LINE_HEIGHT = 22
+const AVATAR_SIZE = 32
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -87,20 +91,31 @@ const createStyles = (theme: Theme) =>
       gap: theme.spacing.sm,
       paddingLeft: theme.spacing.lg,
       paddingRight: theme.spacing.sm,
-      paddingVertical: theme.spacing.md,
+      paddingTop: theme.spacing.sm,
+      paddingBottom: theme.spacing.md,
     },
     avatar: {
-      marginTop: (FIELD_HEIGHT - 32) / 2,
+      marginTop: (FIELD_HEIGHT - AVATAR_SIZE) / 2,
     },
     field: {
       flex: 1,
     },
+    // Half the height makes a pill of one line and keeps the corners even as the field grows.
+    inputContainer: {
+      minHeight: FIELD_HEIGHT,
+      borderWidth: FIELD_BORDER_WIDTH,
+      borderRadius: FIELD_HEIGHT / 2,
+    },
     input: {
-      minHeight: FIELD_HEIGHT - 2,
+      minHeight: FIELD_HEIGHT - 2 * FIELD_BORDER_WIDTH,
       maxHeight: 120,
+      paddingVertical: (FIELD_HEIGHT - 2 * FIELD_BORDER_WIDTH - TEXT_LINE_HEIGHT) / 2,
     },
     sendButton: {
       minHeight: FIELD_HEIGHT,
       paddingHorizontal: theme.spacing.sm,
+    },
+    disabledSendButton: {
+      backgroundColor: 'transparent',
     },
   })

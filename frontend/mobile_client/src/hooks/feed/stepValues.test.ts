@@ -1,6 +1,6 @@
-import type { StepDetails } from '@base/shared-types'
+import type { StepDetails, StepStory } from '@base/shared-types'
 import { describe, expect, it } from 'vitest'
-import { withLike, withoutQuoteOf } from './stepValues'
+import { withLike, withoutQuote, withoutQuoteOf, withPrivacy } from './stepValues'
 
 const makeStep = (values: Partial<StepDetails>) => values as StepDetails
 
@@ -23,6 +23,42 @@ describe('withLike', () => {
     const step = makeStep({ isLikedByMe: true, likesCount: 0 })
 
     expect(withLike(step, false).likesCount).toBe(0)
+  })
+
+  it('keeps what a richer kind of step has', () => {
+    const story = { isLikedByMe: false, likesCount: 0, isLastStep: true } as StepStory
+    const likedStory: StepStory = withLike(story, true)
+
+    expect(likedStory).toEqual({ isLikedByMe: true, likesCount: 1, isLastStep: true })
+  })
+})
+
+describe('withPrivacy', () => {
+  it('changes only the choice for the step, not the one for its journey', () => {
+    const journey = { isPrivate: false } as StepDetails['journey']
+    const step = makeStep({ isPrivate: false, journey })
+
+    expect(withPrivacy(step, true)).toEqual({ isPrivate: true, journey })
+  })
+
+  it('returns the same step when the change arrives twice', () => {
+    const step = makeStep({ isPrivate: true })
+
+    expect(withPrivacy(step, true)).toBe(step)
+  })
+})
+
+describe('withoutQuote', () => {
+  it('takes away the quote', () => {
+    const quote = { authorUsername: 'mina' } as StepDetails['inspiredBy']
+
+    expect(withoutQuote(makeStep({ inspiredBy: quote })).inspiredBy).toBeNull()
+  })
+
+  it('returns the same step when it has no quote', () => {
+    const step = makeStep({ inspiredBy: null })
+
+    expect(withoutQuote(step)).toBe(step)
   })
 })
 

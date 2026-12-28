@@ -1,6 +1,7 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { BottomSheet } from '../common/BottomSheet'
+import { SheetClosedObserver } from '../common/SheetClosedObserver'
 import { StepVisibilityOptions } from './StepVisibilityOptions'
 import { stepVisibilityTestIds } from './stepVisibilityTestIds'
 
@@ -11,6 +12,8 @@ interface StepVisibilitySheetProps {
   onChangeIsPrivate: (isPrivate: boolean) => void
   /** Also called when an option is chosen */
   onClose: () => void
+  /** The sheet has really left the screen, so another modal can open */
+  onGone?: () => void
 }
 
 /** Only for a step in a public journey: in a private one there is nothing to choose. */
@@ -19,6 +22,7 @@ export const StepVisibilitySheet: React.FC<StepVisibilitySheetProps> = ({
   isPrivate,
   onChangeIsPrivate,
   onClose,
+  onGone,
 }) => {
   const { t } = useTranslation()
 
@@ -37,6 +41,7 @@ export const StepVisibilitySheet: React.FC<StepVisibilitySheetProps> = ({
       title={t('stepVisibility.question')}
       onClose={onClose}
     >
+      {onGone && <SheetClosedObserver onClosed={onGone} />}
       <StepVisibilityOptions isPrivate={isPrivate} onChoose={handleChoose} />
     </BottomSheet>
   )

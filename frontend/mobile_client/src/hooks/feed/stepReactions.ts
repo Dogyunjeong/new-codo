@@ -7,7 +7,7 @@ import { withLike } from './stepValues'
 interface StepReaction {
   isOn: (step: StepDetails) => boolean
   /** Must return the same step when it already is that way, because changes can arrive twice. */
-  withReaction: (step: StepDetails, isOn: boolean) => StepDetails
+  withReaction: <Step extends StepDetails>(step: Step, isOn: boolean) => Step
   save: (stepId: string, isOn: boolean) => Promise<void>
 }
 
@@ -72,7 +72,7 @@ const createReactionToggle = ({ isOn, withReaction, save }: StepReaction): Toggl
   }
 }
 
-const withSave = (step: StepDetails, isSavedByMe: boolean): StepDetails => {
+const withSave = <Step extends StepDetails>(step: Step, isSavedByMe: boolean): Step => {
   if (step.isSavedByMe === isSavedByMe) {
     return step
   }

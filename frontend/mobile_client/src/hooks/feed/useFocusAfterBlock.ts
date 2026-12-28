@@ -35,7 +35,7 @@ export const useFocusAfterBlock = (feed: HomeFeedState, menuStep: StepDetails | 
     stepViews.current.set(stepId, view)
   }, [])
 
-  const nextStep = menuStep ? findNearestStepOfOthers(feed.steps, menuStep) : undefined
+  const nextStep = menuStep ? findNearestStepOfOthers(feed.stories, menuStep) : undefined
 
   const moveFocusToNextStep = () => {
     const feedTab: FocusTarget = {

@@ -1,7 +1,8 @@
 import type { Locator, Page } from '@playwright/test';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
+import { common as commonTexts } from '../../../src/i18n/locales/en/common';
+import { home as homeTexts } from '../../../src/i18n/locales/en/home';
 import { signIn } from '../helpers/signIn';
 import type { TestPerson } from './support/feedData';
 import {
@@ -17,8 +18,11 @@ import { expect, test } from './support/feedTest';
 const getAuthorButton = (container: Locator, { displayName }: TestPerson): Locator =>
   container.getByRole('button', { name: new RegExp(`^${displayName}, `) });
 
-const getShownStepAuthor = (page: Page, author: TestPerson): Locator =>
-  getAuthorButton(page.getByTestId(feedTestIds.stepDetail.content), author);
+/** The author button of a step of your own, which calls you "You". */
+const getOwnAuthorButton = (page: Page): Locator =>
+  page
+    .getByTestId(feedTestIds.stepDetail.content)
+    .getByRole('button', { name: new RegExp(`^${commonTexts.stepLine.you}, `) });
 
 const expectProfileTabOpen = async (page: Page, { username }: TestPerson): Promise<void> => {
   await expect(page).toHaveURL(/\/profile$/);
@@ -38,7 +42,7 @@ test.describe('your own name in step detail', () => {
     await signIn(page, person);
     await openStepFromHome(page, ownStep);
 
-    await getShownStepAuthor(page, person).click();
+    await getOwnAuthorButton(page).click();
 
     await expectProfileTabOpen(page, person);
     await expect(page.getByTestId(testIds.feed.feedList)).toHaveCount(1);
@@ -53,7 +57,7 @@ test.describe('your own name in step detail', () => {
     await signIn(page, person);
     await openStep(page, ownStep);
 
-    await getShownStepAuthor(page, person).click();
+    await getOwnAuthorButton(page).click();
 
     await expectProfileTabOpen(page, person);
   });
@@ -95,7 +99,7 @@ test('the empty Following feed loads again after following someone', async ({ pa
   await signIn(page, newcomer);
   await openFollowingTab(page);
   await expect(page.getByTestId(feedTestIds.home.empty)).toContainText(
-    feedTexts.emptyFollowing.title,
+    homeTexts.emptyFollowing.title,
   );
 
   await page.getByTestId(`${feedTestIds.home.empty}-action-button`).click();

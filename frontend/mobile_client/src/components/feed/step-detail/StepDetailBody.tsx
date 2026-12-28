@@ -1,67 +1,68 @@
-import type { StepDetails } from '@base/shared-types'
+import type { StepOnLine } from '@base/shared-types'
 import React from 'react'
-import { StyleSheet, View } from 'react-native'
-import { Theme } from '../../../constants/theme'
-import { useStepActions } from '../../../hooks/feed/useStepActions'
-import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { StepContent } from '../../cards/StepContent'
-import { StepHashtags } from '../../cards/StepHashtags'
-import { StepInspiredBy } from '../../cards/StepInspiredBy'
-import { StepJourneyLine } from '../../cards/StepJourneyLine'
-import { StepKindBadges } from '../../cards/StepKindBadges'
-import { StepLink } from '../../cards/StepLink'
-import { StepPhotos } from '../../cards/StepPhotos'
-import { StepDetailActions } from './StepDetailActions'
-import { StepDetailAuthor } from './StepDetailAuthor'
+import { View } from 'react-native'
+import { useAuth } from '../../../contexts/AuthContext'
+import { getLinePosition } from '../../line'
+import { OtherPersonStepActions } from './OtherPersonStepActions'
+import { OwnStepCommentsRow } from './OwnStepCommentsRow'
+import { PeopleRelatedToStep } from './PeopleRelatedToStep'
+import { StepItself } from './StepItself'
+import { StepLineEndRow } from './StepLineEndRow'
+import { StepsBeforeThis } from './StepsBeforeThis'
+import { getExitToLineEnd, getStepLineEnd } from './stepLineEnd'
 
 interface StepDetailBodyProps {
-  step: StepDetails
+  step: StepOnLine
   onCommentPress: () => void
+  onRelatePress: () => void
+  onRelatedStepsPress: () => void
+  onNextStepPromptPress: () => void
 }
 
-export const StepDetailBody: React.FC<StepDetailBodyProps> = ({ step, onCommentPress }) => {
-  const styles = useThemedStyles(createStyles)
-  const { openAuthor, openJourney, openLink, openStep } = useStepActions()
-  const { journey, inspiredBy, linkUrl } = step
+/** The step on its author's line, between the steps before and after it. */
+export const StepDetailBody: React.FC<StepDetailBodyProps> = ({
+  step,
+  onCommentPress,
+  onRelatePress,
+  onRelatedStepsPress,
+  onNextStepPromptPress,
+}) => {
+  const { user } = useAuth()
+  const isOwnStep = step.author.userId === user?.userId
+  const lineEnd = getStepLineEnd(step, isOwnStep)
+  const exitToLineEnd = getExitToLineEnd(lineEnd, step.moment)
+  const hasRelatedPeople = step.outcome.people.length > 0
+  // The related people stand between the actions and the end of the line.
+  const exitFromActions = hasRelatedPeople ? getLinePosition(step.moment) : exitToLineEnd
 
   return (
     <View>
-      <View style={styles.step}>
-        <StepDetailAuthor step={step} onPress={() => openAuthor(step.author.userId)} />
-        {/* The moment is named in the author's line, so only a milestone needs a badge. */}
-        {step.isMilestone && <StepKindBadges stepKinds={['breakthrough']} />}
-        <StepContent content={step.content} />
-        <StepPhotos photoUrls={step.photoUrls} />
-        {!!linkUrl && <StepLink linkUrl={linkUrl} onPress={() => openLink(linkUrl)} />}
-        <StepHashtags hashtags={step.hashtags} />
-        {journey && (
-          <StepJourneyLine journey={journey} onPress={() => openJourney(journey.journeyId)} />
-        )}
-      </View>
-
-      <StepDetailActions step={step} onCommentPress={onCommentPress} />
-
-      {inspiredBy && (
-        <View style={styles.inspiredBy}>
-          <StepInspiredBy inspiredBy={inspiredBy} onPress={() => openStep(inspiredBy.stepId)} />
-        </View>
+      <StepsBeforeThis step={step} />
+      <StepItself step={step} isOwnStep={isOwnStep} />
+      {isOwnStep && (
+        <OwnStepCommentsRow step={step} leaves={exitFromActions} onPress={onCommentPress} />
       )}
+      {!isOwnStep && (
+        <OtherPersonStepActions
+          step={step}
+          leaves={exitFromActions}
+          onCommentPress={onCommentPress}
+          onRelatePress={onRelatePress}
+        />
+      )}
+      {hasRelatedPeople && (
+        <PeopleRelatedToStep
+          step={step}
+          isOwnStep={isOwnStep}
+          leaves={exitToLineEnd}
+          onRelatedStepsPress={onRelatedStepsPress}
+        />
+      )}
+      <StepLineEndRow
+        step={step}
+        lineEnd={lineEnd}
+        onNextStepPromptPress={onNextStepPromptPress}
+      />
     </View>
   )
 }
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    // The gap must be `md`: the text and the journey line reach that far into it.
-    step: {
-      gap: theme.spacing.md,
-      paddingHorizontal: theme.spacing.lg,
-      paddingTop: theme.spacing.sm,
-      paddingBottom: theme.spacing.lg,
-    },
-    inspiredBy: {
-      paddingHorizontal: theme.spacing.lg,
-      paddingTop: theme.spacing.xs,
-      paddingBottom: theme.spacing.xl,
-    },
-  })

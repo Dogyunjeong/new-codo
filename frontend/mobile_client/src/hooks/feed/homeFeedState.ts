@@ -1,69 +1,60 @@
-import type { StepDetails, StepPage } from '@base/shared-types'
+import type { StepStory, StepStoryPage } from '@base/shared-types'
 import type { HomeFeedId } from './homeFeeds'
-import type { StepChange } from './stepChanges'
-import { withoutQuoteOf } from './stepValues'
 
 export interface HomeFeedState {
   feedId: HomeFeedId
   /** Whether the first page is there */
   status: 'loading' | 'failed' | 'loaded'
-  steps: StepDetails[]
+  /** One for each journey, and none of the reader's own */
+  stories: StepStory[]
   /** Null when there is nothing more to load */
   nextCursor: string | null
   isRefreshing: boolean
-  nextPageStatus: 'idle' | 'loading' | 'failed'
+  /**
+   * Only an idle next page loads by itself. A paused one reached the page limit without finding a
+   * story, and waits for the reader as a failed one does.
+   */
+  nextPageStatus: 'idle' | 'loading' | 'paused' | 'failed'
 }
 
 export const createLoadingFeed = (feedId: HomeFeedId): HomeFeedState => ({
   feedId,
   status: 'loading',
-  steps: [],
+  stories: [],
   nextCursor: null,
   isRefreshing: false,
   nextPageStatus: 'idle',
 })
 
-export const isFeedEmpty = (feed: HomeFeedState): boolean =>
-  feed.status === 'loaded' && feed.steps.length === 0 && feed.nextCursor === null
+export const isFeedEmpty = ({ status, stories, nextCursor }: HomeFeedState): boolean =>
+  status === 'loaded' && stories.length === 0 && nextCursor === null
 
-export const withFirstPage = (feed: HomeFeedState, page: StepPage): HomeFeedState => ({
+/**
+ * A page without stories that is not the last one reached the page limit. Loading by itself from
+ * there would undo the limit, so the reader decides whether to go on.
+ */
+const getNextPageStatus = ({
+  stories,
+  nextCursor,
+}: StepStoryPage): HomeFeedState['nextPageStatus'] => {
+  if (stories.length === 0 && nextCursor) {
+    return 'paused'
+  }
+
+  return 'idle'
+}
+
+export const withFirstPage = (feed: HomeFeedState, page: StepStoryPage): HomeFeedState => ({
   ...createLoadingFeed(feed.feedId),
   status: 'loaded',
-  steps: page.steps,
+  stories: page.stories,
   nextCursor: page.nextCursor,
+  nextPageStatus: getNextPageStatus(page),
 })
 
-export const withNextPage = (feed: HomeFeedState, page: StepPage): HomeFeedState => {
-  const shownStepIds = new Set(feed.steps.map((step) => step.id))
-  const newSteps = page.steps.filter((step) => !shownStepIds.has(step.id))
-
-  return {
-    ...feed,
-    steps: [...feed.steps, ...newSteps],
-    nextCursor: page.nextCursor,
-    nextPageStatus: 'idle',
-  }
-}
-
-/** Takes away the person's steps, and the quotes of them in other steps. */
-const withoutPerson = (steps: StepDetails[], userId: string, username: string): StepDetails[] =>
-  steps
-    .filter((step) => step.author.userId !== userId)
-    .map((step) => withoutQuoteOf(step, username))
-
-export const applyStepChange = (steps: StepDetails[], change: StepChange): StepDetails[] => {
-  switch (change.type) {
-    case 'deleted':
-      return steps.filter((step) => step.id !== change.stepId)
-    case 'authorBlocked':
-      return withoutPerson(steps, change.userId, change.username)
-    case 'updated':
-      return steps.map((step) => {
-        if (step.id !== change.stepId) {
-          return step
-        }
-
-        return change.applyChange(step)
-      })
-  }
-}
+export const withNextPage = (feed: HomeFeedState, page: StepStoryPage): HomeFeedState => ({
+  ...feed,
+  stories: [...feed.stories, ...page.stories],
+  nextCursor: page.nextCursor,
+  nextPageStatus: getNextPageStatus(page),
+})
