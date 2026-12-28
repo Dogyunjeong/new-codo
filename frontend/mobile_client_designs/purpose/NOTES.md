@@ -49,7 +49,7 @@ Growth rings, a library of books and a map of chains were considered too. They h
 
 Settings, edit profile, sign-in, report and block stay as they are in `../rebuild/`. Search is not drawn here but would change too: today's data finds only the beginning of a title or an exact hashtag, so "burnout" does not find From Burnout to Balance.
 
-**What went away:** category filters on Home (they are in Discover), the Related tab on Profile (each step shows what it came from), People to Follow in Discover, cover photos on journeys, and the number of likes on other people's steps.
+**What went away:** category filters on Home (they are in Discover), the Related tab on Profile (each step shows what it came from), People to Follow in Discover, and cover photos on journeys.
 
 ## Decisions
 
@@ -62,13 +62,13 @@ The owner decided on December 28, 2026:
 | "I'm With You" instead of a like? | Yes; the saved data stays the same |
 | Drop Active / Ongoing? | No, both stay, with today's 14-day rule. A journey without steps shows none, as today |
 | Can a single step be private? | Yes, also inside a public journey |
+| "Turning point" or "Milestone"? | Milestone, the app's word today |
+| Who sees how many people are with an author? | Everyone, as likes today |
 
 Still open:
 
 | Question | My pick, as drawn | Otherwise |
 |---|---|---|
-| Hide like counts? | Only the author sees the number on their own step | Show them everywhere, as today |
-| "Turning point" or "Milestone"? | Turning point: a hard day can change your direction too, and "milestone" sounds like an achievement | Keep Milestone, the app's word today |
 | Who picks the Hero Journeys in Discover? Needed only later | The newest ones first, no picking | You choose them by hand |
 
 ## What the five screens need
@@ -100,8 +100,8 @@ All sizes are in points and come from the mockups. The line is decoration: scree
 ### Other components
 | Component | Status | What is needed | Used on |
 |---|---|---|---|
-| `step-line/WithYouButton` | Being built | At least 44 high, heart 18, filled when on, no number. The cards in Profile and Discover (`StepReactionCounts`) still show the number to everyone. **Still open; one switch**: `WithYouPeople` and `StepReactionCounts` are the only two places that show it | Home, Step |
-| Who is with the author | Being built (`WithYouPeople`) | Faces and one line of words. Own step: names and number. Others' step: names, no number | Journey, Step |
+| `step-line/WithYouButton` | Being built | At least 44 high, heart 18, filled when on. **On Home the number stands behind the words** ("I'm With You 243", `secondaryText`), because no line of names is there; on Step it does not, the line above says it. No number at 0. The cards in Profile and Discover (`StepReactionCounts`) keep showing it | Home, Step |
+| Who is with the author | Being built (`WithYouPeople`) | Faces and one line of words. One name and the number, for everyone: "Priya and 86 others are with you", "Priya and 175 others are with Emma", "You and 127 others are with Taylor". On someone else's Journey only the number: "176 people are with Emma" (`likedBy` is empty there). Switch: `canReadWithYouCount.ts` | Journey, Step |
 | `StackedAvatars` | Being built | Up to 3 faces of 24, overlapping by 8, 2 ground ring outside the face. `Avatar`'s own border is drawn inside it (`M/components/common/Avatar.tsx:21-26` has the sizes) | Home, Journey, Step, My Journeys |
 | Who related | Being built (`RelatedPeopleRow`), list of several new | One person: open their step. Several: a `BottomSheet` with one row per step | All but Next Step |
 | `StepLineActions` (Relate, I'm With You, comments, save) | Being built | Relate: outline, 44 high on Home. Full width, 48 on Step: primary, but outline when the step is a Down Moment | Home, Step |
@@ -122,7 +122,7 @@ Being built in `common.stepLine`, `stepVisibility` and `stepDate`: gaps, "What h
 - **Next Step**: titles "Next Step" and "First Step" (today "New Journey Step", `M/i18n/locales/en/create.ts:2`), "Where are you starting from?", "What did you do with it?", "What happened for you?" after a Down Moment, "The rest is optional.", "Hard days belong here too.", "Save" instead of "Share" when only you can see it, "Couldn't share your step. Your words are still here."
 - **My Journeys** instead of "My Journey" (`common.ts:16`, `myJourneys.ts:2`).
 - **Journey**: "Only you can see this journey", "7 more steps over 12 days", "Where does this journey belong?" with "Not Now". **Step**: "This is where Emma is now."
-- **Milestone or Turning point**: still open, and only a change of text (`common.stepLine.meta.milestone`, `create.ts`, the card badge). Until the owner decides, the app's word, Milestone.
+- **Milestone** keeps its name everywhere.
 
 ## Data
 Written against the types and calls the data layer team is building (`T/steps/StepLine.type.mts`, `StepDetails.type.mts`, `T/journeys/OwnJourney.type.mts`, `M/services/`). All uncommitted and still changing.
@@ -150,7 +150,7 @@ Written against the types and calls the data layer team is building (`T/steps/St
 | Home | One journey per page only, as their comment says. Today's list compares step ids (`M/hooks/feed/homeFeedState.ts:36-46`) | Compare journey ids too, in the screen |
 | Home | For You also holds your own steps, so your journey can appear twice | Leave them out in the screen, and load on when a page holds nothing else (as `M/hooks/discover/loadDiscoverContent.ts` does) |
 | Home | Null from `getOwnLastStep` does not tell "no journey" from "journey without steps" | Ask `getJourneySummaries` only then |
-| Journey | `likedBy` is filled only for the owner; the type does not say so. Visitors get an empty list | Fine as drawn: show no row to visitors. Say it in the type |
+| Journey | `likedBy` is filled only for the owner; the type does not say so. Visitors get an empty list | Visitors read only the number, from `likesCount`: "176 people are with Emma" |
 | My Journeys | `latestAnswer.ownStep` can be older than the 12 steps on the line, and `JourneyTrace` draws its curve only from the first dot | Draw the curve only when it is that first step; otherwise just the words |
 | My Journeys | `latestAnswer` needs `inspiredBy.authorId`, which old quotes lack, so old answers show on Step but not here | Accept, or fill it in with the backfill |
 | My Journeys | Nothing stores when you last looked, and `JourneyTrace` gives no position for the length of a long break | Show the latest answer whenever it came, and leave the length out at first. The mockup's width for it is drawn by hand, so its rule is uncertain |
