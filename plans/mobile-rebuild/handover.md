@@ -18,11 +18,11 @@ deployed. Appearance and Remove Photo are not built.
 
 ## What to do next
 
-1. Build the approved "open line" design for Home, Next Step, Journey, Step and My Journeys. The shared
-   pieces and the data are ready: start with `plans/mobile-rebuild/open-line.md`. Until all five screens
-   are built, check merges with typecheck, lint, builds, unit tests and Firestore tests only. The user
-   decided on 2026-12-28 that the full browser run waits for the new design.
-   Merged so far: Next Step (`7f24fac`), Journey and My Journeys (`03fdb82`). Home and Step are next.
+1. Finish the two open points under "Private steps" below. The five open line screens are built and merged:
+   Next Step (`7f24fac`), Journey and My Journeys (`03fdb82`), Home and Step (`9df96ec`). Guide:
+   `plans/mobile-rebuild/open-line.md`. So far they were checked with typecheck, lint, builds, unit tests and
+   Firestore tests only. The user decided on 2026-12-28 that the full browser run waits for the new
+   design, so it is due once those points are in.
 2. Run the tests that are still owed, listed below.
 3. Finish part 10 and open a draft pull request.
 4. Check the app on a phone, then go live. Both lists are below.
@@ -64,6 +64,9 @@ deployed. Appearance and Remove Photo are not built.
 - [ ] The specs changed with the new Next Step screen: `create/draft.spec.ts`, `failedShare.spec.ts`,
       `shareStep.spec.ts`, `inspiration.spec.ts` and `feed/newStep.spec.ts`.
 - [ ] `journey/myJourneys.spec.ts` (adapted) and `journey/journeyPrivacy.spec.ts` (new).
+- [ ] The specs in `e2e_test/web/feed`, changed with the new Home and Step.
+- [ ] The phone tests: `e2e_test/detox/02-feed/feed-navigation.test.js` and `helpers/testIds.js` still look for
+      `storyBar` and `addStepButton`, which are gone.
 - [ ] New browser tests for the open line: private steps, "When did it happen?", the related steps sheet.
 
 Web sign-in works, so browser tests of every part can sign in.
@@ -232,4 +235,6 @@ Paths without a test:
 - `Toast` has no action button, so toasts offer no "Try Again" as `SPECS.md` asks.
 - When several test runs share one Mac, start `web:emulator` once first. Otherwise the run that
   started the server stops it for the others.
+- After a step was made private, screens that are already open keep showing it as a quote in other steps until
+  they load again. Counts of related people and comments can also be off until then.
 - Open fixes, limits of the security rules and the live deploy order are in `data-layer.md`.
