@@ -7,10 +7,13 @@ import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { CardPressable } from '../cards/CardPressable'
 import { getShortName } from './peopleNames'
+import { getWithYouTextOnOtherStep } from './withYouText'
 
 interface WithYouButtonProps {
   authorName: string
   isPressed: boolean
+  /** Everyone who is with the author, for where no `WithYouPeople` says it. Not shown at 0. */
+  count?: number
   onPress: () => void
   style?: StyleProp<ViewStyle>
   testID?: string
@@ -23,6 +26,7 @@ export const WITH_YOU_BUTTON_SIDE_SPACE = 8
 export const WithYouButton: React.FC<WithYouButtonProps> = ({
   authorName,
   isPressed,
+  count = 0,
   onPress,
   style,
   testID,
@@ -31,21 +35,24 @@ export const WithYouButton: React.FC<WithYouButtonProps> = ({
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
   const name = getShortName(authorName)
+  const labelParts = [
+    name
+      ? t('common.stepLine.withYou.buttonLabel', { name })
+      : t('common.stepLine.withYou.buttonLabelWithoutName'),
+    getWithYouTextOnOtherStep({ people: [], totalCount: count, authorName }, t),
+  ]
 
   return (
     <CardPressable
       style={[styles.button, style]}
       onPress={onPress}
-      accessibilityLabel={
-        name
-          ? t('common.stepLine.withYou.buttonLabel', { name })
-          : t('common.stepLine.withYou.buttonLabelWithoutName')
-      }
+      accessibilityLabel={labelParts.filter(Boolean).join('. ')}
       isSelected={isPressed}
       testID={testID}
     >
       <FontAwesome6 name="heart" size={18} color={theme.colors.primaryText} solid={isPressed} />
       <Text style={styles.text}>{t('common.stepLine.withYou.button')}</Text>
+      {count > 0 && <Text style={styles.count}>{count}</Text>}
     </CardPressable>
   )
 }
@@ -62,5 +69,9 @@ const createStyles = (theme: Theme) =>
     text: {
       ...theme.typography.body,
       color: theme.colors.primaryText,
+    },
+    count: {
+      ...theme.typography.body,
+      color: theme.colors.secondaryText,
     },
   })

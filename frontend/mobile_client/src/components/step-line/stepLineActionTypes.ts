@@ -9,6 +9,8 @@ export interface StepLineActionsProps {
   leaves?: LineExit
   isWithYou: boolean
   onWithYouPress?: () => void
+  /** Everyone who is with the author. Only shown in one row: elsewhere `WithYouPeople` says it. */
+  withYouCount?: number
   /** Only read aloud */
   commentsCount?: number
   onCommentPress?: () => void

@@ -15,6 +15,7 @@ export const StepActionsInOneRow: React.FC<StepLineActionsProps> = ({
   moment,
   isWithYou,
   onWithYouPress,
+  withYouCount,
   onRelatePress,
   leaves,
   testIDs,
@@ -45,6 +46,7 @@ export const StepActionsInOneRow: React.FC<StepLineActionsProps> = ({
           <WithYouButton
             authorName={authorName}
             isPressed={isWithYou}
+            count={withYouCount}
             onPress={onWithYouPress}
             testID={testIDs?.withYou}
           />
