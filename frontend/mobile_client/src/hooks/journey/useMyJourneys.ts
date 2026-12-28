@@ -93,9 +93,14 @@ export const useMyJourneys = (): MyJourneysState => {
   }, [cancelLoad, createdStepsCount, isFocused, load])
 
   const refresh = useCallback(() => {
+    // Nothing loads without a reader, so the spinner would never stop.
+    if (!userId) {
+      return
+    }
+
     setIsRefreshing(true)
     load()
-  }, [load])
+  }, [load, userId])
 
   return { journeys, hasLoadFailed, isRefreshing, refresh, retry: load }
 }
