@@ -5,6 +5,7 @@ import React, { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlatList, ListRenderItem, RefreshControl, StyleSheet, View } from 'react-native'
 import { getCardListBackgroundColor } from '../../src/components/cards/cardColors'
+import { renderPullToRefreshScroll } from '../../src/components/common/renderPullToRefreshScroll'
 import { ScreenFrame } from '../../src/components/common/ScreenFrame'
 import { HomeFeedFooter } from '../../src/components/feed/HomeFeedFooter'
 import { HomeFeedPlaceholder } from '../../src/components/feed/HomeFeedPlaceholder'
@@ -118,6 +119,7 @@ export default function HomeScreen() {
         ListFooterComponent={
           <HomeFeedFooter nextPageStatus={feed.nextPageStatus} onLoadMore={loadNextPage} />
         }
+        renderScrollComponent={renderPullToRefreshScroll}
         refreshControl={
           <RefreshControl
             testID={testIds.feed.refreshControl}

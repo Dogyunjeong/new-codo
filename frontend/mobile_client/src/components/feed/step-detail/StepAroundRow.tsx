@@ -8,6 +8,7 @@ import { useTheme } from '../../../hooks/useTheme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { CardPressable } from '../../cards/CardPressable'
 import { isStepSeenOnlyByAuthor } from '../../cards/isStepSeenOnlyByAuthor'
+import { ShortenedText } from '../../common/ShortenedText'
 import { getStepShortText } from '../../step-line/getStepShortText'
 import { formatDayThisYear } from '../../step-line/stepTimes'
 import { PrivateStepMark } from '../../step-visibility'
@@ -50,9 +51,9 @@ export const StepAroundRow: React.FC<StepAroundRowProps> = ({
           <Text style={styles.place}>{placeAndDay}</Text>
           {isOnlyForAuthor && <PrivateStepMark />}
         </View>
-        <Text style={styles.text} numberOfLines={1}>
+        <ShortenedText style={styles.text} maxLines={1}>
           {text}
-        </Text>
+        </ShortenedText>
       </View>
       <FontAwesome6 name="chevron-right" size={12} color={theme.colors.secondaryText} solid />
     </CardPressable>

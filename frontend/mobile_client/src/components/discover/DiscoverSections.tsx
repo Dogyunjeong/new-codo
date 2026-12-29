@@ -7,6 +7,7 @@ import { useBlockedUserIds } from '../../hooks/discover/useBlockedUserIds'
 import { useCategorySteps } from '../../hooks/discover/useCategorySteps'
 import { useOpenDiscoverItem } from '../../hooks/discover/useOpenDiscoverItem'
 import { withoutBlockedPeople } from '../../hooks/discover/withoutBlockedPeople'
+import { renderPullToRefreshScroll } from '../common/renderPullToRefreshScroll'
 import { DiscoverEmptyState } from './DiscoverEmptyState'
 import { DiscoverSectionTitle } from './DiscoverSectionTitle'
 import { discoverTestIds } from './discoverTestIds'
@@ -78,6 +79,7 @@ export const DiscoverSections: React.FC<DiscoverSectionsProps> = ({
       ListEmptyComponent={isEverythingHidden ? <DiscoverEmptyState category={category} /> : null}
       ListFooterComponent={<MoreStepsFooter status={moreStepsStatus} onRetry={retryLoadingMore} />}
       onEndReached={loadMoreAtListEnd}
+      renderScrollComponent={renderPullToRefreshScroll}
       refreshControl={refreshControl}
     />
   )

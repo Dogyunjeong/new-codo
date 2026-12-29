@@ -4,6 +4,7 @@ import { FlatList, RefreshControl, StyleProp, StyleSheet, ViewStyle } from 'reac
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { renderPullToRefreshScroll } from '../common/renderPullToRefreshScroll'
 
 interface PeopleListProps {
   people: UserSummary[]
@@ -41,6 +42,7 @@ export const PeopleList: React.FC<PeopleListProps> = ({
       renderItem={({ item: person }) => renderPerson(person)}
       ListHeaderComponent={listHeader}
       ListEmptyComponent={emptyNotice}
+      renderScrollComponent={renderPullToRefreshScroll}
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}

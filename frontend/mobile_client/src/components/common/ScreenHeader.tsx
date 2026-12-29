@@ -1,6 +1,7 @@
 import React, { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
+import { MAX_TEXT_GROWTH_IN_BARS } from '../../constants/textGrowth'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { IconButton } from './IconButton'
@@ -28,7 +29,7 @@ export const ScreenHeader: React.FC<ScreenHeaderProps> = ({
   testID = 'screen-header',
 }) => {
   const { t } = useTranslation()
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createStyles, MAX_TEXT_GROWTH_IN_BARS)
 
   return (
     <View testID={testID} style={styles.header}>

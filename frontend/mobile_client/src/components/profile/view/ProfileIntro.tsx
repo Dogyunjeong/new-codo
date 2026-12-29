@@ -4,8 +4,10 @@ import { StyleSheet, Text, View } from 'react-native'
 import type { UserProfile } from '@base/shared-types'
 import { testIds } from '../../../constants/testIds'
 import { Theme } from '../../../constants/theme'
+import { useTextBesideOthersStyle } from '../../../hooks/useTextBesideOthersStyle'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { Avatar } from '../../common'
+import { ShortenedText } from '../../common/ShortenedText'
 import { ProfileStats } from './ProfileStats'
 import { ProfileTags } from './ProfileTags'
 import { profileViewTestIds } from './profileViewTestIds'
@@ -20,6 +22,9 @@ interface ProfileIntroProps {
   onFollowListPress: (tab: 'following' | 'followers') => void
 }
 
+/** With less room than this beside the picture and the buttons, the buttons take their own line. */
+const NAMES_MIN_WIDTH = 100
+
 export const ProfileIntro: React.FC<ProfileIntroProps> = ({
   profile,
   visibleStepsCount,
@@ -29,6 +34,7 @@ export const ProfileIntro: React.FC<ProfileIntroProps> = ({
 }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
+  const namesBesideActions = useTextBesideOthersStyle(NAMES_MIN_WIDTH)
 
   return (
     <View style={styles.intro} testID={testIds.profile.header}>
@@ -39,18 +45,18 @@ export const ProfileIntro: React.FC<ProfileIntroProps> = ({
           name={profile.displayName}
           testID={testIds.profile.avatar}
         />
-        <View style={styles.names}>
-          <Text
+        <View style={namesBesideActions}>
+          <ShortenedText
             accessibilityRole="header"
             style={styles.displayName}
-            numberOfLines={2}
+            maxLines={2}
             testID={profileViewTestIds.displayName}
           >
             {profile.displayName}
-          </Text>
-          <Text style={styles.username} numberOfLines={1} testID={testIds.profile.username}>
+          </ShortenedText>
+          <ShortenedText style={styles.username} maxLines={1} testID={testIds.profile.username}>
             {t('profile.view.username', { username: profile.username })}
-          </Text>
+          </ShortenedText>
         </View>
         {actions}
       </View>
@@ -83,11 +89,9 @@ const createStyles = (theme: Theme) =>
     },
     identity: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       gap: theme.spacing.lg,
-    },
-    names: {
-      flex: 1,
     },
     displayName: {
       ...theme.typography.question,

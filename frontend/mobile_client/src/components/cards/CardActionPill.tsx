@@ -47,11 +47,11 @@ export const CardActionPill: React.FC<CardActionPillProps> = ({
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     pressArea: {
-      height: 44,
+      minHeight: 44,
       justifyContent: 'center',
     },
     pill: {
-      height: 24,
+      minHeight: 24,
       flexDirection: 'row',
       alignItems: 'center',
       gap: theme.spacing.xs,

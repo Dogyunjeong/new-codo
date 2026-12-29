@@ -14,6 +14,7 @@ import { useJustAddedStep } from '../../../../hooks/journey/detail/useJustAddedS
 import { useTheme } from '../../../../hooks/useTheme'
 import { useThemedStyles } from '../../../../hooks/useThemedStyles'
 import { getCardListBackgroundColor } from '../../../cards/cardColors'
+import { renderPullToRefreshScroll } from '../../../common/renderPullToRefreshScroll'
 import { getFirstName } from '../../../feed/personNames'
 import { RelatedStepsSheet } from '../../../related-steps'
 import { buildJourneyStepRows } from './buildJourneyStepRows'
@@ -147,6 +148,7 @@ export const JourneySteps: React.FC<JourneyStepsProps> = ({
         ListFooterComponent={renderBelowSteps()}
         onScrollToIndexFailed={handleScrollToIndexFailed}
         showsVerticalScrollIndicator={false}
+        renderScrollComponent={renderPullToRefreshScroll}
         refreshControl={
           <RefreshControl
             refreshing={controller.isRefreshing}

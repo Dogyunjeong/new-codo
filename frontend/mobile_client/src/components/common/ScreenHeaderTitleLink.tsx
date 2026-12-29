@@ -1,5 +1,6 @@
 import React from 'react'
 import { AccessibilityRole, Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import { MAX_TEXT_GROWTH_IN_BARS } from '../../constants/textGrowth'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Avatar } from './Avatar'
@@ -29,7 +30,7 @@ export const ScreenHeaderTitleLink: React.FC<ScreenHeaderTitleLinkProps> = ({
   avatar,
   testID,
 }) => {
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createStyles, MAX_TEXT_GROWTH_IN_BARS)
 
   return (
     <View accessibilityRole="header" style={styles.header}>

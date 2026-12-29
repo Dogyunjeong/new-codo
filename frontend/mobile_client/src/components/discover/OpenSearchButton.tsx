@@ -2,6 +2,7 @@ import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text } from 'react-native'
+import { MAX_TEXT_GROWTH_IN_BARS } from '../../constants/textGrowth'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
@@ -16,7 +17,7 @@ interface OpenSearchButtonProps {
 export const OpenSearchButton: React.FC<OpenSearchButtonProps> = ({ onPress }) => {
   const { t } = useTranslation()
   const theme = useTheme()
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createStyles, MAX_TEXT_GROWTH_IN_BARS)
   const label = t('discover.searchBar')
 
   return (

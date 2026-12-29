@@ -16,6 +16,9 @@ interface CalendarDayOptionProps extends Pick<ViewProps, 'tabIndex'> {
 
 export const CALENDAR_DAY_HEIGHT = 44
 
+/** The circle keeps its size, so very large text must still fit in it. */
+const MAX_TEXT_GROWTH_IN_CIRCLE = 1.5
+
 /** One day of the calendar, as a radio button. */
 export const CalendarDayOption: React.FC<CalendarDayOptionProps> = ({
   day,
@@ -25,7 +28,7 @@ export const CalendarDayOption: React.FC<CalendarDayOptionProps> = ({
   tabIndex,
 }) => {
   const { t, i18n } = useTranslation()
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createStyles, MAX_TEXT_GROWTH_IN_CIRCLE)
   const fullDay = formatFullDay(day, i18n.language)
 
   return (
@@ -45,13 +48,7 @@ export const CalendarDayOption: React.FC<CalendarDayOptionProps> = ({
           isSelected && styles.selectedCircle,
         ]}
       >
-        {/* The circle keeps its size, so very large text must still fit in it. */}
-        <Text
-          maxFontSizeMultiplier={1.5}
-          style={[styles.dayOfMonth, isSelected && styles.selectedDayOfMonth]}
-        >
-          {day.dayOfMonth}
-        </Text>
+        <Text style={[styles.dayOfMonth, isSelected && styles.selectedDayOfMonth]}>{day.dayOfMonth}</Text>
       </View>
     </Pressable>
   )

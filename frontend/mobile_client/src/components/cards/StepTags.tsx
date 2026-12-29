@@ -5,7 +5,6 @@ import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Pill } from '../common/Pill'
-import { PrivateStepMark } from '../step-visibility/PrivateStepMark'
 import { getStepMarkLabels } from './getStepMarkLabels'
 import { HashtagPill } from './HashtagPill'
 import { isStepSeenOnlyByAuthor } from './isStepSeenOnlyByAuthor'
@@ -28,7 +27,7 @@ export const StepTags: React.FC<StepTagsProps> = ({ step, onHashtagPress }) => {
 
   return (
     <View style={styles.tags}>
-      {isPrivate && <PrivateStepMark />}
+      {isPrivate && <Pill iconName="lock" label={t('stepVisibility.onlyYouMark')} />}
       {markLabels.map((markLabel) => (
         <Pill key={markLabel} label={markLabel} />
       ))}

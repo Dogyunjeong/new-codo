@@ -77,7 +77,7 @@ const createStyles = (theme: Theme) =>
     },
     count: {
       minWidth: 48,
-      height: 44,
+      minHeight: 44,
       flexDirection: 'row',
       alignItems: 'center',
       gap: theme.spacing.xs,

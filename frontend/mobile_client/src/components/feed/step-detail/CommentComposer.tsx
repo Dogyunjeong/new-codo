@@ -2,6 +2,7 @@ import { STEP_CONTENT_MAX_LENGTH } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Platform, StyleSheet, View } from 'react-native'
+import { MAX_TEXT_GROWTH_IN_BARS } from '../../../constants/textGrowth'
 import { Theme } from '../../../constants/theme'
 import { useAuth } from '../../../contexts/AuthContext'
 import type { CommentComposerControls } from '../../../hooks/feed/step-detail/useCommentComposer'
@@ -24,7 +25,7 @@ const isSentWithEnterKey = Platform.OS === 'web'
 
 export const CommentComposer: React.FC<CommentComposerProps> = ({ composer }) => {
   const { t } = useTranslation()
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createStyles, MAX_TEXT_GROWTH_IN_BARS)
   const { user } = useAuth()
   const { inputRef, text, setText, replyTarget, cancelReply, isTextEmpty, isSending, send } =
     composer
@@ -60,6 +61,7 @@ export const CommentComposer: React.FC<CommentComposerProps> = ({ composer }) =>
         <Button
           variant="ghost"
           title={t('feed.comments.send')}
+          maxTextGrowth={MAX_TEXT_GROWTH_IN_BARS}
           onPress={send}
           disabled={isTextEmpty}
           loading={isSending}
@@ -107,6 +109,8 @@ const createStyles = (theme: Theme) =>
       borderRadius: FIELD_HEIGHT / 2,
     },
     input: {
+      fontSize: 16,
+      lineHeight: TEXT_LINE_HEIGHT,
       minHeight: FIELD_HEIGHT - 2 * FIELD_BORDER_WIDTH,
       maxHeight: 120,
       paddingVertical: (FIELD_HEIGHT - 2 * FIELD_BORDER_WIDTH - TEXT_LINE_HEIGHT) / 2,

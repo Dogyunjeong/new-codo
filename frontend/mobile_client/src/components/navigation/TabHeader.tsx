@@ -1,5 +1,6 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { MAX_TEXT_GROWTH_IN_BARS } from '../../constants/textGrowth'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 
@@ -7,9 +8,9 @@ interface TabHeaderProps {
   title: string
 }
 
-/** The bold title on top of the Home and Discover tabs. */
+/** The title on top of the Home and Discover tabs. */
 export const TabHeader: React.FC<TabHeaderProps> = ({ title }) => {
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createStyles, MAX_TEXT_GROWTH_IN_BARS)
 
   return (
     <View style={styles.header}>
@@ -31,7 +32,7 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors.background,
     },
     title: {
-      ...theme.typography.logo,
+      ...theme.typography.tabScreenTitle,
       color: theme.colors.primaryText,
     },
   })

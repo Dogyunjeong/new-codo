@@ -1,11 +1,12 @@
 import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { IconButton } from '../common/IconButton'
+import { ShortenedText } from '../common/ShortenedText'
 import { createTestIds } from './createTestIds'
 
 interface StepLinkRowProps {
@@ -22,9 +23,9 @@ export const StepLinkRow: React.FC<StepLinkRowProps> = ({ linkUrl, onRemove, isD
   return (
     <View testID={createTestIds.linkRow} style={styles.row}>
       <FontAwesome6 name="link" size={14} color={theme.colors.primaryText} solid />
-      <Text style={styles.address} numberOfLines={1}>
+      <ShortenedText style={styles.address} maxLines={1}>
         {linkUrl.replace(/^https?:\/\//, '')}
-      </Text>
+      </ShortenedText>
       <IconButton
         testID={createTestIds.removeLinkButton}
         iconName="xmark"

@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useTheme } from '../../../hooks/useTheme'
+import { useTextBesideOthersStyle } from '../../../hooks/useTextBesideOthersStyle'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { PostCard } from '../../cards/PostCard'
 import { JourneyActivityBadge } from '../JourneyActivityBadge'
@@ -17,18 +18,26 @@ interface JourneySummaryHeaderProps {
   steps: StepDetails[]
 }
 
+/** With less room than this beside the badge, the badge takes its own line. */
+const NAME_MIN_WIDTH = 180
+
 /** What the journey is about, on the first card; it scrolls away with the steps. */
 export const JourneySummaryHeader: React.FC<JourneySummaryHeaderProps> = ({ journey, steps }) => {
   const { t, i18n } = useTranslation()
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
+  const nameBesideBadge = useTextBesideOthersStyle(NAME_MIN_WIDTH)
   const facts = getJourneyFacts({ journey, steps, now: new Date(), language: i18n.language, t })
 
   return (
     <PostCard>
       <View>
         <View style={styles.nameAndBadge}>
-          <Text testID={journeyTestIds.detail.title} accessibilityRole="header" style={styles.name}>
+          <Text
+            testID={journeyTestIds.detail.title}
+            accessibilityRole="header"
+            style={[styles.name, nameBesideBadge]}
+          >
             {journey.title}
           </Text>
           <JourneyActivityBadge activity={journey.activity} stepsCount={steps.length} />
@@ -58,13 +67,12 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     nameAndBadge: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
-      justifyContent: 'space-between',
       gap: theme.spacing.sm,
     },
     name: {
       ...theme.typography.journeyName,
-      flexShrink: 1,
       color: theme.colors.primaryText,
     },
     facts: {

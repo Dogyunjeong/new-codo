@@ -1,10 +1,11 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { JourneyCover } from '../cards/JourneyCover'
 import { JourneyPressable } from '../cards/JourneyPressable'
+import { ShortenedText } from '../common/ShortenedText'
 import { getJourneyActivityLabel } from '../journey/getJourneyActivityLabel'
 import { JourneyActivityBadge } from '../journey/JourneyActivityBadge'
 import type { JourneyWithOwner } from './discoverTypes'
@@ -35,12 +36,12 @@ export const JourneyRow: React.FC<JourneyRowProps> = ({ journey, owner, onPress,
         <JourneyCover journey={journey} />
       </View>
       <View style={styles.texts}>
-        <Text style={styles.title} numberOfLines={2}>
+        <ShortenedText style={styles.title} maxLines={2}>
           {journey.title}
-        </Text>
-        <Text style={styles.ownerAndSteps} numberOfLines={2}>
+        </ShortenedText>
+        <ShortenedText style={styles.ownerAndSteps} maxLines={2}>
           {[owner.displayName, stepsCount].join(' • ')}
-        </Text>
+        </ShortenedText>
       </View>
       <JourneyActivityBadge activity={journey.activity} stepsCount={journey.stepsCount} />
     </JourneyPressable>

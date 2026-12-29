@@ -1,5 +1,6 @@
 import React from 'react'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { MAX_TEXT_GROWTH_IN_BARS } from '../../constants/textGrowth'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { TabRowProps } from './tabBarTypes'
@@ -10,7 +11,7 @@ export const UnderlineTabRow = <TabId extends string>({
   onTabPress,
   testID,
 }: TabRowProps<TabId>) => {
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createStyles, MAX_TEXT_GROWTH_IN_BARS)
 
   return (
     <View testID={testID} accessibilityRole="tablist" style={styles.row}>

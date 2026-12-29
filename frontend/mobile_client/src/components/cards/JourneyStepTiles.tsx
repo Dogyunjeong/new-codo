@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, Text } from 'react-native'
 import { testIds } from '../../constants/testIds'
 import { Theme } from '../../constants/theme'
+import { useTextGrowth } from '../../hooks/useTextGrowth'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { getStepShortText } from '../step-line/getStepShortText'
 import { getCardColors } from './cardColors'
@@ -14,10 +15,14 @@ interface JourneyStepTilesProps {
   onStepPress?: (stepId: string) => void
 }
 
+/** At the normal text size; it grows with the text. */
+const TILE_SIZE = 96
+
 /** The steps that led to this one, as tiles in a row that scrolls sideways. */
 export const JourneyStepTiles: React.FC<JourneyStepTilesProps> = ({ journeySteps, onStepPress }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
+  const tileSize = TILE_SIZE * useTextGrowth()
 
   if (journeySteps.length === 0) {
     return null
@@ -31,7 +36,7 @@ export const JourneyStepTiles: React.FC<JourneyStepTilesProps> = ({ journeySteps
         return (
           <CardPressable
             key={stepId}
-            style={styles.tile}
+            style={[styles.tile, { width: tileSize, height: tileSize }]}
             onPress={onStepPress && (() => onStepPress(stepId))}
             accessibilityLabel={t('common.cards.earlierStep', { text })}
             accessibilityHint={t('common.cards.openStepHint')}
@@ -53,8 +58,6 @@ const createStyles = (theme: Theme) =>
       gap: theme.spacing.sm,
     },
     tile: {
-      width: 96,
-      height: 96,
       alignItems: 'center',
       justifyContent: 'center',
       padding: theme.spacing.sm,

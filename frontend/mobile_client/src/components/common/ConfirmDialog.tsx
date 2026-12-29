@@ -5,6 +5,7 @@ import { testIds } from '../../constants/testIds'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from './Button'
 import { createDialogButtonRowStyles } from './dialogButtonRowStyles'
+import { useDialogButtonStyle } from './useDialogButtonStyle'
 import { DialogFrame } from './DialogFrame'
 
 export interface ConfirmDialogProps {
@@ -39,6 +40,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 }) => {
   const { t } = useTranslation()
   const buttonRowStyles = useThemedStyles(createDialogButtonRowStyles)
+  const buttonStyle = useDialogButtonStyle()
 
   const handleDismiss = () => {
     if (isConfirming) {
@@ -63,7 +65,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           variant="outline"
           disabled={isConfirming}
           onPress={onCancel}
-          style={buttonRowStyles.button}
+          style={buttonStyle}
         />
         <Button
           testID={testIds.common.confirmButton}
@@ -71,7 +73,7 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
           variant={isDestructive ? 'danger' : 'primary'}
           loading={isConfirming}
           onPress={onConfirm}
-          style={buttonRowStyles.button}
+          style={buttonStyle}
         />
       </View>
     </DialogFrame>

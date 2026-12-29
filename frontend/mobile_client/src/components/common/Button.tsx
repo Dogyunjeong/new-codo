@@ -5,7 +5,6 @@ import {
   Pressable,
   StyleProp,
   StyleSheet,
-  Text,
   TextStyle,
   View,
   ViewStyle,
@@ -13,6 +12,7 @@ import {
 import { Theme, ThemeColors } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { ShortenedText } from './ShortenedText'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
 export type ButtonSize = 'small' | 'medium' | 'large'
@@ -26,6 +26,8 @@ export interface ButtonProps {
   /** Shows a spinner in place of the title and ignores presses. */
   loading?: boolean
   fullWidth?: boolean
+  /** How many times its normal size the title may reach, such as less in a bar */
+  maxTextGrowth?: number
   /** A FontAwesome6 icon name, brand icons included */
   iconName?: string
   style?: StyleProp<ViewStyle>
@@ -53,6 +55,7 @@ export const Button: React.FC<ButtonProps> = ({
   disabled = false,
   loading = false,
   fullWidth = false,
+  maxTextGrowth,
   iconName,
   style,
   textStyle,
@@ -60,7 +63,7 @@ export const Button: React.FC<ButtonProps> = ({
   accessibilityLabel = title,
 }) => {
   const theme = useTheme()
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createStyles, maxTextGrowth)
   const contentColor = theme.colors[disabled ? 'primaryText' : CONTENT_COLORS[variant]]
   const isInactive = disabled || loading
 
@@ -87,9 +90,9 @@ export const Button: React.FC<ButtonProps> = ({
       {/* The hidden title keeps the button's width while it loads. */}
       <View style={[styles.content, loading && styles.hiddenContent]}>
         {iconName && <FontAwesome6 name={iconName} size={16} color={contentColor} solid />}
-        <Text style={[styles.title, { color: contentColor }, textStyle]} numberOfLines={1}>
+        <ShortenedText style={[styles.title, { color: contentColor }, textStyle]} maxLines={1}>
           {title}
-        </Text>
+        </ShortenedText>
       </View>
       {loading && (
         <ActivityIndicator style={StyleSheet.absoluteFill} color={contentColor} size="small" />
@@ -103,6 +106,7 @@ const createStyles = (theme: Theme) =>
     button: {
       alignItems: 'center',
       justifyContent: 'center',
+      paddingVertical: theme.spacing.xs,
       borderWidth: 1,
       borderColor: 'transparent',
       borderRadius: theme.borderRadius.lg,
@@ -155,6 +159,7 @@ const createStyles = (theme: Theme) =>
     },
     title: {
       ...theme.typography.button,
+      textAlign: 'center',
       flexShrink: 1,
     },
   })

@@ -6,6 +6,7 @@ import { parseLinkUrl } from '../../hooks/create/linkUrl'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
 import { createDialogButtonRowStyles } from '../common/dialogButtonRowStyles'
+import { useDialogButtonStyle } from '../common/useDialogButtonStyle'
 import { TextField } from '../common/TextField'
 import { createTestIds } from './createTestIds'
 
@@ -25,6 +26,7 @@ export const AddLinkForm: React.FC<AddLinkFormProps> = ({
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
   const buttonRowStyles = useThemedStyles(createDialogButtonRowStyles)
+  const buttonStyle = useDialogButtonStyle()
   const [typedText, setTypedText] = useState(initialLinkUrl ?? '')
   // The hint turns into an error only after Return or leaving the field, not while typing.
   const [isTypingFinished, setIsTypingFinished] = useState(false)
@@ -68,14 +70,14 @@ export const AddLinkForm: React.FC<AddLinkFormProps> = ({
           title={t('common.actions.cancel')}
           variant="outline"
           onPress={onCancel}
-          style={buttonRowStyles.button}
+          style={buttonStyle}
         />
         <Button
           testID={createTestIds.linkConfirmButton}
           title={t('create.link.confirm')}
           disabled={!linkUrl}
           onPress={handleConfirm}
-          style={buttonRowStyles.button}
+          style={buttonStyle}
         />
       </View>
     </>

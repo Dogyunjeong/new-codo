@@ -64,6 +64,7 @@ const createStyles = (theme: Theme) =>
       minHeight: 61,
       flexDirection: 'row',
       alignItems: 'center',
+      paddingVertical: theme.spacing.sm,
       paddingLeft: theme.spacing.md,
       borderBottomWidth: 1,
       borderBottomColor: getCardColors(theme).divider,

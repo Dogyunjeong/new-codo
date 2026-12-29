@@ -2,6 +2,7 @@ import React, { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { ShortenedText } from '../common/ShortenedText'
 
 interface JourneySelectorRowProps {
   leading: ReactNode
@@ -23,9 +24,9 @@ export const JourneySelectorRow: React.FC<JourneySelectorRowProps> = ({
     <View style={styles.row}>
       {leading}
       <View style={styles.texts}>
-        <Text style={styles.title} numberOfLines={2}>
+        <ShortenedText style={styles.title} maxLines={2}>
           {title}
-        </Text>
+        </ShortenedText>
         {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       </View>
       {trailing}

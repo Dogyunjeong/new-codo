@@ -98,11 +98,11 @@ const sharedTokens = {
   },
   
   typography: {
-    // App name/Logo
-    logo: {
+    // The app name on Home, and the title of every other tab
+    tabScreenTitle: {
       fontSize: 20,
-      fontFamily: fontFamilies.bold,
-      lineHeight: 24,
+      fontFamily: fontFamilies.regular,
+      lineHeight: 28,
     },
     // Screen headers
     screenHeader: {

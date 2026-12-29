@@ -4,6 +4,7 @@ import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Avatar } from '../common/Avatar'
 import { SheetRow } from '../common/SheetRow'
+import { ShortenedText } from '../common/ShortenedText'
 
 interface PersonStepSheetRowProps {
   personName: string
@@ -41,14 +42,14 @@ export const PersonStepSheetRow: React.FC<PersonStepSheetRowProps> = ({
     >
       <Avatar size="medium" src={avatarUrl} name={personName} />
       <View style={styles.texts}>
-        <Text style={styles.personName} numberOfLines={1}>
+        <ShortenedText style={styles.personName} maxLines={1}>
           {personName}
-        </Text>
+        </ShortenedText>
         <Text style={styles.details}>{details}</Text>
         {excerpt !== '' && (
-          <Text style={styles.excerpt} numberOfLines={2}>
+          <ShortenedText style={styles.excerpt} maxLines={2}>
             {excerpt}
-          </Text>
+          </ShortenedText>
         )}
       </View>
     </SheetRow>

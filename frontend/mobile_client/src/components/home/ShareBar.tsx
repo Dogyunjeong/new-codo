@@ -3,6 +3,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { testIds } from '../../constants/testIds'
+import { MAX_TEXT_GROWTH_IN_BARS } from '../../constants/textGrowth'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
@@ -27,7 +28,7 @@ export const ShareBar: React.FC<ShareBarProps> = ({
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createStyles, MAX_TEXT_GROWTH_IN_BARS)
 
   return (
     <View style={styles.bar} testID={testIds.feed.storyBar}>

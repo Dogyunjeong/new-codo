@@ -1,6 +1,7 @@
 import React from 'react'
-import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native'
+import { Pressable, StyleSheet, Text } from 'react-native'
 import { Theme } from '../../constants/theme'
+import { useTextGrowth } from '../../hooks/useTextGrowth'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 
 /** Room for the longest word of an option, at the normal text size. */
@@ -26,7 +27,7 @@ export const MomentOption: React.FC<MomentOptionProps> = ({
   testID,
 }) => {
   const styles = useThemedStyles(createStyles)
-  const { fontScale } = useWindowDimensions()
+  const textGrowth = useTextGrowth()
 
   return (
     <Pressable
@@ -40,7 +41,7 @@ export const MomentOption: React.FC<MomentOptionProps> = ({
       style={({ pressed }) => [
         styles.option,
         // Large text puts the two options below each other.
-        { flexBasis: MIN_OPTION_WIDTH * fontScale },
+        { flexBasis: MIN_OPTION_WIDTH * textGrowth },
         isSelected && styles.selected,
         pressed && styles.pressed,
         isDisabled && styles.disabled,

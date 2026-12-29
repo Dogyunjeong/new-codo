@@ -1,6 +1,7 @@
 import React from 'react'
 import { Text, View } from 'react-native'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { ShortenedText } from '../../common/ShortenedText'
 import { createSettingsRowStyles } from './settingsRowStyles'
 
 interface SettingsValueRowProps {
@@ -16,9 +17,9 @@ export const SettingsValueRow: React.FC<SettingsValueRowProps> = ({ label, value
   return (
     <View testID={testID} accessible style={styles.row}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value} numberOfLines={1}>
+      <ShortenedText style={styles.value} maxLines={1}>
         {value}
-      </Text>
+      </ShortenedText>
     </View>
   )
 }

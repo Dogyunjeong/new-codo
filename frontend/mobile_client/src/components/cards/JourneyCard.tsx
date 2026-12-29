@@ -4,8 +4,10 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { testIds } from '../../constants/testIds'
 import { Theme } from '../../constants/theme'
+import { useTextBesideOthersStyle } from '../../hooks/useTextBesideOthersStyle'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Pill } from '../common/Pill'
+import { ShortenedText } from '../common/ShortenedText'
 import { formatShortDate } from './cardDates'
 import { JourneyCover } from './JourneyCover'
 import { JourneyPressable } from './JourneyPressable'
@@ -15,9 +17,13 @@ interface JourneyCardProps {
   onPress?: (journey: JourneySummary) => void
 }
 
+/** With less room than this beside the pill, the title takes its own line. */
+const TITLE_MIN_WIDTH = 92
+
 export const JourneyCard: React.FC<JourneyCardProps> = ({ journey, onPress }) => {
   const { t, i18n } = useTranslation()
   const styles = useThemedStyles(createStyles)
+  const titleBesidePill = useTextBesideOthersStyle(TITLE_MIN_WIDTH)
   const activity = t(`common.cards.journeyActivity.${journey.activity}`)
   const startDate = formatShortDate(journey.createdAt, i18n.language)
   const stepsCount = t('common.stepsCount', { count: journey.stepsCount })
@@ -34,16 +40,16 @@ export const JourneyCard: React.FC<JourneyCardProps> = ({ journey, onPress }) =>
 
       <View style={styles.body}>
         <View style={styles.titleAndActivity}>
-          <Text style={styles.title} numberOfLines={2}>
+          <ShortenedText style={[styles.title, titleBesidePill]} maxLines={2}>
             {journey.title}
-          </Text>
+          </ShortenedText>
           <Pill label={activity} />
         </View>
 
         {journey.description !== '' && (
-          <Text style={styles.description} numberOfLines={2}>
+          <ShortenedText style={styles.description} maxLines={2}>
             {journey.description}
-          </Text>
+          </ShortenedText>
         )}
 
         <View style={styles.dateAndSteps}>
@@ -54,9 +60,6 @@ export const JourneyCard: React.FC<JourneyCardProps> = ({ journey, onPress }) =>
     </JourneyPressable>
   )
 }
-
-/** With less room than this beside the pill, the title takes its own line. */
-const TITLE_MIN_WIDTH = 92
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -82,9 +85,6 @@ const createStyles = (theme: Theme) =>
     },
     title: {
       ...theme.typography.body,
-      flexGrow: 1,
-      flexShrink: 1,
-      flexBasis: TITLE_MIN_WIDTH,
       color: theme.colors.primaryText,
     },
     description: {

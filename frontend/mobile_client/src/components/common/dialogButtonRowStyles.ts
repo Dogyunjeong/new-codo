@@ -1,7 +1,7 @@
 import { StyleSheet } from 'react-native'
 import { Theme } from '../../constants/theme'
 
-/** Two buttons side by side at the bottom of a dialog. */
+/** Two buttons side by side at the bottom of a dialog, each with `useDialogButtonStyle`. */
 export const createDialogButtonRowStyles = (theme: Theme) =>
   StyleSheet.create({
     // Long labels move the second button to its own line.
@@ -10,9 +10,5 @@ export const createDialogButtonRowStyles = (theme: Theme) =>
       flexWrap: 'wrap',
       gap: theme.spacing.md,
       marginTop: theme.spacing.xxl,
-    },
-    button: {
-      flexGrow: 1,
-      flexBasis: 110,
     },
   })

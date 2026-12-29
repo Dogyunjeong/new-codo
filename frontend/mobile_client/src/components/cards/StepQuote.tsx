@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { ShortenedText } from '../common/ShortenedText'
 import { StackedAvatars, StackedPerson } from '../step-line/StackedAvatars'
 import { getCardColors } from './cardColors'
 import { CardPressable } from './CardPressable'
@@ -45,9 +46,9 @@ export const StepQuote: React.FC<StepQuoteProps> = ({
       </View>
 
       {excerpt !== '' && (
-        <Text style={styles.excerpt} numberOfLines={3}>
+        <ShortenedText style={styles.excerpt} maxLines={3}>
           {t('common.cards.quote', { text: excerpt })}
-        </Text>
+        </ShortenedText>
       )}
     </CardPressable>
   )

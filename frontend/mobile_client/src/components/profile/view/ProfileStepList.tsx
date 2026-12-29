@@ -13,6 +13,7 @@ import type { StepDetails } from '@base/shared-types'
 import { Theme } from '../../../constants/theme'
 import { useTheme } from '../../../hooks/useTheme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { renderPullToRefreshScroll } from '../../common/renderPullToRefreshScroll'
 import { profileViewTestIds } from './profileViewTestIds'
 
 interface ProfileStepListProps {
@@ -93,6 +94,7 @@ export const ProfileStepList: React.FC<ProfileStepListProps> = ({
       scrollEventThrottle={16}
       showsVerticalScrollIndicator={false}
       contentContainerStyle={[styles.content, { minHeight: minContentHeight }]}
+      renderScrollComponent={renderPullToRefreshScroll}
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}

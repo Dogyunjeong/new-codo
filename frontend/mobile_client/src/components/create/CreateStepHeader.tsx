@@ -6,6 +6,7 @@ import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
 import { IconButton } from '../common/IconButton'
 import { createTestIds } from './createTestIds'
+import { MAX_TEXT_GROWTH_IN_BARS } from '../../constants/textGrowth'
 import type { ShareTexts } from '../../hooks/create/getShareTexts'
 import type { Theme } from '../../constants/theme'
 
@@ -27,7 +28,7 @@ export const CreateStepHeader: React.FC<CreateStepHeaderProps> = ({
   isCloseDisabled,
 }) => {
   const { t } = useTranslation()
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createStyles, MAX_TEXT_GROWTH_IN_BARS)
   const { shareLabel, sharingLabel } = shareTexts
 
   useIosAnnouncement(isSharing ? sharingLabel : null)
@@ -43,7 +44,7 @@ export const CreateStepHeader: React.FC<CreateStepHeaderProps> = ({
           onPress={onClose}
         />
       </View>
-      <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+      <Text accessibilityRole="header" numberOfLines={2} style={styles.title}>
         {t('create.screenTitle')}
       </Text>
       <View aria-live="polite" style={styles.shareSide}>
@@ -51,6 +52,7 @@ export const CreateStepHeader: React.FC<CreateStepHeaderProps> = ({
           testID={createTestIds.shareButton}
           title={isSharing ? sharingLabel : shareLabel}
           size="small"
+          maxTextGrowth={MAX_TEXT_GROWTH_IN_BARS}
           disabled={!isShareEnabled || isSharing}
           onPress={onShare}
           style={[styles.shareButton, isSharing && styles.sharingButton]}
@@ -84,6 +86,7 @@ const createStyles = (theme: Theme) =>
     shareSide: {
       minWidth: 96,
       alignItems: 'flex-end',
+      paddingLeft: theme.spacing.sm,
       paddingRight: theme.spacing.md,
     },
     shareButton: {

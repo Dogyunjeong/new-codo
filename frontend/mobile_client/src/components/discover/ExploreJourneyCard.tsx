@@ -5,6 +5,7 @@ import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { JourneyCover } from '../cards/JourneyCover'
 import { JourneyPressable } from '../cards/JourneyPressable'
+import { ShortenedText } from '../common/ShortenedText'
 import { getJourneyActivityLabel } from '../journey/getJourneyActivityLabel'
 import { JourneyActivityBadge } from '../journey/JourneyActivityBadge'
 import type { JourneyWithOwner } from './discoverTypes'
@@ -45,22 +46,22 @@ export const ExploreJourneyCard: React.FC<ExploreJourneyCardProps> = ({
       </View>
 
       <View style={styles.body}>
-        <Text style={styles.title} numberOfLines={2}>
+        <ShortenedText style={styles.title} maxLines={2}>
           {journey.title}
-        </Text>
+        </ShortenedText>
         <View style={styles.line}>
           <Text style={styles.detail}>{category}</Text>
           <JourneyActivityBadge activity={journey.activity} stepsCount={journey.stepsCount} />
         </View>
         {journey.description !== '' && (
-          <Text style={styles.detail} numberOfLines={2}>
+          <ShortenedText style={styles.detail} maxLines={2}>
             {journey.description}
-          </Text>
+          </ShortenedText>
         )}
         <View style={[styles.line, styles.lastLine]}>
-          <Text style={[styles.detail, styles.ownerName]} numberOfLines={1}>
+          <ShortenedText style={[styles.detail, styles.ownerName]} maxLines={1}>
             {owner.displayName}
-          </Text>
+          </ShortenedText>
           <Text style={styles.detail}>{stepsCount}</Text>
         </View>
       </View>

@@ -1,11 +1,12 @@
 import type { StepDetails } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { CardPressable } from '../cards/CardPressable'
 import { getCategoryAndTime } from '../cards/getCategoryAndTime'
+import { ShortenedText } from '../common/ShortenedText'
 import { AvatarWithName } from '../people/AvatarWithName'
 
 interface StepRowProps {
@@ -37,9 +38,9 @@ export const StepRow: React.FC<StepRowProps> = ({ step, onPress, testID }) => {
           avatarUrl={author.avatarUrl}
         />
       </View>
-      <Text style={styles.text} numberOfLines={2}>
+      <ShortenedText style={styles.text} maxLines={2}>
         {text}
-      </Text>
+      </ShortenedText>
     </CardPressable>
   )
 }

@@ -1,8 +1,10 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
+import { useTextGrowth } from '../../hooks/useTextGrowth'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Avatar, AvatarSize } from '../common/Avatar'
+import { getMaxLines } from '../common/getMaxLines'
 
 interface AvatarWithNameProps {
   name: string
@@ -23,7 +25,8 @@ export const AvatarWithName: React.FC<AvatarWithNameProps> = ({
   isFullTextShown = false,
 }) => {
   const styles = useThemedStyles(createStyles)
-  const numberOfLines = isFullTextShown ? undefined : 1
+  const textGrowth = useTextGrowth()
+  const numberOfLines = isFullTextShown ? undefined : getMaxLines(1, textGrowth)
 
   return (
     <>

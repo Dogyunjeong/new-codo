@@ -7,6 +7,7 @@ import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { getCardListBackgroundColor } from '../cards/cardColors'
 import { ErrorState } from '../common/ErrorState'
+import { renderPullToRefreshScroll } from '../common/renderPullToRefreshScroll'
 import { MyJourneyCard, MyJourneyCardActions } from './MyJourneyCard'
 import { MyJourneysEmptyState } from './MyJourneysEmptyState'
 import { MyJourneySkeletonList } from './MyJourneySkeletonList'
@@ -61,6 +62,7 @@ export const MyJourneysContent: React.FC<MyJourneysContentProps> = ({
       style={styles.list}
       contentContainerStyle={styles.cards}
       showsVerticalScrollIndicator={false}
+      renderScrollComponent={renderPullToRefreshScroll}
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}

@@ -1,7 +1,8 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
-import { fontFamilies, Theme } from '../../constants/theme'
+import { MAX_TEXT_GROWTH_IN_BARS } from '../../constants/textGrowth'
+import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
 import { myJourneysTestIds } from './myJourneysTestIds'
@@ -13,11 +14,11 @@ interface MyJourneysHeaderProps {
 
 export const MyJourneysHeader: React.FC<MyJourneysHeaderProps> = ({ onNewJourneyPress }) => {
   const { t } = useTranslation()
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createStyles, MAX_TEXT_GROWTH_IN_BARS)
 
   return (
     <View style={styles.header}>
-      <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
+      <Text accessibilityRole="header" style={styles.title}>
         {t('journey.myJourneys.screenTitle')}
       </Text>
       {onNewJourneyPress && (
@@ -27,6 +28,7 @@ export const MyJourneysHeader: React.FC<MyJourneysHeaderProps> = ({ onNewJourney
           iconName="plus"
           variant="outline"
           size="small"
+          maxTextGrowth={MAX_TEXT_GROWTH_IN_BARS}
           onPress={onNewJourneyPress}
         />
       )}
@@ -48,10 +50,8 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors.background,
     },
     title: {
+      ...theme.typography.tabScreenTitle,
       flexShrink: 1,
-      fontFamily: fontFamilies.regular,
-      fontSize: 20,
-      lineHeight: 28,
       color: theme.colors.primaryText,
     },
   })

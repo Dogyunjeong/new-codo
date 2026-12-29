@@ -27,6 +27,7 @@ const createStyles = (theme: Theme) =>
     row: {
       minHeight: 48,
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: theme.spacing.sm,

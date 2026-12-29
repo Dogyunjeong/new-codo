@@ -6,6 +6,7 @@ import { useIosAnnouncement } from '../../hooks/create/useIosAnnouncement'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
 import { DialogFrame } from '../common/DialogFrame'
+import { useDialogButtonStyle } from '../common/useDialogButtonStyle'
 import { createTestIds } from './createTestIds'
 
 interface LeaveStepDialogProps {
@@ -32,6 +33,7 @@ export const LeaveStepDialog: React.FC<LeaveStepDialogProps> = ({
 }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
+  const otherButtonStyle = useDialogButtonStyle()
   const draftFailedMessage = hasDraftFailed ? t('create.leave.draftFailed') : null
 
   useIosAnnouncement(draftFailedMessage)
@@ -64,7 +66,7 @@ export const LeaveStepDialog: React.FC<LeaveStepDialogProps> = ({
             variant="ghost"
             disabled={isKeepingDraft}
             onPress={onDiscard}
-            style={styles.otherButton}
+            style={otherButtonStyle}
             textStyle={styles.discardTitle}
           />
           <Button
@@ -73,7 +75,7 @@ export const LeaveStepDialog: React.FC<LeaveStepDialogProps> = ({
             variant="ghost"
             disabled={isKeepingDraft}
             onPress={onKeepEditing}
-            style={styles.otherButton}
+            style={otherButtonStyle}
           />
         </View>
       </View>
@@ -97,10 +99,6 @@ const createStyles = (theme: Theme) =>
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: theme.spacing.sm,
-    },
-    otherButton: {
-      flexGrow: 1,
-      flexBasis: 110,
     },
     discardTitle: {
       color: theme.colors.danger,
