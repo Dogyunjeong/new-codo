@@ -76,7 +76,7 @@ export const create = {
     loading: 'Loading the step that inspired you',
     unavailable: 'Couldn’t add the step that inspired you. You can pick it again below.',
     sheetTitle: 'Add Inspiring Step',
-    search: 'Search steps',
+    search: 'Search steps by hashtag',
     saved: 'Saved Steps',
     nothingSaved: 'No saved steps yet',
     nothingSavedHint: 'Steps you save show up here. You can also search for one.',

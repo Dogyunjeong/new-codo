@@ -8,6 +8,7 @@ import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { getFirstName } from '../feed/personNames'
+import { formatCount } from '../profile/view/formatCount'
 import { CardPressable } from './CardPressable'
 
 interface StepReactionCountsProps {
@@ -28,7 +29,7 @@ export const StepReactionCounts: React.FC<StepReactionCountsProps> = ({
   commentButtonTestID,
   isWithYouTextShown = false,
 }) => {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const theme = useTheme()
   const { user } = useAuth()
   const styles = useThemedStyles(createStyles)
@@ -53,7 +54,7 @@ export const StepReactionCounts: React.FC<StepReactionCountsProps> = ({
         {isWithYouTextShown && (
           <Text style={styles.countText}>{t('common.stepLine.withYou.button')}</Text>
         )}
-        <Text style={styles.countText}>{step.likesCount}</Text>
+        <Text style={styles.countText}>{formatCount(step.likesCount, t, i18n.language)}</Text>
       </CardPressable>
 
       <CardPressable
@@ -63,7 +64,7 @@ export const StepReactionCounts: React.FC<StepReactionCountsProps> = ({
         testID={commentButtonTestID}
       >
         <FontAwesome6 name="comment" size={16} color={theme.colors.primaryText} />
-        <Text style={styles.countText}>{step.commentsCount}</Text>
+        <Text style={styles.countText}>{formatCount(step.commentsCount, t, i18n.language)}</Text>
       </CardPressable>
     </View>
   )

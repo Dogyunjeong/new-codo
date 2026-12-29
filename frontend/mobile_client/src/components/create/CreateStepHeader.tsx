@@ -80,13 +80,13 @@ const createStyles = (theme: Theme) =>
     title: {
       ...theme.typography.question,
       flex: 1,
+      paddingHorizontal: theme.spacing.sm,
       textAlign: 'center',
       color: theme.colors.primaryText,
     },
     shareSide: {
       minWidth: 96,
       alignItems: 'flex-end',
-      paddingLeft: theme.spacing.sm,
       paddingRight: theme.spacing.md,
     },
     shareButton: {
