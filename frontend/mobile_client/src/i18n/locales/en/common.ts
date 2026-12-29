@@ -69,6 +69,8 @@ export const common = {
     save: 'Save step',
     share: 'Share step',
     moreOptions: 'More options',
+    moreOptionsForStep: 'More options for {{name}}’s step',
+    earlierStep: 'Earlier step: {{text}}',
     photo: 'Photo',
     photoOfTotal: 'Photo {{photoNumber}} of {{photosTotal}}',
     link: 'Link to {{hostName}}',

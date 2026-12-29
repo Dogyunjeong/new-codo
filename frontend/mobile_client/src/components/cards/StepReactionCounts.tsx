@@ -15,8 +15,6 @@ interface StepReactionCountsProps {
   onCommentPress?: (step: StepDetails) => void
   likeButtonTestID: string
   commentButtonTestID: string
-  /** Writes "I'm With You" beside the heart, where the row has room for it */
-  isWithYouTextShown?: boolean
 }
 
 /** "I'm With You" and comments, with their counts. Without a callback they are only text. */
@@ -26,7 +24,6 @@ export const StepReactionCounts: React.FC<StepReactionCountsProps> = ({
   onCommentPress,
   likeButtonTestID,
   commentButtonTestID,
-  isWithYouTextShown = false,
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
@@ -34,7 +31,6 @@ export const StepReactionCounts: React.FC<StepReactionCountsProps> = ({
   const name = getFirstName(step.author)
   const likesCount = t('common.cards.likesCount', { count: step.likesCount, name })
   const likeLabelParts = [t('common.cards.like', { name }), step.likesCount > 0 && likesCount]
-  const isWithYouButtonNamed = isWithYouTextShown && onLikePress !== undefined
   const commentsCount = t('common.cards.commentsCount', { count: step.commentsCount })
 
   return (
@@ -47,13 +43,7 @@ export const StepReactionCounts: React.FC<StepReactionCountsProps> = ({
         testID={likeButtonTestID}
       >
         <FontAwesome6 name="heart" size={16} color={theme.colors.primaryText} solid={step.isLikedByMe} />
-        {isWithYouButtonNamed && (
-          <Text style={styles.countText}>{t('common.stepLine.withYou.button')}</Text>
-        )}
-        {/* "I'm With You 0" would read as if nobody cared. */}
-        {(step.likesCount > 0 || !isWithYouButtonNamed) && (
-          <Text style={styles.countText}>{step.likesCount}</Text>
-        )}
+        <Text style={styles.countText}>{step.likesCount}</Text>
       </CardPressable>
 
       <CardPressable

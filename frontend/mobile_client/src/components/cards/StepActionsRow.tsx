@@ -37,7 +37,6 @@ export const StepActionsRow: React.FC<StepActionsRowProps> = ({
         onCommentPress={onCommentPress}
         likeButtonTestID={testIds.timeline.likeButton(step.id)}
         commentButtonTestID={testIds.timeline.commentButton(step.id)}
-        isWithYouTextShown
       />
       <View style={styles.saveAndShare}>
         {onSavePress && (

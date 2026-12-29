@@ -43,7 +43,7 @@ export const StepCardHeader: React.FC<StepCardHeaderProps> = ({ step, onAuthorPr
         <CardIconButton
           iconName="ellipsis-vertical"
           onPress={() => onMorePress(step)}
-          accessibilityLabel={t('common.cards.moreOptions')}
+          accessibilityLabel={t('common.cards.moreOptionsForStep', { name: author.displayName })}
           testID={testIds.feed.moreButton(step.id)}
         />
       )}

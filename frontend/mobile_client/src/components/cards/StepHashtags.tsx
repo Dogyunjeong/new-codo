@@ -2,7 +2,7 @@ import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { Pill } from '../common/Pill'
+import { HashtagPill } from './HashtagPill'
 
 interface StepHashtagsProps {
   hashtags: string[]
@@ -19,10 +19,9 @@ export const StepHashtags: React.FC<StepHashtagsProps> = ({ hashtags, onHashtagP
   return (
     <View style={styles.hashtags}>
       {hashtags.map((hashtag) => (
-        <Pill
+        <HashtagPill
           key={hashtag}
-          style={styles.hashtag}
-          label={hashtag}
+          hashtag={hashtag}
           onPress={onHashtagPress && (() => onHashtagPress(hashtag))}
         />
       ))}
@@ -36,10 +35,5 @@ const createStyles = (theme: Theme) =>
       flexDirection: 'row',
       flexWrap: 'wrap',
       gap: theme.spacing.sm,
-    },
-    // A pressable pill is outlined by default; hashtags stay quiet gray tags.
-    hashtag: {
-      borderColor: 'transparent',
-      backgroundColor: theme.colors.surfaceMuted,
     },
   })
