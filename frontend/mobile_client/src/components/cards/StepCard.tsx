@@ -178,5 +178,7 @@ const styles = StyleSheet.create({
   saveAndRelate: {
     flexDirection: 'row',
     alignItems: 'center',
+    // At the end of the row, also when it wraps
+    marginLeft: 'auto',
   },
 })

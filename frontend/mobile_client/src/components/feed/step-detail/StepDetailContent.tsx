@@ -2,7 +2,9 @@ import type { StepOnLine } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
+import { Theme } from '../../../constants/theme'
 import { useAddStepModal } from '../../../contexts/AddStepModalContext'
+import { useAuth } from '../../../contexts/AuthContext'
 import { useCommentComposer } from '../../../hooks/feed/step-detail/useCommentComposer'
 import { useCommentDeletion } from '../../../hooks/feed/step-detail/useCommentDeletion'
 import { type ModalTurn, useHoldModalTurn } from '../../../hooks/feed/step-detail/useModalTurn'
@@ -13,15 +15,17 @@ import { useStepDetailScroll } from '../../../hooks/feed/step-detail/useStepDeta
 import { useRelatedSteps } from '../../../hooks/feed/useRelatedSteps'
 import { useStepActions } from '../../../hooks/feed/useStepActions'
 import { useTheme } from '../../../hooks/useTheme'
+import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { getCardListBackgroundColor } from '../../cards/cardColors'
 import { ConfirmDialog } from '../../common/ConfirmDialog'
-import { HomeStoryBand } from '../../home/HomeStoryBand'
 import { RelatedStepsSheet } from '../../related-steps'
 import { feedTestIds } from '../feedTestIds'
 import { CommentComposer } from './CommentComposer'
 import { CommentsSection } from './CommentsSection'
 import { getRelatedStepListItem } from './relatedStepListItems'
 import { ScreenReaderAnnouncement } from './ScreenReaderAnnouncement'
-import { StepDetailBody } from './StepDetailBody'
+import { StepDetailCard } from './StepDetailCard'
+import { StepsAroundCard } from './StepsAroundCard'
 
 interface StepDetailContentProps {
   step: StepOnLine
@@ -37,6 +41,9 @@ export const StepDetailContent: React.FC<StepDetailContentProps> = ({
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
+  const styles = useThemedStyles(createStyles)
+  const { user } = useAuth()
+  const isOwnStep = step.author.userId === user?.userId
   const { openAuthor, openStep, relateToStep } = useStepActions()
   const { showModal } = useAddStepModal()
   const relatedStepsSheet = useRelatedSteps()
@@ -85,19 +92,23 @@ export const StepDetailContent: React.FC<StepDetailContentProps> = ({
         }
         testID={feedTestIds.stepDetail.content}
       >
-        <View ref={scroll.contentRef} collapsable={false}>
-          <StepDetailBody
+        <View ref={scroll.contentRef} collapsable={false} style={styles.cards}>
+          <StepDetailCard
             step={step}
+            isOwnStep={isOwnStep}
             onCommentPress={scroll.scrollToComments}
             onRelatePress={() => modalTurn.openInTurn(() => relateToStep(step.id))}
             onRelatedStepsPress={() =>
               modalTurn.openInTurn(() => relatedStepsSheet.openRelatedSteps(step.id))
             }
-            onNextStepPromptPress={() =>
+          />
+          <StepsAroundCard
+            step={step}
+            isOwnStep={isOwnStep}
+            onAddNextStepPress={() =>
               modalTurn.openInTurn(() => showModal({ journeyId: step.journey?.journeyId }))
             }
           />
-          <HomeStoryBand />
           <CommentsSection
             ref={scroll.commentsSectionRef}
             commentsState={commentsState}
@@ -141,8 +152,14 @@ export const StepDetailContent: React.FC<StepDetailContentProps> = ({
   )
 }
 
-const styles = StyleSheet.create({
-  scrollView: {
-    flex: 1,
-  },
-})
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    scrollView: {
+      flex: 1,
+      backgroundColor: getCardListBackgroundColor(theme),
+    },
+    cards: {
+      gap: theme.spacing.lg,
+      padding: theme.spacing.lg,
+    },
+  })

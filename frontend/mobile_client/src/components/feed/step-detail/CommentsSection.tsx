@@ -6,6 +6,7 @@ import { Theme } from '../../../constants/theme'
 import type { CommentThread } from '../../../hooks/feed/step-detail/commentThreads'
 import type { CommentsState } from '../../../hooks/feed/step-detail/useStepComments'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { getCardFrame } from '../../cards/cardColors'
 import { Button } from '../../common/Button'
 import { EmptyState } from '../../common/EmptyState'
 import { ErrorState } from '../../common/ErrorState'
@@ -107,8 +108,7 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({
   }
 
   return (
-    <View ref={ref} collapsable={false}>
-      <View style={styles.band} />
+    <View ref={ref} collapsable={false} style={styles.card}>
       <Text accessibilityRole="header" style={styles.heading}>
         {t('feed.comments.title')}
       </Text>
@@ -119,22 +119,18 @@ export const CommentsSection: React.FC<CommentsSectionProps> = ({
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    band: {
-      height: 12,
-      backgroundColor: theme.colors.surfaceMuted,
-    },
+    card: getCardFrame(theme),
     heading: {
       ...theme.typography.sectionTitle,
-      paddingHorizontal: theme.spacing.lg,
-      paddingTop: theme.spacing.lg,
+      paddingHorizontal: theme.spacing.md,
+      paddingTop: theme.spacing.md,
       paddingBottom: theme.spacing.xs,
       color: theme.colors.primaryText,
     },
     list: {
-      paddingBottom: theme.spacing.xxl,
+      paddingBottom: theme.spacing.md,
     },
     showMore: {
       alignSelf: 'flex-start',
-      marginLeft: theme.spacing.sm,
     },
   })

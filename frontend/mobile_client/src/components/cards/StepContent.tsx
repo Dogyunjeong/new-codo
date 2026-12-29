@@ -5,12 +5,12 @@ import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { CardPressable } from './CardPressable'
 
-type StepTextSize = 'medium' | 'large' | 'xlarge'
+type StepTextSize = 'medium' | 'large'
 
 interface StepContentProps {
   content: string
   onPress?: () => void
-  /** `large` for a step among others on the open line, `xlarge` for a step on its own screen */
+  /** `large` for a step among others on the open line */
   textSize?: StepTextSize
 }
 
@@ -53,9 +53,5 @@ const createStyles = (theme: Theme) =>
     large: {
       fontSize: 16,
       lineHeight: 24,
-    },
-    xlarge: {
-      fontSize: 18,
-      lineHeight: 28,
     },
   })

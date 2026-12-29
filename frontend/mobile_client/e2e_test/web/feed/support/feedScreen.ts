@@ -25,13 +25,7 @@ export const openStepMenuOnHome = async (page: Page, { stepId }: TestStep): Prom
   await expect(page.getByTestId(feedTestIds.stepMenu.sheet)).toBeVisible();
 };
 
-/** What a step shows of the step by this person that inspired it. */
-export const getQuoteOf = (container: Page | Locator, { displayName }: TestPerson): Locator =>
-  container.getByText(commonTexts.stepLine.inspiredBy.replace('{{name}}', displayName), {
-    exact: true,
-  });
-
-/** On a card of Home, which names the person by their username. */
+/** What a card shows of the step by this person that inspired its step. */
 export const getQuoteOnCardOf = (card: Page | Locator, { username }: TestPerson): Locator =>
   card.getByText(commonTexts.cards.inspiredBy.replace('{{username}}', username), { exact: true });
 

@@ -4,6 +4,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
+import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { getFirstName } from '../feed/personNames'
@@ -29,9 +30,13 @@ export const StepReactionCounts: React.FC<StepReactionCountsProps> = ({
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
+  const { user } = useAuth()
   const styles = useThemedStyles(createStyles)
   const name = getFirstName(step.author)
-  const likesCount = t('common.cards.likesCount', { count: step.likesCount, name })
+  const isOwnStep = step.author.userId === user?.userId
+  const likesCount = isOwnStep
+    ? t('common.stepLine.withYou.onYourStep.withoutNames', { count: step.likesCount })
+    : t('common.cards.likesCount', { count: step.likesCount, name })
   const likeLabelParts = [t('common.cards.like', { name }), step.likesCount > 0 && likesCount]
   const commentsCount = t('common.cards.commentsCount', { count: step.commentsCount })
 

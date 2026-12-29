@@ -1,5 +1,5 @@
 export const stepDetailTestIds = {
-  inspiredBy: 'step-detail-inspired-by',
+  card: 'step-detail-card',
   previousStep: 'step-detail-previous-step',
   nextStep: 'step-detail-next-step',
   nextStepPrompt: 'step-detail-next-step-prompt',

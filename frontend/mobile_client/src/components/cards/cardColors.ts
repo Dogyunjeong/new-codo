@@ -46,3 +46,10 @@ export const getCardListBackgroundColor = (theme: Theme): string => {
 
   return theme.colors.surfaceMuted
 }
+
+/** The frame that every card on the grey page has */
+export const getCardFrame = (theme: Theme) => ({
+  ...theme.shadows.sm,
+  borderRadius: theme.borderRadius.lg,
+  backgroundColor: getCardColors(theme).card,
+})

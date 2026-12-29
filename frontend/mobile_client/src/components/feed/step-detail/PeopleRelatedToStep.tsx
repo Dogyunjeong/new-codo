@@ -1,51 +1,58 @@
 import type { StepOnLine } from '@base/shared-types'
 import React from 'react'
+import { useTranslation } from 'react-i18next'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useStepActions } from '../../../hooks/feed/useStepActions'
-import { getLinePosition } from '../../line'
-import type { LineExit } from '../../line'
-import { RelatedPeopleRow } from '../../step-line'
+import { StepQuote } from '../../cards/StepQuote'
+import { getRelatedPeopleText } from '../../step-line/relatedPeopleText'
 import { stepDetailTestIds } from './stepDetailTestIds'
 import { getStepPerson } from './stepPeople'
 
 interface PeopleRelatedToStepProps {
   step: StepOnLine
-  isOwnStep: boolean
-  leaves: LineExit
   onRelatedStepsPress: () => void
 }
 
 /** One person opens the step they shared after this one. Several people open the list of steps. */
 export const PeopleRelatedToStep: React.FC<PeopleRelatedToStepProps> = ({
   step,
-  isOwnStep,
-  leaves,
   onRelatedStepsPress,
 }) => {
+  const { t, i18n } = useTranslation()
   const { user } = useAuth()
   const { openStep } = useStepActions()
-  const { people, peopleCount, latestStep } = step.outcome
+  const { peopleCount, latestStep } = step.outcome
+  const people = step.outcome.people.map((person) => getStepPerson(person, user?.userId))
   const onlyRelatedStep = peopleCount === 1 ? latestStep : null
+  const text = getRelatedPeopleText(
+    { people, totalCount: peopleCount, relatedStep: 'thisStep' },
+    t,
+    i18n.language,
+  )
 
-  const openRelated = () => {
-    if (onlyRelatedStep) {
-      openStep(onlyRelatedStep.stepId)
-      return
-    }
+  if (!text) {
+    return null
+  }
 
-    onRelatedStepsPress()
+  if (onlyRelatedStep) {
+    return (
+      <StepQuote
+        people={people}
+        text={text}
+        excerpt={onlyRelatedStep.excerpt}
+        onPress={() => openStep(onlyRelatedStep.stepId)}
+        accessibilityHint={t('common.cards.openStepHint')}
+        testID={stepDetailTestIds.relatedPeople}
+      />
+    )
   }
 
   return (
-    <RelatedPeopleRow
-      people={people.map((person) => getStepPerson(person, user?.userId))}
-      totalCount={peopleCount}
-      quote={onlyRelatedStep?.excerpt}
-      position={getLinePosition(step.moment)}
-      leaves={leaves}
-      // On someone else's step the branch is already drawn to Relate, right above this row.
-      isBranchShown={isOwnStep}
-      onPress={openRelated}
+    <StepQuote
+      people={people}
+      text={text}
+      onPress={onRelatedStepsPress}
+      accessibilityHint={t('common.stepLine.relatedListHint')}
       testID={stepDetailTestIds.relatedPeople}
     />
   )

@@ -21,7 +21,7 @@ All in `frontend/mobile_client/src/`. Each folder's `index.ts` shows what it off
 | Folder | What it is |
 | --- | --- |
 | `components/line` | `LineRow` (one row with its piece of line, dot, face or ring), `LineRing`, `LineFold`, `JourneyTrace` (the short line). Decoration only: screen readers skip it. Uses `react-native-svg` |
-| `components/step-line` | Rows with words, built on `LineRow`: the step itself, before and after, inspired by, who related, actions, "What happened next?" |
+| `components/step-line` | Rows with words, built on `LineRow`: a step, inspired by, who related, "What happened next?" |
 | `components/step-visibility` | `StepAudienceButton`, `StepVisibilitySheet`, `PrivateStepMark` |
 | `components/step-date` | `StepDateSheet`, "When did it happen?" |
 | `components/related-steps` | `RelatedStepsSheet`, the list when several people related to a step |
@@ -36,13 +36,19 @@ pills (For You, Following and each journey category) and one post card (`compone
 journey. A step without a photo shows up to six earlier public steps of its journey as tiles.
 The data comes from `FeedService.getForYouStories`, `getFollowingStories` and `getCategoryStories`.
 
+## The step page no longer uses this design
+
+Since 2026-12-29 it shows Home's `StepCard` (`StepDetailCard`, with the day the step happened, Save and who
+related to it), then `StepsAroundCard` with the step before and the next one as two rows, then the comments in a
+card of their own. Without a next step the second row says where the author is now, or asks the author "What
+happened next?". The data still comes from `PostService.getStepOnLine` and `getStepsInspiredBy`.
+
 ## Screen by screen
 
 | Screen | Pieces | Data |
 | --- | --- | --- |
 | Next Step | `YourLastStepRow`, `InspiredByRow`, `LineRow` with the `hollow` marker, `StepAudienceButton`, `StepVisibilitySheet`, `StepDateSheet`, texts in `create.openLine` | `PostService.getOwnStepsAround`, `createStep` |
 | Journey | `StepEntryRow`, `LineFold`, `InspiredByRow`, `RelatedPeopleRow`, `NextStepPrompt`, `JourneyTrace`, `ScreenHeader` with a face, badge, `RelatedStepsSheet` | `ProfileService.getJourneySummary`, `PostService.getJourneyLine`, `setStepPrivate` |
-| Step | `PreviousStepRow`, `NextStepRow`, `InspiredByRow` with the quote, `StepAuthorRow`, `WithYouPeople`, `StepLineActions`, `RelatedPeopleRow`, `RelatedStepsSheet`, `ScreenHeader` with `titleLink` | `PostService.getStepOnLine`, `getStepsInspiredBy`, `setStepPrivate` |
 | My Journeys | `JourneyTrace` with `latestSteps` and `getJourneyTraceRingTop`, `LineRing`, `RelatedPeopleRow` without a `position`, badge, `PrivateStepMark` | `ProfileService.getOwnJourneys` |
 
 ## Rules for every screen

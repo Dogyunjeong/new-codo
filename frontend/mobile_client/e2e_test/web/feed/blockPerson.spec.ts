@@ -8,7 +8,6 @@ import type { TestPerson, TestStep } from './support/feedData';
 import {
   expectToast,
   getFeedTab,
-  getQuoteOf,
   getQuoteOnCardOf,
   getStepCard,
   openFeedTab,
@@ -292,7 +291,7 @@ test.describe('comments of a blocked person', () => {
     await expect(page.getByText('By the person to block')).toBeVisible();
 
     // The quote leads to the person's own step, with this one still open behind it.
-    await getQuoteOf(page, author).click();
+    await getQuoteOnCardOf(page.getByTestId(feedTestIds.stepDetail.content), author).click();
     await expect(page.getByTestId(feedTestIds.stepDetail.moreButton).last()).toBeVisible();
     await expect(page).not.toHaveURL(new RegExp(`${quotingStep.stepId}$`));
     await page.getByTestId(feedTestIds.stepDetail.moreButton).last().click();
@@ -302,7 +301,7 @@ test.describe('comments of a blocked person', () => {
     await expect(page).toHaveURL(new RegExp(`${quotingStep.stepId}$`));
     await expect(page.getByText('By the friend')).toBeVisible();
     await expect(page.getByText('By the person to block')).toHaveCount(0);
-    await expect(getQuoteOf(page, author)).toHaveCount(0);
+    await expect(getQuoteOnCardOf(page.getByTestId(feedTestIds.stepDetail.content), author)).toHaveCount(0);
   });
 
   test('are not there when the step is opened later', async ({
@@ -320,7 +319,7 @@ test.describe('comments of a blocked person', () => {
 
     await expect(page.getByText('By the friend')).toBeVisible();
     await expect(page.getByText('By the person to block')).toHaveCount(0);
-    await expect(getQuoteOf(page, author)).toHaveCount(0);
+    await expect(getQuoteOnCardOf(page.getByTestId(feedTestIds.stepDetail.content), author)).toHaveCount(0);
   });
 });
 

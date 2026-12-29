@@ -29,7 +29,7 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     rows: {
       gap: theme.spacing.xxl,
-      paddingHorizontal: theme.spacing.lg,
+      paddingHorizontal: theme.spacing.md,
       paddingTop: theme.spacing.sm,
       paddingBottom: theme.spacing.xxl,
     },

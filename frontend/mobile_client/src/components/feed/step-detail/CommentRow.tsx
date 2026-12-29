@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { getCardColors } from '../../cards/cardColors'
 import { formatRelativeTime } from '../../cards/cardDates'
 import { CardPressable } from '../../cards/CardPressable'
 import { Avatar } from '../../common/Avatar'
@@ -107,15 +108,15 @@ const createStyles = (theme: Theme) =>
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: theme.spacing.md,
-      paddingHorizontal: theme.spacing.lg,
+      paddingHorizontal: theme.spacing.md,
       paddingTop: theme.spacing.sm,
     },
     nestedRow: {
-      paddingLeft: 60,
+      paddingLeft: 56,
       paddingBottom: theme.spacing.md,
     },
     replyTargetRow: {
-      backgroundColor: theme.colors.surface,
+      backgroundColor: getCardColors(theme).inset,
     },
     avatarPressArea: {
       width: 44,

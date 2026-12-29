@@ -1,7 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { common as commonTexts } from '../../../src/i18n/locales/en/common';
 import { home as homeTexts } from '../../../src/i18n/locales/en/home';
 import { signIn } from '../helpers/signIn';
 import type { TestPerson } from './support/feedData';
@@ -18,11 +17,8 @@ import { expect, test } from './support/feedTest';
 const getAuthorButton = (container: Locator, { displayName }: TestPerson): Locator =>
   container.getByRole('button', { name: new RegExp(`^${displayName}, `) });
 
-/** The author button of a step of your own, which calls you "You". */
-const getOwnAuthorButton = (page: Page): Locator =>
-  page
-    .getByTestId(feedTestIds.stepDetail.content)
-    .getByRole('button', { name: new RegExp(`^${commonTexts.stepLine.you}, `) });
+const getAuthorButtonOfOpenStep = (page: Page, person: TestPerson): Locator =>
+  getAuthorButton(page.getByTestId(feedTestIds.stepDetail.content), person);
 
 const expectProfileTabOpen = async (page: Page, { username }: TestPerson): Promise<void> => {
   await expect(page).toHaveURL(/\/profile$/);
@@ -41,7 +37,7 @@ test.describe('your own name in step detail', () => {
     await signIn(page, person);
     await openStepFromHome(page, ownStep);
 
-    await getOwnAuthorButton(page).click();
+    await getAuthorButtonOfOpenStep(page, person).click();
 
     await expectProfileTabOpen(page, person);
     await expect(page.getByTestId(testIds.feed.feedList)).toHaveCount(1);
@@ -56,7 +52,7 @@ test.describe('your own name in step detail', () => {
     await signIn(page, person);
     await openStep(page, ownStep);
 
-    await getOwnAuthorButton(page).click();
+    await getAuthorButtonOfOpenStep(page, person).click();
 
     await expectProfileTabOpen(page, person);
   });

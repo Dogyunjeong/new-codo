@@ -99,13 +99,9 @@ export const common = {
       months: '{{count}} months later',
       years: '{{count}} years later',
     },
-    previousStepLabel: 'The step before: {{text}}',
-    nextStepLabel: 'The next step: {{text}}',
     inspiredBy: 'Inspired by {{name}}',
     withYou: {
       button: 'I’m With You',
-      buttonLabel: 'I’m with you, {{name}}',
-      buttonLabelWithoutName: 'I’m with you',
       onYourStep: {
         one: '{{name}} is with you',
         two: '{{name}} and {{otherName}} are with you',
@@ -124,10 +120,6 @@ export const common = {
         withoutNames_other: '{{count}} people are with {{authorName}}',
       },
     },
-    comments: 'Comments',
-    save: 'Save',
-    relate: 'Relate',
-    relateLabel: 'Relate to {{name}}’s step',
     relatedListHint: 'Shows their steps',
     related: {
       thisStep: {

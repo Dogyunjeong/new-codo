@@ -2,7 +2,7 @@ import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { getCardColors } from './cardColors'
+import { getCardColors, getCardFrame } from './cardColors'
 
 interface PostCardProps {
   header?: React.ReactNode
@@ -45,17 +45,15 @@ export const PostCard: React.FC<PostCardProps> = ({
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    card: {
-      ...theme.shadows.sm,
-      borderRadius: theme.borderRadius.lg,
-      backgroundColor: getCardColors(theme).card,
-    },
+    card: getCardFrame(theme),
     body: {
       gap: theme.spacing.md,
       padding: theme.spacing.md,
     },
+    // Wraps on a narrow phone, where large counts leave no room for the buttons.
     actions: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingHorizontal: theme.spacing.md,
