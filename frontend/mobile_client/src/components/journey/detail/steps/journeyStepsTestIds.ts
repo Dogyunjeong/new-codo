@@ -1,0 +1,15 @@
+export const journeyStepsTestIds = {
+  list: 'journey-steps-list',
+  skeleton: 'journey-steps-skeleton',
+  noSteps: 'journey-steps-none',
+  addFirstStepButton: 'journey-steps-add-first',
+  fold: 'journey-steps-fold',
+  categoryQuestion: 'journey-steps-category-question',
+  categoryOption: (category: string) => `journey-steps-category-${category}`,
+  categoryNotNowButton: 'journey-steps-category-not-now',
+  card: (stepId: string) => `journey-step-card-${stepId}`,
+  menuButton: (stepId: string) => `journey-step-menu-button-${stepId}`,
+  likeButton: (stepId: string) => `journey-step-like-${stepId}`,
+  commentButton: (stepId: string) => `journey-step-comments-${stepId}`,
+  relatedPeople: (stepId: string) => `journey-step-related-people-${stepId}`,
+} as const

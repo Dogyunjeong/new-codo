@@ -1,11 +1,11 @@
 import { journeyDetail } from './journey/journeyDetail'
 import { journeyForm } from './journey/journeyForm'
-import { journeyLine } from './journey/journeyLine'
+import { journeySteps } from './journey/journeySteps'
 import { myJourneys } from './journey/myJourneys'
 
 export const journey = {
   myJourneys,
   detail: journeyDetail,
-  line: journeyLine,
+  steps: journeySteps,
   form: journeyForm,
 } as const

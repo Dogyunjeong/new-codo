@@ -1,7 +1,10 @@
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useRef, useState } from 'react'
+import { createStepChangeRecord } from '../../feed/stepChangeRecord'
+import { type StepChange, useStepChanges } from '../../feed/stepChanges'
 import { useStepCreated } from '../../feed/useStepCreated'
 import { useLoadTracker } from '../../loading/useLoadTracker'
+import { applyLikeChange } from './applyLikeChange'
 import { JourneyDetail, loadJourneyDetail } from './loadJourneyDetail'
 
 export type JourneyDetailState =
@@ -46,6 +49,14 @@ const withoutStep = (state: JourneyDetailState, stepId: string): JourneyDetailSt
   return { ...state, detail: { ...state.detail, steps } }
 }
 
+const withLikeChange = (state: JourneyDetailState, change: StepChange): JourneyDetailState => {
+  if (state.status !== 'ready') {
+    return state
+  }
+
+  return { ...state, detail: applyLikeChange(state.detail, change) }
+}
+
 /** Loads the journey on every visit and after every new step. Only the first load shows as loading. */
 export const useJourneyDetailLoader = ({
   journeyId,
@@ -56,10 +67,12 @@ export const useJourneyDetailLoader = ({
   const [state, setState] = useState<JourneyDetailState>({ status: 'loading' })
   const loadTracker = useLoadTracker()
   const isJourneyShownRef = useRef(false)
+  const [stepChangeRecord] = useState(createStepChangeRecord)
 
   const loadJourney = useCallback(async (onFailed: () => void): Promise<void> => {
     const isLatestLoad = loadTracker.startLoad()
     const handleLoaded = onLoadStart()
+    const getChangesSinceStart = stepChangeRecord.trackChanges()
 
     try {
       const detail = await loadJourneyDetail(journeyId, viewerId)
@@ -70,7 +83,7 @@ export const useJourneyDetailLoader = ({
 
       handleLoaded()
       isJourneyShownRef.current = detail !== null
-      setState(toLoadedState(detail))
+      setState(getChangesSinceStart().reduce(withLikeChange, toLoadedState(detail)))
     } catch {
       if (!isLatestLoad()) {
         return
@@ -82,7 +95,7 @@ export const useJourneyDetailLoader = ({
         onFailed()
       }
     }
-  }, [journeyId, loadTracker, onLoadStart, viewerId])
+  }, [journeyId, loadTracker, onLoadStart, stepChangeRecord, viewerId])
 
   const load = useCallback(() => loadJourney(onReloadFailed), [loadJourney, onReloadFailed])
 
@@ -98,6 +111,16 @@ export const useJourneyDetailLoader = ({
   )
 
   useStepCreated(load)
+
+  const showLikeChange = useCallback(
+    (change: StepChange) => {
+      stepChangeRecord.addChange(change)
+      setState((currentState) => withLikeChange(currentState, change))
+    },
+    [stepChangeRecord],
+  )
+
+  useStepChanges(showLikeChange)
 
   const retry = useCallback(() => {
     setState({ status: 'loading' })

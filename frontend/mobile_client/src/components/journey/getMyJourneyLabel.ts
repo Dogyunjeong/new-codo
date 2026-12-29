@@ -1,25 +1,18 @@
 import type { OwnJourney } from '@base/shared-types'
 import type { TFunction } from 'i18next'
 import { getJourneyActivityLabel } from './getJourneyActivityLabel'
-import type { MyJourneyTexts } from './getMyJourneyTexts'
 
-/** Everything a section shows about the journey, for a screen reader. */
+/** Everything the top of the card shows about the journey, for a screen reader. */
 export const getMyJourneyLabel = (
-  journey: Pick<OwnJourney, 'title' | 'isPrivate' | 'activity' | 'stepsCount' | 'lastStep'>,
-  { lastStepCaption, words, news }: MyJourneyTexts,
+  journey: Pick<OwnJourney, 'title' | 'isPrivate' | 'activity' | 'stepsCount'>,
+  lastStepCaption: string,
   t: TFunction,
-) => {
-  const onlyYouLabel = t('stepVisibility.onlyYouMarkLabel')
-
-  return [
+): string =>
+  [
     journey.title,
-    journey.isPrivate && onlyYouLabel,
+    journey.isPrivate && t('stepVisibility.onlyYouMarkLabel'),
     getJourneyActivityLabel(journey, t),
     lastStepCaption,
-    journey.lastStep?.isPrivate && onlyYouLabel,
-    words,
-    news,
   ]
     .filter(Boolean)
     .join(', ')
-}

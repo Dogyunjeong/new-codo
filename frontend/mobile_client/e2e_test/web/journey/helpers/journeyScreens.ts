@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from '@playwright/test';
-import { journeyLineTestIds } from '../../../../src/components/journey/detail/line/journeyLineTestIds';
+import { journeyStepsTestIds } from '../../../../src/components/journey/detail/steps/journeyStepsTestIds';
 import { journeyTestIds } from '../../../../src/components/journey/journeyTestIds';
 import { myJourneysTestIds } from '../../../../src/components/journey/myJourneysTestIds';
 import { testIds } from '../../../../src/constants/testIds';
@@ -57,4 +57,4 @@ export const discardForm = async (page: Page): Promise<void> => {
 
 /** The steps of the open journey, from top to bottom. */
 export const getJourneySteps = (page: Page): Locator =>
-  page.getByTestId(new RegExp(`^${journeyLineTestIds.step('')}(?!menu-)`));
+  page.getByTestId(new RegExp(`^${journeyStepsTestIds.card('')}`));

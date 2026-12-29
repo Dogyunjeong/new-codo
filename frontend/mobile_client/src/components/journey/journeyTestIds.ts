@@ -10,8 +10,8 @@ export const journeyTestIds = {
     menuDelete: 'journey-detail-menu-delete',
     whereTheyAreNow: 'journey-detail-where-they-are-now',
     followButton: 'journey-detail-follow-button',
-    /** The ring at the end of your own journey's trace */
-    addStepButton: 'journey-detail-add-step-button',
+    /** For your own journey, once it has a step */
+    shareBar: 'journey-detail-share-bar',
     loading: 'journey-detail-loading',
     error: 'journey-detail-error',
     notAvailable: 'journey-detail-not-available',

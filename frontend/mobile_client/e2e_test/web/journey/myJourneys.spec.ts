@@ -50,8 +50,8 @@ test('journeys are listed by their newest step, then those without steps', async
 
   const journeyCards = page.getByTestId(new RegExp(`^${myJourneysTestIds.journeyCard('')}`));
   await expect(journeyCards).toHaveCount(4);
-  await expect(journeyCards.nth(0)).toHaveAccessibleName(/Journey with a new step.*A new step/);
-  await expect(journeyCards.nth(1)).toHaveAccessibleName(/Journey with an old step.*An old step/);
+  await expect(journeyCards.nth(0)).toHaveAccessibleName(/Journey with a new step.*Last step/);
+  await expect(journeyCards.nth(1)).toHaveAccessibleName(/Journey with an old step.*Last step/);
   await expect(journeyCards.nth(2)).toHaveAccessibleName(/Newer empty journey.*No steps yet/);
   await expect(journeyCards.nth(3)).toHaveAccessibleName(/Older empty journey.*No steps yet/);
 });
@@ -65,8 +65,7 @@ test('a card opens its journey, and a private one says so', async ({ page }) => 
   const journeyCard = page.getByTestId(myJourneysTestIds.journeyCard(journey.journeyId));
   await expect(journeyCard).toHaveAccessibleName(/Just for me, Only you can see it/);
 
-  // The ring that adds a step lies on the card, so press beside it.
-  await journeyCard.click({ position: { x: 24, y: 12 } });
+  await journeyCard.click();
   await expect(page).toHaveURL(new RegExp(`/journey/${journey.journeyId}$`));
   await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText(journey.title);
 });

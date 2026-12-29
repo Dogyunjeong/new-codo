@@ -1,4 +1,4 @@
-import { journeyLineTestIds } from '../../../src/components/journey/detail/line/journeyLineTestIds';
+import { journeyStepsTestIds } from '../../../src/components/journey/detail/steps/journeyStepsTestIds';
 import { journeyTestIds } from '../../../src/components/journey/journeyTestIds';
 import { myJourneysTestIds } from '../../../src/components/journey/myJourneysTestIds';
 import { testIds } from '../../../src/constants/testIds';
@@ -20,7 +20,7 @@ import { expect, test } from './helpers/journeyTest';
 import { createTestJourney, createTestStep, hoursAgo } from './helpers/testJourneys';
 import { createTestPerson } from './helpers/testPeople';
 
-test('the journey line shows the oldest step first', async ({ page }) => {
+test('the journey shows the oldest step first', async ({ page }) => {
   const owner = await createTestPerson('Tilda Timeline');
   const journey = await createTestJourney(owner, {
     title: 'In order',
@@ -49,7 +49,7 @@ test('a saved step is still saved after a reload', async ({ page }) => {
   const step = createTestStep('Worth keeping', hoursAgo(3));
   const journey = await createTestJourney(owner, { title: 'Saved', steps: [step] });
   await signInAndOpenJourney(page, reader, journey.journeyId);
-  const stepMenuButton = page.getByTestId(journeyLineTestIds.stepMenuButton(step.stepId));
+  const stepMenuButton = page.getByTestId(journeyStepsTestIds.menuButton(step.stepId));
   const saveMenuItem = page.getByTestId(journeyTestIds.detail.stepMenuSave);
 
   await stepMenuButton.click();
@@ -79,12 +79,10 @@ test('everyone sees how many people are with the author', async ({ page }) => {
   });
   await signInAndOpenJourney(page, reader, journey.journeyId);
 
-  await expect(
-    page.getByTestId(journeyLineTestIds.step(stepWithOnePerson.stepId)),
-  ).toContainText('1 person is with Olga');
-  const lineStepWithNobody = page.getByTestId(journeyLineTestIds.step(stepWithNobody.stepId));
-  await expect(lineStepWithNobody).toContainText(stepWithNobody.content);
-  await expect(lineStepWithNobody).not.toContainText('with Olga');
+  const getLikeButton = (stepId: string) =>
+    page.getByTestId(journeyStepsTestIds.likeButton(stepId));
+  await expect(getLikeButton(stepWithOnePerson.stepId)).toHaveText('1');
+  await expect(getLikeButton(stepWithNobody.stepId)).toHaveText('0');
 });
 
 test('following the owner is still on after a reload', async ({ page }) => {
@@ -122,7 +120,7 @@ test('only the owner can edit, delete or add steps', async ({ page, browser }) =
   const journey = await createTestJourney(owner, { title: 'Mine', steps: [step] });
 
   await signInAndOpenJourney(page, owner, journey.journeyId);
-  await expect(page.getByTestId(journeyTestIds.detail.addStepButton)).toBeVisible();
+  await expect(page.getByTestId(journeyTestIds.detail.shareBar)).toBeVisible();
   await expect(page.getByTestId(journeyTestIds.detail.followButton)).toBeHidden();
   await page.getByTestId(journeyTestIds.detail.menuButton).click();
   await expect(page.getByTestId(journeyTestIds.detail.menuEdit)).toBeVisible();
@@ -132,7 +130,7 @@ test('only the owner can edit, delete or add steps', async ({ page, browser }) =
   const readerPage = await readerContext.newPage();
   await signInAndOpenJourney(readerPage, reader, journey.journeyId);
   await expect(getJourneySteps(readerPage)).toHaveCount(1);
-  await expect(readerPage.getByTestId(journeyTestIds.detail.addStepButton)).toBeHidden();
+  await expect(readerPage.getByTestId(journeyTestIds.detail.shareBar)).toBeHidden();
   await readerPage.getByTestId(journeyTestIds.detail.menuButton).click();
   await expect(readerPage.getByTestId(journeyTestIds.detail.menuShare)).toBeVisible();
   await expect(readerPage.getByTestId(journeyTestIds.detail.menuEdit)).toBeHidden();
@@ -140,7 +138,7 @@ test('only the owner can edit, delete or add steps', async ({ page, browser }) =
   await readerPage.getByTestId(testIds.common.cancelButton).click();
   await expect(readerPage.getByTestId(journeyTestIds.detail.menuShare)).toBeHidden();
 
-  await readerPage.getByTestId(journeyLineTestIds.stepMenuButton(step.stepId)).click();
+  await readerPage.getByTestId(journeyStepsTestIds.menuButton(step.stepId)).click();
   await expect(readerPage.getByTestId(journeyTestIds.detail.stepMenuShare)).toBeVisible();
   await expect(readerPage.getByTestId(journeyTestIds.detail.stepMenuAudience)).toBeHidden();
   await expect(readerPage.getByTestId(journeyTestIds.detail.stepMenuDelete)).toBeHidden();
@@ -159,7 +157,7 @@ test('a private journey and its steps can’t be shared', async ({ page }) => {
   await page.getByTestId(testIds.common.cancelButton).click();
   await expect(page.getByTestId(journeyTestIds.detail.menuEdit)).toBeHidden();
 
-  await page.getByTestId(journeyLineTestIds.stepMenuButton(step.stepId)).click();
+  await page.getByTestId(journeyStepsTestIds.menuButton(step.stepId)).click();
   await expect(page.getByTestId(journeyTestIds.detail.stepMenuSave)).toBeVisible();
   await expect(page.getByTestId(journeyTestIds.detail.stepMenuShare)).toBeHidden();
   await expect(page.getByTestId(journeyTestIds.detail.stepMenuAudience)).toBeHidden();
@@ -200,8 +198,7 @@ test('deleting a journey deletes its steps too', async ({ page }) => {
   await signIn(page, owner);
   await openMyJourneysTab(page);
   const journeyCard = page.getByTestId(myJourneysTestIds.journeyCard(journey.journeyId));
-  // The ring that adds a step lies on the card, so press beside it.
-  await journeyCard.click({ position: { x: 24, y: 12 } });
+  await journeyCard.click();
 
   await page.getByTestId(journeyTestIds.detail.menuButton).click();
   await page.getByTestId(journeyTestIds.detail.menuDelete).click();
@@ -258,7 +255,7 @@ test.describe('without a connection', () => {
     const step = createTestStep('Saved in a tunnel', hoursAgo(3));
     const journey = await createTestJourney(owner, { title: 'No signal', steps: [step] });
     await signInAndOpenJourney(page, reader, journey.journeyId);
-    const moreButton = page.getByTestId(journeyLineTestIds.stepMenuButton(step.stepId));
+    const moreButton = page.getByTestId(journeyStepsTestIds.menuButton(step.stepId));
     const saveMenuItem = page.getByTestId(journeyTestIds.detail.stepMenuSave);
 
     await moreButton.click();

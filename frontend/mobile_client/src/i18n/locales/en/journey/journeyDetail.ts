@@ -6,28 +6,9 @@ export const journeyDetail = {
   stepsSince_one: '{{count}} step since {{date}}',
   stepsSince_other: '{{count}} steps since {{date}}',
   beganToday: 'Began today',
-  addNextStepLabel: 'Add the next step',
   onlyYouCanSee: 'Only you can see this journey',
   /** Below the last step of someone else's journey, also on the page of that step */
   whereTheyAreNow: 'This is where {{name}} is now.',
-  /** Folded steps: "7 more steps over 12 days". `duration` is one of the texts below it. */
-  foldedSteps: {
-    moreSteps_one: '{{count}} more step over {{duration}}',
-    moreSteps_other: '{{count}} more steps over {{duration}}',
-    moreStepsOnOneDay_one: '{{count}} more step',
-    moreStepsOnOneDay_other: '{{count}} more steps on one day',
-    duration: {
-      days_one: '{{count}} day',
-      days_other: '{{count}} days',
-      weeks_one: '{{count}} week',
-      weeks_other: '{{count}} weeks',
-      months_one: '{{count}} month',
-      months_other: '{{count}} months',
-      years_one: '{{count}} year',
-      years_other: '{{count}} years',
-    },
-    showLabel: 'Show {{moreSteps}}',
-  },
   /** Asked once, after the first step */
   categoryQuestion: {
     title: 'Where does this journey belong?',

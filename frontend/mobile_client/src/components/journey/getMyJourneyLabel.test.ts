@@ -1,4 +1,3 @@
-import type { JourneyLineStep } from '@base/shared-types'
 import { createInstance } from 'i18next'
 import { describe, expect, it } from 'vitest'
 import { englishTranslations } from '../../i18n/locales/en'
@@ -12,52 +11,24 @@ const i18n = createInstance({
 })
 i18n.init()
 
-const texts = { lastStepCaption: 'Last step today', words: 'Ran to the bridge', news: null }
-
 describe('getMyJourneyLabel', () => {
-  it('reads everything the section shows', () => {
+  it('reads everything the top of the card shows', () => {
     const label = getMyJourneyLabel(
-      {
-        title: 'Running again',
-        isPrivate: false,
-        activity: 'active',
-        stepsCount: 3,
-        lastStep: { isPrivate: false } as JourneyLineStep,
-      },
-      { ...texts, news: 'Sam is with you' },
+      { title: 'Running again', isPrivate: false, activity: 'active', stepsCount: 3 },
+      'Last step today',
       i18n.t,
     )
 
-    expect(label).toBe('Running again, Active, Last step today, Ran to the bridge, Sam is with you')
+    expect(label).toBe('Running again, Active, Last step today')
   })
 
   it('says that a journey is private', () => {
     const label = getMyJourneyLabel(
-      { title: 'Just for me', isPrivate: true, activity: 'ongoing', stepsCount: 0, lastStep: null },
-      { lastStepCaption: 'No steps yet', words: 'Where are you starting from?', news: null },
+      { title: 'Just for me', isPrivate: true, activity: 'ongoing', stepsCount: 0 },
+      'No steps yet',
       i18n.t,
     )
 
-    expect(label).toBe(
-      'Just for me, Only you can see it, No steps yet, Where are you starting from?',
-    )
-  })
-
-  it('says that the last step is private, beside its date', () => {
-    const label = getMyJourneyLabel(
-      {
-        title: 'Running again',
-        isPrivate: false,
-        activity: 'ongoing',
-        stepsCount: 3,
-        lastStep: { isPrivate: true } as JourneyLineStep,
-      },
-      texts,
-      i18n.t,
-    )
-
-    expect(label).toBe(
-      'Running again, Ongoing, Last step today, Only you can see it, Ran to the bridge',
-    )
+    expect(label).toBe('Just for me, Only you can see it, No steps yet')
   })
 })

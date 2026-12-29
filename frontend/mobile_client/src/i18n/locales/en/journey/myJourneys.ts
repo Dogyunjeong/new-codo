@@ -10,6 +10,7 @@ export const myJourneys = {
   },
   noSteps: 'No steps yet',
   startingPoint: 'Where are you starting from?',
+  addStepButton: 'Add Step',
   addStep: 'Add a step to {{title}}',
   addFirstStep: 'Add the first step to {{title}}',
   empty: {

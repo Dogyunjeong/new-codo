@@ -1,16 +1,18 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { FlatList, RefreshControl, ScrollView } from 'react-native'
+import { FlatList, RefreshControl, ScrollView, StyleSheet } from 'react-native'
+import { Theme } from '../../constants/theme'
 import { MyJourneysState } from '../../hooks/journey/useMyJourneys'
 import { useTheme } from '../../hooks/useTheme'
+import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { getCardListBackgroundColor } from '../cards/cardColors'
 import { ErrorState } from '../common/ErrorState'
-import { SectionBand } from '../common/SectionBand'
-import { MyJourneySection, MyJourneySectionActions } from './MyJourneySection'
+import { MyJourneyCard, MyJourneyCardActions } from './MyJourneyCard'
 import { MyJourneysEmptyState } from './MyJourneysEmptyState'
 import { MyJourneySkeletonList } from './MyJourneySkeletonList'
 import { myJourneysTestIds } from './myJourneysTestIds'
 
-interface MyJourneysContentProps extends MyJourneySectionActions {
+interface MyJourneysContentProps extends MyJourneyCardActions {
   myJourneys: MyJourneysState
   onNewJourneyPress: () => void
 }
@@ -21,15 +23,16 @@ export const MyJourneysContent: React.FC<MyJourneysContentProps> = ({
   onNewJourneyPress,
   onJourneyPress,
   onAddStepPress,
-  onAnswerPress,
+  onStepPress,
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
+  const styles = useThemedStyles(createStyles)
   const { journeys, hasLoadFailed, isRefreshing, refresh, retry } = myJourneys
 
   if (hasLoadFailed) {
     return (
-      <ScrollView>
+      <ScrollView style={styles.list}>
         <ErrorState
           testID={myJourneysTestIds.error}
           title={t('journey.myJourneys.loadError')}
@@ -48,14 +51,15 @@ export const MyJourneysContent: React.FC<MyJourneysContentProps> = ({
       data={journeys}
       keyExtractor={(journey) => journey.id}
       renderItem={({ item }) => (
-        <MyJourneySection
+        <MyJourneyCard
           journey={item}
           onJourneyPress={onJourneyPress}
           onAddStepPress={onAddStepPress}
-          onAnswerPress={onAnswerPress}
+          onStepPress={onStepPress}
         />
       )}
-      ItemSeparatorComponent={SectionBand}
+      style={styles.list}
+      contentContainerStyle={styles.cards}
       showsVerticalScrollIndicator={false}
       refreshControl={
         <RefreshControl
@@ -70,3 +74,17 @@ export const MyJourneysContent: React.FC<MyJourneysContentProps> = ({
     />
   )
 }
+
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    list: {
+      flex: 1,
+      backgroundColor: getCardListBackgroundColor(theme),
+    },
+    cards: {
+      gap: theme.spacing.xxl,
+      paddingTop: theme.spacing.lg,
+      paddingHorizontal: theme.spacing.lg,
+      paddingBottom: theme.spacing.xxl,
+    },
+  })

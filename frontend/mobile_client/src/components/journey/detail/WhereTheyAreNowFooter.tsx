@@ -1,11 +1,9 @@
 import type { UserProfile } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, Text, View } from 'react-native'
-import { Theme } from '../../../constants/theme'
-import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { StyleSheet, View } from 'react-native'
 import { getFirstName } from '../../feed/personNames'
-import { LineRow } from '../../line'
+import { JourneyNoteCard } from '../JourneyNoteCard'
 import { journeyTestIds } from '../journeyTestIds'
 import { OwnerFollowButton } from './OwnerFollowButton'
 
@@ -16,7 +14,7 @@ interface WhereTheyAreNowFooterProps {
   onFollowChange: (isFollowed: boolean) => void
 }
 
-/** The open end of someone else's line: their journey goes on, so here is the place to follow. */
+/** Below the last step of someone else: their journey goes on, so here is the place to follow. */
 export const WhereTheyAreNowFooter: React.FC<WhereTheyAreNowFooterProps> = ({
   owner,
   isFollowing,
@@ -24,18 +22,12 @@ export const WhereTheyAreNowFooter: React.FC<WhereTheyAreNowFooterProps> = ({
   onFollowChange,
 }) => {
   const { t } = useTranslation()
-  const styles = useThemedStyles(createStyles)
 
   return (
-    <LineRow
-      position="middle"
-      leaves="open"
-      contentStyle={styles.content}
+    <JourneyNoteCard
+      title={t('journey.detail.whereTheyAreNow', { name: getFirstName(owner) })}
       testID={journeyTestIds.detail.whereTheyAreNow}
     >
-      <Text style={styles.message}>
-        {t('journey.detail.whereTheyAreNow', { name: getFirstName(owner) })}
-      </Text>
       <View style={styles.followButton}>
         <OwnerFollowButton
           person={owner}
@@ -44,22 +36,12 @@ export const WhereTheyAreNowFooter: React.FC<WhereTheyAreNowFooterProps> = ({
           onFollowChange={onFollowChange}
         />
       </View>
-    </LineRow>
+    </JourneyNoteCard>
   )
 }
 
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    content: {
-      paddingTop: 12,
-      paddingBottom: theme.spacing.xl,
-    },
-    message: {
-      ...theme.typography.question,
-      color: theme.colors.primaryText,
-    },
-    followButton: {
-      alignSelf: 'flex-start',
-      marginTop: 12,
-    },
-  })
+const styles = StyleSheet.create({
+  followButton: {
+    alignSelf: 'flex-start',
+  },
+})

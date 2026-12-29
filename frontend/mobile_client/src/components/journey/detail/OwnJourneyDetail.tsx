@@ -1,16 +1,16 @@
 import { useRouter } from 'expo-router'
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useAddStepModal } from '../../../contexts/AddStepModalContext'
 import type { JourneyDetail } from '../../../hooks/journey/detail/loadJourneyDetail'
 import type { JourneyDetailController } from '../../../hooks/journey/detail/useJourneyDetail'
 import { useJourneySharing } from '../../../hooks/journey/detail/useJourneySharing'
 import { DeleteJourneyDialog } from './DeleteJourneyDialog'
 import { JourneyDetailFrame } from './JourneyDetailFrame'
-import { JourneyLineWithStepMenu } from './JourneyLineWithStepMenu'
+import { JourneyStepsWithMenu } from './JourneyStepsWithMenu'
 import { JourneyMenu } from './JourneyMenu'
 import { JourneyMenuButton } from './JourneyMenuButton'
 import { JourneySummaryHeader } from './JourneySummaryHeader'
+import { OwnJourneyShareBar } from './OwnJourneyShareBar'
 
 interface OwnJourneyDetailProps {
   detail: JourneyDetail
@@ -26,13 +26,10 @@ export const OwnJourneyDetail: React.FC<OwnJourneyDetailProps> = ({
 }) => {
   const { t } = useTranslation()
   const router = useRouter()
-  const { showModal } = useAddStepModal()
   const { journey, steps } = detail
   const { shareJourney } = useJourneySharing(journey)
   const [isMenuVisible, setIsMenuVisible] = useState(false)
   const [isDeleteDialogVisible, setIsDeleteDialogVisible] = useState(false)
-
-  const handleAddStepPress = () => showModal({ journeyId: journey.id })
 
   const handleEditPress = () =>
     router.push({ pathname: '/journey-form', params: { journeyId: journey.id } })
@@ -43,16 +40,15 @@ export const OwnJourneyDetail: React.FC<OwnJourneyDetailProps> = ({
       onBackPress={onBackPress}
       headerAction={<JourneyMenuButton onPress={() => setIsMenuVisible(true)} />}
     >
-      <JourneyLineWithStepMenu
+      <JourneyStepsWithMenu
         detail={detail}
         journeyDetail={journeyDetail}
         isOwnJourney
         header={
-          <JourneySummaryHeader
-            journey={journey}
-            steps={steps}
-            onAddStepPress={handleAddStepPress}
-          />
+          <>
+            <JourneySummaryHeader journey={journey} steps={steps} />
+            {steps.length > 0 && <OwnJourneyShareBar journeyId={journey.id} />}
+          </>
         }
       />
       <JourneyMenu

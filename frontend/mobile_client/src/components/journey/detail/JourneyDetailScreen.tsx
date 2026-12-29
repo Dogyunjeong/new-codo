@@ -1,5 +1,5 @@
 import React from 'react'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useJourneyDetail } from '../../../hooks/journey/detail/useJourneyDetail'
 import { useGoBackOr } from '../../../hooks/useGoBackOr'
@@ -7,7 +7,7 @@ import { journeyTestIds } from '../journeyTestIds'
 import { JourneyDetailFrame } from './JourneyDetailFrame'
 import { JourneyLoadError } from './JourneyLoadError'
 import { JourneyNotAvailable } from './JourneyNotAvailable'
-import { JourneyLineSkeleton } from './line/JourneyLineSkeleton'
+import { JourneyStepsSkeleton } from './steps/JourneyStepsSkeleton'
 import { OtherJourneyDetail } from './OtherJourneyDetail'
 import { OwnJourneyDetail } from './OwnJourneyDetail'
 
@@ -25,8 +25,8 @@ export const JourneyDetailScreen: React.FC<JourneyDetailScreenProps> = ({ journe
   if (state.status === 'loading') {
     return (
       <JourneyDetailFrame onBackPress={handleBackPress}>
-        <View testID={journeyTestIds.detail.loading}>
-          <JourneyLineSkeleton />
+        <View testID={journeyTestIds.detail.loading} style={styles.loading}>
+          <JourneyStepsSkeleton />
         </View>
       </JourneyDetailFrame>
     )
@@ -66,3 +66,9 @@ export const JourneyDetailScreen: React.FC<JourneyDetailScreenProps> = ({ journe
     />
   )
 }
+
+const styles = StyleSheet.create({
+  loading: {
+    flex: 1,
+  },
+})

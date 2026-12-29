@@ -1,4 +1,4 @@
-import { journeyLineTestIds } from '../../../src/components/journey/detail/line/journeyLineTestIds';
+import { journeyStepsTestIds } from '../../../src/components/journey/detail/steps/journeyStepsTestIds';
 import { journeyTestIds } from '../../../src/components/journey/journeyTestIds';
 import { stepVisibilityTestIds } from '../../../src/components/step-visibility/stepVisibilityTestIds';
 import { testIds } from '../../../src/constants/testIds';
@@ -60,7 +60,7 @@ test('a step only its author can see is not there for anyone else', async ({
     steps: [publicStep, privateStep],
   });
   const stepMenuButton = ownerPage.getByTestId(
-    journeyLineTestIds.stepMenuButton(privateStep.stepId),
+    journeyStepsTestIds.menuButton(privateStep.stepId),
   );
 
   await signInAndOpenJourney(ownerPage, owner, journey.journeyId);

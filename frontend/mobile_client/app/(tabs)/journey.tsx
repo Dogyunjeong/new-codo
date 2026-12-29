@@ -30,7 +30,7 @@ export default function MyJourneysScreen() {
         onNewJourneyPress={openNewJourneyForm}
         onJourneyPress={openJourney}
         onAddStepPress={(journeyId) => showModal({ journeyId })}
-        onAnswerPress={openStep}
+        onStepPress={openStep}
       />
     </ScreenFrame>
   )

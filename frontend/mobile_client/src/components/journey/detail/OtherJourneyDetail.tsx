@@ -6,7 +6,7 @@ import type { JourneyDetailController } from '../../../hooks/journey/detail/useJ
 import { useJourneySharing } from '../../../hooks/journey/detail/useJourneySharing'
 import { getPersonName } from '../../feed/personNames'
 import { JourneyDetailFrame } from './JourneyDetailFrame'
-import { JourneyLineWithStepMenu } from './JourneyLineWithStepMenu'
+import { JourneyStepsWithMenu } from './JourneyStepsWithMenu'
 import { JourneyMenu } from './JourneyMenu'
 import { JourneyMenuButton } from './JourneyMenuButton'
 import { JourneySummaryHeader } from './JourneySummaryHeader'
@@ -58,7 +58,7 @@ export const OtherJourneyDetail: React.FC<OtherJourneyDetailProps> = ({
         journeyDetail.isShareable && <JourneyMenuButton onPress={() => setIsMenuVisible(true)} />
       }
     >
-      <JourneyLineWithStepMenu
+      <JourneyStepsWithMenu
         detail={detail}
         journeyDetail={journeyDetail}
         isOwnJourney={false}

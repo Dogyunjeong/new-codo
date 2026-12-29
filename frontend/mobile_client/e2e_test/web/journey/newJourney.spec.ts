@@ -1,4 +1,4 @@
-import { journeyLineTestIds } from '../../../src/components/journey/detail/line/journeyLineTestIds';
+import { journeyStepsTestIds } from '../../../src/components/journey/detail/steps/journeyStepsTestIds';
 import { journeyTestIds } from '../../../src/components/journey/journeyTestIds';
 import { myJourneysTestIds } from '../../../src/components/journey/myJourneysTestIds';
 import { testIds } from '../../../src/constants/testIds';
@@ -32,7 +32,7 @@ test('a journey can be created once it has a title and a category', async ({ pag
   await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Learning to swim');
   const detailScreen = page.getByTestId(journeyTestIds.detail.screen);
   await expect(detailScreen).toContainText('Twenty lanes by summer.');
-  await expect(page.getByTestId(journeyLineTestIds.noSteps)).toBeVisible();
+  await expect(page.getByTestId(journeyStepsTestIds.noSteps)).toBeVisible();
   // A journey without steps does not show its category.
   const { pathname } = new URL(page.url());
   const journeyId = pathname.replace('/journey/', '');
