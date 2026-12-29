@@ -81,8 +81,10 @@ test('everyone sees how many people are with the author', async ({ page }) => {
 
   const getLikeButton = (stepId: string) =>
     page.getByTestId(journeyStepsTestIds.likeButton(stepId));
-  await expect(getLikeButton(stepWithOnePerson.stepId)).toHaveText('1');
-  await expect(getLikeButton(stepWithNobody.stepId)).toHaveText('0');
+  await expect(getLikeButton(stepWithOnePerson.stepId)).toHaveAccessibleName(
+    /1 person is with Olga/,
+  );
+  await expect(getLikeButton(stepWithNobody.stepId)).toContainText('0');
 });
 
 test('following the owner is still on after a reload', async ({ page }) => {
