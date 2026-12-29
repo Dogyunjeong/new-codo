@@ -42,7 +42,7 @@ export const profileView = {
     },
     emptySaved: {
       title: 'Nothing saved yet',
-      message: 'Tap the bookmark on a step to keep it here. Only you can see what you save.',
+      message: 'When you save a step, it will show here. Only you can see what you save.',
       action: 'Find Steps',
     },
     emptyRelated: {

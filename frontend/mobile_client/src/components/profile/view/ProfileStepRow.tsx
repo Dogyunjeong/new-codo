@@ -33,6 +33,7 @@ export const ProfileStepRow: React.FC<ProfileStepRowProps> = ({
         onPress={({ id }) => actions.onStepPress(id)}
         onPhotoPress={({ id }) => actions.onStepPress(id)}
         onCommentPress={({ id }) => actions.onStepPress(id)}
+        onLinkPress={actions.onLinkPress}
         onLikePress={actions.onLikePress}
         onSavePress={actions.onSavePress}
         onSharePress={actions.onSharePress}

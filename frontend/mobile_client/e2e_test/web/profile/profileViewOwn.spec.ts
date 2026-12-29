@@ -45,10 +45,14 @@ test('Saved and Related show the right steps, under tabs that stay on top', asyn
   await signIn(page);
   await openOwnProfile(page);
 
-  await page.getByTestId(profileViewTestIds.saved).click();
+  // My own steps are named by their kind. Saved steps of others are the cards of Home.
   await expect(
-    page.getByTestId(profileViewTestIds.stepRow('demoseed-dev-got-the-job')),
-  ).toContainText('Marcus Bell');
+    page.getByTestId(testIds.timeline.stepCard('demoseed-burnout-slow-walk')),
+  ).toBeAttached();
+  await page.getByTestId(profileViewTestIds.saved).click();
+  await expect(page.getByTestId(testIds.feed.postCard('demoseed-dev-got-the-job'))).toContainText(
+    'Marcus Bell',
+  );
   await expect(
     page.getByTestId(profileViewTestIds.stepRow('demoseed-run-river-path')),
   ).toContainText('Sofia Reyes');

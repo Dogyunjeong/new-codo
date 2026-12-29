@@ -2,6 +2,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import type { StepDetails } from '@base/shared-types'
 import { useAddStepModal } from '../../../contexts/AddStepModalContext'
+import { useOpenStepLink } from '../../../hooks/feed/useOpenStepLink'
 import { ProfileOverview, ProfileTabId } from '../../../hooks/profile/profileData'
 import { ProfileData } from '../../../hooks/profile/useProfileData'
 import { useProfileNavigation } from '../../../hooks/profile/useProfileNavigation'
@@ -42,6 +43,7 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
   const navigation = useProfileNavigation()
   const { toggleLike, toggleSave } = useProfileStepReactions(profileData)
   const { shareStep } = useStepSharing()
+  const openLink = useOpenStepLink()
 
   const { stepLists, activeTab, openTab } = profileData
   const { profile } = overview
@@ -53,6 +55,8 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
     onStepPress: navigation.openStep,
     onJourneyPress: navigation.openJourney,
     onAuthorPress: navigation.openProfile,
+    onLinkPress: ({ linkUrl }) => linkUrl && openLink(linkUrl),
+    onRelatePress: ({ id }) => openAddStep({ inspiredByStepId: id }),
     onLikePress: toggleLike,
     onSavePress: toggleSave,
     onSharePress: shareStep,
@@ -61,7 +65,7 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
 
   const renderStep = (step: StepDetails) => {
     if (getStepRowLayout(activeTab, isOwnStep(step)) === 'card') {
-      return <SavedStepRow step={step} actions={rowActions} isAuthorPressable />
+      return <SavedStepRow step={step} actions={rowActions} />
     }
 
     return (
