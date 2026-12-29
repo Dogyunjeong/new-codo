@@ -46,23 +46,17 @@ describe('my journeys', () => {
       lastStepAt: day(4),
       lastStep: { id: 'secret run' },
     });
-    expect(journeys[2]).toMatchObject({ latestSteps: [], lastStep: null, latestAnswer: null });
+    expect(journeys[2]).toMatchObject({ lastStep: null, latestAnswer: null });
   });
 
-  it('holds the last 12 steps, oldest first, and everything about the last one', async () => {
-    Array.from({ length: 13 }, (_, index) =>
-      storeStep(`run ${index}`, { ...inRuns, createdAt: day(index + 2), likesCount: 1 }),
-    );
-    storeLikes('run 12', 'a');
+  it('holds the last step, and never asks who likes it', async () => {
+    storeStep('first run', { ...inRuns, createdAt: day(2) });
+    storeStep('last run', { ...inRuns, createdAt: day(3), likesCount: 1 });
+    storeLikes('last run', 'a');
 
     const journey = await loadJourney('runs');
-    expect(journey?.latestSteps.map(({ stepId }) => stepId)).toEqual(
-      Array.from({ length: 12 }, (_, index) => `run ${index + 1}`),
-    );
-    expect(journey?.lastStep).toMatchObject({ id: 'run 12', likedBy: [{ userId: 'a' }] });
-    expect(server.requests.filter((path) => /^posts\/.*\/likes$/.test(path))).toEqual([
-      'posts/run 12/likes',
-    ]);
+    expect(journey?.lastStep).toMatchObject({ id: 'last run', likesCount: 1 });
+    expect(server.requests.filter((path) => /^posts\/.*\/likes$/.test(path))).toEqual([]);
   });
 
   it('asks for the journeys and the private steps only once', async () => {

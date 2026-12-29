@@ -3,8 +3,8 @@ import { getNamedPeople, getPersonFullName, getPersonShortName } from './peopleN
 import type { StepPerson } from './stepPerson'
 import { formatDayThisYear } from './stepTimes'
 
-/** `it` for a step that was named just before, a date for one of the reader's own steps elsewhere */
-export type RelatedStep = 'thisStep' | 'it' | { yourStepDate: Date }
+/** A date for one of the reader's own steps on another screen */
+export type RelatedStep = 'thisStep' | { yourStepDate: Date }
 
 interface RelatedPeople {
   people: StepPerson[]
@@ -14,13 +14,13 @@ interface RelatedPeople {
 }
 
 interface RelatedStepWords {
-  stepWord: 'thisStep' | 'it' | 'yourDatedStep'
+  stepWord: 'thisStep' | 'yourDatedStep'
   /** Empty except for `yourDatedStep`, the only text that names it */
   date: string
 }
 
 const getStepWords = (relatedStep: RelatedStep, language: string): RelatedStepWords => {
-  if (typeof relatedStep === 'string') {
+  if (relatedStep === 'thisStep') {
     return { stepWord: relatedStep, date: '' }
   }
 

@@ -14,7 +14,6 @@ export const fetchJourneyLine = async (
   ctx: FirestoreContext,
   journeyId: string,
 ): Promise<JourneyLineStep[]> => {
-  const uid = ctx.getCurrentUid();
   const { journey, posts, hiddenUserIds } = await loadVisibleJourneyPosts(ctx, journeyId);
 
   if (!journey) {
@@ -23,7 +22,6 @@ export const fetchJourneyLine = async (
 
   return buildJourneyLineSteps(ctx, [...posts].sort(compareFirstStepFirst), {
     hiddenUserIds,
-    postsWithShownLikers: posts.filter(({ userId }) => userId === uid),
     loadedJourneyData: {
       journeys: [journey],
       // The owner gets every step of the journey, so its private ones are all among them.

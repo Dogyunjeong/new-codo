@@ -82,12 +82,11 @@ describe.concurrent('the open line', () => {
     });
   });
 
-  it('shows what a step led to and who likes it, but not across a block', async () => {
+  it('shows what a step led to, but not across a block', async () => {
     const [author, fan, reader] = await createUsers('author', 'fan', 'reader');
     const { step, journeyId } = await createJourneyWithStep(author);
     const { step: answer } = await createJourneyWithStep(fan, { inspiredFromStepId: step.id });
     await createJourneyWithStep(fan, { inspiredFromStepId: step.id, isPrivate: true });
-    await fan.reactions.setStepLiked(step.id, true);
 
     expect(await reader.posts.getStepOnLine(step.id)).toMatchObject({
       outcome: {
@@ -95,11 +94,7 @@ describe.concurrent('the open line', () => {
         peopleCount: 1,
         latestStep: { stepId: answer.id },
       },
-      likedBy: [{ userId: fan.uid }],
     });
-    expect((await author.posts.getJourneyLine(journeyId))[0].likedBy).toMatchObject([
-      { userId: fan.uid },
-    ]);
     expect((await reader.posts.getStepsInspiredBy(step.id)).map(({ id }) => id)).toEqual([
       answer.id,
     ]);
@@ -107,7 +102,6 @@ describe.concurrent('the open line', () => {
     await fan.safety.blockUser(reader.uid);
     expect(await reader.posts.getStepOnLine(step.id)).toMatchObject({
       outcome: { people: [], peopleCount: 0, latestStep: null },
-      likedBy: [],
     });
     expect(await reader.posts.getStepsInspiredBy(step.id)).toEqual([]);
   });
@@ -146,11 +140,10 @@ describe.concurrent('the open line', () => {
     expect(journeys.map(({ id }) => id)).toEqual([journeyId, emptyJourney.id]);
     expect(journeys[0]).toMatchObject({
       stepsCount: 3,
-      latestSteps: [firstStep, privateStep, lastStep].map(({ id }) => ({ stepId: id })),
       lastStep: { id: lastStep.id },
       latestAnswer: { ownStep: { stepId: firstStep.id }, answer: { stepId: answer.id } },
     });
-    expect(journeys[1]).toMatchObject({ latestSteps: [], lastStep: null, latestAnswer: null });
+    expect(journeys[1]).toMatchObject({ lastStep: null, latestAnswer: null });
   });
 
   it('shows my journeys although an answered step is gone, or somebody made one up', async () => {

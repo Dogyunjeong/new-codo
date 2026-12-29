@@ -107,22 +107,16 @@ describe('opening a step', () => {
     });
   });
 
-  it('names three people who like it, without the reader, the author and those not shown', async () => {
+  it('never asks who likes it, because only their number shows', async () => {
     server.uid = 'reader';
-    storeUsers('a', 'b', 'c', 'd', 'blocked');
-    storeBlock('reader', 'blocked');
-    storeStep('first', { ...inJourney, createdAt: day(1), likesCount: 8 });
-    storeLikes('first', 'a', 'b', 'c', 'd', 'author', 'reader', 'blocked', 'deleted account');
+    storeUsers('a');
+    storeStep('first', { ...inJourney, createdAt: day(1), likesCount: 2 });
+    storeLikes('first', 'a', 'reader');
 
-    const step = await fetchStepOnLine(storedContext, 'first');
-    expect(step?.likedBy.map(({ userId }) => userId)).toEqual(['d', 'c', 'b']);
-    expect(step?.isLikedByMe).toBe(true);
-  });
-
-  it('asks for likes only when there are any', async () => {
-    server.uid = 'reader';
-
-    expect((await fetchStepOnLine(storedContext, 'first'))?.likedBy).toEqual([]);
+    expect(await fetchStepOnLine(storedContext, 'first')).toMatchObject({
+      likesCount: 2,
+      isLikedByMe: true,
+    });
     expect(server.requests).not.toContain('posts/first/likes');
   });
 });

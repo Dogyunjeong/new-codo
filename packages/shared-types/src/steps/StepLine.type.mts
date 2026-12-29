@@ -43,12 +43,6 @@ export interface StepStoryPage {
 /** A step on the Journey screen. */
 export interface JourneyLineStep extends StepDetails {
   outcome: StepOutcome;
-  /**
-   * Up to three people who are with the author, the latest first. Leaves out the
-   * reader and the author, so use `isLikedByMe` for the word "You". On the Journey
-   * screen it is filled only in the reader's own journey.
-   */
-  likedBy: AuthorDetails[];
 }
 
 /** The Step screen: one step with everything around it. */

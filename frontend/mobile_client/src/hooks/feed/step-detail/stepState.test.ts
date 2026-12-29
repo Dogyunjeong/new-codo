@@ -25,7 +25,6 @@ const makeStep = (values: Partial<StepOnLine> = {}) =>
     isLikedByMe: false,
     previousStep: null,
     nextStep: null,
-    likedBy: [],
     outcome: { people: [], peopleCount: 0, latestStep: null },
     ...values,
   }) as StepOnLine
@@ -77,7 +76,6 @@ describe('mergeLoadedState', () => {
       commentsCount: 3,
       previousStep: makeExcerpt('previous'),
       nextStep: makeExcerpt('next'),
-      likedBy: [priya],
       outcome: { people: [sam], peopleCount: 1, latestStep: makeExcerpt('related', sam) },
     })
 
@@ -87,8 +85,12 @@ describe('mergeLoadedState', () => {
   it('keeps a person out who was blocked during the load', () => {
     const blockPriya: ApplyStepChange = (step) => withoutPersonAroundStep(step, 'priya')
 
-    expect(mergeLoadedState(ready(), ready({ likedBy: [priya, sam] }), [blockPriya])).toEqual(
-      ready({ likedBy: [sam] }),
+    const loadedState = ready({
+      outcome: { people: [priya, sam], peopleCount: 2, latestStep: null },
+    })
+
+    expect(mergeLoadedState(ready(), loadedState, [blockPriya])).toEqual(
+      ready({ outcome: { people: [sam], peopleCount: 1, latestStep: null } }),
     )
   })
 })
@@ -104,14 +106,12 @@ describe('withoutStepOf', () => {
 
 describe('withoutPersonAroundStep', () => {
   const step = makeStep({
-    likedBy: [priya, sam],
     outcome: { people: [priya, sam], peopleCount: 5, latestStep: makeExcerpt('related', priya) },
   })
 
   it('takes out the person and their step', () => {
-    const { likedBy, outcome } = withoutPersonAroundStep(step, 'priya')
+    const { outcome } = withoutPersonAroundStep(step, 'priya')
 
-    expect(likedBy).toEqual([sam])
     expect(outcome).toEqual({ people: [sam], peopleCount: 4, latestStep: null })
   })
 

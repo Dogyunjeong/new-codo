@@ -7,10 +7,7 @@ import { fetchPostsQuotingMe, pickLatestAnswers } from './latestAnswers.mts';
 import { snapshotsToEntities } from './mappers.mts';
 import { fetchOwnPrivatePosts } from './ownPrivatePosts.mts';
 import { fetchPosts, latestStepsFirst } from './postQueries.mts';
-import { toStepMark } from './stepExcerpts.mts';
 import type { Journey, OwnJourney, ProgressPost } from './types.mts';
-
-const LATEST_STEPS_SHOWN = 12;
 
 /** Newest first, so journeys without steps stand in that order. */
 const fetchStoredOwnJourneys = async (ctx: FirestoreContext): Promise<Journey[]> => {
@@ -24,8 +21,7 @@ const fetchStoredOwnJourneys = async (ctx: FirestoreContext): Promise<Journey[]>
   return snapshotsToEntities<Journey>(snapshot);
 };
 
-/** Latest first. */
-const fetchLatestOwnPosts = async (
+const fetchLastOwnPosts = async (
   ctx: FirestoreContext,
   journeyId: string,
 ): Promise<ProgressPost[]> =>
@@ -34,7 +30,7 @@ const fetchLatestOwnPosts = async (
     where('userId', '==', requireUid(ctx)),
     where('journeyId', '==', journeyId),
     ...latestStepsFirst,
-    limit(LATEST_STEPS_SHOWN),
+    limit(1),
   );
 
 const compareLastStepFirst = (journeyA: OwnJourney, journeyB: OwnJourney): number =>
@@ -51,31 +47,24 @@ export const fetchOwnJourneys = async (ctx: FirestoreContext): Promise<OwnJourne
     fetchPostsQuotingMe(ctx),
     getHiddenUserIds(ctx),
   ]);
-  const [latestPostsPerJourney, answersByJourneyId] = await Promise.all([
-    Promise.all(journeys.map(({ id }) => fetchLatestOwnPosts(ctx, id))),
+  const [lastPostsPerJourney, answersByJourneyId] = await Promise.all([
+    Promise.all(journeys.map(({ id }) => fetchLastOwnPosts(ctx, id))),
     pickLatestAnswers(ctx, postsQuotingMe, hiddenUserIds),
   ]);
-  const lastPosts = toVisiblePosts(
-    latestPostsPerJourney.flatMap((latestPosts) => latestPosts.slice(0, 1)),
-    hiddenUserIds,
-  );
+  const lastPosts = toVisiblePosts(lastPostsPerJourney.flat(), hiddenUserIds);
   const lastSteps = await buildJourneyLineSteps(ctx, lastPosts, {
     hiddenUserIds,
-    postsWithShownLikers: lastPosts,
     loadedJourneyData: { journeys, ownPrivatePosts },
   });
   const lastStepsById = new Map(lastSteps.map((step) => [step.id, step]));
 
   return journeys
-    .map((journey, index): OwnJourney => {
-      const latestPosts = latestPostsPerJourney[index];
-
-      return {
+    .map(
+      (journey, index): OwnJourney => ({
         ...toOwnJourneySummary(journey, ownPrivatePosts),
-        latestSteps: latestPosts.map(toStepMark).reverse(),
-        lastStep: lastStepsById.get(latestPosts[0]?.id) ?? null,
+        lastStep: lastStepsById.get(lastPostsPerJourney[index][0]?.id) ?? null,
         latestAnswer: answersByJourneyId.get(journey.id) ?? null,
-      };
-    })
+      }),
+    )
     .sort(compareLastStepFirst);
 };

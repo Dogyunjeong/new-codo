@@ -14,7 +14,6 @@ const withSurroundingsOf = (shownStep: StepOnLine, loadedStep: StepOnLine): Step
   ...shownStep,
   previousStep: loadedStep.previousStep,
   nextStep: loadedStep.nextStep,
-  likedBy: loadedStep.likedBy,
   outcome: loadedStep.outcome,
 })
 
@@ -58,10 +57,9 @@ export const withoutStepOf = (currentState: StepState, blockedUserId: string): S
   return { status: 'notFound' }
 }
 
-/** Takes a blocked person out of who is with the author and who related to the step. */
+/** Takes a blocked person out of who related to the step. */
 export const withoutPersonAroundStep = (step: StepOnLine, userId: string): StepOnLine => ({
   ...step,
-  likedBy: step.likedBy.filter((person) => person.userId !== userId),
   outcome: withoutRelatedPerson(step.outcome, userId),
 })
 

@@ -143,17 +143,11 @@ describe('the line of a journey', () => {
     expect(server.requests.filter((path) => path === 'posts')).toHaveLength(2);
   });
 
-  it('asks who likes the steps only for the owner', async () => {
-    const forReader = await fetchJourneyLine(storedContext, 'journey');
-    expect(forReader.every(({ likedBy }) => likedBy.length === 0)).toBe(true);
-    expect(server.requests.filter((path) => /^posts\/.*\/likes$/.test(path))).toEqual([]);
-
+  it('never asks who likes the steps, because only their number shows', async () => {
     server.uid = 'author';
-    const forOwner = await fetchJourneyLine(storedContext, 'journey');
-    expect(forOwner.filter(({ likedBy }) => likedBy.length > 0).map(({ id }) => id)).toEqual([
-      'secret',
-      'liked',
-    ]);
+    await fetchJourneyLine(storedContext, 'journey');
+
+    expect(server.requests.filter((path) => /^posts\/.*\/likes$/.test(path))).toEqual([]);
   });
 
   it('is empty for a missing journey and one hidden by a block, and refuses a private one', async () => {

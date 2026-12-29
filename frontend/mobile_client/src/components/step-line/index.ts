@@ -1,8 +1,0 @@
-export * from './InspiredByRow'
-export * from './NextStepPrompt'
-export * from './RelatedPeopleRow'
-export * from './StackedAvatars'
-export * from './StepEntryRow'
-export * from './StepGapText'
-export type { RelatedStep } from './relatedPeopleText'
-export type { StepPerson } from './stepPerson'

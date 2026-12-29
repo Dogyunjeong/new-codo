@@ -1,7 +1,7 @@
 import { createInstance } from 'i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { englishTranslations } from '../../i18n/locales/en'
-import { formatStepTime, getEntryTime } from './stepTimes'
+import { formatDayThisYear, formatStepTime } from './stepTimes'
 
 const i18n = createInstance({
   lng: 'en',
@@ -38,34 +38,9 @@ describe('formatStepTime', () => {
   })
 })
 
-describe('getEntryTime', () => {
-  it('shows the year only when asked to', () => {
-    const dates = sharedAtOnce(new Date(2025, 4, 14))
-
-    expect(getEntryTime(dates, false, t, 'en')).toEqual({ day: 'May 14', recentTime: null })
-    expect(getEntryTime(dates, true, t, 'en')).toEqual({ day: 'May 14, 2025', recentTime: null })
-  })
-
-  it('adds how long ago a step from today was', () => {
-    expect(getEntryTime(sharedAtOnce(new Date(2025, 5, 6, 10)), false, t, 'en')).toEqual({
-      day: 'June 6',
-      recentTime: '2h ago',
-    })
-  })
-
-  it('has no date for a step that was just added', () => {
-    expect(getEntryTime(sharedAtOnce(NOW), false, t, 'en')).toEqual({
-      day: 'Just now',
-      recentTime: null,
-    })
-  })
-
-  it('has only the picked day for a back-dated step', () => {
-    const lessThanADayAgo = { date: new Date(2025, 5, 5, 12, 30), sharedAt: NOW }
-
-    expect(getEntryTime(lessThanADayAgo, false, t, 'en')).toEqual({
-      day: 'June 5',
-      recentTime: null,
-    })
+describe('formatDayThisYear', () => {
+  it('has the year only for a day in another one', () => {
+    expect(formatDayThisYear(new Date(2025, 4, 14), 'en')).toBe('May 14')
+    expect(formatDayThisYear(new Date(2024, 4, 14), 'en')).toBe('May 14, 2024')
   })
 })

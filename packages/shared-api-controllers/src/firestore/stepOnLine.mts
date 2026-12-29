@@ -20,7 +20,7 @@ export const fetchStepOnLine = async (
   }
 
   const [[step], previousPost, nextPost] = await Promise.all([
-    buildJourneyLineSteps(ctx, [post], { hiddenUserIds, postsWithShownLikers: [post] }),
+    buildJourneyLineSteps(ctx, [post], { hiddenUserIds }),
     fetchPreviousPost(ctx, post),
     fetchNextPost(ctx, post),
   ]);

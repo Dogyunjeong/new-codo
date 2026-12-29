@@ -6,26 +6,16 @@ import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 
-interface PrivateStepMarkProps {
-  /** Shows the lock without its words. Screen readers still hear them. */
-  isIconOnly?: boolean
-}
-
 /** Tells the author that nobody else can see the step. */
-export const PrivateStepMark: React.FC<PrivateStepMarkProps> = ({ isIconOnly = false }) => {
+export const PrivateStepMark: React.FC = () => {
   const { t } = useTranslation()
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
 
   return (
-    <View
-      accessible={isIconOnly}
-      accessibilityRole={isIconOnly ? 'image' : undefined}
-      accessibilityLabel={isIconOnly ? t('stepVisibility.onlyYouMarkLabel') : undefined}
-      style={styles.mark}
-    >
+    <View style={styles.mark}>
       <FontAwesome6 name="lock" size={10} color={theme.colors.secondaryText} solid />
-      {!isIconOnly && <Text style={styles.label}>{t('stepVisibility.onlyYouMark')}</Text>}
+      <Text style={styles.label}>{t('stepVisibility.onlyYouMark')}</Text>
     </View>
   )
 }

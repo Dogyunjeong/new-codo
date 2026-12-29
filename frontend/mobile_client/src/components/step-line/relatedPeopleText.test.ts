@@ -29,12 +29,6 @@ describe('getRelatedPeopleText', () => {
     )
   })
 
-  it('says "it" for a step that was named just before', () => {
-    expect(getRelatedPeopleText({ people: [sam, priya], relatedStep: 'it' }, t, 'en')).toBe(
-      'Sam and Priya related to it',
-    )
-  })
-
   it('names a step of the reader by its day, with the year when it is not this one', () => {
     const thisYear = new Date().getFullYear()
     const getText = (yourStepDate: Date) =>
@@ -46,7 +40,7 @@ describe('getRelatedPeopleText', () => {
 
   it('says nothing without a name', () => {
     expect(
-      getRelatedPeopleText({ people: [], totalCount: 3, relatedStep: 'it' }, t, 'en'),
+      getRelatedPeopleText({ people: [], totalCount: 3, relatedStep: 'thisStep' }, t, 'en'),
     ).toBeNull()
   })
 })

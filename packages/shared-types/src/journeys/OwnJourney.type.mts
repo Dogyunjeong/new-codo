@@ -2,7 +2,7 @@ import type { JourneyLineStep, StepExcerpt } from '../steps/StepLine.type.mts';
 import type { StepMoment } from '../steps/StepDetails.type.mts';
 import type { JourneySummary } from './JourneySummary.type.mts';
 
-/** One point on the short line of a journey. */
+/** A step without its words, such as the one that another person's step answers. */
 export interface StepMark {
   stepId: string;
   happenedAt: Date;
@@ -19,8 +19,6 @@ export interface StepAnswer {
 
 /** A journey on My Journeys, with the private steps in it: only for its owner. */
 export interface OwnJourney extends JourneySummary {
-  /** The last 12 steps, oldest first. */
-  latestSteps: StepMark[];
   lastStep: JourneyLineStep | null;
   latestAnswer: StepAnswer | null;
 }
