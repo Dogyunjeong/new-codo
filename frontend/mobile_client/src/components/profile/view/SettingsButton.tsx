@@ -23,8 +23,9 @@ export const SettingsButton: React.FC<SettingsButtonProps> = ({ onPress }) => {
 }
 
 const styles = StyleSheet.create({
-  // Lines the 18px icon up with the screen's edge spacing.
+  // Lines the 18px icon up with the screen's edge spacing, and brings it close to Edit.
   button: {
+    marginLeft: -5,
     marginRight: -13,
   },
 })

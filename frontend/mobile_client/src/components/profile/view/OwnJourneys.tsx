@@ -72,6 +72,7 @@ const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing.sm,
     },
     viewAllText: {
+      ...theme.typography.body,
       color: theme.colors.secondaryText,
     },
   })

@@ -35,13 +35,12 @@ export const ProfileStat: React.FC<ProfileStatProps> = ({ name, total, onPress, 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     stat: {
-      minWidth: 44,
       minHeight: 44,
       alignItems: 'center',
       justifyContent: 'center',
     },
     total: {
-      ...theme.typography.sectionTitle,
+      ...theme.typography.largeBody,
       color: theme.colors.primaryText,
     },
     name: {

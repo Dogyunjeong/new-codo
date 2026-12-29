@@ -19,6 +19,7 @@ import { profileViewTestIds } from './profileViewTestIds'
 import { SavedStepRow } from './SavedStepRow'
 import { SectionTitle } from './SectionTitle'
 import { StepRowActions } from './stepRowActions'
+import { getStepRowLayout, isInspirationShownIn } from './stepRowLayout'
 import { StepsPlaceholder } from './StepsPlaceholder'
 
 interface ProfileContentProps {
@@ -59,13 +60,17 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
   }
 
   const renderStep = (step: StepDetails) => {
-    if (activeTab === 'saved') {
-      return (
-        <SavedStepRow step={step} actions={rowActions} isAuthorPressable={!isOwnStep(step)} />
-      )
+    if (getStepRowLayout(activeTab, isOwnStep(step)) === 'card') {
+      return <SavedStepRow step={step} actions={rowActions} isAuthorPressable />
     }
 
-    return <ProfileStepRow step={step} actions={rowActions} />
+    return (
+      <ProfileStepRow
+        step={step}
+        actions={rowActions}
+        isInspirationShown={isInspirationShownIn(activeTab)}
+      />
+    )
   }
 
   const renderProfileTop = () => {

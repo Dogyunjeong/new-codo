@@ -2,14 +2,29 @@ import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { StepInspiredBy } from '../../cards/StepInspiredBy'
 import { StepTimelineCard } from '../../cards/StepTimelineCard'
 import { profileViewTestIds } from './profileViewTestIds'
-import { StepExtras } from './StepExtras'
 import { StepRowProps } from './stepRowActions'
 
+interface ProfileStepRowProps extends StepRowProps {
+  /** Adds the step that this one relates to */
+  isInspirationShown?: boolean
+}
+
 /** A step of the person whose profile this is. */
-export const ProfileStepRow: React.FC<StepRowProps> = ({ step, actions }) => {
+export const ProfileStepRow: React.FC<ProfileStepRowProps> = ({
+  step,
+  actions,
+  isInspirationShown = false,
+}) => {
   const styles = useThemedStyles(createStyles)
+
+  const openInspiration = () => {
+    if (step.inspiredBy) {
+      actions.onStepPress(step.inspiredBy.stepId)
+    }
+  }
 
   return (
     <View style={styles.row} testID={profileViewTestIds.stepRow(step.id)}>
@@ -23,11 +38,9 @@ export const ProfileStepRow: React.FC<StepRowProps> = ({ step, actions }) => {
         onSharePress={actions.onSharePress}
         onMorePress={actions.onMorePress}
       />
-      <StepExtras
-        step={step}
-        onJourneyPress={actions.onJourneyPress}
-        onInspirationPress={actions.onStepPress}
-      />
+      {isInspirationShown && step.inspiredBy && (
+        <StepInspiredBy inspiredBy={step.inspiredBy} onPress={openInspiration} />
+      )}
     </View>
   )
 }
@@ -36,8 +49,7 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     row: {
       gap: theme.spacing.xs,
-      paddingTop: theme.spacing.xl,
-      paddingBottom: theme.spacing.xs,
+      paddingTop: theme.spacing.lg,
       paddingHorizontal: theme.spacing.lg,
     },
   })

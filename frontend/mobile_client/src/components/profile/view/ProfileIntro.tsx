@@ -90,7 +90,8 @@ const createStyles = (theme: Theme) =>
       flex: 1,
     },
     displayName: {
-      ...theme.typography.screenHeader,
+      ...theme.typography.question,
+      lineHeight: 28,
       color: theme.colors.primaryText,
     },
     username: {

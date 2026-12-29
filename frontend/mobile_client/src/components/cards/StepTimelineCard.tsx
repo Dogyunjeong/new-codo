@@ -7,8 +7,10 @@ import { testIds } from '../../constants/testIds'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { PrivateStepMark } from '../step-visibility/PrivateStepMark'
 import { formatLongDate } from './cardDates'
 import { CardIconButton, ICON_BUTTON_SIDE_SPACE } from './CardIconButton'
+import { isStepSeenOnlyByAuthor } from './isStepSeenOnlyByAuthor'
 import { StepActionsRow } from './StepActionsRow'
 import { StepContent } from './StepContent'
 import { getMainStepKind, getStepKindIcon, getStepKindLabelKey } from './stepKinds'
@@ -26,7 +28,7 @@ interface StepTimelineCardProps {
   onMorePress?: (step: StepDetails) => void
 }
 
-/** A step in a profile's or a journey's timeline, where the author is already known. */
+/** A step in the timeline of a profile, where the author is already known. */
 export const StepTimelineCard: React.FC<StepTimelineCardProps> = ({
   step,
   onPress,
@@ -50,7 +52,10 @@ export const StepTimelineCard: React.FC<StepTimelineCardProps> = ({
         </View>
         <View style={styles.kindAndDate}>
           <Text style={styles.kind}>{t(getStepKindLabelKey(stepKind))}</Text>
-          <Text style={styles.date}>{formatLongDate(step.happenedAt, i18n.language)}</Text>
+          <View style={styles.dateAndPrivacy}>
+            <Text style={styles.date}>{formatLongDate(step.happenedAt, i18n.language)}</Text>
+            {isStepSeenOnlyByAuthor(step) && <PrivateStepMark />}
+          </View>
         </View>
         {onMorePress && (
           <CardIconButton
@@ -89,6 +94,7 @@ const createStyles = (theme: Theme) =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: theme.spacing.sm,
+      marginBottom: theme.spacing.xxxl,
     },
     kindIcon: {
       width: 32,
@@ -104,6 +110,12 @@ const createStyles = (theme: Theme) =>
     kind: {
       ...theme.typography.body,
       color: theme.colors.primaryText,
+    },
+    dateAndPrivacy: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: theme.spacing.sm,
     },
     date: {
       ...theme.typography.caption,

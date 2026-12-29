@@ -49,6 +49,8 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     stats: {
       flexDirection: 'row',
-      gap: theme.spacing.xl,
+      gap: theme.spacing.xxl,
+      // The press areas are a little higher than the two lines of text.
+      marginVertical: -2,
     },
   })

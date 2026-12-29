@@ -23,18 +23,18 @@ export const SectionTitle: React.FC<SectionTitleProps> = ({ title, action }) => 
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    // As high as a button, so the title sits at the same place with and without one.
+    // Room for a button, so the title sits at the same place with and without one.
     row: {
-      minHeight: 44,
+      minHeight: 48,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: theme.spacing.sm,
-      paddingTop: theme.spacing.sm,
+      paddingTop: theme.spacing.xs,
       paddingHorizontal: theme.spacing.lg,
     },
     title: {
-      ...theme.typography.sectionTitle,
+      ...theme.typography.largeBody,
       flexShrink: 1,
       color: theme.colors.primaryText,
     },
