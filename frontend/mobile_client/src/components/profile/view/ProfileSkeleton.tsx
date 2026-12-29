@@ -68,11 +68,12 @@ const createStyles = (theme: Theme) =>
     },
     stats: {
       flexDirection: 'row',
-      gap: theme.spacing.xl,
+      gap: theme.spacing.xxl,
     },
     journeys: {
       gap: theme.spacing.lg,
       padding: theme.spacing.lg,
+      paddingBottom: theme.spacing.xxl,
     },
     journeyCards: {
       flexDirection: 'row',

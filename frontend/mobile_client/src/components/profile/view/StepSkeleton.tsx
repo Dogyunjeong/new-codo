@@ -16,6 +16,7 @@ export const StepSkeleton: React.FC = () => {
           <SkeletonBlock isStill width={72} height={12} />
         </View>
       </View>
+      <SkeletonBlock isStill width="92%" height={14} />
       <SkeletonBlock isStill width="100%" height={192} />
     </View>
   )
@@ -25,13 +26,14 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     step: {
       gap: theme.spacing.md,
-      paddingTop: theme.spacing.xl,
+      paddingTop: theme.spacing.lg,
       paddingHorizontal: theme.spacing.lg,
     },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: theme.spacing.sm,
+      marginBottom: theme.spacing.xxxl,
     },
     texts: {
       gap: theme.spacing.xs,

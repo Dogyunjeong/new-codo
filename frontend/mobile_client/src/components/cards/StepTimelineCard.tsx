@@ -14,6 +14,7 @@ import { isStepSeenOnlyByAuthor } from './isStepSeenOnlyByAuthor'
 import { StepActionsRow } from './StepActionsRow'
 import { StepContent } from './StepContent'
 import { getMainStepKind, getStepKindIcon, getStepKindLabelKey } from './stepKinds'
+import { StepLink } from './StepLink'
 import { StepPhotos } from './StepPhotos'
 
 interface StepTimelineCardProps {
@@ -21,6 +22,7 @@ interface StepTimelineCardProps {
   /** Opens the step, from its text */
   onPress?: (step: StepDetails) => void
   onPhotoPress?: (step: StepDetails, photoIndex: number) => void
+  onLinkPress?: (step: StepDetails) => void
   onLikePress?: (step: StepDetails) => void
   onCommentPress?: (step: StepDetails) => void
   onSavePress?: (step: StepDetails) => void
@@ -33,6 +35,7 @@ export const StepTimelineCard: React.FC<StepTimelineCardProps> = ({
   step,
   onPress,
   onPhotoPress,
+  onLinkPress,
   onLikePress,
   onCommentPress,
   onSavePress,
@@ -73,6 +76,9 @@ export const StepTimelineCard: React.FC<StepTimelineCardProps> = ({
         photoUrls={step.photoUrls}
         onPhotoPress={onPhotoPress && ((photoIndex) => onPhotoPress(step, photoIndex))}
       />
+      {!!step.linkUrl && (
+        <StepLink linkUrl={step.linkUrl} onPress={onLinkPress && (() => onLinkPress(step))} />
+      )}
 
       <StepActionsRow
         step={step}
