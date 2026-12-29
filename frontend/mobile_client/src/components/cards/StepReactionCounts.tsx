@@ -15,6 +15,7 @@ interface StepReactionCountsProps {
   onCommentPress?: (step: StepDetails) => void
   likeButtonTestID: string
   commentButtonTestID: string
+  isWithYouTextShown?: boolean
 }
 
 /** "I'm With You" and comments, with their counts. Without a callback they are only text. */
@@ -24,6 +25,7 @@ export const StepReactionCounts: React.FC<StepReactionCountsProps> = ({
   onCommentPress,
   likeButtonTestID,
   commentButtonTestID,
+  isWithYouTextShown = false,
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
@@ -43,6 +45,9 @@ export const StepReactionCounts: React.FC<StepReactionCountsProps> = ({
         testID={likeButtonTestID}
       >
         <FontAwesome6 name="heart" size={16} color={theme.colors.primaryText} solid={step.isLikedByMe} />
+        {isWithYouTextShown && (
+          <Text style={styles.countText}>{t('common.stepLine.withYou.button')}</Text>
+        )}
         <Text style={styles.countText}>{step.likesCount}</Text>
       </CardPressable>
 

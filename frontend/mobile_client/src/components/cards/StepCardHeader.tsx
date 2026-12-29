@@ -2,26 +2,33 @@ import type { StepDetails } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
-import { testIds } from '../../constants/testIds'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { AvatarWithName } from '../people/AvatarWithName'
 import { getCardColors } from './cardColors'
 import { CardIconButton } from './CardIconButton'
 import { CardPressable } from './CardPressable'
-import { getCategoryAndTime } from './getCategoryAndTime'
+import { getCategoryAndTime, type StepTimeShown } from './getCategoryAndTime'
 
 interface StepCardHeaderProps {
   step: StepDetails
+  timeShown?: StepTimeShown
   onAuthorPress?: (step: StepDetails) => void
   onMorePress?: (step: StepDetails) => void
+  moreButtonTestID: string
 }
 
-export const StepCardHeader: React.FC<StepCardHeaderProps> = ({ step, onAuthorPress, onMorePress }) => {
+export const StepCardHeader: React.FC<StepCardHeaderProps> = ({
+  step,
+  timeShown,
+  onAuthorPress,
+  onMorePress,
+  moreButtonTestID,
+}) => {
   const { t, i18n } = useTranslation()
   const styles = useThemedStyles(createStyles)
   const { author } = step
-  const categoryAndTime = getCategoryAndTime(step, t, i18n.language)
+  const categoryAndTime = getCategoryAndTime(step, t, i18n.language, timeShown)
 
   return (
     <View style={styles.header}>
@@ -44,7 +51,7 @@ export const StepCardHeader: React.FC<StepCardHeaderProps> = ({ step, onAuthorPr
           iconName="ellipsis-vertical"
           onPress={() => onMorePress(step)}
           accessibilityLabel={t('common.cards.moreOptionsForStep', { name: author.displayName })}
-          testID={testIds.feed.moreButton(step.id)}
+          testID={moreButtonTestID}
         />
       )}
     </View>

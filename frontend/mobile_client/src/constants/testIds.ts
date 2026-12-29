@@ -31,6 +31,7 @@ export const testIds = {
     tab: (name: string) => `tab-${name}`,
     likeButton: (postId: string) => `like-button-${postId}`,
     commentButton: (postId: string) => `comment-button-${postId}`,
+    saveButton: (postId: string) => `save-button-${postId}`,
     relateButton: (postId: string) => `relate-button-${postId}`,
     moreButton: (postId: string) => `more-button-${postId}`,
     notificationButton: 'feed-notification-button',

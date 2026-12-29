@@ -2,17 +2,22 @@ import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { getCardColors } from '../cards/cardColors'
 import { Avatar } from '../common/Avatar'
 import type { StepPerson } from './stepPerson'
 
+export type StackedPerson = Pick<StepPerson, 'name' | 'avatarUrl'>
+
 interface StackedAvatarsProps {
-  people: StepPerson[]
+  people: StackedPerson[]
+  /** On the grey block of a card, whose color the rings then have */
+  isOnInset?: boolean
 }
 
 const MAX_AVATARS = 3
 
 /** Up to three small faces that overlap. Screen readers skip them: a text beside them has the names. */
-export const StackedAvatars: React.FC<StackedAvatarsProps> = ({ people }) => {
+export const StackedAvatars: React.FC<StackedAvatarsProps> = ({ people, isOnInset = false }) => {
   const styles = useThemedStyles(createStyles)
 
   if (people.length === 0) {
@@ -29,7 +34,7 @@ export const StackedAvatars: React.FC<StackedAvatarsProps> = ({ people }) => {
       {people.slice(0, MAX_AVATARS).map(({ name, avatarUrl }, personIndex) => (
         <View
           key={`${personIndex}-${name}`}
-          style={[styles.avatar, personIndex > 0 && styles.overlappingAvatar]}
+          style={[styles.avatar, isOnInset && styles.avatarOnInset, personIndex > 0 && styles.overlappingAvatar]}
         >
           <Avatar size="small" src={avatarUrl} name={name} />
         </View>
@@ -54,6 +59,9 @@ const createStyles = (theme: Theme) =>
       padding: RING_WIDTH,
       borderRadius: theme.borderRadius.full,
       backgroundColor: theme.colors.background,
+    },
+    avatarOnInset: {
+      backgroundColor: getCardColors(theme).inset,
     },
     overlappingAvatar: {
       marginLeft: -(OVERLAP + 2 * RING_WIDTH),
