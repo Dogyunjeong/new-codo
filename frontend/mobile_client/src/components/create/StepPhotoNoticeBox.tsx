@@ -2,7 +2,6 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { Linking, StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
-import { useIosAnnouncement } from '../../hooks/create/useIosAnnouncement'
 import type { StepPhotoNotice } from '../../hooks/create/useStepPhotos'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
@@ -16,8 +15,6 @@ interface StepPhotoNoticeBoxProps {
 export const StepPhotoNoticeBox: React.FC<StepPhotoNoticeBoxProps> = ({ notice, isDisabled }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
-
-  useIosAnnouncement(notice.message)
 
   return (
     <View testID={createTestIds.photoNotice} style={styles.box}>

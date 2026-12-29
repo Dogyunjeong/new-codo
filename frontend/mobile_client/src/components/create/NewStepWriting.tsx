@@ -1,6 +1,7 @@
 import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { InspirationPresetStatus } from './InspirationPresetStatus'
 import { NewStepAudience } from './NewStepAudience'
 import { ShareErrorNotice } from './ShareErrorNotice'
 import { StepContentInput } from './StepContentInput'
@@ -9,6 +10,7 @@ import type { Theme } from '../../constants/theme'
 
 interface NewStepWritingProps {
   newStep: NewStepOpeningController
+  onChangeFocus: (isFocused: boolean) => void
   onChooseAudience: () => void
   onShare: () => void
 }
@@ -16,6 +18,7 @@ interface NewStepWritingProps {
 /** The words of the step, below who will see them. */
 export const NewStepWriting: React.FC<NewStepWritingProps> = ({
   newStep,
+  onChangeFocus,
   onChooseAudience,
   onShare,
 }) => {
@@ -34,6 +37,10 @@ export const NewStepWriting: React.FC<NewStepWritingProps> = ({
 
   return (
     <View>
+      <InspirationPresetStatus
+        isLoading={newStep.isInspirationLoading}
+        hasFailed={newStep.hasInspirationFailed}
+      />
       <View style={styles.audience}>
         <NewStepAudience
           isPrivate={values.isPrivate}
@@ -45,6 +52,7 @@ export const NewStepWriting: React.FC<NewStepWritingProps> = ({
       <StepContentInput
         content={values.content}
         onChangeContent={(content) => changeValues({ content })}
+        onChangeFocus={onChangeFocus}
         isCompact={hasAttachments}
         isDisabled={isDisabled}
       />

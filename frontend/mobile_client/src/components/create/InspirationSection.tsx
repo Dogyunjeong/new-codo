@@ -2,9 +2,8 @@ import type { StepInspiration } from '@base/shared-types'
 import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native'
+import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
-import { useIosAnnouncement } from '../../hooks/create/useIosAnnouncement'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { getCardColors } from '../cards/cardColors'
@@ -15,10 +14,6 @@ import { StepQuestion } from './StepQuestion'
 
 interface InspirationSectionProps {
   inspiration: StepInspiration | null
-  /** The step this one was opened from is still loading. */
-  isLoading: boolean
-  /** The step this one was opened from could not be loaded. */
-  hasFailed: boolean
   onAdd: () => void
   onRemove: () => void
   isDisabled: boolean
@@ -26,8 +21,6 @@ interface InspirationSectionProps {
 
 export const InspirationSection: React.FC<InspirationSectionProps> = ({
   inspiration,
-  isLoading,
-  hasFailed,
   onAdd,
   onRemove,
   isDisabled,
@@ -35,9 +28,6 @@ export const InspirationSection: React.FC<InspirationSectionProps> = ({
   const { t } = useTranslation()
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
-  const isFailureShown = !inspiration && !isLoading && hasFailed
-
-  useIosAnnouncement(isFailureShown ? t('create.inspiration.unavailable') : null)
 
   const renderContent = () => {
     if (inspiration) {
@@ -57,45 +47,23 @@ export const InspirationSection: React.FC<InspirationSectionProps> = ({
       )
     }
 
-    if (isLoading) {
-      return (
-        <View
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityLabel={t('create.inspiration.loading')}
-          aria-busy
-          style={styles.row}
-        >
-          <ActivityIndicator size="small" color={theme.colors.primaryText} />
-          <Text style={styles.rowText}>{t('create.inspiration.loading')}</Text>
-        </View>
-      )
-    }
-
     return (
-      <>
-        {isFailureShown && (
-          <Text accessibilityRole="alert" aria-live="polite" style={styles.failure}>
-            {t('create.inspiration.unavailable')}
-          </Text>
-        )}
-        <Pressable
-          testID={createTestIds.addInspirationButton}
-          onPress={() => onAdd()}
-          disabled={isDisabled}
-          accessibilityRole="button"
-          accessibilityLabel={t('create.inspiration.add')}
-          aria-disabled={isDisabled}
-          style={({ pressed }) => [
-            styles.row,
-            pressed && styles.pressed,
-            isDisabled && styles.disabled,
-          ]}
-        >
-          <FontAwesome6 name="plus" size={16} color={theme.colors.primaryText} solid />
-          <Text style={styles.rowText}>{t('create.inspiration.add')}</Text>
-        </Pressable>
-      </>
+      <Pressable
+        testID={createTestIds.addInspirationButton}
+        onPress={() => onAdd()}
+        disabled={isDisabled}
+        accessibilityRole="button"
+        accessibilityLabel={t('create.inspiration.add')}
+        aria-disabled={isDisabled}
+        style={({ pressed }) => [
+          styles.row,
+          pressed && styles.pressed,
+          isDisabled && styles.disabled,
+        ]}
+      >
+        <FontAwesome6 name="plus" size={16} color={theme.colors.primaryText} solid />
+        <Text style={styles.rowText}>{t('create.inspiration.add')}</Text>
+      </Pressable>
     )
   }
 
@@ -126,10 +94,6 @@ const createStyles = (theme: Theme) =>
     },
     disabled: {
       opacity: 0.5,
-    },
-    failure: {
-      ...theme.typography.caption,
-      color: theme.colors.primaryText,
     },
     // The same background as the quote, so the remove button looks part of it.
     quote: {

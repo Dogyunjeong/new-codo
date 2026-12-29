@@ -1,7 +1,10 @@
 import React from 'react'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+
+/** Room for the longest word of an option, at the normal text size. */
+const MIN_OPTION_WIDTH = 130
 
 interface MomentOptionProps {
   emoji: string
@@ -23,6 +26,7 @@ export const MomentOption: React.FC<MomentOptionProps> = ({
   testID,
 }) => {
   const styles = useThemedStyles(createStyles)
+  const { fontScale } = useWindowDimensions()
 
   return (
     <Pressable
@@ -35,6 +39,8 @@ export const MomentOption: React.FC<MomentOptionProps> = ({
       aria-disabled={isDisabled}
       style={({ pressed }) => [
         styles.option,
+        // Large text puts the two options below each other.
+        { flexBasis: MIN_OPTION_WIDTH * fontScale },
         isSelected && styles.selected,
         pressed && styles.pressed,
         isDisabled && styles.disabled,
@@ -50,7 +56,8 @@ export const MomentOption: React.FC<MomentOptionProps> = ({
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     option: {
-      flex: 1,
+      flexGrow: 1,
+      flexShrink: 1,
       minHeight: 108,
       alignItems: 'center',
       justifyContent: 'center',

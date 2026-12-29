@@ -60,6 +60,7 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     options: {
       flexDirection: 'row',
+      flexWrap: 'wrap',
       gap: theme.spacing.md,
     },
   })

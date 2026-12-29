@@ -10,6 +10,7 @@ import type { Theme } from '../../constants/theme'
 interface StepContentInputProps {
   content: string
   onChangeContent: (content: string) => void
+  onChangeFocus: (isFocused: boolean) => void
   /** Leaves room for photos and a link: only as tall as the text. */
   isCompact: boolean
   isDisabled: boolean
@@ -18,6 +19,7 @@ interface StepContentInputProps {
 export const StepContentInput: React.FC<StepContentInputProps> = ({
   content,
   onChangeContent,
+  onChangeFocus,
   isCompact,
   isDisabled,
 }) => {
@@ -31,6 +33,8 @@ export const StepContentInput: React.FC<StepContentInputProps> = ({
       testID={createTestIds.contentInput}
       value={content}
       onChangeText={onChangeContent}
+      onFocus={() => onChangeFocus(true)}
+      onBlur={() => onChangeFocus(false)}
       maxLength={STEP_CONTENT_MAX_LENGTH}
       multiline
       scrollEnabled={false}

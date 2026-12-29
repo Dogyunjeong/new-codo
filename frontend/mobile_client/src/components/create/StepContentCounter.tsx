@@ -2,13 +2,9 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text } from 'react-native'
 import { Theme } from '../../constants/theme'
-import { useIosAnnouncement } from '../../hooks/create/useIosAnnouncement'
+import { getCounterAnnouncement } from '../../hooks/create/getCounterAnnouncement'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { createTestIds } from './createTestIds'
-
-/** Screen readers hear the count only when the limit is near. */
-const ANNOUNCED_CHARACTERS_LEFT = 50
-const TYPING_PAUSE_MS = 1000
 
 interface StepContentCounterProps {
   usedCharacters: number
@@ -23,9 +19,7 @@ export const StepContentCounter: React.FC<StepContentCounterProps> = ({
   const styles = useThemedStyles(createStyles)
   const counts = { used: usedCharacters, maxLength: maxCharacters }
   const label = t('create.content.counterLabel', counts)
-  const isAnnounced = maxCharacters - usedCharacters <= ANNOUNCED_CHARACTERS_LEFT
-
-  useIosAnnouncement(isAnnounced ? label : null, TYPING_PAUSE_MS)
+  const isAnnounced = getCounterAnnouncement(usedCharacters, maxCharacters, t) !== null
 
   return (
     <Text

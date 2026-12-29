@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Keyboard } from 'react-native'
 import { useTranslation } from 'react-i18next'
+import { useMediaToolbarAnnouncements } from '../../hooks/create/useMediaToolbarAnnouncements'
 import { useNewStepOpening } from '../../hooks/create/useNewStepOpening'
 import { useIsKeyboardVisible } from '../../hooks/useIsKeyboardVisible'
 import { CreateStepHeader } from './CreateStepHeader'
@@ -26,7 +27,14 @@ export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
   const { sharing, leaving, shareTexts } = newStep
   const [openPicker, setOpenPicker] = useState<NewStepPicker | null>(null)
   const isKeyboardVisible = useIsKeyboardVisible()
-  const mediaToolbarPlace = getMediaToolbarPlace({ isKeyboardVisible, openPicker })
+  const [isTextFocused, setIsTextFocused] = useState(false)
+  const mediaToolbarPlace = getMediaToolbarPlace({ isKeyboardVisible, isTextFocused })
+
+  useMediaToolbarAnnouncements({
+    photoNotice: newStep.photos.notice,
+    usedCharacters: newStep.values.content.length,
+    maxCharacters: STEP_CONTENT_MAX_LENGTH,
+  })
 
   const showPicker = (picker: NewStepPicker) => {
     Keyboard.dismiss()
@@ -81,6 +89,7 @@ export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
       <NewStepFields
         newStep={newStep}
         mediaToolbar={mediaToolbarPlace === 'belowText' && mediaToolbar}
+        onChangeTextFocus={setIsTextFocused}
         onOpenPicker={showPicker}
         onShare={handleShare}
       />

@@ -1,10 +1,8 @@
-import type { NewStepPicker } from './newStepTypes'
-
 export type MediaToolbarPlace = 'belowText' | 'aboveKeyboard'
 
 interface MediaToolbarSurroundings {
   isKeyboardVisible: boolean
-  openPicker: NewStepPicker | null
+  isTextFocused: boolean
 }
 
 /**
@@ -13,9 +11,9 @@ interface MediaToolbarSurroundings {
  */
 export const getMediaToolbarPlace = ({
   isKeyboardVisible,
-  openPicker,
+  isTextFocused,
 }: MediaToolbarSurroundings): MediaToolbarPlace => {
-  if (isKeyboardVisible && openPicker === null) {
+  if (isKeyboardVisible && isTextFocused) {
     return 'aboveKeyboard'
   }
 

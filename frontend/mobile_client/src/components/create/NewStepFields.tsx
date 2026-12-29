@@ -16,6 +16,7 @@ interface NewStepFieldsProps {
   newStep: NewStepOpeningController
   /** False while the toolbar stands above the keyboard */
   mediaToolbar: ReactNode
+  onChangeTextFocus: (isTextFocused: boolean) => void
   onOpenPicker: (picker: NewStepPicker) => void
   onShare: () => void
 }
@@ -24,6 +25,7 @@ interface NewStepFieldsProps {
 export const NewStepFields: React.FC<NewStepFieldsProps> = ({
   newStep,
   mediaToolbar,
+  onChangeTextFocus,
   onOpenPicker,
   onShare,
 }) => {
@@ -41,6 +43,7 @@ export const NewStepFields: React.FC<NewStepFieldsProps> = ({
       />
       <NewStepWriting
         newStep={newStep}
+        onChangeFocus={onChangeTextFocus}
         onChooseAudience={() => onOpenPicker('audience')}
         onShare={onShare}
       />
@@ -53,8 +56,6 @@ export const NewStepFields: React.FC<NewStepFieldsProps> = ({
         />
         <InspirationSection
           inspiration={values.inspiration}
-          isLoading={newStep.isInspirationLoading}
-          hasFailed={newStep.hasInspirationFailed}
           onAdd={() => onOpenPicker('inspiration')}
           onRemove={() => newStep.changeInspiration(null)}
           isDisabled={isDisabled}
