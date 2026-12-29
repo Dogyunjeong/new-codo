@@ -16,7 +16,6 @@ export interface TestStep {
 export interface TestPerson {
   id: string;
   username: string;
-  displayName: string;
   credentials: SignInCredentials;
 }
 
@@ -50,7 +49,7 @@ export const createTestPerson = async (): Promise<TestPerson> => {
     updatedAt: createdAt,
   });
 
-  return { id, username, displayName, credentials };
+  return { id, username, credentials };
 };
 
 interface JourneyOptions {

@@ -1,9 +1,8 @@
-import type { JourneySummary } from '@base/shared-types'
+import type { JourneySummary, StepInspiration } from '@base/shared-types'
 import { useCallback, useEffect, useState } from 'react'
 import {
   EMPTY_NEW_STEP_FORM_VALUES,
   NewStepFormValues,
-  NewStepInspiration,
 } from '../../components/create/newStepTypes'
 import { PostService } from '../../services/PostService'
 import { fillInKeptDraft } from './fillInKeptDraft'
@@ -109,7 +108,7 @@ export const useNewStepForm = ({
   )
 
   const changeInspiration = useCallback(
-    (inspiration: NewStepInspiration | null) =>
+    (inspiration: StepInspiration | null) =>
       setForm((currentForm) => ({
         ...currentForm,
         values: { ...currentForm.values, inspiration },
@@ -119,7 +118,7 @@ export const useNewStepForm = ({
   )
 
   const applyInspirationPreset = useCallback(
-    (inspiration: NewStepInspiration) =>
+    (inspiration: StepInspiration) =>
       setForm((currentForm) => {
         if (currentForm.isInspirationChanged) {
           return currentForm

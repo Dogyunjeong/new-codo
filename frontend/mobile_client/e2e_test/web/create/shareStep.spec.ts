@@ -103,10 +103,8 @@ test('a chosen moment can be switched off again', async ({ page, person }) => {
 
   await downMoment.click();
   await expect(downMoment).toBeChecked();
-  await expect(page.getByTestId(createTestIds.downMomentAnswer)).toBeVisible();
   await downMoment.click();
   await expect(downMoment).not.toBeChecked();
-  await expect(page.getByTestId(createTestIds.downMomentAnswer)).toBeHidden();
   await shareStep(page);
 
   expect(await readStepsOfUser(person.id)).toMatchObject([{ moment: null }]);

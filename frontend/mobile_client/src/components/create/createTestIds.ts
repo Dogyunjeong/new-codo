@@ -9,13 +9,10 @@ export const createTestIds = {
   shareErrorRetryButton: 'new-step-share-error-retry-button',
   shareErrorRemoveInspirationButton: 'new-step-share-error-remove-inspiration-button',
 
-  lastStep: 'new-step-last-step',
-
   contentInput: testIds.post.textInput,
   contentCounter: 'new-step-content-counter',
   milestoneSwitch: 'new-step-milestone-switch',
   momentOption: (moment: 'up' | 'down') => `new-step-moment-${moment}`,
-  downMomentAnswer: 'new-step-down-moment-answer',
   happenedAtButton: 'new-step-happened-at-button',
 
   journeySelector: 'new-step-journey-selector',

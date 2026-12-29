@@ -86,7 +86,7 @@ export const useShareStep = ({
     hideModal()
     showToast({
       message: isSavedPrivately
-        ? t('create.openLine.privateStep.saveSucceeded')
+        ? t('create.privateStep.saveSucceeded')
         : t('create.shareSucceeded'),
       variant: 'success',
     })

@@ -43,7 +43,7 @@ test('Relate opens the modal with the step and journey filled in', async ({
   });
 
   const quote = page.getByTestId(createTestIds.inspirationQuote);
-  await expect(quote).toContainText(`Inspired by ${otherPerson.displayName}`);
+  await expect(quote).toContainText(`Inspired by @${otherPerson.username}`);
   await expect(quote).toContainText('One pen, no eraser');
   await expect(page.getByTestId(createTestIds.journeySelector)).toContainText(presetJourney.title);
   await contentInput(page).fill('No eraser for me either');

@@ -1,15 +1,12 @@
 import React from 'react'
-import { Pressable, StyleSheet, Text, useWindowDimensions } from 'react-native'
-import { fontFamilies, Theme } from '../../constants/theme'
+import { Pressable, StyleSheet, Text } from 'react-native'
+import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { MomentBend } from './MomentBend'
-
-/** Room for the bend and the title on one line, at the normal text size. */
-const ONE_LINE_WIDTH = 130
 
 interface MomentOptionProps {
-  moment: 'up' | 'down'
+  emoji: string
   title: string
+  hint: string
   isSelected: boolean
   isDisabled: boolean
   onPress: () => void
@@ -17,15 +14,15 @@ interface MomentOptionProps {
 }
 
 export const MomentOption: React.FC<MomentOptionProps> = ({
-  moment,
+  emoji,
   title,
+  hint,
   isSelected,
   isDisabled,
   onPress,
   testID,
 }) => {
   const styles = useThemedStyles(createStyles)
-  const { fontScale } = useWindowDimensions()
 
   return (
     <Pressable
@@ -33,20 +30,19 @@ export const MomentOption: React.FC<MomentOptionProps> = ({
       onPress={() => onPress()}
       disabled={isDisabled}
       accessibilityRole="radio"
-      accessibilityLabel={title}
+      accessibilityLabel={`${title}, ${hint}`}
       aria-checked={isSelected}
       aria-disabled={isDisabled}
       style={({ pressed }) => [
         styles.option,
-        // Large text puts the two options below each other.
-        { flexBasis: ONE_LINE_WIDTH * fontScale },
         isSelected && styles.selected,
         pressed && styles.pressed,
         isDisabled && styles.disabled,
       ]}
     >
-      <MomentBend moment={moment} />
-      <Text style={[styles.title, isSelected && styles.selectedTitle]}>{title}</Text>
+      <Text style={styles.emoji}>{emoji}</Text>
+      <Text style={styles.title}>{title}</Text>
+      <Text style={styles.hint}>{hint}</Text>
     </Pressable>
   )
 }
@@ -54,22 +50,17 @@ export const MomentOption: React.FC<MomentOptionProps> = ({
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     option: {
-      flexGrow: 1,
-      flexShrink: 1,
-      flexDirection: 'row',
+      flex: 1,
+      minHeight: 108,
       alignItems: 'center',
       justifyContent: 'center',
-      gap: theme.spacing.sm,
-      minHeight: 44,
-      paddingHorizontal: theme.spacing.md,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadius.lg,
-    },
-    // The padding makes up for the thicker border, so nothing moves.
-    selected: {
-      paddingHorizontal: theme.spacing.md - 1,
+      padding: theme.spacing.sm,
       borderWidth: 2,
+      borderColor: 'transparent',
+      borderRadius: theme.borderRadius.lg,
+      backgroundColor: theme.colors.surface,
+    },
+    selected: {
       borderColor: theme.colors.primary,
     },
     pressed: {
@@ -78,12 +69,19 @@ const createStyles = (theme: Theme) =>
     disabled: {
       opacity: 0.5,
     },
+    emoji: {
+      marginBottom: theme.spacing.md,
+      fontSize: 20,
+      lineHeight: 24,
+    },
     title: {
       ...theme.typography.body,
-      flexShrink: 1,
+      textAlign: 'center',
       color: theme.colors.primaryText,
     },
-    selectedTitle: {
-      fontFamily: fontFamilies.medium,
+    hint: {
+      ...theme.typography.caption,
+      textAlign: 'center',
+      color: theme.colors.secondaryText,
     },
   })

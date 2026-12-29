@@ -1,36 +1,30 @@
 export const create = {
+  screenTitle: 'New Journey Step',
   share: 'Share',
   sharing: 'Sharing…',
   shareSucceeded: 'Your step is shared',
+  shareFailed: 'Couldn’t share your step. Your words are still here.',
   shareFailedInspirationMissing:
     'The step that inspired you is no longer available. Remove it to share yours.',
   shareFailedInspirationPrivate:
     'The step that inspired you is private. Remove it, or choose a private journey.',
   removeRefusedInspiration: 'Remove',
-  /** The New Step modal on the open line. "What happened next?" is in `common.stepLine`. */
+  /** For a step that only you can see */
+  privateStep: {
+    save: 'Save',
+    saving: 'Saving…',
+    saveSucceeded: 'Your step is saved',
+    saveFailed: 'Couldn’t save your step. Your words are still here.',
+  },
+  /** Still asked on Home */
   openLine: {
-    screenTitle: 'Next Step',
-    firstStepScreenTitle: 'First Step',
     firstStepQuestion: 'Where are you starting from?',
-    /** After a step that inspired yours */
-    inspiredQuestion: 'What did you do with it?',
-    /** After a Down Moment that inspired yours */
-    inspiredByDownMomentQuestion: 'What happened for you?',
-    contentPlaceholder: 'One line is enough.',
-    restIsOptional: 'The rest is optional.',
-    downMomentChosen: 'Hard days belong here too.',
-    shareFailed: 'Couldn’t share your step. Your words are still here.',
-    /** For a step that only you can see */
-    privateStep: {
-      save: 'Save',
-      saving: 'Saving…',
-      saveSucceeded: 'Your step is saved',
-      saveFailed: 'Couldn’t save your step. Your words are still here.',
-    },
   },
   tryAgain: 'Try Again',
   loadFailedMessage: 'Check your connection and try again.',
   content: {
+    label: 'Your step',
+    placeholder: 'What step would you add?',
     counter: '{{used}}/{{maxLength}}',
     counterLabel: '{{used}} of {{maxLength}} characters',
   },
@@ -68,17 +62,19 @@ export const create = {
     remove: 'Remove link',
   },
   moment: {
-    question: 'How did it feel?',
+    question: 'How are you feeling about this step?',
     up: 'Up Moment',
+    upHint: 'Victory & Progress',
     down: 'Down Moment',
+    downHint: 'Challenge & Setback',
   },
   milestone: {
     title: 'Milestone',
     hint: 'It changed your direction',
   },
   inspiration: {
-    question: 'What inspired it?',
-    add: 'Choose a Step',
+    question: 'What inspired this step?',
+    add: 'Add inspiring step',
     remove: 'Remove inspiration',
     loading: 'Loading the step that inspired you',
     unavailable: 'Couldn’t add the step that inspired you. You can pick it again below.',
@@ -91,6 +87,8 @@ export const create = {
     noResultsHint: 'Try another word.',
     loadFailed: 'Couldn’t load steps',
   },
+  reminder:
+    'Remember: Every hero faces ups and downs. Your authentic sharing - victories and struggles alike - lights the path for others on their journey.',
   leave: {
     title: 'Keep this step for later?',
     message: 'Your words will be here when you come back.',

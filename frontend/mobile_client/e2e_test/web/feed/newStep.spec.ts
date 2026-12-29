@@ -20,7 +20,7 @@ test('Relate opens New Step with that step as the inspiration', async ({
 
   await expect(page.getByTestId(createTestIds.modal)).toBeVisible();
   const quote = page.getByTestId(createTestIds.inspirationQuote);
-  await expect(quote).toContainText(`Inspired by ${author.displayName}`);
+  await expect(quote).toContainText(`Inspired by @${author.username}`);
   await expect(quote).toContainText(authorStep.content);
 });
 

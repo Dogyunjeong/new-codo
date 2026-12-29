@@ -1,37 +1,36 @@
 import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
+import { useTranslation } from 'react-i18next'
 import { Pressable, StyleSheet, Text } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { createTestIds } from './createTestIds'
 
-interface StepOptionRowProps {
-  question: string
-  /** What is chosen now, or what a tap offers */
-  answer: string
+interface HappenedAtRowProps {
+  happenedAtLabel: string
   isDisabled: boolean
   onPress: () => void
-  testID: string
 }
 
-/** One optional question of a step. A tap opens the sheet that answers it. */
-export const StepOptionRow: React.FC<StepOptionRowProps> = ({
-  question,
-  answer,
+/** Shows the day the step happened. A tap opens the sheet to pick another one. */
+export const HappenedAtRow: React.FC<HappenedAtRowProps> = ({
+  happenedAtLabel,
   isDisabled,
   onPress,
-  testID,
 }) => {
+  const { t } = useTranslation()
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
+  const question = t('stepDate.question')
 
   return (
     <Pressable
-      testID={testID}
+      testID={createTestIds.happenedAtButton}
       onPress={() => onPress()}
       disabled={isDisabled}
       accessibilityRole="button"
-      accessibilityLabel={`${question}, ${answer}`}
+      accessibilityLabel={`${question}, ${happenedAtLabel}`}
       aria-disabled={isDisabled}
       style={({ pressed }) => [
         styles.row,
@@ -40,8 +39,8 @@ export const StepOptionRow: React.FC<StepOptionRowProps> = ({
       ]}
     >
       <Text style={styles.question}>{question}</Text>
-      <Text style={styles.answer}>{answer}</Text>
-      <FontAwesome6 name="chevron-right" size={12} color={theme.colors.secondaryText} solid />
+      <Text style={styles.answer}>{happenedAtLabel}</Text>
+      <FontAwesome6 name="chevron-right" size={12} color={theme.colors.primaryText} solid />
     </Pressable>
   )
 }
@@ -51,10 +50,12 @@ const createStyles = (theme: Theme) =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: theme.spacing.sm,
-      minHeight: 52,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.xs,
+      gap: theme.spacing.md,
+      minHeight: 44,
+      paddingHorizontal: theme.spacing.md,
+      paddingVertical: theme.spacing.sm,
+      borderRadius: theme.borderRadius.lg,
+      backgroundColor: theme.colors.surface,
     },
     pressed: {
       opacity: 0.7,

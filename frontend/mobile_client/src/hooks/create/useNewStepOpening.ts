@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useAddStepModal } from '../../contexts/AddStepModalContext'
-import { getNewStepTexts } from './getNewStepTexts'
+import { getShareTexts } from './getShareTexts'
 import { getJourneyChange, isStepSavedPrivately } from './stepPrivacy'
 import { useInspirationPreset } from './useInspirationPreset'
 import { useJourneyFormDetour } from './useJourneyFormDetour'
@@ -30,8 +30,6 @@ export const useNewStepOpening = (userId: string) => {
   })
   const { values, journey, hasContent, changeValues } = form
 
-  // Not `stepsAround`: that is also empty while it loads and when it could not be loaded.
-  const isFirstStep = journey?.stepsCount === 0
   const isPrivateJourney = journey?.isPrivate ?? false
   const isSavedPrivately = isStepSavedPrivately(values.isPrivate, journey)
   const stepsAround = useStepsAround(journey?.id ?? null, values.happenedAt, form.stepId)
@@ -98,18 +96,9 @@ export const useNewStepOpening = (userId: string) => {
     journeysState,
     chooseJourney,
     stepsAround,
-    isFirstStep,
     isPrivateJourney,
     isSavedPrivately,
-    stepTexts: getNewStepTexts(
-      {
-        isFirstStep,
-        isSavedPrivately,
-        inspiration: values.inspiration,
-        lastStepAt: journey?.lastStepAt ?? null,
-      },
-      t
-    ),
+    shareTexts: getShareTexts(isSavedPrivately, t),
     changeInspiration: form.changeInspiration,
     isInspirationLoading,
     hasInspirationFailed: inspirationPreset.hasFailed && !form.isInspirationChanged,

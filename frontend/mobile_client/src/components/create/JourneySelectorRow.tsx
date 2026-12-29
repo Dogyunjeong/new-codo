@@ -1,16 +1,16 @@
-import React from 'react'
+import React, { ReactNode } from 'react'
 import { StyleSheet, Text, View } from 'react-native'
+import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { fontFamilies, type Theme } from '../../constants/theme'
 
 interface JourneySelectorRowProps {
-  leading?: React.ReactNode
+  leading: ReactNode
   title: string
   subtitle?: string
-  trailing?: React.ReactNode
+  trailing?: ReactNode
 }
 
-/** The one line that names the journey, or says why there is none yet. */
+/** The layout shared by every state of the journey selector. */
 export const JourneySelectorRow: React.FC<JourneySelectorRowProps> = ({
   leading,
   title,
@@ -23,10 +23,10 @@ export const JourneySelectorRow: React.FC<JourneySelectorRowProps> = ({
     <View style={styles.row}>
       {leading}
       <View style={styles.texts}>
-        <Text numberOfLines={1} style={styles.title}>
+        <Text style={styles.title} numberOfLines={2}>
           {title}
         </Text>
-        {subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+        {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
       </View>
       {trailing}
     </View>
@@ -35,19 +35,25 @@ export const JourneySelectorRow: React.FC<JourneySelectorRowProps> = ({
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
+    // The square top corners join the row to the modal's header.
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: theme.spacing.sm,
-      minHeight: 44,
-      paddingHorizontal: theme.spacing.lg,
+      gap: theme.spacing.md,
+      minHeight: 60,
+      marginHorizontal: theme.spacing.lg,
+      paddingHorizontal: theme.spacing.md,
+      paddingVertical: theme.spacing.sm,
+      borderBottomLeftRadius: theme.borderRadius.lg,
+      borderBottomRightRadius: theme.borderRadius.lg,
+      backgroundColor: theme.colors.surface,
     },
     texts: {
-      flexShrink: 1,
+      flex: 1,
+      minWidth: 0,
     },
     title: {
-      ...theme.typography.sectionTitle,
-      fontFamily: fontFamilies.medium,
+      ...theme.typography.body,
       color: theme.colors.primaryText,
     },
     subtitle: {

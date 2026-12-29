@@ -151,7 +151,7 @@ describe('useShareStep', () => {
     {
       step: 'a step only the author can see',
       isSavedPrivately: true,
-      message: 'create.openLine.privateStep.saveSucceeded',
+      message: 'create.privateStep.saveSucceeded',
     },
   ])('tells what happened to $step', async ({ isSavedPrivately, message }) => {
     postService.createStep.mockResolvedValue({})

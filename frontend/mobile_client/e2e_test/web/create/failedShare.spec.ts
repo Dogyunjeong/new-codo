@@ -69,7 +69,7 @@ test('while sharing, everything is locked and the title stays in place', async (
   await contentInput(page).fill('Written on the train');
   // Clicks nothing: it waits until the button is enabled and the modal has stopped moving.
   await shareButton(page).click({ trial: true });
-  const title = page.getByRole('heading', { name: 'First Step', exact: true });
+  const title = page.getByRole('heading', { name: 'New Journey Step', exact: true });
   const titleBeforeSharing = await title.boundingBox();
 
   // A blocked save is tried several times, which leaves time to look.

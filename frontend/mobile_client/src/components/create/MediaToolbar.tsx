@@ -7,9 +7,11 @@ import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { IconButton } from '../common/IconButton'
 import { createTestIds } from './createTestIds'
 import { StepContentCounter } from './StepContentCounter'
+import type { MediaToolbarPlace } from './mediaToolbarPlace'
 import { StepPhotoNoticeBox } from './StepPhotoNoticeBox'
 
 interface MediaToolbarProps {
+  place: MediaToolbarPlace
   /** The result of `useStepPhotos` */
   photos: StepPhotos
   onAddLink: () => void
@@ -19,6 +21,7 @@ interface MediaToolbarProps {
 }
 
 export const MediaToolbar: React.FC<MediaToolbarProps> = ({
+  place,
   photos,
   onAddLink,
   isDisabled,
@@ -30,12 +33,8 @@ export const MediaToolbar: React.FC<MediaToolbarProps> = ({
   const isAddingPhotosDisabled = isDisabled || photos.isAddingPhotos || !photos.canAddPhotos
 
   return (
-    <View>
-      {photos.notice && (
-        <View style={styles.notice}>
-          <StepPhotoNoticeBox notice={photos.notice} isDisabled={isDisabled} />
-        </View>
-      )}
+    <View style={[styles.toolbar, place === 'aboveKeyboard' && styles.aboveKeyboard]}>
+      {photos.notice && <StepPhotoNoticeBox notice={photos.notice} isDisabled={isDisabled} />}
       <View style={styles.tools}>
         {photos.isCameraOffered && (
           <IconButton
@@ -44,21 +43,24 @@ export const MediaToolbar: React.FC<MediaToolbarProps> = ({
             accessibilityLabel={t('create.photos.take')}
             onPress={photos.takePhoto}
             disabled={isAddingPhotosDisabled}
+            style={styles.tool}
           />
         )}
-        <IconButton
-          testID={createTestIds.galleryButton}
-          iconName="image"
-          accessibilityLabel={t('create.photos.choose')}
-          onPress={photos.choosePhotos}
-          disabled={isAddingPhotosDisabled}
-        />
         <IconButton
           testID={createTestIds.linkButton}
           iconName="link"
           accessibilityLabel={t('create.link.add')}
           onPress={onAddLink}
           disabled={isDisabled}
+          style={styles.tool}
+        />
+        <IconButton
+          testID={createTestIds.galleryButton}
+          iconName="image"
+          accessibilityLabel={t('create.photos.choose')}
+          onPress={photos.choosePhotos}
+          disabled={isAddingPhotosDisabled}
+          style={styles.tool}
         />
         {usedCharacters > 0 && (
           <StepContentCounter usedCharacters={usedCharacters} maxCharacters={maxCharacters} />
@@ -70,18 +72,25 @@ export const MediaToolbar: React.FC<MediaToolbarProps> = ({
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    notice: {
+    toolbar: {
+      gap: theme.spacing.md,
+    },
+    aboveKeyboard: {
       paddingHorizontal: theme.spacing.lg,
-      paddingBottom: theme.spacing.md,
+      paddingVertical: theme.spacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: theme.colors.border,
+      backgroundColor: theme.colors.background,
     },
     tools: {
       flexDirection: 'row',
       alignItems: 'center',
-      minHeight: 56,
-      paddingLeft: theme.spacing.xs,
-      paddingRight: theme.spacing.lg,
-      borderTopWidth: 1,
-      borderTopColor: theme.colors.border,
-      backgroundColor: theme.colors.background,
+      gap: theme.spacing.lg,
+    },
+    tool: {
+      width: 48,
+      height: 48,
+      borderRadius: theme.borderRadius.lg,
+      backgroundColor: theme.colors.surfaceMuted,
     },
   })

@@ -6,14 +6,11 @@ import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
 import { IconButton } from '../common/IconButton'
 import { createTestIds } from './createTestIds'
-import type { NewStepOpeningController } from '../../hooks/create/useNewStepOpening'
+import type { ShareTexts } from '../../hooks/create/getShareTexts'
 import type { Theme } from '../../constants/theme'
 
 interface CreateStepHeaderProps {
-  stepTexts: Pick<
-    NewStepOpeningController['stepTexts'],
-    'screenTitle' | 'shareLabel' | 'sharingLabel'
-  >
+  shareTexts: Pick<ShareTexts, 'shareLabel' | 'sharingLabel'>
   onClose: () => void
   onShare: () => void
   isShareEnabled: boolean
@@ -22,7 +19,7 @@ interface CreateStepHeaderProps {
 }
 
 export const CreateStepHeader: React.FC<CreateStepHeaderProps> = ({
-  stepTexts,
+  shareTexts,
   onClose,
   onShare,
   isShareEnabled,
@@ -31,7 +28,7 @@ export const CreateStepHeader: React.FC<CreateStepHeaderProps> = ({
 }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
-  const { screenTitle, shareLabel, sharingLabel } = stepTexts
+  const { shareLabel, sharingLabel } = shareTexts
 
   useIosAnnouncement(isSharing ? sharingLabel : null)
 
@@ -47,7 +44,7 @@ export const CreateStepHeader: React.FC<CreateStepHeaderProps> = ({
         />
       </View>
       <Text accessibilityRole="header" numberOfLines={1} style={styles.title}>
-        {screenTitle}
+        {t('create.screenTitle')}
       </Text>
       <View aria-live="polite" style={styles.shareSide}>
         <Button

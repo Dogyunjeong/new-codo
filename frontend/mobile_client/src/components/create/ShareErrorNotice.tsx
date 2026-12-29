@@ -79,8 +79,7 @@ const createStyles = (theme: Theme) => {
   return StyleSheet.create({
     notice: {
       ...toastStyles.box,
-      marginTop: theme.spacing.sm,
-      marginBottom: theme.spacing.lg,
+            marginBottom: theme.spacing.lg,
       paddingLeft: theme.spacing.lg,
       paddingRight: theme.spacing.sm,
     },

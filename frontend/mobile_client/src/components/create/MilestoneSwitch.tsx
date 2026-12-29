@@ -64,10 +64,12 @@ const createStyles = (theme: Theme) =>
     row: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: theme.spacing.sm,
-      minHeight: 52,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.xs,
+      gap: theme.spacing.md,
+      minHeight: 60,
+      paddingHorizontal: theme.spacing.md,
+      paddingVertical: theme.spacing.sm,
+      borderRadius: theme.borderRadius.lg,
+      backgroundColor: theme.colors.surface,
     },
     disabled: {
       opacity: 0.5,

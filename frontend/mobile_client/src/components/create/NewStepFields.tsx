@@ -1,54 +1,71 @@
-import React from 'react'
+import React, { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { NewStepOptions } from './NewStepOptions'
-import { NewStepStory } from './NewStepStory'
-import { StepLinkRow } from './StepLinkRow'
-import { StepPhotoStrip } from './StepPhotoStrip'
+import { InspirationSection } from './InspirationSection'
+import { JourneySelector } from './JourneySelector'
+import { MomentSelector } from './MomentSelector'
+import { NewStepAttachments } from './NewStepAttachments'
+import { NewStepDetails } from './NewStepDetails'
+import { NewStepWriting } from './NewStepWriting'
+import { ReminderNote } from './ReminderNote'
 import type { NewStepOpeningController } from '../../hooks/create/useNewStepOpening'
 import type { NewStepPicker } from './newStepTypes'
 import type { Theme } from '../../constants/theme'
 
 interface NewStepFieldsProps {
   newStep: NewStepOpeningController
+  /** False while the toolbar stands above the keyboard */
+  mediaToolbar: ReactNode
   onOpenPicker: (picker: NewStepPicker) => void
   onShare: () => void
 }
 
-export const NewStepFields: React.FC<NewStepFieldsProps> = ({ newStep, onOpenPicker, onShare }) => {
+/** Everything to fill in, from top to bottom. */
+export const NewStepFields: React.FC<NewStepFieldsProps> = ({
+  newStep,
+  mediaToolbar,
+  onOpenPicker,
+  onShare,
+}) => {
   const styles = useThemedStyles(createStyles)
-  const { values, changeValues, photos, sharing, isDisabled } = newStep
-  const hasPhotos = values.photoUris.length > 0
+  const { values, changeValues, isDisabled } = newStep
 
   return (
     <>
-      <NewStepStory newStep={newStep} onOpenPicker={onOpenPicker} onShare={onShare} />
-      {(hasPhotos || values.linkUrl) && (
-        <View style={styles.attachments}>
-          {hasPhotos && (
-            <StepPhotoStrip
-              photoUris={values.photoUris}
-              onRemovePhoto={photos.removePhoto}
-              onPhotoUnavailable={photos.removeUnavailablePhoto}
-              isDisabled={isDisabled}
-            />
-          )}
-          {values.linkUrl && (
-            <StepLinkRow
-              linkUrl={values.linkUrl}
-              onRemove={() => changeValues({ linkUrl: null })}
-              isDisabled={isDisabled}
-            />
-          )}
-        </View>
-      )}
-      <View style={[styles.options, sharing.isSharing && styles.veiled]}>
-        <NewStepOptions
+      <JourneySelector
+        journey={newStep.journey}
+        journeysState={newStep.journeysState}
+        onPress={() => onOpenPicker('journey')}
+        onCreateJourney={newStep.detour.openJourneyForm}
+        isDisabled={isDisabled}
+      />
+      <NewStepWriting
+        newStep={newStep}
+        onChooseAudience={() => onOpenPicker('audience')}
+        onShare={onShare}
+      />
+      <View style={styles.sections}>
+        <NewStepAttachments newStep={newStep} mediaToolbar={mediaToolbar} />
+        <MomentSelector
+          moment={values.moment}
+          onChangeMoment={(moment) => changeValues({ moment })}
+          isDisabled={isDisabled}
+        />
+        <InspirationSection
+          inspiration={values.inspiration}
+          isLoading={newStep.isInspirationLoading}
+          hasFailed={newStep.hasInspirationFailed}
+          onAdd={() => onOpenPicker('inspiration')}
+          onRemove={() => newStep.changeInspiration(null)}
+          isDisabled={isDisabled}
+        />
+        <NewStepDetails
           values={values}
           changeValues={changeValues}
           isDisabled={isDisabled}
-          onOpenPicker={onOpenPicker}
+          onChooseDay={() => onOpenPicker('date')}
         />
+        <ReminderNote />
       </View>
     </>
   )
@@ -56,15 +73,8 @@ export const NewStepFields: React.FC<NewStepFieldsProps> = ({ newStep, onOpenPic
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    attachments: {
-      gap: theme.spacing.md,
+    sections: {
+      gap: theme.spacing.lg,
       paddingHorizontal: theme.spacing.lg,
-      paddingTop: theme.spacing.lg,
-    },
-    options: {
-      paddingTop: theme.spacing.lg,
-    },
-    veiled: {
-      opacity: 0.6,
     },
   })

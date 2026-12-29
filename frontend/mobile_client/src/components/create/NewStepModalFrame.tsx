@@ -22,7 +22,7 @@ interface NewStepModalFrameProps {
   isVisible: boolean
   onRequestClose: () => void
   header: ReactNode
-  /** Stays above the keyboard, below the scrolling form */
+  /** Stays above the keyboard, below the scrolling form. False when there is none. */
   footer: ReactNode
   /** Sheets and dialogs. iOS only shows them when they are inside this modal. */
   overlays: ReactNode

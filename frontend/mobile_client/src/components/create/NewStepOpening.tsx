@@ -1,12 +1,15 @@
 import React, { useState } from 'react'
 import { Keyboard } from 'react-native'
+import { useTranslation } from 'react-i18next'
 import { useNewStepOpening } from '../../hooks/create/useNewStepOpening'
+import { useIsKeyboardVisible } from '../../hooks/useIsKeyboardVisible'
 import { CreateStepHeader } from './CreateStepHeader'
+import { MediaToolbar } from './MediaToolbar'
+import { getMediaToolbarPlace } from './mediaToolbarPlace'
 import { NewStepFields } from './NewStepFields'
-import { NewStepFooter } from './NewStepFooter'
 import { NewStepModalFrame } from './NewStepModalFrame'
 import { NewStepOverlays } from './NewStepOverlays'
-import type { NewStepPicker } from './newStepTypes'
+import { STEP_CONTENT_MAX_LENGTH, type NewStepPicker } from './newStepTypes'
 
 interface NewStepOpeningProps {
   userId: string
@@ -18,9 +21,12 @@ interface NewStepOpeningProps {
  * the journey form.
  */
 export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
+  const { t } = useTranslation()
   const newStep = useNewStepOpening(userId)
-  const { sharing, leaving, stepTexts } = newStep
+  const { sharing, leaving, shareTexts } = newStep
   const [openPicker, setOpenPicker] = useState<NewStepPicker | null>(null)
+  const isKeyboardVisible = useIsKeyboardVisible()
+  const mediaToolbarPlace = getMediaToolbarPlace({ isKeyboardVisible, openPicker })
 
   const showPicker = (picker: NewStepPicker) => {
     Keyboard.dismiss()
@@ -37,14 +43,25 @@ export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
     leaving.requestClose()
   }
 
+  const mediaToolbar = (
+    <MediaToolbar
+      place={mediaToolbarPlace}
+      photos={newStep.photos}
+      onAddLink={() => showPicker('link')}
+      isDisabled={newStep.isDisabled}
+      usedCharacters={newStep.values.content.length}
+      maxCharacters={STEP_CONTENT_MAX_LENGTH}
+    />
+  )
+
   return (
     <NewStepModalFrame
-      title={stepTexts.screenTitle}
+      title={t('create.screenTitle')}
       isVisible={newStep.isOnScreen}
       onRequestClose={handleRequestClose}
       header={
         <CreateStepHeader
-          stepTexts={stepTexts}
+          shareTexts={shareTexts}
           onClose={handleRequestClose}
           onShare={handleShare}
           isShareEnabled={newStep.isShareEnabled}
@@ -52,7 +69,7 @@ export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
           isCloseDisabled={newStep.isCloseDisabled}
         />
       }
-      footer={<NewStepFooter newStep={newStep} onAddLink={() => showPicker('link')} />}
+      footer={mediaToolbarPlace === 'aboveKeyboard' && mediaToolbar}
       overlays={
         <NewStepOverlays
           newStep={newStep}
@@ -61,7 +78,12 @@ export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
         />
       }
     >
-      <NewStepFields newStep={newStep} onOpenPicker={showPicker} onShare={handleShare} />
+      <NewStepFields
+        newStep={newStep}
+        mediaToolbar={mediaToolbarPlace === 'belowText' && mediaToolbar}
+        onOpenPicker={showPicker}
+        onShare={handleShare}
+      />
     </NewStepModalFrame>
   )
 }
