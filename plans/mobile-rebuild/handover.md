@@ -56,7 +56,7 @@ plans/mobile-rebuild/handover.md, then run the owed tests and part 10."
 
 ### iOS and Android check (after part 10)
 
-Never done so far: the bundles build, but nobody has opened the app on a device or simulator.
+Done in the simulators, see "Phone check". Still to do on a real phone:
 
 - [x] Camera and photo library usage texts are in `ios/mobileclient/Info.plist`. When you change
       them in `app.json`, change them there too: the `ios/` folder is tracked, so Expo does not
@@ -141,10 +141,13 @@ cd test/api-tests && yarn test:firestore
 | Mobile unit tests | 644 of 644 pass |
 | Web browser tests | All 251 pass at least once on this code. In the last full run 247 passed; the other 4 (`blockedPeople`, `connectionErrors` twice, `profileViewOwn`) failed because of the tests, were fixed and then passed repeatedly. 6 screenshot tests only run with `E2E_SCREENSHOT_FOLDER` |
 
-## Phone check on 2026-12-28
+## Phone check on 2026-12-30
 
-A new build of the app was tried by hand in the iPhone 18 Pro simulator (iOS 27.2) and an Android 16 emulator, against the
-local Firebase emulators: sign-in, Home, Next Step, Journey, Step and My Journeys, light and dark. Both work.
+The redesigned app (reference pictures, and cards for Journey, My Journeys and Step) was built again and tried by hand in the
+iPhone 18 Pro simulator (iOS 27.2) and an Android 16 emulator, against the local Firebase emulators. Every screen of the
+design works on both, light, dark and with the largest text. The first check was on 2026-12-28, with the dropped line design.
+
+`react-native-svg` is gone. After pulling this, run `yarn install` and `pod install`, and make a new build.
 
 What the iOS build needs since Xcode 27, all in `frontend/mobile_client/ios`:
 
@@ -155,16 +158,24 @@ What the iOS build needs since Xcode 27, all in `frontend/mobile_client/ios`:
 
 On Android, photos of the local storage emulator only show after `adb reverse tcp:9199 tcp:9199`.
 
+Keep to these when you add a screen:
+
+- A list with pull to refresh gets `renderScrollComponent={renderPullToRefreshScroll}`. Without it Android can ignore all taps
+  on the list after two quick pulls.
+- Build styles with `useThemedStyles`: it limits text to twice its size (`constants/textGrowth.ts`; less in bars). Use
+  `ShortenedText` instead of `numberOfLines`, and `minHeight` instead of `height` around text.
+
 Left as they are:
 
-- [ ] Numbers have no separators: "1000043" instead of "1,000,043" ("I'm With You" and the lines below it).
 - [ ] The app icon is still Expo's placeholder on both phones.
-- [ ] Android: changing between light and dark while Next Step is open leaves white status icons on white.
-- [ ] Small differences from the mockups: the badge follows the journey's name instead of standing at the right; "New Journey"
-      has a plus icon; the dotted end on Home starts above Relate instead of below.
+- [ ] Android: when the text size of the phone changes while the app is open, text can be cut off until the app restarts.
+- [ ] Android: changing between light and dark while New Step is open leaves the status icons in the old color.
+- [ ] iPhone: after a failed sign-in the keyboard covers Log In. The keyboard's Go key works.
+- [ ] A chosen category at the edge of Home is not scrolled fully into view.
+- [ ] The same step can say "5d ago" on Home and "6 days ago" in My Journeys.
 
-Not tried: a real phone, the camera, VoiceOver and TalkBack, large text, Google and Apple login, a release build, and
-opening a link while the app is closed (the development build catches it first).
+Not tried: a real phone, the camera, VoiceOver and TalkBack, Google and Apple login, Edit Profile and Sign Up on the phones, a
+release build, and opening a link while the app is closed (the development build catches it first).
 
 ## Private steps: failed saves
 
