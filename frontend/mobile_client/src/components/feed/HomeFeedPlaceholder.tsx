@@ -10,13 +10,15 @@ interface HomeFeedPlaceholderProps {
   feed: HomeFeedState
   onRetry: () => void
   onDiscoverPress: () => void
+  onAddStepPress: () => void
 }
 
-/** What Home shows in place of stories. */
+/** What Home shows in place of post cards. */
 export const HomeFeedPlaceholder: React.FC<HomeFeedPlaceholderProps> = ({
   feed,
   onRetry,
   onDiscoverPress,
+  onAddStepPress,
 }) => {
   const { t } = useTranslation()
 
@@ -52,11 +54,26 @@ export const HomeFeedPlaceholder: React.FC<HomeFeedPlaceholderProps> = ({
     )
   }
 
+  if (feed.feedId === 'for-you') {
+    return (
+      <EmptyState
+        iconName="mountain"
+        title={t('home.emptyForYou.title')}
+        message={t('home.emptyForYou.message')}
+        actionLabel={t('home.emptyForYou.action')}
+        onActionPress={onAddStepPress}
+        testID={feedTestIds.home.empty}
+      />
+    )
+  }
+
   return (
     <EmptyState
       iconName="mountain"
-      title={t('home.emptyForYou.title')}
-      message={t('home.emptyForYou.message')}
+      title={t('home.emptyCategory.title', { category: t(`common.categories.${feed.feedId}`) })}
+      message={t('home.emptyCategory.message')}
+      actionLabel={t('home.emptyCategory.action')}
+      onActionPress={onAddStepPress}
       testID={feedTestIds.home.empty}
     />
   )

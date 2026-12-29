@@ -17,9 +17,6 @@ export const create = {
     saveFailed: 'Couldn’t save your step. Your words are still here.',
   },
   /** Still asked on Home */
-  openLine: {
-    firstStepQuestion: 'Where are you starting from?',
-  },
   tryAgain: 'Try Again',
   loadFailedMessage: 'Check your connection and try again.',
   content: {

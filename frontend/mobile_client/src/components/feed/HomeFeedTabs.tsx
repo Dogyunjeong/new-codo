@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
 import { testIds } from '../../constants/testIds'
 import { HOME_FEED_IDS, HomeFeedId } from '../../hooks/feed/homeFeeds'
-import { UnderlineTabRow } from '../common/UnderlineTabRow'
+import { TabBar } from '../common/TabBar'
 
 interface HomeFeedTabsProps {
   selectedFeedId: HomeFeedId
@@ -17,9 +17,12 @@ const getFeedLabel = (feedId: HomeFeedId, t: TFunction): string => {
       return t('feed.tabs.forYou')
     case 'following':
       return t('feed.tabs.following')
+    default:
+      return t(`common.categories.${feedId}`)
   }
 }
 
+/** For You, Following, and a filter for each journey category */
 export const HomeFeedTabs: React.FC<HomeFeedTabsProps> = ({ selectedFeedId, onFeedPress }) => {
   const { t } = useTranslation()
   const tabs = useMemo(
@@ -35,7 +38,8 @@ export const HomeFeedTabs: React.FC<HomeFeedTabsProps> = ({ selectedFeedId, onFe
   return (
     // The shared tab row has no label of its own.
     <View role="group" aria-label={t('feed.tabs.label')}>
-      <UnderlineTabRow
+      <TabBar
+        variant="pills"
         tabs={tabs}
         activeTab={selectedFeedId}
         onTabPress={onFeedPress}

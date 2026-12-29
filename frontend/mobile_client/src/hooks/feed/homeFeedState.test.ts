@@ -2,6 +2,7 @@ import type { StepStory } from '@base/shared-types'
 import { describe, expect, it } from 'vitest'
 import {
   createLoadingFeed,
+  hasEarlierStepToShow,
   isFeedEmpty,
   isNextPageNeeded,
   withFirstPage,
@@ -103,5 +104,18 @@ describe('isFeedEmpty', () => {
     expect(isFeedEmpty(loadingFeed)).toBe(false)
     expect(isFeedEmpty(withFirstPage(loadingFeed, { stories: [], nextCursor: 'next' }))).toBe(false)
     expect(isFeedEmpty(withFirstPage(loadingFeed, { stories: [], nextCursor: null }))).toBe(true)
+  })
+})
+
+describe('hasEarlierStepToShow', () => {
+  const stories = [
+    { id: 'newest', journeySteps: [{ stepId: 'before' }] },
+    { id: 'only', journeySteps: [] },
+  ] as unknown as StepStory[]
+
+  it('is true only for a card whose journey has earlier steps', () => {
+    expect(hasEarlierStepToShow(stories, 'newest')).toBe(true)
+    expect(hasEarlierStepToShow(stories, 'only')).toBe(false)
+    expect(hasEarlierStepToShow(stories, 'before')).toBe(false)
   })
 })

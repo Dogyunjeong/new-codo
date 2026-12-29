@@ -5,7 +5,6 @@ import { Theme } from '../../constants/theme'
 import { HomeFeedState } from '../../hooks/feed/homeFeedState'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
-import { HomeStoryBand } from '../home/HomeStoryBand'
 import { FeedLoading } from './FeedLoading'
 import { feedTestIds } from './feedTestIds'
 
@@ -21,12 +20,7 @@ export const HomeFeedFooter: React.FC<HomeFeedFooterProps> = ({ nextPageStatus, 
 
   switch (nextPageStatus) {
     case 'loading':
-      return (
-        <>
-          <HomeStoryBand />
-          <FeedLoading skeletonsCount={1} />
-        </>
-      )
+      return <FeedLoading skeletonsCount={1} />
     case 'paused':
       return (
         <View style={styles.button}>

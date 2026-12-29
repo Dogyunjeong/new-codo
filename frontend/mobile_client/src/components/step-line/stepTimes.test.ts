@@ -1,7 +1,7 @@
 import { createInstance } from 'i18next'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { englishTranslations } from '../../i18n/locales/en'
-import { formatStepTime, getEntryTime, getStepBeforeText, getYourLastStepText } from './stepTimes'
+import { formatStepTime, getEntryTime } from './stepTimes'
 
 const i18n = createInstance({
   lng: 'en',
@@ -67,22 +67,5 @@ describe('getEntryTime', () => {
       day: 'June 5',
       recentTime: null,
     })
-  })
-})
-
-describe('getYourLastStepText', () => {
-  it.each([
-    { date: new Date(2025, 5, 6, 1), text: 'Your last step, today' },
-    { date: new Date(2025, 5, 5, 23), text: 'Your last step, yesterday' },
-    { date: new Date(2025, 5, 4), text: 'Your last step, 2 days ago' },
-    { date: new Date(2025, 2, 8), text: 'Your last step, March 8, 2025' },
-  ])('says "$text"', ({ date, text }) => {
-    expect(getYourLastStepText(date, t, 'en')).toBe(text)
-  })
-})
-
-describe('getStepBeforeText', () => {
-  it('has the full date, also for a recent step', () => {
-    expect(getStepBeforeText(new Date(2025, 5, 1), t, 'en')).toBe('The step before, June 1, 2025')
   })
 })

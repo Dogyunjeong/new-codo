@@ -4,16 +4,14 @@ import { applyStoryChange, applyStoryChangeToAll } from './storyChanges'
 
 const makeAuthor = (userId: string) => ({ userId, username: userId }) as AuthorDetails
 
-const makeExcerpt = (stepId: string, authorId: string) =>
-  ({ stepId, author: makeAuthor(authorId) }) as StepExcerpt
+const makeExcerpt = (stepId: string) => ({ stepId }) as StepExcerpt
 
 const makeStory = (values: Partial<StepStory>) =>
   ({
     id: 'step',
     author: makeAuthor('alex'),
     inspiredBy: null,
-    previousStep: null,
-    outcome: { people: [], peopleCount: 0, latestStep: null },
+    journeySteps: [],
     ...values,
   }) as StepStory
 
@@ -33,10 +31,12 @@ describe('applyStoryChange', () => {
     expect(applyStoryChange(makeStory({}), { type: 'deleted', stepId: 'step' })).toBeNull()
   })
 
-  it('takes a deleted previous step off the line', () => {
-    const story = makeStory({ previousStep: makeExcerpt('before', 'alex') })
+  it('takes away the tile of a deleted earlier step', () => {
+    const story = makeStory({ journeySteps: [makeExcerpt('first'), makeExcerpt('second')] })
 
-    expect(applyStoryChange(story, { type: 'deleted', stepId: 'before' })?.previousStep).toBeNull()
+    expect(applyStoryChange(story, { type: 'deleted', stepId: 'first' })?.journeySteps).toEqual([
+      makeExcerpt('second'),
+    ])
   })
 
   it('no longer quotes a deleted step', () => {
@@ -47,79 +47,19 @@ describe('applyStoryChange', () => {
     expect(applyStoryChange(story, { type: 'deleted', stepId: 'other' })?.inspiredBy).toBe(inspiredBy)
   })
 
-  it('no longer counts the person whose related step was deleted', () => {
-    const story = makeStory({
-      outcome: {
-        people: [makeAuthor('sam'), makeAuthor('priya')],
-        peopleCount: 5,
-        latestStep: makeExcerpt('related', 'sam'),
-      },
-    })
-
-    expect(applyStoryChange(story, { type: 'deleted', stepId: 'related' })?.outcome).toEqual({
-      people: [makeAuthor('priya')],
-      peopleCount: 4,
-      latestStep: null,
-    })
-  })
-
   it('takes away the stories of a blocked person', () => {
     const change = { type: 'authorBlocked', userId: 'alex', username: 'alex' } as const
 
     expect(applyStoryChange(makeStory({}), change)).toBeNull()
   })
 
-  it('takes a blocked person out of the stories of others', () => {
+  it('takes the quote of a blocked person out of the stories of others', () => {
     const story = makeStory({
       inspiredBy: { stepId: 'x', authorUsername: 'sam' } as StepStory['inspiredBy'],
-      outcome: {
-        people: [makeAuthor('sam'), makeAuthor('priya')],
-        peopleCount: 2,
-        latestStep: makeExcerpt('related', 'sam'),
-      },
     })
-    const changedStory = applyStoryChange(story, {
-      type: 'authorBlocked',
-      userId: 'sam',
-      username: 'sam',
-    })
+    const change = { type: 'authorBlocked', userId: 'sam', username: 'sam' } as const
 
-    expect(changedStory?.inspiredBy).toBeNull()
-    expect(changedStory?.outcome).toEqual({
-      people: [makeAuthor('priya')],
-      peopleCount: 1,
-      latestStep: null,
-    })
-  })
-
-  it('leaves the people alone when the blocked person is not among them', () => {
-    const outcome = {
-      people: [makeAuthor('priya')],
-      peopleCount: 1,
-      latestStep: makeExcerpt('related', 'priya'),
-    }
-    const changedStory = applyStoryChange(makeStory({ outcome }), {
-      type: 'authorBlocked',
-      userId: 'sam',
-      username: 'sam',
-    })
-
-    expect(changedStory?.outcome).toEqual(outcome)
-  })
-
-  it('takes away the latest step of a blocked person who is not among the shown people', () => {
-    const outcome = {
-      people: [makeAuthor('priya')],
-      peopleCount: 5,
-      latestStep: makeExcerpt('related', 'sam'),
-    }
-    const changedStory = applyStoryChange(makeStory({ outcome }), {
-      type: 'authorBlocked',
-      userId: 'sam',
-      username: 'sam',
-    })
-
-    expect(changedStory?.outcome).toEqual({ ...outcome, latestStep: null })
+    expect(applyStoryChange(story, change)?.inspiredBy).toBeNull()
   })
 })
 

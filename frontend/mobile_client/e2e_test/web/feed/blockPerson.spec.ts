@@ -9,6 +9,7 @@ import {
   expectToast,
   getFeedTab,
   getQuoteOf,
+  getQuoteOnCardOf,
   getStepCard,
   openFeedTab,
   openFollowingTab,
@@ -90,7 +91,7 @@ test('Block in the menu asks first, then takes every step and quote of that pers
   await signIn(page, follower);
   await openFollowingTab(page);
   await expect(getStepCard(page, authorSteps[1])).toBeVisible();
-  await expect(getQuoteOf(getStepCard(page, quotingStep), author)).toBeVisible();
+  await expect(getQuoteOnCardOf(getStepCard(page, quotingStep), author)).toBeVisible();
 
   await openStepMenuOnHome(page, authorSteps[0]);
   await page.getByTestId(feedTestIds.stepMenu.blockButton).click();
@@ -101,7 +102,7 @@ test('Block in the menu asks first, then takes every step and quote of that pers
   await expectBlockedToast(page, author);
   await expectNoStepsOf(page, authorSteps);
   await expect(getStepCard(page, quotingStep)).toBeVisible();
-  await expect(getQuoteOf(page, author)).toHaveCount(0);
+  await expect(getQuoteOnCardOf(page, author)).toHaveCount(0);
 });
 
 test('Block in the thanks sheet takes the steps and quotes away too', async ({
@@ -125,7 +126,7 @@ test('Block in the thanks sheet takes the steps and quotes away too', async ({
   await expectBlockedToast(page, author);
   await expectNoStepsOf(page, authorSteps);
   await expect(getStepCard(page, quotingStep)).toBeVisible();
-  await expect(getQuoteOf(page, author)).toHaveCount(0);
+  await expect(getQuoteOnCardOf(page, author)).toHaveCount(0);
 });
 
 test('after a reload the blocked person stays away and is no longer followed', async ({
@@ -144,14 +145,14 @@ test('after a reload the blocked person stays away and is no longer followed', a
   await page.reload();
   await openFollowingTab(page);
   await expect(getStepCard(page, quotingStep)).toBeVisible();
-  await expect(getQuoteOf(page, author)).toHaveCount(0);
+  await expect(getQuoteOnCardOf(page, author)).toHaveCount(0);
   await expectNoStepsOf(page, authorSteps);
 
   // Not following would be enough to hide them above, but not here.
   await openFeedTab(page, feedTexts.tabs.forYou);
   await expect(getStepCard(page, quotingStep)).toBeVisible();
   // Only in this card: other tests' people with the same name can be quoted on this tab.
-  await expect(getQuoteOf(getStepCard(page, quotingStep), author)).toHaveCount(0);
+  await expect(getQuoteOnCardOf(getStepCard(page, quotingStep), author)).toHaveCount(0);
   await expectNoStepsOf(page, authorSteps);
 
   expect(await doesBlockExist(follower, author)).toBe(true);
@@ -178,7 +179,7 @@ test('Cancel in the block dialog changes nothing', async ({
   await expect(page.getByTestId(testIds.common.toast)).toHaveCount(0);
   await expect(getStepCard(page, authorSteps[0])).toBeVisible();
   await expect(getStepCard(page, authorSteps[1])).toBeVisible();
-  await expect(getQuoteOf(getStepCard(page, quotingStep), author)).toBeVisible();
+  await expect(getQuoteOnCardOf(getStepCard(page, quotingStep), author)).toBeVisible();
   expect(await doesBlockExist(follower, author)).toBe(false);
 });
 
@@ -259,7 +260,7 @@ test('Block in step detail goes back to Home without that person', async ({
   await expect(page.getByTestId(feedTestIds.stepDetail.content)).toHaveCount(0);
   await expect(getStepCard(page, quotingStep)).toBeVisible();
   await expectNoStepsOf(page, authorSteps);
-  await expect(getQuoteOf(page, author)).toHaveCount(0);
+  await expect(getQuoteOnCardOf(page, author)).toHaveCount(0);
 });
 
 test('Block in a step that was opened from a link leads to Home', async ({
@@ -343,7 +344,7 @@ test.describe('when the server refuses a block', () => {
     await expectToast(page, withName(feedTexts.toasts.blockFailed, author));
     await expect(getStepCard(page, authorSteps[0])).toBeVisible();
     await expect(getStepCard(page, authorSteps[1])).toBeVisible();
-    await expect(getQuoteOf(getStepCard(page, quotingStep), author)).toBeVisible();
+    await expect(getQuoteOnCardOf(getStepCard(page, quotingStep), author)).toBeVisible();
     expect(await doesBlockExist(follower, author)).toBe(false);
     expect(await doesFollowExist(follower, author)).toBe(true);
   });

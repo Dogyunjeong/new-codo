@@ -28,7 +28,6 @@ interface ForYouPage {
   posts: ProgressPost[];
   nextCursor: string | null;
   interests: string[];
-  hiddenUserIds: Set<string>;
 }
 
 const loadForYouPage = async (ctx: FirestoreContext, cursor?: string): Promise<ForYouPage> => {
@@ -38,7 +37,7 @@ const loadForYouPage = async (ctx: FirestoreContext, cursor?: string): Promise<F
   ]);
   const posts = await fetchPublicPostPage(ctx, hiddenUserIds, cursor);
 
-  return { ...toPostPage(posts), interests, hiddenUserIds };
+  return { ...toPostPage(posts), interests };
 };
 
 /** Newest public steps; within a page, the user's interests come first. */
@@ -55,8 +54,8 @@ export const fetchForYouStories = async (
   ctx: FirestoreContext,
   cursor?: string,
 ): Promise<StepStoryPage> => {
-  const { posts, nextCursor, interests, hiddenUserIds } = await loadForYouPage(ctx, cursor);
+  const { posts, nextCursor, interests } = await loadForYouPage(ctx, cursor);
   const shownPosts = putInterestsFirst(pickNewestPostPerJourney(posts), interests);
 
-  return { stories: await buildStepStories(ctx, shownPosts, hiddenUserIds), nextCursor };
+  return { stories: await buildStepStories(ctx, shownPosts), nextCursor };
 };

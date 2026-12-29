@@ -4,7 +4,6 @@ import { StyleSheet, Text } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { CardPressable } from '../cards/CardPressable'
-import { IconButton } from '../common/IconButton'
 import { LinePosition, LineRow } from '../line'
 import { InspiredByQuote } from './InspiredByQuote'
 import { StackedAvatars } from './StackedAvatars'
@@ -20,11 +19,6 @@ interface InspiredByRowProps {
   /** The journey begins with the inspired step, so there is no own line yet to join. */
   isBeforeFirstStep?: boolean
   onPress?: () => void
-  /** Takes the inspiration off a step that is still being written */
-  onRemovePress?: () => void
-  /** The step is being shared, or nothing can change right now */
-  isRemoveDisabled?: boolean
-  removeButtonTestID?: string
   testID?: string
 }
 
@@ -36,9 +30,6 @@ export const InspiredByRow: React.FC<InspiredByRowProps> = ({
   position,
   isBeforeFirstStep = false,
   onPress,
-  onRemovePress,
-  isRemoveDisabled = false,
-  removeButtonTestID,
   testID,
 }) => {
   const { t } = useTranslation()
@@ -68,16 +59,6 @@ export const InspiredByRow: React.FC<InspiredByRowProps> = ({
           <StackedAvatars people={[{ name, avatarUrl: authorAvatarUrl }]} />
           <Text style={styles.authorText}>{t('common.stepLine.inspiredBy', { name })}</Text>
         </CardPressable>
-        {onRemovePress && (
-          <IconButton
-            testID={removeButtonTestID}
-            disabled={isRemoveDisabled}
-            style={styles.removeButton}
-            iconName="xmark"
-            accessibilityLabel={t('common.stepLine.removeInspiration', { name })}
-            onPress={onRemovePress}
-          />
-        )}
       </LineRow>
       {shownQuote !== '' && (
         <InspiredByQuote
@@ -108,8 +89,5 @@ const createStyles = (theme: Theme) =>
       ...theme.typography.caption,
       flexShrink: 1,
       color: theme.colors.secondaryText,
-    },
-    removeButton: {
-      marginRight: -theme.spacing.md,
     },
   })

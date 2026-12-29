@@ -1,11 +1,11 @@
-import { orderBy, where } from 'firebase/firestore';
+import { orderBy } from 'firebase/firestore';
+import { fetchCategoryFeed, fetchCategoryStories } from './categoryFeed.mts';
 import { FirestoreBaseController } from './FirestoreContext.mts';
 import { fetchFollowingFeed, fetchFollowingStories } from './followingFeed.mts';
 import { fetchForYouFeed, fetchForYouStories } from './forYouFeed.mts';
 import { getHiddenUserIds } from './hiddenUsers.mts';
 import { fetchVisiblePosts, onlyPublicPosts } from './postQueries.mts';
 import { fetchPublicJourneys } from './publicJourneys.mts';
-import { fetchPublicPostPage, toStepPage } from './publicStepPages.mts';
 import { searchByText, type SearchMatches } from './search.mts';
 import { buildStepDetails } from './stepDetails.mts';
 import type {
@@ -20,8 +20,7 @@ const EXPLORE_LIMIT = 10;
 
 /**
  * Feeds, explore and search. They list public steps only, and nothing of people hidden by
- * a block. The one private step in here is the `previousStep` of a story from the reader's
- * own journey, which nobody else gets to see.
+ * a block. That also goes for the `journeySteps` of a story from the reader's own journey.
  */
 export class FirestoreFeedController extends FirestoreBaseController {
   // ----- Feeds, one page at a time -----
@@ -37,6 +36,12 @@ export class FirestoreFeedController extends FirestoreBaseController {
   public getFollowingStories = async (cursor?: string): Promise<StepStoryPage> =>
     fetchFollowingStories(this.ctx, cursor);
 
+  /** For Home: the steps of one category, also with one step per journey in a page. */
+  public getCategoryStories = async (
+    category: JourneyCategory,
+    cursor?: string,
+  ): Promise<StepStoryPage> => fetchCategoryStories(this.ctx, category, cursor);
+
   /** Newest public steps; within a page, the user's interests come first. */
   public getForYouFeed = async (cursor?: string): Promise<StepPage> =>
     fetchForYouFeed(this.ctx, cursor);
@@ -44,18 +49,8 @@ export class FirestoreFeedController extends FirestoreBaseController {
   public getFollowingFeed = async (cursor?: string): Promise<StepPage> =>
     fetchFollowingFeed(this.ctx, cursor);
 
-  public getCategoryFeed = async (
-    category: JourneyCategory,
-    cursor?: string,
-  ): Promise<StepPage> => {
-    const posts = await fetchPublicPostPage(
-      this.ctx,
-      await getHiddenUserIds(this.ctx),
-      cursor,
-      where('journeyCategory', '==', category),
-    );
-    return toStepPage(this.ctx, posts);
-  };
+  public getCategoryFeed = async (category: JourneyCategory, cursor?: string): Promise<StepPage> =>
+    fetchCategoryFeed(this.ctx, category, cursor);
 
   // ----- Discovering -----
 

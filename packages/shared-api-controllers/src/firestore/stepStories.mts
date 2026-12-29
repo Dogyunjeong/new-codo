@@ -1,9 +1,11 @@
 import type { FirestoreContext } from './FirestoreContext.mts';
 import { buildStepDetails } from './stepDetails.mts';
 import { toStepExcerpt } from './stepExcerpts.mts';
-import { fetchPreviousPost } from './stepNeighbors.mts';
-import { fetchStepOutcomes, NO_OUTCOME } from './stepOutcomes.mts';
-import type { ProgressPost, StepDetails, StepStory } from './types.mts';
+import { fetchPublicPostsBefore } from './stepNeighbors.mts';
+import { toPostPage } from './stepPages.mts';
+import type { ProgressPost, StepStory, StepStoryPage } from './types.mts';
+
+const MAX_JOURNEY_STEPS_PER_STORY = 6;
 
 /** One post per journey, from posts that are sorted newest first. */
 export const pickNewestPostPerJourney = (posts: ProgressPost[]): ProgressPost[] =>
@@ -14,38 +16,29 @@ export const pickNewestPostPerJourney = (posts: ProgressPost[]): ProgressPost[] 
     return !journeyId || newestIndex === index;
   });
 
-/** Also true when nothing says when the journey had its last step. */
-export const isLastStepOfJourney = ({
-  journey,
-  happenedAt,
-}: Pick<StepDetails, 'journey' | 'happenedAt'>): boolean => {
-  if (!journey?.lastStepAt) {
-    return true;
-  }
-
-  return happenedAt >= journey.lastStepAt;
-};
-
-/** Stored posts with the step before each and what it led to, in the same order. */
+/** Stored posts with the public steps before each in its journey, in the same order. */
 export const buildStepStories = async (
   ctx: FirestoreContext,
   posts: ProgressPost[],
-  hiddenUserIds: Set<string>,
 ): Promise<StepStory[]> => {
-  const [steps, outcomesByPostId, previousPosts] = await Promise.all([
+  const [steps, postsBeforeEach] = await Promise.all([
     buildStepDetails(ctx, posts),
-    fetchStepOutcomes(ctx, posts, hiddenUserIds),
-    Promise.all(posts.map((post) => fetchPreviousPost(ctx, post))),
+    Promise.all(
+      posts.map((post) => fetchPublicPostsBefore(ctx, post, MAX_JOURNEY_STEPS_PER_STORY)),
+    ),
   ]);
 
-  return steps.map((step, index) => {
-    const previousPost = previousPosts[index];
+  return steps.map((step, index) => ({
+    ...step,
+    journeySteps: postsBeforeEach[index].map((post) => toStepExcerpt(post, step.author)),
+  }));
+};
 
-    return {
-      ...step,
-      previousStep: previousPost && toStepExcerpt(previousPost, step.author),
-      isLastStep: isLastStepOfJourney(step),
-      outcome: outcomesByPostId.get(step.id) ?? NO_OUTCOME,
-    };
-  });
+/** One page with the newest step of each journey in it, from posts sorted newest first. */
+export const toStoryPage = async (
+  ctx: FirestoreContext,
+  posts: ProgressPost[],
+): Promise<StepStoryPage> => {
+  const { posts: pagePosts, nextCursor } = toPostPage(posts);
+  return { stories: await buildStepStories(ctx, pickNewestPostPerJourney(pagePosts)), nextCursor };
 };

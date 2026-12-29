@@ -61,6 +61,8 @@ Fields in `posts/{id}`:
   of a user. So these leave private steps out, and saving a private step does not write to them.
 - The owner sees numbers with the private steps in them. These come from a query for the own private steps, so they can
   differ from the stored number.
+- Home never shows a private step, also not to its owner: `journeySteps` leaves them out. A step
+  its owner makes private while it is on screen stays there, marked "Only you", until Home loads again.
 - Making a step or journey private takes its words out of the public steps that quote it. Opening it again does not
   bring them back.
 - A quote of a deleted step is hidden from readers. It is removed when the step that quotes it opens.
@@ -71,8 +73,8 @@ Methods in `frontend/mobile_client/src/services`:
 
 | Method | For |
 | --- | --- |
-| `FeedService.getForYouStories`, `getFollowingStories` | Home: steps with the step before them and what they led to |
-| `PostService.getOwnLastStep` | The top of Home |
+| `FeedService.getForYouStories`, `getFollowingStories`, `getCategoryStories` | Home: one step per journey in a page, with `journeySteps`: up to six public steps before it, first one first |
+| `FeedService.getCategoryFeed` | Discover: the steps of a category, without the steps before them |
 | `PostService.getStepOnLine` | The Step screen, with the steps before and after |
 | `PostService.getJourneyLine` | The Journey screen, first step first |
 | `PostService.getOwnStepsAround` | Next Step: where a new step would stand on the picked day |
@@ -152,7 +154,7 @@ Why the order matters:
 - Old app versions cannot sign up, load feeds or post once the new rules are live.
 - Without the backfill, old steps are visible only to their owner.
 - Without the backfill, old steps have no `happenedAt`. A query sorted by it leaves them out, so they would be missing
-  as the step before or after another one, and among the latest steps on My Journeys.
+  as the step before or after another one, in `journeySteps` on Home, and among the latest steps on My Journeys.
 - Old app versions do not send `happenedAt`, so the new rules refuse their steps.
 - The new app must not be out before the new rules: the old ones do not check that a private step stays private.
 - Without the backfill, a new user can take the username of an old one.

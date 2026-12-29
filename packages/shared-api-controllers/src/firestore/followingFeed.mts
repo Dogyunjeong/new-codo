@@ -3,20 +3,15 @@ import { MAX_IN_FILTER_VALUES, splitIntoChunks } from './chunks.mts';
 import { requireUid, type FirestoreContext } from './FirestoreContext.mts';
 import { getHiddenUserIds } from './hiddenUsers.mts';
 import { fetchPublicPostPage, toStepPage } from './publicStepPages.mts';
-import { compareNewestFirst, toPostPage } from './stepPages.mts';
-import { buildStepStories, pickNewestPostPerJourney } from './stepStories.mts';
+import { compareNewestFirst } from './stepPages.mts';
+import { toStoryPage } from './stepStories.mts';
 import type { ProgressPost, StepPage, StepStoryPage } from './types.mts';
 
-interface FollowingPosts {
-  /** Newest first: enough for one page and to know of a next one. */
-  posts: ProgressPost[];
-  hiddenUserIds: Set<string>;
-}
-
+/** Newest first: enough for one page and to know of a next one. */
 const loadFollowingPosts = async (
   ctx: FirestoreContext,
   cursor?: string,
-): Promise<FollowingPosts> => {
+): Promise<ProgressPost[]> => {
   const uid = requireUid(ctx);
   const [follows, hiddenUserIds] = await Promise.all([
     getDocsFromServer(query(collection(ctx.db, 'follows'), where('followerId', '==', uid))),
@@ -31,26 +26,17 @@ const loadFollowingPosts = async (
     ),
   );
 
-  return { posts: postsPerGroup.flat().sort(compareNewestFirst), hiddenUserIds };
+  return postsPerGroup.flat().sort(compareNewestFirst);
 };
 
 /** Newest public steps of the people the signed-in user follows. */
 export const fetchFollowingFeed = async (
   ctx: FirestoreContext,
   cursor?: string,
-): Promise<StepPage> => {
-  const { posts } = await loadFollowingPosts(ctx, cursor);
-  return toStepPage(ctx, posts);
-};
+): Promise<StepPage> => toStepPage(ctx, await loadFollowingPosts(ctx, cursor));
 
 /** The following feed with the newest step of each journey in a page. */
 export const fetchFollowingStories = async (
   ctx: FirestoreContext,
   cursor?: string,
-): Promise<StepStoryPage> => {
-  const { posts, hiddenUserIds } = await loadFollowingPosts(ctx, cursor);
-  const { posts: pagePosts, nextCursor } = toPostPage(posts);
-  const shownPosts = pickNewestPostPerJourney(pagePosts);
-
-  return { stories: await buildStepStories(ctx, shownPosts, hiddenUserIds), nextCursor };
-};
+): Promise<StepStoryPage> => toStoryPage(ctx, await loadFollowingPosts(ctx, cursor));

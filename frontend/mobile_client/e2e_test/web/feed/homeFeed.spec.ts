@@ -1,15 +1,14 @@
 import type { Locator, Page } from '@playwright/test';
 import { createTestIds } from '../../../src/components/create/createTestIds';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
-import { homeTestIds } from '../../../src/components/home/homeTestIds';
 import { testIds } from '../../../src/constants/testIds';
+import { common as commonTexts } from '../../../src/i18n/locales/en/common';
 import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
 import { home as homeTexts } from '../../../src/i18n/locales/en/home';
 import { signIn } from '../helpers/signIn';
 import type { TestPerson, TestStep } from './support/feedData';
 import {
   getFeedTab,
-  getOwnLastStep,
   getStepCard,
   openFeedTab,
   openFollowingTab,
@@ -45,7 +44,7 @@ test('loads the feed once when Home opens', async ({ page, follower }) => {
   expect(postQueries).toHaveLength(uniqueQueries.size);
 });
 
-test('For You shows everyone, Following only followed people, and neither your own steps', async ({
+test('For You shows everyone, Following only followed people, a category only its own journeys', async ({
   page,
   feedData,
   follower,
@@ -66,19 +65,20 @@ test('For You shows everyone, Following only followed people, and neither your o
   await expect(getFeedTab(page, feedTexts.tabs.forYou)).toHaveAttribute('aria-selected', 'true');
   await expect(getStepCard(page, strangerStep)).toBeVisible();
   await expect(getStepCard(page, followedStep)).toBeVisible();
-  await expect(getStepCard(page, ownStep)).toHaveCount(0);
-  await expect(getOwnLastStep(page)).toContainText(ownStep.content);
+  await expect(getStepCard(page, ownStep)).toBeVisible();
 
   await openFollowingTab(page);
   await expect(getStepCard(page, followedStep)).toBeVisible();
   await expect(getStepCard(page, strangerStep)).toHaveCount(0);
   await expect(getStepCard(page, ownStep)).toHaveCount(0);
 
-  await openFeedTab(page, feedTexts.tabs.forYou);
+  await openFeedTab(page, commonTexts.categories.other);
   await expect(getStepCard(page, strangerStep)).toBeVisible();
+  await openFeedTab(page, commonTexts.categories.healing);
+  await expect(getStepCard(page, strangerStep)).toHaveCount(0);
 });
 
-test('a journey has one story, also when its steps fill more than a page', async ({
+test('a journey has one card with its earlier steps as tiles, also when its steps fill more than a page', async ({
   page,
   feedData,
   follower,
@@ -96,7 +96,7 @@ test('a journey has one story, also when its steps fill more than a page', async
 
   await expect(getStepCard(page, newestStep)).toBeVisible();
   await expect(
-    page.getByTestId(homeTestIds.story.previousStep(newestStep.stepId)),
+    page.getByTestId(testIds.feed.journeyStepTile(stepBefore.stepId)),
   ).toContainText(stepBefore.content);
   // It is on the second page, which loads by itself: one story leaves nothing to scroll.
   await expect(getStepCard(page, stepOfOlderJourney)).toBeVisible();
@@ -180,7 +180,7 @@ test.describe('when the feed cannot load', () => {
     await signIn(page, follower);
     await openFollowingTab(page);
     await expect(getStepCard(page, authorStep)).toBeVisible();
-    await page.getByTestId(homeTestIds.ownJourney.nextStep).click();
+    await page.getByTestId(testIds.feed.addStepButton).click();
     await page.getByTestId(createTestIds.contentInput).fill('Shared just before the tunnel');
     await expect(page.getByTestId(createTestIds.shareButton)).toBeEnabled();
     await cutConnectionAfterSave(page, 'posts');

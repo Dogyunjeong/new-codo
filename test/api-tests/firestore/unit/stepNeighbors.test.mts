@@ -1,11 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchOwnLastStep } from '../../../../packages/shared-api-controllers/src/firestore/ownLastStep.mts';
 import { fetchOwnStepsAround } from '../../../../packages/shared-api-controllers/src/firestore/stepNeighbors.mts';
 import { fetchStepOnLine } from '../../../../packages/shared-api-controllers/src/firestore/stepOnLine.mts';
 import { resetServer, server, storedContext } from '../support/storedDocuments.mts';
 import {
   day,
-  inspiredBy,
   privateStep,
   storeBlock,
   storeJourney,
@@ -126,27 +124,6 @@ describe('opening a step', () => {
 
     expect((await fetchStepOnLine(storedContext, 'first'))?.likedBy).toEqual([]);
     expect(server.requests).not.toContain('posts/first/likes');
-  });
-});
-
-describe('the own step that happened last', () => {
-  it('goes by the day it is about, not by when it was shared, and can be private', async () => {
-    server.uid = 'author';
-    storeStep('today', { ...inJourney, ...privateStep, createdAt: day(8) });
-    storeStep('about the past', { ...inJourney, createdAt: day(9), happenedAt: day(3) });
-    storeStep('answer', { userId: 'other', createdAt: day(10), ...inspiredBy('today', 'author') });
-
-    expect(await fetchOwnLastStep(storedContext)).toMatchObject({
-      id: 'today',
-      previousStep: { stepId: 'last' },
-      outcome: { peopleCount: 1 },
-    });
-  });
-
-  it('is null for someone without steps', async () => {
-    server.uid = 'reader';
-
-    expect(await fetchOwnLastStep(storedContext)).toBeNull();
   });
 });
 

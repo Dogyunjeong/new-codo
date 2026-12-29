@@ -13,7 +13,6 @@ import type {
   StepMoment,
   StepNeighbors,
   StepOnLine,
-  StepStory,
 } from '@base/shared-types';
 import { isStepSaveRefused } from '@base/shared-api-controllers/firestore';
 import { ApiClientManager } from './api/ApiClientManager';
@@ -78,11 +77,6 @@ export class PostService {
   /** For the Journey screen: every step the reader may see, the first one first. */
   async getJourneyLine(journeyId: string): Promise<JourneyLineStep[]> {
     return this.postController.getJourneyLine(journeyId);
-  }
-
-  /** For the top of Home: the signed-in user's step that happened last. Null without steps. */
-  async getOwnLastStep(): Promise<StepStory | null> {
-    return this.postController.getOwnLastStep();
   }
 
   /**

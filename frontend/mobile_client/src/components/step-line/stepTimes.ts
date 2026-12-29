@@ -1,13 +1,9 @@
 import type { TFunction } from 'i18next'
 import { formatLongDate, formatRecentTime } from '../cards/cardDates'
-import { getCalendarDaysBetween } from './stepGap'
 
 const MINUTE_IN_MS = 60 * 1000
 const HOUR_IN_MS = 60 * MINUTE_IN_MS
 const DAY_IN_MS = 24 * HOUR_IN_MS
-
-/** Up to here a last step is "9 days ago"; an older one has its date. */
-const MAX_DAYS_TOLD_AS_AGO = 13
 
 interface StepDates {
   /** When it happened */
@@ -73,26 +69,3 @@ export const getEntryTime = (
 
   return { day, recentTime: formatRecentTime(date, t) }
 }
-
-/** "Your last step, 2 days ago" */
-export const getYourLastStepText = (date: Date, t: TFunction, language: string): string => {
-  const daysAgo = getCalendarDaysBetween(date, new Date())
-
-  if (daysAgo <= 0) {
-    return t('common.stepLine.yourLastStep.today')
-  }
-
-  if (daysAgo === 1) {
-    return t('common.stepLine.yourLastStep.yesterday')
-  }
-
-  if (daysAgo <= MAX_DAYS_TOLD_AS_AGO) {
-    return t('common.stepLine.yourLastStep.daysAgo', { count: daysAgo })
-  }
-
-  return t('common.stepLine.yourLastStep.onDate', { date: formatLongDate(date, language) })
-}
-
-/** "The step before, June 1, 2025", above a new step that gets an earlier day */
-export const getStepBeforeText = (date: Date, t: TFunction, language: string): string =>
-  t('common.stepLine.stepBeforeOnDate', { date: formatLongDate(date, language) })

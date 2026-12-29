@@ -5,7 +5,7 @@ export interface HomeFeedState {
   feedId: HomeFeedId
   /** Whether the first page is there */
   status: 'loading' | 'failed' | 'loaded'
-  /** One for each journey, and none of the reader's own */
+  /** One for each journey */
   stories: StepStory[]
   /** Null when there is nothing more to load */
   nextCursor: string | null
@@ -28,6 +28,10 @@ export const createLoadingFeed = (feedId: HomeFeedId): HomeFeedState => ({
 
 export const isFeedEmpty = ({ status, stories, nextCursor }: HomeFeedState): boolean =>
   status === 'loaded' && stories.length === 0 && nextCursor === null
+
+/** Whether the journey of this card has a step to show once the card's own step is deleted. */
+export const hasEarlierStepToShow = (stories: StepStory[], stepId: string): boolean =>
+  stories.some((story) => story.id === stepId && story.journeySteps.length > 0)
 
 /** Fewer may leave part of the screen empty. */
 const MIN_STORIES_TO_FILL_SCREEN = 5

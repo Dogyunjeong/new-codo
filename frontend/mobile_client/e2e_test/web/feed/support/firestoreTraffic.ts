@@ -57,8 +57,7 @@ export const collectQueries = (page: Page, collectionId: string): StructuredQuer
 
 /**
  * Whether the query asks for a page of a feed. The stories on a page need more queries on
- * posts: for the step before each of them, and for the steps that they inspired. The reader's
- * own journeys also ask for the steps that they inspired.
+ * posts, for the earlier steps of their journeys.
  */
 export const isFeedPageQuery = ({ where, orderBy = [] }: StructuredQuery): boolean =>
   orderBy[0]?.field.fieldPath === 'createdAt' &&

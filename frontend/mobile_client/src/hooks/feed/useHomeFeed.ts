@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/common/Toast'
-import { useAuth } from '../../contexts/AuthContext'
+import { journeyChangeChannel } from '../../services/journeyChanges'
+import { useOnChange } from '../changes/useOnChange'
 import { useLoadTracker } from '../loading/useLoadTracker'
-import { HomeFeedId, loadStoriesOfOthers } from './homeFeeds'
+import { HomeFeedId, loadNewStories } from './homeFeeds'
 import {
   createLoadingFeed,
+  hasEarlierStepToShow,
   HomeFeedState,
   isFeedEmpty,
   isNextPageNeeded,
@@ -13,7 +15,7 @@ import {
   withNextPage,
 } from './homeFeedState'
 import { createStepChangeRecord } from './stepChangeRecord'
-import { StepChange, useStepChanges } from './stepChanges'
+import { StepChange, stepChangeChannel, useStepChanges } from './stepChanges'
 import { applyStoryChangeToAll } from './storyChanges'
 import { useScreenReturn } from './useScreenReturn'
 
@@ -31,7 +33,6 @@ interface HomeFeed {
 export const useHomeFeed = (): HomeFeed => {
   const { t } = useTranslation()
   const { showToast } = useToast()
-  const currentUserId = useAuth().user?.userId
   const [feed, setFeed] = useState(() => createLoadingFeed('for-you'))
   // Every first page is a new load. An answer to an earlier one is from another
   // feed or is out of date, so it is dropped.
@@ -45,10 +46,9 @@ export const useHomeFeed = (): HomeFeed => {
       const isLatestLoad = loadTracker.startLoad()
 
       try {
-        const page = await loadStoriesOfOthers({
+        const page = await loadNewStories({
           feedId,
           shownStories: [],
-          currentUserId,
           stepChangeRecord,
           isLatestLoad,
         })
@@ -62,7 +62,7 @@ export const useHomeFeed = (): HomeFeed => {
         }
       }
     },
-    [currentUserId, loadTracker, stepChangeRecord],
+    [loadTracker, stepChangeRecord],
   )
 
   const selectFeed = useCallback(
@@ -101,10 +101,9 @@ export const useHomeFeed = (): HomeFeed => {
     setFeed((currentFeed) => ({ ...currentFeed, nextPageStatus: 'loading' }))
 
     try {
-      const page = await loadStoriesOfOthers({
+      const page = await loadNewStories({
         feedId,
         shownStories: stories,
-        currentUserId,
         cursor: nextCursor,
         stepChangeRecord,
         isLatestLoad,
@@ -123,7 +122,7 @@ export const useHomeFeed = (): HomeFeed => {
         isNextPageOnItsWay.current = () => false
       }
     }
-  }, [currentUserId, feed, loadTracker, stepChangeRecord])
+  }, [feed, loadTracker, stepChangeRecord])
 
   useEffect(() => selectFeed('for-you'), [selectFeed])
 
@@ -147,6 +146,20 @@ export const useHomeFeed = (): HomeFeed => {
   )
 
   useStepChanges(handleStepChange)
+
+  // The card of the deleted step stood for its whole journey, which goes on with the step before.
+  useOnChange(stepChangeChannel, (change) => {
+    if (change.type === 'deleted' && hasEarlierStepToShow(feed.stories, change.stepId)) {
+      refreshFeed()
+    }
+  })
+
+  // Its title, category or privacy may be different now, or its steps are gone.
+  useOnChange(journeyChangeChannel, (journeyId) => {
+    if (feed.stories.some((story) => story.journey?.journeyId === journeyId)) {
+      refreshFeed()
+    }
+  })
 
   // The empty Following feed sends people away to find someone to follow.
   const isFollowingEmpty = feed.feedId === 'following' && isFeedEmpty(feed)

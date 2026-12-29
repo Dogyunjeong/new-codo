@@ -68,16 +68,10 @@ describe.concurrent('the open line', () => {
     );
   });
 
-  it('finds the own last step and the steps around a new one', async () => {
-    const [author, reader] = await createUsers('author', 'reader');
+  it('finds the own steps around a new one', async () => {
+    const [author] = await createUsers('author');
     const { journeyId, firstStep, privateStep, lastStep } = await createLine(author);
 
-    // The two others were shared after it, but are about earlier days.
-    expect(await author.posts.getOwnLastStep()).toMatchObject({
-      id: lastStep.id,
-      previousStep: { stepId: privateStep.id },
-    });
-    expect(await reader.posts.getOwnLastStep()).toBeNull();
     expect(await author.posts.getOwnStepsAround(journeyId)).toMatchObject({
       previousStep: { stepId: lastStep.id },
       nextStep: null,
@@ -118,22 +112,28 @@ describe.concurrent('the open line', () => {
     expect(await reader.posts.getStepsInspiredBy(step.id)).toEqual([]);
   });
 
-  it('shows one story per journey on Home, with the public step before it', async () => {
+  it('shows one story per journey on Home, with the public steps before it', async () => {
     const [author, follower] = await createUsers('author', 'follower');
-    const { firstStep, lastStep } = await createLine(author);
+    const { journeyId, firstStep, lastStep } = await createLine(author);
     await follower.profiles.followUser(author.uid);
 
     // The step about the past was shared last, so it is the newest one in a feed.
     const { stories, nextCursor } = await follower.feed.getFollowingStories();
-    expect(stories).toMatchObject([{ id: firstStep.id, isLastStep: false }]);
+    expect(stories).toMatchObject([{ id: firstStep.id, journeySteps: [] }]);
     expect(nextCursor).toBeNull();
-    expect(await findStory(follower.feed.getForYouStories, firstStep.id)).toMatchObject({
-      previousStep: null,
-    });
 
-    await author.posts.deleteStep(firstStep.id);
-    const storyOfToday = (await follower.feed.getFollowingStories()).stories;
-    expect(storyOfToday).toMatchObject([{ id: lastStep.id, previousStep: null, isLastStep: true }]);
+    const newStep = await author.posts.createStep(stepRequest(journeyId));
+    const newStory = {
+      id: newStep.id,
+      journeySteps: [{ stepId: firstStep.id }, { stepId: lastStep.id }],
+    };
+    const loadHealthStories = (cursor?: string) =>
+      follower.feed.getCategoryStories('health', cursor);
+    expect((await follower.feed.getFollowingStories()).stories).toMatchObject([newStory]);
+    expect(await findStory(follower.feed.getForYouStories, newStep.id)).toMatchObject(newStory);
+    expect(await findStory(loadHealthStories, newStep.id)).toMatchObject(newStory);
+    // The author does not get the private step in between either.
+    expect(await findStory(author.feed.getForYouStories, newStep.id)).toMatchObject(newStory);
   });
 
   it('shows my journeys with private steps, the last step and the latest answer', async () => {

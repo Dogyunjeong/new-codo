@@ -4,15 +4,14 @@ import { useRouter } from 'expo-router'
 import React, { useCallback, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlatList, ListRenderItem, RefreshControl, StyleSheet, View } from 'react-native'
+import { getCardListBackgroundColor } from '../../src/components/cards/cardColors'
 import { ScreenFrame } from '../../src/components/common/ScreenFrame'
 import { HomeFeedFooter } from '../../src/components/feed/HomeFeedFooter'
 import { HomeFeedPlaceholder } from '../../src/components/feed/HomeFeedPlaceholder'
 import { HomeFeedTabs } from '../../src/components/feed/HomeFeedTabs'
 import { StepMenu } from '../../src/components/feed/StepMenu'
-import { HomeRelatedStepsSheet } from '../../src/components/home/HomeRelatedStepsSheet'
-import { HomeStory } from '../../src/components/home/HomeStory'
-import { HomeStoryBand } from '../../src/components/home/HomeStoryBand'
-import { OwnJourneySection } from '../../src/components/home/OwnJourneySection'
+import { HomeStepCard } from '../../src/components/home/HomeStepCard'
+import { ShareBar } from '../../src/components/home/ShareBar'
 import { TabHeader } from '../../src/components/navigation/TabHeader'
 import { testIds } from '../../src/constants/testIds'
 import { Theme } from '../../src/constants/theme'
@@ -21,8 +20,6 @@ import { useAuth } from '../../src/contexts/AuthContext'
 import { HomeFeedId } from '../../src/hooks/feed/homeFeeds'
 import { useFocusAfterBlock } from '../../src/hooks/feed/useFocusAfterBlock'
 import { useHomeFeed } from '../../src/hooks/feed/useHomeFeed'
-import { useOwnLine } from '../../src/hooks/feed/useOwnLine'
-import { useRelatedSteps } from '../../src/hooks/feed/useRelatedSteps'
 import { useStepActions } from '../../src/hooks/feed/useStepActions'
 import { useStepCreated } from '../../src/hooks/feed/useStepCreated'
 import { useTheme } from '../../src/hooks/useTheme'
@@ -38,15 +35,11 @@ export default function HomeScreen() {
   const { user } = useAuth()
   const { showModal } = useAddStepModal()
   const stepActions = useStepActions()
-  const { ownLine, reloadOwnLine, refreshOwnLine } = useOwnLine()
   const { feed, selectFeed, reloadFeed, refreshFeed, loadNextPage } = useHomeFeed()
-  const { openRelatedSteps, reloadRelatedSteps, closeRelatedSteps, ...relatedStepsState } =
-    useRelatedSteps()
   const [menuStep, setMenuStep] = useState<StepDetails | null>(null)
   const { feedTabsRef, setStepView, moveFocusToNextStep } = useFocusAfterBlock(feed, menuStep)
-  const listRef = useRef<FlatList<StepStory>>(null)
   const readerId = user?.userId
-  const { openStep } = stepActions
+  const listRef = useRef<FlatList<StepStory>>(null)
 
   // Pressing the Home tab again
   useScrollToTop(listRef)
@@ -55,15 +48,10 @@ export default function HomeScreen() {
     listRef.current?.scrollToOffset({ offset: 0, animated: false })
   }, [])
 
-  const refreshHome = useCallback(() => {
-    refreshOwnLine()
-    refreshFeed()
-  }, [refreshFeed, refreshOwnLine])
-
   const handleStepCreated = useCallback(() => {
     scrollToTop()
-    refreshHome()
-  }, [refreshHome, scrollToTop])
+    refreshFeed()
+  }, [refreshFeed, scrollToTop])
 
   useStepCreated(handleStepCreated)
 
@@ -82,36 +70,18 @@ export default function HomeScreen() {
     }
   }
 
-  const handleAddStepPress = (journeyId?: string) => {
-    showModal(journeyId ? { journeyId } : undefined)
-  }
-
-  // One person's step opens right away. More people need the list to choose from.
-  const handleRelatedPeoplePress = useCallback(
-    ({ id, outcome }: StepStory) => {
-      if (outcome.peopleCount === 1 && outcome.latestStep) {
-        openStep(outcome.latestStep.stepId)
-        return
-      }
-
-      openRelatedSteps(id)
-    },
-    [openRelatedSteps, openStep],
-  )
-
   const renderStory = useCallback<ListRenderItem<StepStory>>(
     ({ item: story }) => (
-      <View ref={(view) => setStepView(story.id, view)} collapsable={false}>
-        <HomeStory
+      <View ref={(view) => setStepView(story.id, view)} collapsable={false} style={styles.card}>
+        <HomeStepCard
           story={story}
-          readerId={readerId}
+          isOwnStep={story.author.userId === readerId}
           stepActions={stepActions}
           onMorePress={setMenuStep}
-          onRelatedPeoplePress={handleRelatedPeoplePress}
         />
       </View>
     ),
-    [handleRelatedPeoplePress, readerId, setStepView, stepActions],
+    [readerId, setStepView, stepActions, styles],
   )
 
   return (
@@ -124,27 +94,25 @@ export default function HomeScreen() {
         data={feed.stories}
         keyExtractor={getStoryId}
         renderItem={renderStory}
-        ItemSeparatorComponent={HomeStoryBand}
         ListHeaderComponent={
-          <>
-            <OwnJourneySection
-              ownLine={ownLine}
-              stepActions={stepActions}
-              onStartJourneyPress={() => router.push('/journey-form')}
-              onAddStepPress={handleAddStepPress}
-              onRelatedPeoplePress={handleRelatedPeoplePress}
-              onTryAgainPress={reloadOwnLine}
+          <View style={styles.listHeader}>
+            <ShareBar
+              avatarUrl={user?.photoURL ?? undefined}
+              userName={user?.displayName ?? user?.username}
+              onAvatarPress={() => router.navigate('/profile')}
+              onAddStepPress={() => showModal()}
             />
             <View ref={feedTabsRef} collapsable={false}>
               <HomeFeedTabs selectedFeedId={feed.feedId} onFeedPress={handleFeedPress} />
             </View>
-          </>
+          </View>
         }
         ListEmptyComponent={
           <HomeFeedPlaceholder
             feed={feed}
             onRetry={reloadFeed}
             onDiscoverPress={() => router.navigate('/discover')}
+            onAddStepPress={() => showModal()}
           />
         }
         ListFooterComponent={
@@ -154,7 +122,7 @@ export default function HomeScreen() {
           <RefreshControl
             testID={testIds.feed.refreshControl}
             refreshing={feed.isRefreshing}
-            onRefresh={refreshHome}
+            onRefresh={refreshFeed}
             tintColor={theme.colors.primaryText}
           />
         }
@@ -167,12 +135,6 @@ export default function HomeScreen() {
         onClose={() => setMenuStep(null)}
         onAuthorBlocked={moveFocusToNextStep}
       />
-      <HomeRelatedStepsSheet
-        {...relatedStepsState}
-        onRetry={reloadRelatedSteps}
-        onStepPress={openStep}
-        onClose={closeRelatedSteps}
-      />
     </ScreenFrame>
   )
 }
@@ -181,6 +143,13 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     list: {
       flex: 1,
-      backgroundColor: theme.colors.background,
+      backgroundColor: getCardListBackgroundColor(theme),
+    },
+    listHeader: {
+      paddingBottom: theme.spacing.md,
+    },
+    card: {
+      paddingHorizontal: theme.spacing.lg,
+      paddingBottom: theme.spacing.xxl,
     },
   })

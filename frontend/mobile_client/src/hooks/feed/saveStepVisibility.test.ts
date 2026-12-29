@@ -1,4 +1,4 @@
-import type { StepDetails, StepInspiration, StepStory } from '@base/shared-types'
+import type { StepDetails, StepExcerpt, StepInspiration, StepStory } from '@base/shared-types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { saveStepVisibility } from './saveStepVisibility'
 import { type StepChange, stepChangeChannel } from './stepChanges'
@@ -45,7 +45,7 @@ beforeEach(() => {
 
 describe('saveStepVisibility', () => {
   it('saves the choice and shows it on every open screen', async () => {
-    const step = { ...makeStep({ inspiredBy: quote }), isLastStep: true } as StepStory
+    const step = { ...makeStep({ inspiredBy: quote }), journeySteps: [] as StepExcerpt[] } as StepStory
 
     expect(await saveAndShow(step, true)).toEqual({ ...step, isPrivate: true })
     expect(stepPrivacy.saveStepPrivate).toHaveBeenCalledWith('step-1', true)

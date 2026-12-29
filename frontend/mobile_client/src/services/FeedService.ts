@@ -48,6 +48,11 @@ export class FeedService {
     return this.feedController.getFollowingStories(cursor);
   }
 
+  /** For Home's category filters: also the newest step of each journey. */
+  async getCategoryStories(category: JourneyCategory, cursor?: string): Promise<StepStoryPage> {
+    return this.feedController.getCategoryStories(category, cursor);
+  }
+
   async getForYouFeed(cursor?: string): Promise<StepPage> {
     return this.feedController.getForYouFeed(cursor);
   }

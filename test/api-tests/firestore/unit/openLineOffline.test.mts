@@ -1,7 +1,6 @@
 import FirestoreFeedController from '../../../../packages/shared-api-controllers/src/firestore/FirestoreFeedController.mts';
 import { fetchJourneyLine } from '../../../../packages/shared-api-controllers/src/firestore/journeyLine.mts';
 import { fetchOwnJourneys } from '../../../../packages/shared-api-controllers/src/firestore/ownJourneys.mts';
-import { fetchOwnLastStep } from '../../../../packages/shared-api-controllers/src/firestore/ownLastStep.mts';
 import { fetchOwnStepsAround } from '../../../../packages/shared-api-controllers/src/firestore/stepNeighbors.mts';
 import { fetchStepOnLine } from '../../../../packages/shared-api-controllers/src/firestore/stepOnLine.mts';
 import { fetchStepsInspiredBy } from '../../../../packages/shared-api-controllers/src/firestore/stepOutcomes.mts';
@@ -20,9 +19,9 @@ afterAll(() => firebase.dispose());
 const reads: [string, () => Promise<unknown>][] = [
   ['the for-you stories', () => feed.getForYouStories()],
   ['the following stories', () => feed.getFollowingStories()],
+  ['the stories of a category', () => feed.getCategoryStories('health')],
   ['a step on its line', () => fetchStepOnLine(firebase, 'step')],
   ['the line of a journey', () => fetchJourneyLine(firebase, 'journey')],
-  ['the own last step', () => fetchOwnLastStep(firebase)],
   ['the own steps around a new one', () => fetchOwnStepsAround(firebase, 'journey')],
   ['the steps inspired by a step', () => fetchStepsInspiredBy(firebase, 'step')],
   ['the own journeys', () => fetchOwnJourneys(firebase)],

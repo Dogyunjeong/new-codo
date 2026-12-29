@@ -4,6 +4,11 @@ export const feed = {
     forYou: 'For You',
     following: 'Following',
   },
+  shareBar: {
+    placeholder: 'Share your next step...',
+    openOwnProfile: 'Your profile',
+    addStep: 'Add a step',
+  },
   error: {
     title: 'Couldn’t load your feed',
   },

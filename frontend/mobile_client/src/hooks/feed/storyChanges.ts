@@ -1,6 +1,5 @@
 import type { StepStory } from '@base/shared-types'
 import type { StepChange } from './stepChanges'
-import { withoutDeletedRelatedStep, withoutRelatedPerson } from './stepOutcomeChanges'
 import { withoutQuoteOf } from './stepValues'
 
 const withoutDeletedStep = (story: StepStory, stepId: string): StepStory | null => {
@@ -11,8 +10,7 @@ const withoutDeletedStep = (story: StepStory, stepId: string): StepStory | null 
   return {
     ...story,
     inspiredBy: story.inspiredBy?.stepId === stepId ? null : story.inspiredBy,
-    previousStep: story.previousStep?.stepId === stepId ? null : story.previousStep,
-    outcome: withoutDeletedRelatedStep(story.outcome, stepId),
+    journeySteps: story.journeySteps.filter((journeyStep) => journeyStep.stepId !== stepId),
   }
 }
 
@@ -25,10 +23,7 @@ const withoutBlockedPerson = (
     return null
   }
 
-  return {
-    ...withoutQuoteOf(story, username),
-    outcome: withoutRelatedPerson(story.outcome, userId),
-  }
+  return withoutQuoteOf(story, username)
 }
 
 /** The story after a change somewhere in the app. Null when the change took it away. */

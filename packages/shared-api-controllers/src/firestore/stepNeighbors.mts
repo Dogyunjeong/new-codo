@@ -15,17 +15,25 @@ interface PlaceInJourney {
   createdAt: Date;
 }
 
-const fetchPostBefore = async (
+/** The nearest one first. */
+const fetchPostsBefore = async (
   ctx: FirestoreContext,
   { journeySteps, happenedAt, createdAt }: PlaceInJourney,
-): Promise<ProgressPost | null> => {
-  const [previousPost = null] = await fetchPosts(
+  maxCount: number,
+): Promise<ProgressPost[]> =>
+  fetchPosts(
     ctx,
     ...journeySteps,
     ...latestStepsFirst,
     startAfter(happenedAt, createdAt),
-    limit(1),
+    limit(maxCount),
   );
+
+const fetchPostBefore = async (
+  ctx: FirestoreContext,
+  place: PlaceInJourney,
+): Promise<ProgressPost | null> => {
+  const [previousPost = null] = await fetchPostsBefore(ctx, place, 1);
   return previousPost;
 };
 
@@ -43,15 +51,18 @@ const fetchPostAfter = async (
   return nextPost;
 };
 
-const getPlaceOfPost = (ctx: FirestoreContext, post: ProgressPost): PlaceInJourney => {
+const getPlaceOfPost = (post: ProgressPost, privacyFilter: QueryConstraint): PlaceInJourney => ({
+  journeySteps: [privacyFilter, where('journeyId', '==', post.journeyId)],
+  happenedAt: getHappenedAt(post),
+  createdAt: post.createdAt,
+});
+
+/** Among all steps of the journey that the reader may see. */
+const getPlaceOfPostForReader = (ctx: FirestoreContext, post: ProgressPost): PlaceInJourney => {
   const isOwnPost = post.userId === ctx.getCurrentUid();
   const privacyFilter = isOwnPost ? where('userId', '==', post.userId) : onlyPublicPosts;
 
-  return {
-    journeySteps: [privacyFilter, where('journeyId', '==', post.journeyId)],
-    happenedAt: getHappenedAt(post),
-    createdAt: post.createdAt,
-  };
+  return getPlaceOfPost(post, privacyFilter);
 };
 
 /** The step before a post in its journey. Private ones only in the reader's own journey. */
@@ -64,7 +75,26 @@ export const fetchPreviousPost = async (
     return null;
   }
 
-  return fetchPostBefore(ctx, getPlaceOfPost(ctx, post));
+  return fetchPostBefore(ctx, getPlaceOfPostForReader(ctx, post));
+};
+
+/**
+ * The last public steps before a post in its journey, in the order they happened. Leaves
+ * out private ones also for their author.
+ */
+export const fetchPublicPostsBefore = async (
+  ctx: FirestoreContext,
+  post: ProgressPost,
+  maxCount: number,
+): Promise<ProgressPost[]> => {
+  if (!post.journeyId) {
+    return [];
+  }
+
+  const place = getPlaceOfPost(post, onlyPublicPosts);
+  const nearestPostsFirst = await fetchPostsBefore(ctx, place, maxCount);
+
+  return [...nearestPostsFirst].reverse();
 };
 
 /** The step after a post in its journey. Private ones only in the reader's own journey. */
@@ -76,7 +106,7 @@ export const fetchNextPost = async (
     return null;
   }
 
-  return fetchPostAfter(ctx, getPlaceOfPost(ctx, post));
+  return fetchPostAfter(ctx, getPlaceOfPostForReader(ctx, post));
 };
 
 /**

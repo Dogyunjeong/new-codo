@@ -6,6 +6,7 @@
  */
 
 import { ApiClientManager } from './api/ApiClientManager';
+import { journeyChangeChannel } from './journeyChanges';
 import type {
   CreateJourneyRequest,
   Journey,
@@ -129,6 +130,7 @@ export class ProfileService {
       throw new Error('Journey not found');
     }
 
+    journeyChangeChannel.publish(journeyId);
     return journey;
   }
 
@@ -136,6 +138,7 @@ export class ProfileService {
   async deleteJourney(journeyId: string): Promise<boolean> {
     try {
       await this.profileController.deleteJourney(journeyId);
+      journeyChangeChannel.publish(journeyId);
       return true;
     } catch (error) {
       console.error('[ProfileService] Failed to delete journey:', error);

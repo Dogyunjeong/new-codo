@@ -1,6 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
 import { feedTestIds } from '../../../../src/components/feed/feedTestIds';
-import { homeTestIds } from '../../../../src/components/home/homeTestIds';
 import { testIds } from '../../../../src/constants/testIds';
 import { common as commonTexts } from '../../../../src/i18n/locales/en/common';
 import { feed as feedTexts } from '../../../../src/i18n/locales/en/feed';
@@ -32,6 +31,10 @@ export const getQuoteOf = (container: Page | Locator, { displayName }: TestPerso
     exact: true,
   });
 
+/** On a card of Home, which names the person by their username. */
+export const getQuoteOnCardOf = (card: Page | Locator, { username }: TestPerson): Locator =>
+  card.getByText(commonTexts.cards.inspiredBy.replace('{{username}}', username), { exact: true });
+
 /** Opens the step by its address, as from a link. */
 export const openStep = async (page: Page, { stepId, content }: TestStep): Promise<void> => {
   await page.goto(`/step/${stepId}`);
@@ -41,17 +44,6 @@ export const openStep = async (page: Page, { stepId, content }: TestStep): Promi
 /** Opens the step from its card on Home, so that going back leads to Home. */
 export const openStepFromHome = async (page: Page, { stepId, content }: TestStep): Promise<void> => {
   await page.getByTestId(testIds.feed.commentButton(stepId)).click();
-  await expect(page.getByTestId(feedTestIds.stepDetail.content)).toContainText(content);
-};
-
-/** The reader's own last step, which Home shows above the feed and never in it. */
-export const getOwnLastStep = (page: Page): Locator =>
-  page.getByTestId(homeTestIds.ownJourney.lastStep);
-
-/** Opens the reader's own last step from Home, so that going back leads to Home. */
-export const openOwnLastStepFromHome = async (page: Page, { content }: TestStep): Promise<void> => {
-  await expect(getOwnLastStep(page)).toContainText(content);
-  await getOwnLastStep(page).click();
   await expect(page.getByTestId(feedTestIds.stepDetail.content)).toContainText(content);
 };
 

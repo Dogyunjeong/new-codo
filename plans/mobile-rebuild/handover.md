@@ -28,9 +28,8 @@ deployed. Appearance and Remove Photo are not built.
 
 The full browser suite (`e2e:web`) ran on 2026-12-28 with the new design. See "Check results" below. Still owed:
 
-- [ ] The phone tests: `e2e_test/detox/tests/02-feed/feed-navigation.test.js` (lines 37 to 48) and
-      `e2e_test/detox/helpers/testIds.js` (lines 30 and 31) still look for `storyBar` and `addStepButton`, which are
-      gone. They fail until they are rewritten for the new Home. No phone test has run since the rebuild.
+- [ ] The phone tests: `e2e_test/detox/tests/02-feed/feed-navigation.test.js` was rewritten for the Home of 2026-12-29
+      (share bar and category filters) but not run. No phone test has run since the rebuild.
 - [ ] An account switch between two browser tabs: start Delete Account in one tab, log in to another
       account in the second tab, then confirm in the first. Neither account's data may be deleted by
       mistake. No browser test covers this yet, only unit tests.

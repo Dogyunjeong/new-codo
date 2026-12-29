@@ -101,15 +101,7 @@ export const common = {
     },
     previousStepLabel: 'The step before: {{text}}',
     nextStepLabel: 'The next step: {{text}}',
-    yourLastStep: {
-      today: 'Your last step, today',
-      yesterday: 'Your last step, yesterday',
-      daysAgo: 'Your last step, {{count}} days ago',
-      onDate: 'Your last step, {{date}}',
-    },
-    stepBeforeOnDate: 'The step before, {{date}}',
     inspiredBy: 'Inspired by {{name}}',
-    removeInspiration: 'Remove {{name}}’s step',
     withYou: {
       button: 'I’m With You',
       buttonLabel: 'I’m with you, {{name}}',

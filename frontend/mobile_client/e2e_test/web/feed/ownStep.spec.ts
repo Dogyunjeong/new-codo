@@ -6,9 +6,9 @@ import { signIn } from '../helpers/signIn';
 import { doesDocumentExist } from './support/emulatorAdmin';
 import type { FeedData, TestPerson, TestStep } from './support/feedData';
 import {
-  getOwnLastStep,
+  getStepCard,
   openFollowingTab,
-  openOwnLastStepFromHome,
+  openStepFromHome,
   openStep,
   openStepMenuOnHome,
 } from './support/feedScreen';
@@ -19,7 +19,10 @@ const createPersonWithSteps = async (
   count: number,
 ): Promise<{ person: TestPerson; ownSteps: TestStep[] }> => {
   const person = await feedData.createPerson('Olive Owner');
-  const ownSteps = await feedData.createSteps(await feedData.createJourney(person), { count });
+  const ownSteps = await feedData.createSteps(await feedData.createJourney(person), {
+    count,
+    newestAt: new Date(),
+  });
   return { person, ownSteps };
 };
 
@@ -87,7 +90,7 @@ test('Cancel keeps an own step', async ({ page, feedData }) => {
     ownSteps: [ownStep],
   } = await createPersonWithSteps(feedData, 1);
   await signIn(page, person);
-  await openOwnLastStepFromHome(page, ownStep);
+  await openStepFromHome(page, ownStep);
   await openStepDetailMenu(page);
 
   await page.getByTestId(feedTestIds.stepMenu.deleteButton).click();
@@ -110,13 +113,14 @@ test('Delete goes back to Home, where the step before is the last one now', asyn
     ownSteps: [lastStep, stepBefore],
   } = await createPersonWithSteps(feedData, 2);
   await signIn(page, person);
-  await openOwnLastStepFromHome(page, lastStep);
+  await openStepFromHome(page, lastStep);
 
   await openStepDetailMenu(page);
   await deleteStepFromOpenMenu(page);
 
   await expect(page.getByTestId(testIds.feed.feedList)).toBeVisible();
-  await expect(getOwnLastStep(page)).toContainText(stepBefore.content);
+  await expect(getStepCard(page, stepBefore)).toBeVisible();
+  await expect(getStepCard(page, lastStep)).toHaveCount(0);
   await expect(page.getByText(lastStep.content)).toHaveCount(0);
   expect(await doesDocumentExist(`posts/${lastStep.stepId}`)).toBe(false);
   expect(await doesDocumentExist(`posts/${stepBefore.stepId}`)).toBe(true);

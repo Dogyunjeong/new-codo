@@ -25,13 +25,13 @@ export interface StepOutcome {
   latestStep: StepExcerpt | null;
 }
 
-/** A step on Home, with the step before it in the same journey. */
+/** A step on Home, with the steps before it in the same journey. */
 export interface StepStory extends StepDetails {
-  /** Null for the first step of a journey. Private ones only in the reader's own journey. */
-  previousStep: StepExcerpt | null;
-  /** False when a later step of the journey exists, such as after sharing an earlier day. */
-  isLastStep: boolean;
-  outcome: StepOutcome;
+  /**
+   * Up to six steps that happened before this one, the first of them first. Public ones
+   * only, also in the reader's own journey. Empty without a journey.
+   */
+  journeySteps: StepExcerpt[];
 }
 
 /** One page of Home. A null cursor means there is nothing more to load. */

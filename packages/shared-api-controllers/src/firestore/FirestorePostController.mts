@@ -1,7 +1,6 @@
 import { FirestoreBaseController } from './FirestoreContext.mts';
 import { fetchJourneyLine } from './journeyLine.mts';
 import { removePostFromJourney } from './journeyPostRemoval.mts';
-import { fetchOwnLastStep } from './ownLastStep.mts';
 import { fetchOwnInspiredPosts, fetchSavedPosts } from './ownPostQueries.mts';
 import { createPostId, createSharingId, getPostFromServer } from './postLookups.mts';
 import { getPhotosNotInPost } from './postPhotos.mts';
@@ -20,7 +19,6 @@ import type {
   StepDetails,
   StepNeighbors,
   StepOnLine,
-  StepStory,
 } from './types.mts';
 
 /**
@@ -58,9 +56,6 @@ export class FirestorePostController extends FirestoreBaseController {
    */
   public getJourneyLine = async (journeyId: string): Promise<JourneyLineStep[]> =>
     fetchJourneyLine(this.ctx, journeyId);
-
-  /** The signed-in user's step that happened last, in any journey. Null without steps. */
-  public getOwnLastStep = async (): Promise<StepStory | null> => fetchOwnLastStep(this.ctx);
 
   /**
    * The own steps that a new one would stand between. Without a day it happens today.

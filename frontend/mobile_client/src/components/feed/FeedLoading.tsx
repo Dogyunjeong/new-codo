@@ -1,21 +1,35 @@
-import React, { Fragment } from 'react'
+import React from 'react'
+import { StyleSheet, View } from 'react-native'
+import { Theme } from '../../constants/theme'
+import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { StepCardSkeleton } from '../cards/StepCardSkeleton'
 import { SkeletonLoadingArea } from '../common/SkeletonLoadingArea'
-import { HomeStoryBand } from '../home/HomeStoryBand'
-import { HomeStorySkeleton } from '../home/HomeStorySkeleton'
 
 interface FeedLoadingProps {
   skeletonsCount: number
   testID?: string
 }
 
-/** The shapes of the stories that are on their way */
-export const FeedLoading: React.FC<FeedLoadingProps> = ({ skeletonsCount, testID }) => (
-  <SkeletonLoadingArea testID={testID}>
-    {Array.from({ length: skeletonsCount }, (_, skeletonIndex) => (
-      <Fragment key={skeletonIndex}>
-        {skeletonIndex > 0 ? <HomeStoryBand /> : null}
-        <HomeStorySkeleton />
-      </Fragment>
-    ))}
-  </SkeletonLoadingArea>
-)
+/** The shapes of the post cards that are on their way */
+export const FeedLoading: React.FC<FeedLoadingProps> = ({ skeletonsCount, testID }) => {
+  const styles = useThemedStyles(createStyles)
+
+  return (
+    <SkeletonLoadingArea testID={testID}>
+      <View style={styles.cards}>
+        {Array.from({ length: skeletonsCount }, (_, skeletonIndex) => (
+          <StepCardSkeleton key={skeletonIndex} />
+        ))}
+      </View>
+    </SkeletonLoadingArea>
+  )
+}
+
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    cards: {
+      gap: theme.spacing.xxl,
+      paddingHorizontal: theme.spacing.lg,
+      paddingBottom: theme.spacing.xxl,
+    },
+  })

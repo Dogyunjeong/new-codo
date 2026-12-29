@@ -29,22 +29,26 @@ All in `frontend/mobile_client/src/`. Each folder's `index.ts` shows what it off
 | `contexts/AddStepModalContext` | `lastCreatedStep` has the ids of the step just shared |
 | `constants/theme.ts` | Text styles `largeBody`, `question`, `stepWords`, `journeyName` |
 
+## Home no longer uses this design
+
+Since 2026-12-29 Home follows the user's picture `frontend/mobile_client_designs/Home.png`: `ShareBar`, filter
+pills (For You, Following and each journey category) and one post card (`components/cards/StepCard`) for each
+journey. A step without a photo shows up to six earlier public steps of its journey as tiles.
+The data comes from `FeedService.getForYouStories`, `getFollowingStories` and `getCategoryStories`.
+
 ## Screen by screen
 
 | Screen | Pieces | Data |
 | --- | --- | --- |
-| Home | `YourLastStepRow`, `NextStepPrompt`, `RelatedPeopleRow`; per story `PreviousStepRow`, `StepGapText`, `InspiredByRow`, `StepAuthorRow`, `StepLineActions` (`oneRow`); `RelatedStepsSheet`; two underlined tabs | `PostService.getOwnLastStep`, `FeedService.getForYouStories`, `getFollowingStories` |
 | Next Step | `YourLastStepRow`, `InspiredByRow`, `LineRow` with the `hollow` marker, `StepAudienceButton`, `StepVisibilitySheet`, `StepDateSheet`, texts in `create.openLine` | `PostService.getOwnStepsAround`, `createStep` |
 | Journey | `StepEntryRow`, `LineFold`, `InspiredByRow`, `RelatedPeopleRow`, `NextStepPrompt`, `JourneyTrace`, `ScreenHeader` with a face, badge, `RelatedStepsSheet` | `ProfileService.getJourneySummary`, `PostService.getJourneyLine`, `setStepPrivate` |
-| Step | `PreviousStepRow`, `NextStepRow`, `InspiredByRow` with the quote, `StepAuthorRow`, `WithYouPeople`, `StepLineActions` (`twoRows`), `RelatedPeopleRow`, `RelatedStepsSheet`, `ScreenHeader` with `titleLink` | `PostService.getStepOnLine`, `getStepsInspiredBy`, `setStepPrivate` |
+| Step | `PreviousStepRow`, `NextStepRow`, `InspiredByRow` with the quote, `StepAuthorRow`, `WithYouPeople`, `StepLineActions`, `RelatedPeopleRow`, `RelatedStepsSheet`, `ScreenHeader` with `titleLink` | `PostService.getStepOnLine`, `getStepsInspiredBy`, `setStepPrivate` |
 | My Journeys | `JourneyTrace` with `latestSteps` and `getJourneyTraceRingTop`, `LineRing`, `RelatedPeopleRow` without a `position`, badge, `PrivateStepMark` | `ProfileService.getOwnJourneys` |
 
 ## Rules for every screen
 
 - Never show others that hidden steps exist: no "stepsCount minus shown", no gap in the words, and no Share
   on a private step (`components/cards/isStepShareable.ts`).
-- Home leaves out the reader's own steps, and loads on when a page holds nothing else. It compares journey
-  ids across pages, so a journey appears once.
 - The line ends dotted only below a journey's last step.
 - My Journeys draws the curve to a person who related only for a step on the short line, and leaves out
   the length of a long break at first.
@@ -56,7 +60,6 @@ All in `frontend/mobile_client/src/`. Each folder's `index.ts` shows what it off
 - When a screen is switched, delete what nobody uses any more. Check `ShareBar`, `MyJourneyCard` and
   `JourneyCoverImage`. `StepTimelineCard` stays, Profile uses it.
 - The "I'm With You" number, for every reader:
-  - Home: `StepLineActions` with `withYouCount`, which stands on the button: "I'm With You 243".
   - Step: `WithYouPeople` with `likedBy`, the reader when `isLikedByMe`, and `totalCount`.
   - Journey: `StepEntryRow` with `withYouCount`. In someone else's journey add `otherAuthorName`, or it
     says "with you". `likedBy` is empty there, so it reads "87 people are with Emma".

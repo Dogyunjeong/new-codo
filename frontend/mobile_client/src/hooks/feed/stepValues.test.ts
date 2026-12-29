@@ -1,4 +1,4 @@
-import type { StepDetails, StepStory } from '@base/shared-types'
+import type { StepDetails, StepExcerpt, StepStory } from '@base/shared-types'
 import { describe, expect, it } from 'vitest'
 import { withLike, withoutQuote, withoutQuoteOf, withPrivacy } from './stepValues'
 
@@ -26,10 +26,10 @@ describe('withLike', () => {
   })
 
   it('keeps what a richer kind of step has', () => {
-    const story = { isLikedByMe: false, likesCount: 0, isLastStep: true } as StepStory
+    const story = { isLikedByMe: false, likesCount: 0, journeySteps: [] as StepExcerpt[] } as StepStory
     const likedStory: StepStory = withLike(story, true)
 
-    expect(likedStory).toEqual({ isLikedByMe: true, likesCount: 1, isLastStep: true })
+    expect(likedStory).toEqual({ isLikedByMe: true, likesCount: 1, journeySteps: [] })
   })
 })
 

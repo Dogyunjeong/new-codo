@@ -25,7 +25,6 @@ export const OtherPersonStepActions: React.FC<OtherPersonStepActionsProps> = ({
 
   return (
     <StepLineActions
-      layout="twoRows"
       authorName={getPersonName(step.author)}
       moment={step.moment}
       leaves={leaves}
