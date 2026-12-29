@@ -19,7 +19,7 @@ import { ProfileStepRow } from './ProfileStepRow'
 import { profileViewTestIds } from './profileViewTestIds'
 import { SavedStepRow } from './SavedStepRow'
 import { SectionTitle } from './SectionTitle'
-import { StepRowActions } from './stepRowActions'
+import { getStepRowActions, StepRowActions } from './stepRowActions'
 import { getStepRowLayout, isInspirationShownIn } from './stepRowLayout'
 import { StepsPlaceholder } from './StepsPlaceholder'
 
@@ -51,7 +51,7 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
   const visibleStepsCount = stepLists.mySteps?.length ?? 0
   const isOwnStep = (step: StepDetails) => isOwnProfile && step.author.userId === profile.userId
 
-  const rowActions: StepRowActions = {
+  const allRowActions: StepRowActions = {
     onStepPress: navigation.openStep,
     onJourneyPress: navigation.openJourney,
     onAuthorPress: navigation.openProfile,
@@ -64,7 +64,10 @@ export const ProfileContent: React.FC<ProfileContentProps> = ({
   }
 
   const renderStep = (step: StepDetails) => {
-    if (getStepRowLayout(activeTab, isOwnStep(step)) === 'card') {
+    const isOwn = isOwnStep(step)
+    const rowActions = getStepRowActions(allRowActions, isOwn)
+
+    if (getStepRowLayout(activeTab, isOwn) === 'card') {
       return <SavedStepRow step={step} actions={rowActions} />
     }
 
