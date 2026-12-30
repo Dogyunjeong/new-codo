@@ -6,9 +6,10 @@ import { Theme } from '../../../constants/theme'
 import { useFocusAfterBlockDialog } from '../../../hooks/profile/useFocusAfterBlockDialog'
 import { useUnblockPerson } from '../../../hooks/profile/useUnblockPerson'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { Avatar, Button } from '../../common'
+import { Avatar } from '../../common/Avatar'
+import { Button } from '../../common/Button'
 import { createCenteredStateStyles } from '../../common/centeredStateStyles'
-import { getFirstName, getPersonName } from '../../feed/personNames'
+import { getFirstName, getPersonName } from '../../people/personNames'
 import { blockingTestIds } from './blockingTestIds'
 
 interface BlockedProfileProps {

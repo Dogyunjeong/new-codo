@@ -1,14 +1,13 @@
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleProp, StyleSheet, ViewStyle } from 'react-native'
-import { Theme } from '../../../constants/theme'
 import { FollowPerson, useFollowButton } from '../../../hooks/profile/useFollowButton'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { Button } from '../../common'
+import { Button } from '../../common/Button'
+import { createPersonRowStyles } from '../personRowStyles'
 import { followTestIds } from './followTestIds'
 import { UnfollowSheet } from './UnfollowSheet'
 
-export interface FollowButtonProps {
+interface FollowButtonProps {
   person: FollowPerson
   isFollowing: boolean
   /**
@@ -17,7 +16,6 @@ export interface FollowButtonProps {
    * when the same person's button on another open screen was tapped.
    */
   onFollowingChange: (isFollowing: boolean) => void
-  style?: StyleProp<ViewStyle>
   testID?: string
 }
 
@@ -26,11 +24,10 @@ export const FollowButton: React.FC<FollowButtonProps> = ({
   person,
   isFollowing,
   onFollowingChange,
-  style,
   testID = followTestIds.followButton(person.userId),
 }) => {
   const { t } = useTranslation()
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createPersonRowStyles)
   const [isUnfollowSheetOpen, setIsUnfollowSheetOpen] = useState(false)
   const { follow, unfollow } = useFollowButton({ person, isFollowing, onFollowingChange })
 
@@ -63,7 +60,7 @@ export const FollowButton: React.FC<FollowButtonProps> = ({
         variant={isFollowing ? 'outline' : 'primary'}
         size="small"
         onPress={handlePress}
-        style={[styles.button, style]}
+        style={styles.button}
       />
       <UnfollowSheet
         person={person}
@@ -74,12 +71,3 @@ export const FollowButton: React.FC<FollowButtonProps> = ({
     </>
   )
 }
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    // One width for both words, so the row does not move when they change.
-    button: {
-      minWidth: 88,
-      paddingHorizontal: theme.spacing.sm,
-    },
-  })

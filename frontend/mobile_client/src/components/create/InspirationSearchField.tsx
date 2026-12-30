@@ -5,6 +5,8 @@ import { StyleSheet, TextInput, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { createInputTextStyle } from '../common/inputTextStyle'
+import { createSearchFieldStyle } from '../common/searchFieldStyle'
 import { createTestIds } from './createTestIds'
 
 interface InspirationSearchFieldProps {
@@ -51,12 +53,8 @@ export const InspirationSearchField: React.FC<InspirationSearchFieldProps> = ({
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     field: {
-      minHeight: 44,
+      ...createSearchFieldStyle(theme),
       justifyContent: 'center',
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadius.full,
-      backgroundColor: theme.colors.background,
     },
     focusedField: {
       borderColor: theme.colors.primary,
@@ -69,19 +67,11 @@ const createStyles = (theme: Theme) =>
       pointerEvents: 'none',
     },
     input: {
-      ...theme.typography.body,
-      // Safari on iPhone zooms the page into fields with text smaller than 16px.
-      fontSize: 16,
-      // A line height pushes the text of a one-line field off centre on iOS.
-      lineHeight: undefined,
+      ...createInputTextStyle(theme),
       minHeight: 42,
       paddingLeft: 38,
       paddingRight: theme.spacing.lg,
       paddingVertical: theme.spacing.sm,
       borderRadius: theme.borderRadius.full,
-      color: theme.colors.primaryText,
-      // The border shows the focus instead of the browser's outline.
-      outlineStyle: 'solid',
-      outlineWidth: 0,
     },
   })

@@ -1,7 +1,7 @@
 import React from 'react'
 import { StyleSheet, Text, View } from 'react-native'
 import { useTranslation } from 'react-i18next'
-import { useIosAnnouncement } from '../../hooks/create/useIosAnnouncement'
+import { useIosAnnouncement } from '../../hooks/useIosAnnouncement'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
 import { IconButton } from '../common/IconButton'
@@ -10,7 +10,7 @@ import { MAX_TEXT_GROWTH_IN_BARS } from '../../constants/textGrowth'
 import type { ShareTexts } from '../../hooks/create/getShareTexts'
 import type { Theme } from '../../constants/theme'
 
-interface CreateStepHeaderProps {
+interface NewStepHeaderProps {
   shareTexts: Pick<ShareTexts, 'shareLabel' | 'sharingLabel'>
   onClose: () => void
   onShare: () => void
@@ -19,7 +19,7 @@ interface CreateStepHeaderProps {
   isCloseDisabled: boolean
 }
 
-export const CreateStepHeader: React.FC<CreateStepHeaderProps> = ({
+export const NewStepHeader: React.FC<NewStepHeaderProps> = ({
   shareTexts,
   onClose,
   onShare,

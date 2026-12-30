@@ -10,6 +10,7 @@ import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Pill } from '../common/Pill'
 import { SheetRow } from '../common/SheetRow'
 import { ShortenedText } from '../common/ShortenedText'
+import { getJourneyActivityLabel } from '../journey/getJourneyActivityLabel'
 import { createTestIds } from './createTestIds'
 import { JourneyTile } from './JourneyTile'
 
@@ -32,9 +33,7 @@ export const JourneyOption: React.FC<JourneyOptionProps> = ({ journey, isSelecte
     category: t(`common.categories.${journey.category}`),
     stepsCount: t('common.stepsCount', { count: journey.stepsCount }),
   })
-  // A journey without steps is not going on yet, so it has no badge.
-  const activity =
-    journey.stepsCount > 0 ? t(`common.cards.journeyActivity.${journey.activity}`) : ''
+  const activity = getJourneyActivityLabel(journey, t)
 
   return (
     <SheetRow
@@ -53,7 +52,7 @@ export const JourneyOption: React.FC<JourneyOptionProps> = ({ journey, isSelecte
           </ShortenedText>
           <Text style={styles.details}>{details}</Text>
         </View>
-        {activity !== '' && (
+        {activity && (
           <Pill
             label={activity}
             backgroundColor={journey.activity === 'ongoing' ? theme.colors.border : undefined}

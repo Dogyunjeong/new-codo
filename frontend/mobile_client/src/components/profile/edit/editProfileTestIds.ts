@@ -1,5 +1,6 @@
 export const editProfileTestIds = {
   screen: 'edit-profile',
+  /** ScreenHeader makes it from `screen`. */
   closeButton: 'edit-profile-close-button',
   saveButton: 'edit-profile-save-button',
   changePhotoButton: 'edit-profile-change-photo-button',

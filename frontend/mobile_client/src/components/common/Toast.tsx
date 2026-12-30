@@ -9,9 +9,7 @@ import React, {
 import { ToastMessage, ToastVariant } from './ToastMessage'
 import { ToastOverlay } from './ToastOverlay'
 
-export type { ToastVariant } from './ToastMessage'
-
-export interface ToastOptions {
+interface ToastOptions {
   message: string
   variant?: ToastVariant
 }

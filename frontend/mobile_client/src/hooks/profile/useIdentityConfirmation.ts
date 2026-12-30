@@ -15,7 +15,7 @@ import type { SignInErrorCode } from '../../services/auth/SignInError'
 import { checkExistingPassword } from '../auth/authFieldChecks'
 import { getSignInErrorCode } from '../auth/useAuthRequest'
 import { useFieldErrors } from '../auth/useFieldErrors'
-import { waitForIosModalTransition } from '../create/waitForIosModalTransition'
+import { waitForIosModalTransition } from '../waitForIosModalTransition'
 import {
   DeleteAccountMessageKey,
   getEndedSessionMessageKey,

@@ -1,8 +1,8 @@
 import type { AuthorDetails } from '@base/shared-types'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useToast } from '../../components/common'
-import { getPersonName } from '../../components/feed/personNames'
+import { useToast } from '../../components/common/Toast'
+import { getPersonName } from '../../components/people/personNames'
 import { SafetyService } from '../../services/SafetyService'
 import { publishPersonUnblocked } from './unblockChanges'
 

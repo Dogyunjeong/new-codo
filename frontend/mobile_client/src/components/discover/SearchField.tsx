@@ -5,6 +5,8 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { createInputTextStyle } from '../common/inputTextStyle'
+import { createSearchFieldStyle } from '../common/searchFieldStyle'
 import { searchTestIds } from './discoverTestIds'
 
 export interface SearchFieldProps {
@@ -71,35 +73,22 @@ export const SearchField: React.FC<SearchFieldProps> = ({ text, onChangeText, on
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     field: {
+      ...createSearchFieldStyle(theme),
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       gap: theme.spacing.sm,
-      minHeight: 44,
       paddingLeft: theme.spacing.lg,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadius.full,
-      backgroundColor: theme.colors.background,
     },
     focusedField: {
       borderColor: theme.colors.primary,
     },
     input: {
-      ...theme.typography.body,
-      // Safari on iPhone zooms the page into fields with text smaller than 16px.
-      fontSize: 16,
-      // A line height pushes the text of a one-line field off centre on iOS.
-      lineHeight: undefined,
+      ...createInputTextStyle(theme),
       flex: 1,
       minWidth: 0,
       alignSelf: 'stretch',
       paddingVertical: 0,
-      color: theme.colors.primaryText,
-      // The field's border shows the focus instead of the browser's outline.
-      // Browsers ignore the width of their default outline style, so set both.
-      outlineStyle: 'solid',
-      outlineWidth: 0,
     },
     clearButton: {
       width: 44,

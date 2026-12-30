@@ -4,6 +4,7 @@ import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { SkeletonBlock } from '../../common/SkeletonBlock'
 import { SkeletonLoadingArea } from '../../common/SkeletonLoadingArea'
+import { createPersonRowStyles } from '../personRowStyles'
 import { followTestIds } from './followTestIds'
 
 const SKELETON_ROW_KEYS = Array.from({ length: 8 }, (_, rowIndex) => `skeleton-${rowIndex}`)
@@ -35,13 +36,7 @@ const createStyles = (theme: Theme) =>
       paddingVertical: theme.spacing.sm,
       overflow: 'hidden',
     },
-    row: {
-      height: 64,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      paddingHorizontal: theme.spacing.lg,
-    },
+    row: createPersonRowStyles(theme).row,
     names: {
       flex: 1,
       gap: theme.spacing.sm,

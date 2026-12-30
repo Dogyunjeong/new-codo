@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
+import type { ListedContent } from '../../components/discover/discoverTypes'
 import { useAuth } from '../../contexts/AuthContext'
-import { loadSearchResults, SearchResults } from './loadSearchResults'
+import { loadSearchResults } from './loadSearchResults'
 
 const TYPING_PAUSE_MS = 300
 
@@ -12,14 +13,14 @@ interface SearchRequest {
 interface SearchAnswer {
   request: SearchRequest
   /** Null when the search failed */
-  results: SearchResults | null
+  results: ListedContent | null
 }
 
 export type SearchState =
   | { status: 'start' }
   | { status: 'loading' }
   | { status: 'error' }
-  | { status: 'loaded'; results: SearchResults }
+  | { status: 'loaded'; results: ListedContent }
 
 const getSearchState = (
   searchText: string,
@@ -77,7 +78,7 @@ export const useSearchResults = (searchText: string) => {
 
     let isLatestRequest = true
 
-    const answerRequest = (results: SearchResults | null) => {
+    const answerRequest = (results: ListedContent | null) => {
       if (isLatestRequest) {
         setAnswer({ request, results })
       }

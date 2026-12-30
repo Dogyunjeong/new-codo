@@ -1,13 +1,13 @@
 import type { UserSummary } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
-import { Theme } from '../../../constants/theme'
+import { View } from 'react-native'
 import { useFocusAfterBlockDialog } from '../../../hooks/profile/useFocusAfterBlockDialog'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { Button } from '../../common'
-import { getPersonName } from '../../feed/personNames'
+import { Button } from '../../common/Button'
+import { getPersonName } from '../../people/personNames'
 import { AvatarWithName } from '../../people/AvatarWithName'
+import { createPersonRowStyles } from '../personRowStyles'
 import { blockingTestIds } from './blockingTestIds'
 
 interface BlockedPersonRowProps {
@@ -24,7 +24,7 @@ export const BlockedPersonRow: React.FC<BlockedPersonRowProps> = ({
   onUnblockPress,
 }) => {
   const { t } = useTranslation()
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createPersonRowStyles)
   const rowRef = useFocusAfterBlockDialog(takesFocus)
   const { userId, username, avatarUrl } = person
   const name = getPersonName(person)
@@ -53,18 +53,3 @@ export const BlockedPersonRow: React.FC<BlockedPersonRowProps> = ({
     </View>
   )
 }
-
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    row: {
-      minHeight: 64,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      paddingHorizontal: theme.spacing.lg,
-    },
-    button: {
-      minWidth: 88,
-      paddingHorizontal: theme.spacing.sm,
-    },
-  })

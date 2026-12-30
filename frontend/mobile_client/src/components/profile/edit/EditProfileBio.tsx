@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import { MAX_BIO_LENGTH } from '../../../hooks/profile/editProfileValues'
 import { TextField } from '../../common/TextField'
 import { editProfileTestIds } from './editProfileTestIds'
-import { FieldLabel } from './FieldLabel'
+import { FieldLabelWithCount } from './FieldLabelWithCount'
 
 interface EditProfileBioProps {
   bio: string
@@ -24,7 +24,7 @@ export const EditProfileBio: React.FC<EditProfileBioProps> = ({
 
   return (
     <View>
-      <FieldLabel
+      <FieldLabelWithCount
         label={t('profile.edit.bio.label')}
         used={bio.length}
         max={MAX_BIO_LENGTH}

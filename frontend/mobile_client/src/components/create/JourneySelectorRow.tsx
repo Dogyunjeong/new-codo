@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { ShortenedText } from '../common/ShortenedText'
+import { createGreyRowStyle } from './greyRowStyle'
 
 interface JourneySelectorRowProps {
   leading: ReactNode
@@ -38,16 +39,11 @@ const createStyles = (theme: Theme) =>
   StyleSheet.create({
     // The square top corners join the row to the modal's header.
     row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
+      ...createGreyRowStyle(theme),
       minHeight: 60,
       marginHorizontal: theme.spacing.lg,
-      paddingHorizontal: theme.spacing.md,
-      paddingVertical: theme.spacing.sm,
       borderBottomLeftRadius: theme.borderRadius.lg,
       borderBottomRightRadius: theme.borderRadius.lg,
-      backgroundColor: theme.colors.surface,
     },
     texts: {
       flex: 1,

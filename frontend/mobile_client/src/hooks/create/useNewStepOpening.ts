@@ -97,7 +97,6 @@ export const useNewStepOpening = (userId: string) => {
     chooseJourney,
     stepsAround,
     isPrivateJourney,
-    isSavedPrivately,
     shareTexts: getShareTexts(isSavedPrivately, t),
     changeInspiration: form.changeInspiration,
     isInspirationLoading,

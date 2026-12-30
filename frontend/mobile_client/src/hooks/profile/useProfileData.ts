@@ -16,7 +16,7 @@ import { useOnPersonUnblocked } from './unblockChanges'
 import { useProfileReload } from './useProfileReload'
 import { useProfileTabs } from './useProfileTabs'
 
-export type ProfileStatus = 'loading' | 'failed' | 'notFound' | 'ready'
+type ProfileStatus = 'loading' | 'failed' | 'notFound' | 'ready'
 
 const getProfileStatus = (
   overview: ProfileOverview | null | undefined,

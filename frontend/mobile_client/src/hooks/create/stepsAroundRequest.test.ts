@@ -16,8 +16,6 @@ const createStep = (stepId: string): StepExcerpt => ({
   author: { userId: 'me', username: 'me', displayName: 'Me' },
   excerpt: 'Ran five kilometres.',
   hasPhotos: false,
-  moment: null,
-  isMilestone: false,
   isPrivate: false,
   happenedAt: new Date('2026-12-01T09:00:00Z'),
 })

@@ -2,7 +2,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
 import { testIds } from '../../../constants/testIds'
-import { IconButton } from '../../common'
+import { IconButton } from '../../common/IconButton'
 
 interface SettingsButtonProps {
   onPress: () => void

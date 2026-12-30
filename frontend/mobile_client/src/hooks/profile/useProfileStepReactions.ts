@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { StepDetails } from '@base/shared-types'
-import { useToast } from '../../components/common'
+import { useToast } from '../../components/common/Toast'
 import { PostService } from '../../services/PostService'
 import { withLike } from '../feed/stepValues'
 import { ProfileData } from './useProfileData'

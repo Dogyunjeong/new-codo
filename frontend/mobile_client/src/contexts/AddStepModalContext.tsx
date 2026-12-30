@@ -7,7 +7,7 @@ export interface AddStepModalParams {
   inspiredByStepId?: string
 }
 
-export interface CreatedStep {
+interface CreatedStep {
   stepId: string
   journeyId: string
 }

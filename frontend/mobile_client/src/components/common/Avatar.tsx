@@ -9,11 +9,10 @@ import { useThemedStyles } from '../../hooks/useThemedStyles'
 
 export type AvatarSize = 'small' | 'medium' | 'large' | 'xlarge'
 
-export interface AvatarProps {
-  size?: AvatarSize
+interface AvatarProps {
+  size: AvatarSize
   src?: string
   name?: string
-  border?: boolean
   style?: StyleProp<ViewStyle>
   testID?: string
 }
@@ -41,14 +40,7 @@ const getInitials = (name: string) =>
     .join('')
     .toUpperCase()
 
-export const Avatar: React.FC<AvatarProps> = ({
-  size = 'large',
-  src,
-  name = '',
-  border = false,
-  style,
-  testID,
-}) => {
+export const Avatar: React.FC<AvatarProps> = ({ size, src, name = '', style, testID }) => {
   const { t } = useTranslation()
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
@@ -99,7 +91,6 @@ export const Avatar: React.FC<AvatarProps> = ({
         styles.container,
         { width: dimension, height: dimension, borderRadius: dimension / 2 },
         !hasPicture && initials.length > 0 && styles.initialsBackground,
-        border && styles.border,
         style,
       ]}
     >
@@ -117,10 +108,6 @@ const createStyles = (theme: Theme) =>
       overflow: 'hidden',
       backgroundColor: theme.colors.surfaceMuted,
     },
-    border: {
-      borderWidth: 2,
-      borderColor: theme.colors.background,
-    },
     picture: {
       width: '100%',
       height: '100%',
@@ -130,7 +117,7 @@ const createStyles = (theme: Theme) =>
       backgroundColor: theme.colors.primary,
     },
     initials: {
-      ...theme.typography.userName,
+      ...theme.typography.avatarInitials,
       color: theme.colors.onPrimary,
     },
   })

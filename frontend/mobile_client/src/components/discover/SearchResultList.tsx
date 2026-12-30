@@ -1,11 +1,10 @@
 import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
-import type { SearchResults } from '../../hooks/discover/loadSearchResults'
 import { useOpenDiscoverItem } from '../../hooks/discover/useOpenDiscoverItem'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { searchTestIds } from './discoverTestIds'
-import type { PersonListItem, SearchTab } from './discoverTypes'
+import type { ListedContent, PersonListItem, SearchTab } from './discoverTypes'
 import { JourneyRow } from './JourneyRow'
 import { PersonRow } from './PersonRow'
 import { StepDivider } from './StepDivider'
@@ -13,7 +12,7 @@ import { StepRow } from './StepRow'
 
 interface SearchResultListProps {
   tab: SearchTab
-  results: SearchResults
+  results: ListedContent
   onFollowPress: (person: PersonListItem) => void
 }
 

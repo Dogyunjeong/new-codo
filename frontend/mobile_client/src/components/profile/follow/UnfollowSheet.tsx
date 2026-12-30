@@ -5,8 +5,9 @@ import { Theme } from '../../../constants/theme'
 import { FollowPerson } from '../../../hooks/profile/useFollowButton'
 import { useTheme } from '../../../hooks/useTheme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { BottomSheet, Button } from '../../common'
-import { getFirstName } from '../../feed/personNames'
+import { BottomSheet } from '../../common/BottomSheet'
+import { Button } from '../../common/Button'
+import { getFirstName } from '../../people/personNames'
 import { followTestIds } from './followTestIds'
 
 interface UnfollowSheetProps {

@@ -7,8 +7,11 @@ interface PillPosition {
   width: number
 }
 
-/** Scrolls a sideways row until the selected pill is in its middle, or as close as it gets. */
-export const useScrollSelectedPillIntoView = <PillId extends string>(selectedPillId: PillId) => {
+/**
+ * Scrolls a sideways row until the selected pill is in its middle, or as close as it gets.
+ * Home's row, with `useScrollToActivePill`, moves only when the pill is not fully in view.
+ */
+export const useScrollSelectedPillToMiddle = <PillId extends string>(selectedPillId: PillId) => {
   const scrollViewRef = useRef<ScrollView>(null)
   const isReducedMotion = useReducedMotion()
   const [rowWidth, setRowWidth] = useState(0)

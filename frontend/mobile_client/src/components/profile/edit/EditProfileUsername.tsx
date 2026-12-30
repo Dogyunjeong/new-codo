@@ -3,7 +3,7 @@ import { USERNAME_MAX_LENGTH } from '@base/shared-types'
 import React, { Ref } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TextInput } from 'react-native'
-import { useIosAnnouncement } from '../../../hooks/create/useIosAnnouncement'
+import { useIosAnnouncement } from '../../../hooks/useIosAnnouncement'
 import { TextField } from '../../common/TextField'
 import { editProfileTestIds } from './editProfileTestIds'
 

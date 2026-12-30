@@ -6,11 +6,8 @@ import { Theme } from '../../../constants/theme'
 import type { DeleteAccountMessageKey } from '../../../hooks/profile/deleteAccountMessages'
 import { useIdentityConfirmation } from '../../../hooks/profile/useIdentityConfirmation'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import {
-  ConfirmedIdentity,
-  getIdentityMethods,
-  isLinkedToApple,
-} from '../../../services/auth/identityConfirmation'
+import { ConfirmedIdentity, getIdentityMethods } from '../../../services/auth/identityConfirmation'
+import { isLinkedToApple } from '../../../services/auth/linkedProviders'
 import { Button } from '../../common/Button'
 import { TextField } from '../../common/TextField'
 import { deleteAccountTestIds } from './deleteAccountTestIds'

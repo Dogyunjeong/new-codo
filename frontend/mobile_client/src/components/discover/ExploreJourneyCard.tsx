@@ -9,6 +9,10 @@ import { ShortenedText } from '../common/ShortenedText'
 import { getJourneyActivityLabel } from '../journey/getJourneyActivityLabel'
 import { JourneyActivityBadge } from '../journey/JourneyActivityBadge'
 import type { JourneyWithOwner } from './discoverTypes'
+import {
+  createExploreJourneyCardStyle,
+  EXPLORE_JOURNEY_COVER_HEIGHT,
+} from './exploreJourneyCardStyles'
 
 interface ExploreJourneyCardProps extends JourneyWithOwner {
   onPress: () => void
@@ -71,17 +75,10 @@ export const ExploreJourneyCard: React.FC<ExploreJourneyCardProps> = ({
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    card: {
-      width: 240,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadius.lg,
-      backgroundColor: theme.colors.surface,
-      overflow: 'hidden',
-    },
+    card: createExploreJourneyCardStyle(theme),
     // JourneyCover is almost square; this shows its middle.
     cover: {
-      height: 144,
+      height: EXPLORE_JOURNEY_COVER_HEIGHT,
       justifyContent: 'center',
       overflow: 'hidden',
     },

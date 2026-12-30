@@ -1,11 +1,4 @@
-import type { StepDetails } from '@base/shared-types'
-import type { JourneyWithOwner, PersonListItem } from '../../components/discover/discoverTypes'
-
-interface ListedContent {
-  journeys: JourneyWithOwner[]
-  people: PersonListItem[]
-  steps: StepDetails[]
-}
+import type { ListedContent } from '../../components/discover/discoverTypes'
 
 /** Leaves out the journeys and steps of blocked people, and the people themselves. */
 export const withoutBlockedPeople = (

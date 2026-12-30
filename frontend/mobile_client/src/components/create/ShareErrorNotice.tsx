@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import type { ShareFailureReason } from '../../hooks/create/shareFailure'
-import { useIosAnnouncement } from '../../hooks/create/useIosAnnouncement'
+import { useIosAnnouncement } from '../../hooks/useIosAnnouncement'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { ToastActionButton } from '../common/ToastActionButton'
@@ -79,7 +79,7 @@ const createStyles = (theme: Theme) => {
   return StyleSheet.create({
     notice: {
       ...toastStyles.box,
-            marginBottom: theme.spacing.lg,
+      marginBottom: theme.spacing.lg,
       paddingLeft: theme.spacing.lg,
       paddingRight: theme.spacing.sm,
     },

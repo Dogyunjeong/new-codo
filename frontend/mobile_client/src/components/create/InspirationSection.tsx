@@ -2,7 +2,7 @@ import type { StepInspiration } from '@base/shared-types'
 import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
@@ -10,6 +10,7 @@ import { getCardColors } from '../cards/cardColors'
 import { StepInspiredBy } from '../cards/StepInspiredBy'
 import { IconButton } from '../common/IconButton'
 import { createTestIds } from './createTestIds'
+import { GreyRowButton } from './GreyRowButton'
 import { StepQuestion } from './StepQuestion'
 
 interface InspirationSectionProps {
@@ -29,9 +30,9 @@ export const InspirationSection: React.FC<InspirationSectionProps> = ({
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
 
-  const renderContent = () => {
-    if (inspiration) {
-      return (
+  return (
+    <StepQuestion question={t('create.inspiration.question')}>
+      {inspiration && (
         <View testID={createTestIds.inspirationQuote} style={styles.quote}>
           <View style={styles.quotedStep}>
             <StepInspiredBy inspiredBy={inspiration} />
@@ -44,56 +45,28 @@ export const InspirationSection: React.FC<InspirationSectionProps> = ({
             onPress={onRemove}
           />
         </View>
-      )
-    }
-
-    return (
-      <Pressable
-        testID={createTestIds.addInspirationButton}
-        onPress={() => onAdd()}
-        disabled={isDisabled}
-        accessibilityRole="button"
-        accessibilityLabel={t('create.inspiration.add')}
-        aria-disabled={isDisabled}
-        style={({ pressed }) => [
-          styles.row,
-          pressed && styles.pressed,
-          isDisabled && styles.disabled,
-        ]}
-      >
-        <FontAwesome6 name="plus" size={16} color={theme.colors.primaryText} solid />
-        <Text style={styles.rowText}>{t('create.inspiration.add')}</Text>
-      </Pressable>
-    )
-  }
-
-  return (
-    <StepQuestion question={t('create.inspiration.question')}>{renderContent()}</StepQuestion>
+      )}
+      {!inspiration && (
+        <GreyRowButton
+          testID={createTestIds.addInspirationButton}
+          onPress={onAdd}
+          isDisabled={isDisabled}
+          accessibilityLabel={t('create.inspiration.add')}
+        >
+          <FontAwesome6 name="plus" size={16} color={theme.colors.primaryText} solid />
+          <Text style={styles.addText}>{t('create.inspiration.add')}</Text>
+        </GreyRowButton>
+      )}
+    </StepQuestion>
   )
 }
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      minHeight: 44,
-      paddingHorizontal: theme.spacing.md,
-      paddingVertical: theme.spacing.sm,
-      borderRadius: theme.borderRadius.lg,
-      backgroundColor: theme.colors.surface,
-    },
-    rowText: {
+    addText: {
       ...theme.typography.body,
       flex: 1,
       color: theme.colors.secondaryText,
-    },
-    pressed: {
-      opacity: 0.7,
-    },
-    disabled: {
-      opacity: 0.5,
     },
     // The same background as the quote, so the remove button looks part of it.
     quote: {

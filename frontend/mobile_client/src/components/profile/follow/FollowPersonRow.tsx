@@ -6,6 +6,7 @@ import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { CardPressable } from '../../cards/CardPressable'
 import { AvatarWithName } from '../../people/AvatarWithName'
+import { createPersonRowStyles } from '../personRowStyles'
 import { FollowButton } from './FollowButton'
 import { followTestIds } from './followTestIds'
 
@@ -58,13 +59,7 @@ export const FollowPersonRow: React.FC<FollowPersonRowProps> = ({
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      minHeight: 64,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      paddingHorizontal: theme.spacing.lg,
-    },
+    row: createPersonRowStyles(theme).row,
     person: {
       flex: 1,
       minHeight: 48,

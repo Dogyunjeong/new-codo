@@ -2,7 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import type { NewStepDraft } from '../../components/create/newStepTypes'
 import { parseNewStepDraft } from './parseNewStepDraft'
 
-export interface LoadedDraft {
+interface LoadedDraft {
   /** Null when there is none, or nothing usable. */
   draft: NewStepDraft | null
   /** False when the storage failed. A draft may still be there, so it must not be cleared. */

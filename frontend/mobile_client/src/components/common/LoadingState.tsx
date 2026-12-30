@@ -1,49 +1,27 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
+import { ActivityIndicator, View } from 'react-native'
 import { testIds } from '../../constants/testIds'
-import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { createCenteredStateStyles } from './centeredStateStyles'
 
-export interface LoadingStateProps {
-  /** Shown under the spinner. Screen readers hear "Loading…" without it. */
-  message?: string
-  testID?: string
-}
-
-export const LoadingState: React.FC<LoadingStateProps> = ({
-  message,
-  testID = testIds.common.loadingIndicator,
-}) => {
+/** A spinner in the middle of the free space. */
+export const LoadingState: React.FC = () => {
   const { t } = useTranslation()
   const theme = useTheme()
-  const styles = useThemedStyles(createStyles)
+  const styles = useThemedStyles(createCenteredStateStyles)
 
   return (
     <View
-      testID={testID}
+      testID={testIds.common.loadingIndicator}
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={message ?? t('common.loading')}
+      accessibilityLabel={t('common.loading')}
       aria-busy
       style={styles.container}
     >
       <ActivityIndicator size="large" color={theme.colors.primary} />
-      {message && <Text style={styles.message}>{message}</Text>}
     </View>
   )
-}
-
-const createStyles = (theme: Theme) => {
-  const centeredStateStyles = createCenteredStateStyles(theme)
-
-  return StyleSheet.create({
-    container: {
-      ...centeredStateStyles.container,
-      gap: theme.spacing.md,
-    },
-    message: centeredStateStyles.message,
-  })
 }

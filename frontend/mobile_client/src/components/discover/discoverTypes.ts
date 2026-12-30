@@ -1,4 +1,10 @@
-import type { AuthorDetails, JourneyCategory, JourneySummary, UserSummary } from '@base/shared-types'
+import type {
+  AuthorDetails,
+  JourneyCategory,
+  JourneySummary,
+  StepDetails,
+  UserSummary,
+} from '@base/shared-types'
 
 export interface JourneyWithOwner {
   journey: JourneySummary
@@ -18,4 +24,12 @@ export interface PersonListItem {
 
 export type CategoryFilter = JourneyCategory | 'all'
 
-export type SearchTab = 'journeys' | 'people' | 'steps'
+/** What Discover shows for a category, and what Search finds */
+export interface ListedContent {
+  journeys: JourneyWithOwner[]
+  people: PersonListItem[]
+  steps: StepDetails[]
+}
+
+/** Search has a tab for each kind of result. */
+export type SearchTab = keyof ListedContent

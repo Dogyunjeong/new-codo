@@ -1,8 +1,9 @@
 import React from 'react'
-import { Pressable, StyleSheet, Text } from 'react-native'
+import { StyleSheet, Text } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTextGrowth } from '../../hooks/useTextGrowth'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { FadingPressable } from './FadingPressable'
 
 /** Room for the longest word of an option, at the normal text size. */
 const MIN_OPTION_WIDTH = 130
@@ -30,27 +31,24 @@ export const MomentOption: React.FC<MomentOptionProps> = ({
   const textGrowth = useTextGrowth()
 
   return (
-    <Pressable
+    <FadingPressable
       testID={testID}
       onPress={() => onPress()}
-      disabled={isDisabled}
+      isDisabled={isDisabled}
       accessibilityRole="radio"
       accessibilityLabel={`${title}, ${hint}`}
       aria-checked={isSelected}
-      aria-disabled={isDisabled}
-      style={({ pressed }) => [
+      style={[
         styles.option,
         // Large text puts the two options below each other.
         { flexBasis: MIN_OPTION_WIDTH * textGrowth },
         isSelected && styles.selected,
-        pressed && styles.pressed,
-        isDisabled && styles.disabled,
       ]}
     >
       <Text style={styles.emoji}>{emoji}</Text>
       <Text style={styles.title}>{title}</Text>
       <Text style={styles.hint}>{hint}</Text>
-    </Pressable>
+    </FadingPressable>
   )
 }
 
@@ -70,12 +68,6 @@ const createStyles = (theme: Theme) =>
     },
     selected: {
       borderColor: theme.colors.primary,
-    },
-    pressed: {
-      opacity: 0.7,
-    },
-    disabled: {
-      opacity: 0.5,
     },
     emoji: {
       marginBottom: theme.spacing.md,

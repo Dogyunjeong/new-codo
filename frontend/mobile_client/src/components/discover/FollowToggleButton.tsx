@@ -3,14 +3,20 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
 import { Button } from '../common/Button'
 
-interface FollowButtonProps {
+interface FollowToggleButtonProps {
   name: string
   isFollowed: boolean
   onPress: () => void
   testID: string
 }
 
-export const FollowButton: React.FC<FollowButtonProps> = ({ name, isFollowed, onPress, testID }) => {
+/** Only shows the state. The list it is in asks and saves, unlike the profile's FollowButton. */
+export const FollowToggleButton: React.FC<FollowToggleButtonProps> = ({
+  name,
+  isFollowed,
+  onPress,
+  testID,
+}) => {
   const { t } = useTranslation()
 
   if (isFollowed) {

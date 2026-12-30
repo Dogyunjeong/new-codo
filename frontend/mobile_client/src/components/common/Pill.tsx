@@ -6,7 +6,6 @@ import {
   StyleProp,
   StyleSheet,
   Text,
-  TextStyle,
   View,
   ViewStyle,
 } from 'react-native'
@@ -14,29 +13,26 @@ import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 
-export type PillSize = 'small' | 'medium'
+type PillSize = 'small' | 'medium'
 
-export interface PillProps {
+interface PillProps {
   label: string
-  active?: boolean
   /** Without it the pill is a plain tag; with it, a button. */
   onPress?: () => void
+  /** Only for a pill with `onPress` */
+  active?: boolean
   /** Only for a pill with `onPress`; the caller decides how it looks */
   disabled?: boolean
   size?: PillSize
-  /** A FontAwesome6 icon name */
+  /** A FontAwesome6 icon name, for a small pill that is not active */
   iconName?: string
   backgroundColor?: string
   style?: StyleProp<ViewStyle>
-  textStyle?: StyleProp<TextStyle>
   testID?: string
-  accessibilityLabel?: string
   /** `tab` is for pills that switch between views, inside a `tablist`. */
   accessibilityRole?: 'button' | 'tab'
   onLayout?: (event: LayoutChangeEvent) => void
 }
-
-const ICON_SIZES: Record<PillSize, number> = { small: 12, medium: 14 }
 
 /** Extends the touch area above and below the pill to 44pt. */
 const TOUCH_AREAS = {
@@ -46,16 +42,14 @@ const TOUCH_AREAS = {
 
 export const Pill: React.FC<PillProps> = ({
   label,
-  active = false,
   onPress,
+  active = false,
   disabled = false,
   size = 'small',
   iconName,
   backgroundColor,
   style,
-  textStyle,
   testID,
-  accessibilityLabel,
   accessibilityRole = 'button',
   onLayout,
 }) => {
@@ -65,15 +59,10 @@ export const Pill: React.FC<PillProps> = ({
   const content = (
     <>
       {iconName && (
-        <FontAwesome6
-          name={iconName}
-          size={ICON_SIZES[size]}
-          color={active ? theme.colors.onPrimary : theme.colors.primaryText}
-          solid
-        />
+        <FontAwesome6 name={iconName} size={12} color={theme.colors.primaryText} solid />
       )}
       <Text
-        style={[styles.label, styles[`${size}Label`], active && styles.activeLabel, textStyle]}
+        style={[styles.label, styles[`${size}Label`], active && styles.activeLabel]}
         numberOfLines={1}
       >
         {label}
@@ -86,13 +75,10 @@ export const Pill: React.FC<PillProps> = ({
       <View
         testID={testID}
         onLayout={onLayout}
-        accessible={accessibilityLabel !== undefined}
-        accessibilityLabel={accessibilityLabel}
         style={[
           styles.pill,
           styles[size],
           styles.tag,
-          active && styles.active,
           backgroundColor !== undefined && { backgroundColor },
           style,
         ]}
@@ -110,7 +96,7 @@ export const Pill: React.FC<PillProps> = ({
       disabled={disabled}
       hitSlop={TOUCH_AREAS[size]}
       accessibilityRole={accessibilityRole}
-      accessibilityLabel={accessibilityLabel ?? label}
+      accessibilityLabel={label}
       aria-selected={active}
       aria-disabled={disabled}
       style={({ pressed }) => [

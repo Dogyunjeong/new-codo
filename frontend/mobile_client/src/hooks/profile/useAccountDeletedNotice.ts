@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Alert, Platform } from 'react-native'
 import { useToast } from '../../components/common/Toast'
 import type { DeletedAccount } from '../../services/auth/accountDeletion'
-import { waitForIosModalTransition } from '../create/waitForIosModalTransition'
+import { waitForIosModalTransition } from '../waitForIosModalTransition'
 
 /** Says on the login screen that the account is gone, and what is left to do at Apple. */
 export const useAccountDeletedNotice = () => {

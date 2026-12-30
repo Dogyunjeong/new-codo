@@ -35,13 +35,7 @@ export const InspirationResults: React.FC<InspirationResultsProps> = ({
   }
 
   if (hasFailed) {
-    return (
-      <ErrorState
-        title={t('create.inspiration.loadFailed')}
-        message={t('create.loadFailedMessage')}
-        onRetry={onRetry}
-      />
-    )
+    return <ErrorState title={t('create.inspiration.loadFailed')} onRetry={onRetry} />
   }
 
   if (steps.length === 0 && isSearching) {

@@ -4,17 +4,14 @@ import { testIds } from '../../constants/testIds'
 import { Button } from './Button'
 import { StateNotice } from './StateNotice'
 
-export interface ErrorStateProps {
-  title?: string
-  message?: string
-  /** Adds a "Try again" button. */
-  onRetry?: () => void
+interface ErrorStateProps {
+  title: string
+  onRetry: () => void
   testID?: string
 }
 
 export const ErrorState: React.FC<ErrorStateProps> = ({
   title,
-  message,
   onRetry,
   testID = testIds.common.errorView,
 }) => {
@@ -24,18 +21,16 @@ export const ErrorState: React.FC<ErrorStateProps> = ({
     <StateNotice
       testID={testID}
       iconName="triangle-exclamation"
-      title={title ?? t('common.error.title')}
-      message={message ?? t('common.error.message')}
+      title={title}
+      message={t('common.error.message')}
       isAlert
       action={
-        onRetry && (
-          <Button
-            testID={testIds.common.retryButton}
-            title={t('common.actions.tryAgain')}
-            variant="outline"
-            onPress={onRetry}
-          />
-        )
+        <Button
+          testID={testIds.common.retryButton}
+          title={t('common.actions.tryAgain')}
+          variant="outline"
+          onPress={onRetry}
+        />
       }
     />
   )

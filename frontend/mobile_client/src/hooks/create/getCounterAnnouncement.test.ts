@@ -7,10 +7,10 @@ const t = ((_key: string, { used, maxLength }: { used: number; maxLength: number
 
 describe('getCounterAnnouncement', () => {
   it('says nothing while there is plenty of room', () => {
-    expect(getCounterAnnouncement(449, 500, t)).toBeNull()
+    expect(getCounterAnnouncement(449, t)).toBeNull()
   })
 
   it('counts the last 50 characters', () => {
-    expect(getCounterAnnouncement(450, 500, t)).toBe('450 of 500')
+    expect(getCounterAnnouncement(450, t)).toBe('450 of 500')
   })
 })

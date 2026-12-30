@@ -1,6 +1,6 @@
 import { type CreateStepInput, PostService } from '../../services/PostService'
-import { failWhenTooSlow } from '../journey/failWhenTooSlow'
-import { getWriteQueue } from '../journey/writeQueue'
+import { failWhenTooSlow } from '../saving/failWhenTooSlow'
+import { getWriteQueue } from '../saving/writeQueue'
 
 const SHARE_TIMEOUT_MS = 20_000
 const EXTRA_TIMEOUT_PER_PHOTO_MS = 30_000

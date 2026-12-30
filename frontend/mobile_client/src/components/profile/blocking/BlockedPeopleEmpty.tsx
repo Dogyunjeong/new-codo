@@ -2,7 +2,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { useFocusAfterBlockDialog } from '../../../hooks/profile/useFocusAfterBlockDialog'
-import { EmptyState } from '../../common'
+import { EmptyState } from '../../common/EmptyState'
 import { blockingTestIds } from './blockingTestIds'
 
 interface BlockedPeopleEmptyProps {

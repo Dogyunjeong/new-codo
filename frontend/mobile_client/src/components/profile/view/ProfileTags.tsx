@@ -2,8 +2,8 @@ import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { Pill } from '../../common'
-import { useInterestLabel } from '../interestLabels'
+import { Pill } from '../../common/Pill'
+import { useInterestLabel } from '../useInterestLabel'
 import { profileViewTestIds } from './profileViewTestIds'
 
 interface ProfileTagsProps {

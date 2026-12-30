@@ -2,11 +2,11 @@ import type { AuthorDetails } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { useStepMenuPanels } from '../../../hooks/feed/useStepMenuPanels'
-import { BottomSheet } from '../../common'
+import { BottomSheet } from '../../common/BottomSheet'
 import { MenuRow } from '../../common/MenuRow'
 import { SheetClosedObserver } from '../../common/SheetClosedObserver'
 import { BlockPersonDialog } from '../../feed/BlockPersonDialog'
-import { getPersonName } from '../../feed/personNames'
+import { getPersonName } from '../../people/personNames'
 import { blockingTestIds } from './blockingTestIds'
 
 interface OtherProfileMenuProps {

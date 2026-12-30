@@ -3,44 +3,18 @@ import { ScrollView, StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Pill } from './Pill'
-import { TabRowProps } from './tabBarTypes'
+import { TabRowProps } from './tabRowTypes'
 import { useScrollToActivePill } from './useScrollToActivePill'
 
-interface PillTabRowProps<TabId extends string> extends TabRowProps<TabId> {
-  scrollable: boolean
-}
-
+/** Filters a list. The row scrolls sideways when the pills don't fit. */
 export const PillTabRow = <TabId extends string>({
   tabs,
   activeTab,
   onTabPress,
-  scrollable,
   testID,
-}: PillTabRowProps<TabId>) => {
+}: TabRowProps<TabId>) => {
   const styles = useThemedStyles(createStyles)
-
   const { scrollViewRef, scrollViewProps, setPillPlace } = useScrollToActivePill(activeTab)
-
-  const pills = tabs.map((tab) => (
-    <Pill
-      key={tab.id}
-      onLayout={({ nativeEvent }) => setPillPlace(tab.id, nativeEvent.layout)}
-      testID={tab.testID}
-      label={tab.label}
-      size="medium"
-      active={tab.id === activeTab}
-      onPress={() => onTabPress(tab.id)}
-      accessibilityRole="tab"
-    />
-  ))
-
-  if (!scrollable) {
-    return (
-      <View testID={testID} accessibilityRole="tablist" style={[styles.row, styles.wrappingRow]}>
-        {pills}
-      </View>
-    )
-  }
 
   return (
     <ScrollView
@@ -53,7 +27,18 @@ export const PillTabRow = <TabId extends string>({
       style={styles.scrollView}
     >
       <View accessibilityRole="tablist" style={styles.row}>
-        {pills}
+        {tabs.map((tab) => (
+          <Pill
+            key={tab.id}
+            onLayout={({ nativeEvent }) => setPillPlace(tab.id, nativeEvent.layout)}
+            testID={tab.testID}
+            label={tab.label}
+            size="medium"
+            active={tab.id === activeTab}
+            onPress={() => onTabPress(tab.id)}
+            accessibilityRole="tab"
+          />
+        ))}
       </View>
     </ScrollView>
   )
@@ -72,9 +57,5 @@ const createStyles = (theme: Theme) =>
       paddingHorizontal: theme.spacing.lg,
       // Leaves room for the pills' touch areas, which end at the row's edge.
       paddingVertical: 7,
-    },
-    wrappingRow: {
-      flexWrap: 'wrap',
-      rowGap: 14,
     },
   })

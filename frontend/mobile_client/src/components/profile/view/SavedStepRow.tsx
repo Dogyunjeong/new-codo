@@ -17,7 +17,6 @@ export const SavedStepRow: React.FC<StepRowProps> = ({ step, actions }) => {
       <StepCard
         step={step}
         onPress={openStep}
-        onPhotoPress={openStep}
         onCommentPress={openStep}
         onAuthorPress={() => actions.onAuthorPress(author.userId)}
         onJourneyPress={journey ? () => actions.onJourneyPress(journey.journeyId) : undefined}

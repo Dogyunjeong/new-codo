@@ -8,6 +8,7 @@ import { PostService } from '../../services/PostService'
 import { fillInKeptDraft } from './fillInKeptDraft'
 import { getLastUsedJourneyId } from './lastUsedJourney'
 import { loadNewStepDraft } from './newStepDraftStorage'
+import { findPreferredJourney, keepJourneyIds } from './preferredJourney'
 
 interface UseNewStepFormOptions {
   userId: string
@@ -38,20 +39,6 @@ const createInitialFormState = (): NewStepFormState => ({
   suggestedJourneyIds: [],
   isInspirationChanged: false,
 })
-
-const isJourneyId = (journeyId: string | null | undefined): journeyId is string =>
-  Boolean(journeyId)
-
-const findJourney = (
-  journeys: JourneySummary[],
-  preferredJourneyIds: string[]
-): JourneySummary | null => {
-  const preferredJourneys = preferredJourneyIds.flatMap((journeyId) =>
-    journeys.filter((journey) => journey.id === journeyId)
-  )
-
-  return preferredJourneys[0] ?? journeys[0] ?? null
-}
 
 /** Everything the person fills in, from opening the modal until it closes for good. */
 export const useNewStepForm = ({
@@ -85,9 +72,11 @@ export const useNewStepForm = ({
         }),
         isReady: true,
         isStoredDraftRead: isStorageRead,
-        suggestedJourneyIds: [presetJourneyId, draft?.journeyId, lastUsedJourneyId].filter(
-          isJourneyId
-        ),
+        suggestedJourneyIds: keepJourneyIds([
+          presetJourneyId,
+          draft?.journeyId,
+          lastUsedJourneyId,
+        ]),
       }))
     }
 
@@ -129,8 +118,8 @@ export const useNewStepForm = ({
     []
   )
 
-  const preferredJourneyIds = [values.journeyId, ...suggestedJourneyIds].filter(isJourneyId)
-  const journey = isReady ? findJourney(journeys, preferredJourneyIds) : null
+  const preferredJourneyIds = keepJourneyIds([values.journeyId, ...suggestedJourneyIds])
+  const journey = isReady ? findPreferredJourney(journeys, preferredJourneyIds) : null
   const hasText = values.content.trim().length > 0
 
   return {

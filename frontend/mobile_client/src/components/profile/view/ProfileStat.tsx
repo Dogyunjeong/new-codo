@@ -4,7 +4,7 @@ import { StyleSheet, Text } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { CardPressable } from '../../cards/CardPressable'
-import { formatCount } from './formatCount'
+import { formatCount } from '../../common/formatCount'
 
 interface ProfileStatProps {
   name: string

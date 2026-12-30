@@ -23,7 +23,7 @@ vi.mock('../../services/auth/GoogleAuthService', () => ({
 }))
 vi.mock('expo-local-authentication', () => ({}))
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }))
-vi.mock('../../config/firebase.config', () => ({ getFeatureFlags: vi.fn() }))
+vi.mock('../../config/environment', () => ({ getFeatureFlags: vi.fn() }))
 vi.mock('../../i18n', () => ({ i18next: { t: vi.fn() } }))
 vi.mock('../create/parseNewStepDraft', () => ({ parseNewStepDraft: vi.fn() }))
 

@@ -2,11 +2,12 @@ import { FontAwesome6 } from '@expo/vector-icons'
 import { Image } from 'expo-image'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { createTestIds } from './createTestIds'
+import { FadingPressable } from './FadingPressable'
 
 interface StepPhotoPreviewProps {
   photoUri: string
@@ -38,23 +39,18 @@ export const StepPhotoPreview: React.FC<StepPhotoPreviewProps> = ({
         accessibilityLabel={t('create.photos.photoLabel', { photoNumber })}
         style={styles.image}
       />
-      <Pressable
+      <FadingPressable
         testID={createTestIds.removePhotoButton(photoIndex)}
         onPress={onRemove}
-        disabled={isDisabled}
+        isDisabled={isDisabled}
         accessibilityRole="button"
         accessibilityLabel={t('create.photos.remove', { photoNumber })}
-        aria-disabled={isDisabled}
-        style={({ pressed }) => [
-          styles.removeButton,
-          pressed && styles.pressed,
-          isDisabled && styles.disabled,
-        ]}
+        style={styles.removeButton}
       >
         <View style={styles.removeDisc}>
           <FontAwesome6 name="xmark" size={12} color={theme.colors.primaryText} solid />
         </View>
-      </Pressable>
+      </FadingPressable>
     </View>
   )
 }
@@ -89,11 +85,5 @@ const createStyles = (theme: Theme) =>
       justifyContent: 'center',
       borderRadius: theme.borderRadius.full,
       backgroundColor: theme.colors.background,
-    },
-    pressed: {
-      opacity: 0.7,
-    },
-    disabled: {
-      opacity: 0.5,
     },
   })

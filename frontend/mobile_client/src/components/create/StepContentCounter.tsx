@@ -5,21 +5,18 @@ import { Theme } from '../../constants/theme'
 import { getCounterAnnouncement } from '../../hooks/create/getCounterAnnouncement'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { createTestIds } from './createTestIds'
+import { STEP_CONTENT_MAX_LENGTH } from './newStepTypes'
 
 interface StepContentCounterProps {
   usedCharacters: number
-  maxCharacters: number
 }
 
-export const StepContentCounter: React.FC<StepContentCounterProps> = ({
-  usedCharacters,
-  maxCharacters,
-}) => {
+export const StepContentCounter: React.FC<StepContentCounterProps> = ({ usedCharacters }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
-  const counts = { used: usedCharacters, maxLength: maxCharacters }
+  const counts = { used: usedCharacters, maxLength: STEP_CONTENT_MAX_LENGTH }
   const label = t('create.content.counterLabel', counts)
-  const isAnnounced = getCounterAnnouncement(usedCharacters, maxCharacters, t) !== null
+  const isAnnounced = getCounterAnnouncement(usedCharacters, t) !== null
 
   return (
     <Text

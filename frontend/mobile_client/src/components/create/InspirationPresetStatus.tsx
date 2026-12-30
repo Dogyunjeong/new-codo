@@ -2,7 +2,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
-import { useIosAnnouncement } from '../../hooks/create/useIosAnnouncement'
+import { useIosAnnouncement } from '../../hooks/useIosAnnouncement'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 

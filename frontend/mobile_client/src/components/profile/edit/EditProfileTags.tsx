@@ -6,10 +6,10 @@ import { MAX_INTEREST_LENGTH, MAX_INTERESTS } from '../../../hooks/profile/editP
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { Button } from '../../common/Button'
 import { TextField } from '../../common/TextField'
-import { useInterestLabel } from '../interestLabels'
+import { useInterestLabel } from '../useInterestLabel'
 import { EditProfileTag } from './EditProfileTag'
 import { editProfileTestIds } from './editProfileTestIds'
-import { FieldLabel } from './FieldLabel'
+import { FieldLabelWithCount } from './FieldLabelWithCount'
 
 interface EditProfileTagsProps {
   interests: string[]
@@ -36,7 +36,7 @@ export const EditProfileTags: React.FC<EditProfileTagsProps> = ({
 
   return (
     <View>
-      <FieldLabel
+      <FieldLabelWithCount
         label={t('profile.edit.tags.label')}
         used={interests.length}
         max={MAX_INTERESTS}

@@ -1,16 +1,10 @@
 import { StyleSheet } from 'react-native'
 import { Theme } from '../../../constants/theme'
+import { createFullWidthRowStyle } from '../../common/fullWidthRowStyle'
 
 export const createSettingsRowStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      minHeight: 56,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.sm,
-    },
+    row: createFullWidthRowStyle(theme),
     pressed: {
       opacity: 0.7,
     },

@@ -4,12 +4,10 @@ import { useReducedMotion } from 'react-native-reanimated'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 
-type SkeletonBlockRadius = 'none' | keyof Theme['borderRadius']
-
 interface SkeletonBlockProps {
   width: DimensionValue
   height: DimensionValue
-  radius?: SkeletonBlockRadius
+  radius?: keyof Theme['borderRadius']
   /** Keeps the block from pulsing. */
   isStill?: boolean
   style?: StyleProp<ViewStyle>
@@ -32,14 +30,6 @@ const createPulse = (opacity: Animated.Value) => {
       Animated.timing(opacity, { toValue: 1, ...pulseSettings }),
     ]),
   )
-}
-
-const getBorderRadius = (theme: Theme, radius: SkeletonBlockRadius) => {
-  if (radius === 'none') {
-    return 0
-  }
-
-  return theme.borderRadius[radius]
 }
 
 /** A grey shape that stands in for content while it loads. SkeletonLoadingArea tells screen readers. */
@@ -71,7 +61,7 @@ export const SkeletonBlock: React.FC<SkeletonBlockProps> = ({
         {
           width,
           height,
-          borderRadius: getBorderRadius(theme, radius),
+          borderRadius: theme.borderRadius[radius],
           backgroundColor: theme.colors.border,
           opacity,
         },

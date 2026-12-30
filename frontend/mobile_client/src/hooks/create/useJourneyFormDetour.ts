@@ -1,7 +1,7 @@
 import type { JourneySummary } from '@base/shared-types'
 import { usePathname, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { waitForIosModalTransition } from './waitForIosModalTransition'
+import { waitForIosModalTransition } from '../waitForIosModalTransition'
 
 const JOURNEY_FORM_PATH = '/journey-form'
 

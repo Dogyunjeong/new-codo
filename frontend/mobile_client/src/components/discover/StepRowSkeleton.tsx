@@ -4,6 +4,7 @@ import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { SkeletonAvatarWithLines } from '../common/SkeletonAvatarWithLines'
 import { SkeletonBlock } from '../common/SkeletonBlock'
+import { createStepRowStyle } from './discoverRowStyles'
 
 /** The shape of a StepRow while steps load. */
 export const StepRowSkeleton: React.FC = () => {
@@ -26,10 +27,7 @@ export const StepRowSkeleton: React.FC = () => {
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      gap: theme.spacing.md,
-      padding: theme.spacing.lg,
-    },
+    row: createStepRowStyle(theme),
     text: {
       gap: theme.spacing.sm,
     },

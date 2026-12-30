@@ -3,7 +3,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
-import { useScrollSelectedPillIntoView } from '../../hooks/discover/useScrollSelectedPillIntoView'
+import { useScrollSelectedPillToMiddle } from '../../hooks/discover/useScrollSelectedPillToMiddle'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { CategoryPill } from './CategoryPill'
 import { discoverTestIds } from './discoverTestIds'
@@ -24,7 +24,7 @@ export const CategoryPillRow: React.FC<CategoryPillRowProps> = ({
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
   const { scrollViewRef, onRowLayout, onPillLayout } =
-    useScrollSelectedPillIntoView(selectedCategory)
+    useScrollSelectedPillToMiddle(selectedCategory)
 
   return (
     <ScrollView

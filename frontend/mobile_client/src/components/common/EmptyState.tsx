@@ -3,7 +3,7 @@ import { testIds } from '../../constants/testIds'
 import { Button } from './Button'
 import { StateNotice } from './StateNotice'
 
-export interface EmptyStateProps {
+interface EmptyStateProps {
   title: string
   message?: string
   /** A FontAwesome6 icon name */

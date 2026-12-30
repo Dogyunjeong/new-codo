@@ -3,8 +3,8 @@ import { useTranslation } from 'react-i18next'
 import { useToast } from '../../components/common/Toast'
 import type { NewStepDraft } from '../../components/create/newStepTypes'
 import { useAddStepModal } from '../../contexts/AddStepModalContext'
+import { waitForIosModalTransition } from '../waitForIosModalTransition'
 import { clearNewStepDraft, keepNewStepDraft, KeptDraft } from './newStepDraftStorage'
-import { waitForIosModalTransition } from './waitForIosModalTransition'
 
 type LeavingStage = 'staying' | 'asking' | 'keepingDraft' | 'leaving'
 

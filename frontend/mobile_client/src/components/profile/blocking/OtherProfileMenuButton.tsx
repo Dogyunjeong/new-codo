@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { IconButton } from '../../common'
-import { getPersonName } from '../../feed/personNames'
+import { IconButton } from '../../common/IconButton'
+import { getPersonName } from '../../people/personNames'
 import { blockingTestIds } from './blockingTestIds'
 
 interface OtherProfileMenuButtonProps {

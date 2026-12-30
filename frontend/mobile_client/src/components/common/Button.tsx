@@ -14,12 +14,12 @@ import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { ShortenedText } from './ShortenedText'
 
-export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
-export type ButtonSize = 'small' | 'medium' | 'large'
+type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'danger'
+type ButtonSize = 'small' | 'medium' | 'large'
 
-export interface ButtonProps {
+interface ButtonProps {
   title: string
-  onPress?: () => void
+  onPress: () => void
   variant?: ButtonVariant
   size?: ButtonSize
   disabled?: boolean
@@ -38,7 +38,6 @@ export interface ButtonProps {
 
 const CONTENT_COLORS: Record<ButtonVariant, keyof ThemeColors> = {
   primary: 'onPrimary',
-  secondary: 'primaryText',
   outline: 'primaryText',
   ghost: 'primaryText',
   danger: 'onPrimary',
@@ -70,7 +69,7 @@ export const Button: React.FC<ButtonProps> = ({
   return (
     <Pressable
       testID={testID}
-      onPress={() => onPress?.()}
+      onPress={() => onPress()}
       disabled={isInactive}
       hitSlop={size === 'small' ? SMALL_BUTTON_TOUCH_AREA : undefined}
       accessibilityRole="button"
@@ -113,9 +112,6 @@ const createStyles = (theme: Theme) =>
     },
     primary: {
       backgroundColor: theme.colors.primary,
-    },
-    secondary: {
-      backgroundColor: theme.colors.surfaceMuted,
     },
     outline: {
       borderColor: theme.colors.border,

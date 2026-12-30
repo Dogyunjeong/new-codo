@@ -1,6 +1,6 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { TabBar } from '../common/TabBar'
+import { UnderlineTabRow } from '../common/UnderlineTabRow'
 import { searchTestIds } from './discoverTestIds'
 import type { SearchTab } from './discoverTypes'
 
@@ -15,8 +15,7 @@ export const SearchTabs: React.FC<SearchTabsProps> = ({ activeTab, onTabPress })
   const { t } = useTranslation()
 
   return (
-    <TabBar
-      variant="underline"
+    <UnderlineTabRow
       tabs={SEARCH_TABS.map((tab) => ({
         id: tab,
         label: t(`discover.search.tabs.${tab}`),

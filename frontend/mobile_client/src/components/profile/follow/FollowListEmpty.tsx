@@ -1,7 +1,7 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProfileNavigation } from '../../../hooks/profile/useProfileNavigation'
-import { EmptyState } from '../../common'
+import { EmptyState } from '../../common/EmptyState'
 import { FollowListTab } from './followListTypes'
 
 interface FollowListEmptyProps {

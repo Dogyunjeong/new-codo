@@ -8,11 +8,12 @@ import { JourneyPressable } from '../cards/JourneyPressable'
 import { ShortenedText } from '../common/ShortenedText'
 import { getJourneyActivityLabel } from '../journey/getJourneyActivityLabel'
 import { JourneyActivityBadge } from '../journey/JourneyActivityBadge'
+import { createJourneyRowStyle } from './discoverRowStyles'
 import type { JourneyWithOwner } from './discoverTypes'
 
 interface JourneyRowProps extends JourneyWithOwner {
   onPress: () => void
-  testID?: string
+  testID: string
 }
 
 export const JourneyRow: React.FC<JourneyRowProps> = ({ journey, owner, onPress, testID }) => {
@@ -50,14 +51,7 @@ export const JourneyRow: React.FC<JourneyRowProps> = ({ journey, owner, onPress,
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      minHeight: 80,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.sm,
-    },
+    row: createJourneyRowStyle(theme),
     cover: {
       width: 64,
       borderRadius: theme.borderRadius.lg,

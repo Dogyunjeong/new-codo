@@ -6,7 +6,7 @@ export type PickedPhotos =
   | { status: 'picked'; photoUris: string[]; hasUnreadablePhotos: boolean }
   | { status: 'cameraRefused'; canAskAgain: boolean }
 
-export interface StepPhotoSource {
+interface StepPhotoSource {
   /** Null where no camera is offered */
   takePhoto: (() => Promise<PickedPhotos>) | null
   /** May return more than `maxCount` photos: browsers have no limit to set. */

@@ -2,6 +2,7 @@ import React, { ReactNode } from 'react'
 import { Pressable, PressableProps, StyleProp, StyleSheet, ViewStyle } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { createFullWidthRowStyle } from './fullWidthRowStyle'
 
 interface SheetRowProps extends Omit<PressableProps, 'style' | 'children'> {
   /** What a press looks like: the row gets a grey background, or it fades. */
@@ -31,14 +32,7 @@ export const SheetRow: React.FC<SheetRowProps> = ({
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      minHeight: 56,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.sm,
-    },
+    row: createFullWidthRowStyle(theme),
     highlighted: {
       backgroundColor: theme.colors.surfaceMuted,
     },

@@ -1,13 +1,16 @@
 import React, { Ref, useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { StyleProp, StyleSheet, Text, TextInput, TextInputProps, View, ViewStyle } from 'react-native'
+import { StyleProp, StyleSheet, TextInput, TextInputProps, View, ViewStyle } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { FieldLabel } from './FieldLabel'
 import { IconButton } from './IconButton'
+import { createInputTextStyle } from './inputTextStyle'
 import { TextFieldFooter } from './TextFieldFooter'
 
 export interface TextFieldProps extends TextInputProps {
+  value: string
   label?: string
   /** Replaces the helper text and marks the field as invalid. */
   errorMessage?: string
@@ -32,7 +35,6 @@ export const TextField: React.FC<TextFieldProps> = ({
   inputContainerStyle,
   style,
   value,
-  defaultValue,
   maxLength,
   multiline = false,
   editable = true,
@@ -49,22 +51,15 @@ export const TextField: React.FC<TextFieldProps> = ({
   const messageId = useId()
   const [isFocused, setIsFocused] = useState(false)
   const [isPasswordVisible, setIsPasswordVisible] = useState(false)
-  // Counts the characters of a field that is used without `value`.
-  const [typedText, setTypedText] = useState(defaultValue ?? '')
 
   const message = errorMessage || helperText
   const characterCount =
     showCharacterCount && maxLength !== undefined
-      ? { used: (value ?? typedText).length, maxLength }
+      ? { used: value.length, maxLength }
       : undefined
   const passwordInputProps: TextInputProps = isPassword
     ? { secureTextEntry: !isPasswordVisible, autoCapitalize: 'none', autoCorrect: false }
     : {}
-
-  const handleChangeText = (text: string) => {
-    setTypedText(text)
-    onChangeText?.(text)
-  }
 
   const handleFocus: TextInputProps['onFocus'] = (event) => {
     setIsFocused(true)
@@ -78,7 +73,7 @@ export const TextField: React.FC<TextFieldProps> = ({
 
   return (
     <View style={containerStyle}>
-      {label && <Text style={styles.label}>{label}</Text>}
+      {label && <FieldLabel label={label} />}
 
       <View
         style={[
@@ -97,11 +92,10 @@ export const TextField: React.FC<TextFieldProps> = ({
           {...textInputProps}
           testID={testID}
           value={value}
-          defaultValue={defaultValue}
           maxLength={maxLength}
           multiline={multiline}
           editable={editable}
-          onChangeText={handleChangeText}
+          onChangeText={onChangeText}
           onFocus={handleFocus}
           onBlur={handleBlur}
           accessibilityLabel={accessibilityLabel}
@@ -134,11 +128,6 @@ export const TextField: React.FC<TextFieldProps> = ({
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    label: {
-      ...theme.typography.button,
-      marginBottom: theme.spacing.sm,
-      color: theme.colors.primaryText,
-    },
     inputContainer: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -158,20 +147,11 @@ const createStyles = (theme: Theme) =>
       borderColor: theme.colors.danger,
     },
     input: {
-      ...theme.typography.body,
-      // Safari on iPhone zooms the page into fields with text smaller than 16px.
-      fontSize: 16,
-      // A line height pushes the text of a one-line field off centre on iOS.
-      lineHeight: undefined,
+      ...createInputTextStyle(theme),
       flex: 1,
       minWidth: 0,
       paddingHorizontal: theme.spacing.lg,
       paddingVertical: theme.spacing.md,
-      color: theme.colors.primaryText,
-      // The container's border shows the focus instead of the browser's outline.
-      // Browsers ignore the width of their default outline style, so set both.
-      outlineStyle: 'solid',
-      outlineWidth: 0,
     },
     multilineInput: {
       minHeight: 96,

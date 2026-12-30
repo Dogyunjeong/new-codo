@@ -1,22 +1,16 @@
-/**
- * The testIDs shared by the app and its end-to-end tests. They follow
- * e2e_test/detox/helpers/testIds.js; change both together.
- */
+/** The testIDs shared by the app and its end-to-end tests. */
 export const testIds = {
   // Authentication screens
   auth: {
     emailInput: 'auth-email-input',
     passwordInput: 'auth-password-input',
     nameInput: 'auth-name-input',
-    confirmPasswordInput: 'auth-confirm-password-input',
     loginButton: 'auth-login-button',
     signupButton: 'auth-signup-button',
     googleButton: 'auth-google-button',
     appleButton: 'auth-apple-button',
     forgotPasswordButton: 'auth-forgot-password-button',
-    backButton: 'auth-back-button',
     errorMessage: 'auth-error-message',
-    successMessage: 'auth-success-message',
   },
 
   // Feed screen
@@ -34,18 +28,11 @@ export const testIds = {
     saveButton: (postId: string) => `save-button-${postId}`,
     relateButton: (postId: string) => `relate-button-${postId}`,
     moreButton: (postId: string) => `more-button-${postId}`,
-    notificationButton: 'feed-notification-button',
-    messageButton: 'feed-message-button',
   },
 
   // Post creation
   post: {
-    createButton: 'post-create-button',
     textInput: 'post-text-input',
-    titleInput: 'post-title-input',
-    categorySelector: 'post-category-selector',
-    categoryOption: (name: string) => `category-${name}`,
-    mediaButton: 'post-media-button',
     cameraButton: 'post-camera-button',
     galleryButton: 'post-gallery-button',
     submitButton: 'post-submit-button',
@@ -63,15 +50,11 @@ export const testIds = {
     followersCount: 'profile-followers-count',
     followingCount: 'profile-following-count',
     postsCount: 'profile-posts-count',
-    postsGrid: 'profile-posts-grid',
-    postThumbnail: (index: number) => `profile-post-${index}`,
     followButton: 'profile-follow-button',
     editButton: 'profile-edit-button',
     settingsButton: 'profile-settings-button',
     journeyCard: (id: string) => `journey-card-${id}`,
     tabSelector: 'profile-tab-selector',
-    postsTab: 'profile-posts-tab',
-    journeysTab: 'profile-journeys-tab',
   },
 
   // Navigation
@@ -108,5 +91,4 @@ export const testIds = {
     shareButton: (stepId: string) => `timeline-share-button-${stepId}`,
     moreButton: (stepId: string) => `timeline-more-button-${stepId}`,
   },
-} as const;
-
+} as const

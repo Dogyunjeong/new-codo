@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { SkeletonBlock } from '../common/SkeletonBlock'
+import { createJourneyRowStyle } from './discoverRowStyles'
 
 /** The shape of a JourneyRow while journeys load. */
 export const JourneyRowSkeleton: React.FC = () => {
@@ -21,14 +22,7 @@ export const JourneyRowSkeleton: React.FC = () => {
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
-      minHeight: 80,
-      paddingHorizontal: theme.spacing.lg,
-      paddingVertical: theme.spacing.sm,
-    },
+    row: createJourneyRowStyle(theme),
     texts: {
       flex: 1,
       gap: theme.spacing.sm,

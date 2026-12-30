@@ -13,10 +13,6 @@ export const profileView = {
     followers: 'Followers',
     label: '{{name}}: {{total}}',
   },
-  shortCount: {
-    thousands: '{{amount}}K',
-    millions: '{{amount}}M',
-  },
   journeys: {
     title: '{{firstName}}’s Journey',
     viewAll: 'View All',

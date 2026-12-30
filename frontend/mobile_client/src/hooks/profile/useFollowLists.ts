@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { useToast } from '../../components/common'
+import { useToast } from '../../components/common/Toast'
 import { useAuth } from '../../contexts/AuthContext'
 import { StepChange, useStepChanges } from '../feed/stepChanges'
 import { useLoadTracker } from '../loading/useLoadTracker'

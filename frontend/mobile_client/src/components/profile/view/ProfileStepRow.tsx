@@ -9,14 +9,14 @@ import { StepRowProps } from './stepRowActions'
 
 interface ProfileStepRowProps extends StepRowProps {
   /** Adds the step that this one relates to */
-  isInspirationShown?: boolean
+  isInspirationShown: boolean
 }
 
 /** A step of the person whose profile this is. */
 export const ProfileStepRow: React.FC<ProfileStepRowProps> = ({
   step,
   actions,
-  isInspirationShown = false,
+  isInspirationShown,
 }) => {
   const styles = useThemedStyles(createStyles)
 
@@ -31,7 +31,6 @@ export const ProfileStepRow: React.FC<ProfileStepRowProps> = ({
       <StepTimelineCard
         step={step}
         onPress={({ id }) => actions.onStepPress(id)}
-        onPhotoPress={({ id }) => actions.onStepPress(id)}
         onCommentPress={({ id }) => actions.onStepPress(id)}
         onLinkPress={actions.onLinkPress}
         onLikePress={actions.onLikePress}

@@ -11,13 +11,13 @@ const toShortAmount = (count: number, unit: number, language: string): string =>
 /** "1,204", and "12.4K" from ten thousand on. */
 export const formatCount = (count: number, t: TFunction, language: string): string => {
   if (count >= MILLION) {
-    return t('profile.view.shortCount.millions', {
+    return t('common.shortCount.millions', {
       amount: toShortAmount(count, MILLION, language),
     })
   }
 
   if (count >= FIRST_SHORTENED_COUNT) {
-    return t('profile.view.shortCount.thousands', {
+    return t('common.shortCount.thousands', {
       amount: toShortAmount(count, THOUSAND, language),
     })
   }

@@ -3,7 +3,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { PersonLinkRow } from '../people/PersonLinkRow'
 import type { PersonListItem } from './discoverTypes'
-import { FollowButton } from './FollowButton'
+import { FollowToggleButton } from './FollowToggleButton'
 
 interface PersonRowProps {
   person: PersonListItem
@@ -49,7 +49,7 @@ export const PersonRow: React.FC<PersonRowProps> = ({
       testID={testID}
       followButton={
         !isMe && (
-          <FollowButton
+          <FollowToggleButton
             name={user.displayName}
             isFollowed={isFollowedByMe}
             onPress={onFollowPress}

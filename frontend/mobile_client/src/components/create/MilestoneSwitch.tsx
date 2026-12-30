@@ -5,6 +5,7 @@ import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { createTestIds } from './createTestIds'
+import { createGreyRowStyle } from './greyRowStyle'
 import { getMilestoneSwitchSize } from './milestoneSwitchSize'
 
 interface MilestoneSwitchProps {
@@ -62,14 +63,9 @@ export const MilestoneSwitch: React.FC<MilestoneSwitchProps> = ({
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     row: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.md,
+      ...createGreyRowStyle(theme),
       minHeight: 60,
-      paddingHorizontal: theme.spacing.md,
-      paddingVertical: theme.spacing.sm,
       borderRadius: theme.borderRadius.lg,
-      backgroundColor: theme.colors.surface,
     },
     disabled: {
       opacity: 0.5,

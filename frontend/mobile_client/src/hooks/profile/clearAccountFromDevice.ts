@@ -4,7 +4,7 @@ import { clearPendingProfile } from '../../services/auth/pendingProfile'
 import { forgetStartedDeletion } from '../../services/auth/startedDeletion'
 import { SecureStorage } from '../../services/storage/SecureStorage'
 import { clearLastUsedJourneyId } from '../create/lastUsedJourney'
-import { clearSharingsToUndo } from '../journey/detail/sharingsToUndo'
+import { clearSharingsToUndo } from '../journey/step-privacy/sharingsToUndo'
 import { clearNewStepDraft } from '../create/newStepDraftStorage'
 
 /**
@@ -20,6 +20,6 @@ export const clearAccountFromDevice = async (userId: string): Promise<void> => {
     forgetStartedDeletion(userId),
     BiometricAuthService.disableBiometric(),
     GoogleAuthService.forgetChosenAccount(),
-    SecureStorage.clearAll(),
+    SecureStorage.clearOldSession(),
   ])
 }

@@ -12,10 +12,10 @@ import { IconButton } from './IconButton'
 import { KeyboardArea } from './KeyboardArea'
 import { ModalBackdrop } from './ModalBackdrop'
 
-export interface BottomSheetProps {
+interface BottomSheetProps {
   isVisible: boolean
   onClose: () => void
-  title?: string
+  title: string
   children: ReactNode
   testID?: string
 }
@@ -53,7 +53,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({
         >
           <View style={styles.handle} />
           <View style={styles.header}>
-            <Text accessibilityRole={title ? 'header' : undefined} style={styles.title}>
+            <Text accessibilityRole="header" style={styles.title}>
               {title}
             </Text>
             <IconButton

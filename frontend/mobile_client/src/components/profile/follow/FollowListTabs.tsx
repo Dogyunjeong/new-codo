@@ -1,7 +1,7 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { TabBar } from '../../common'
-import { formatCount } from '../view/formatCount'
+import { formatCount } from '../../common/formatCount'
+import { UnderlineTabRow } from '../../common/UnderlineTabRow'
 import { FollowListTab } from './followListTypes'
 import { followTestIds } from './followTestIds'
 
@@ -37,8 +37,7 @@ export const FollowListTabs: React.FC<FollowListTabsProps> = ({
   }
 
   return (
-    <TabBar
-      variant="underline"
+    <UnderlineTabRow
       tabs={TABS.map((tab) => ({ id: tab, label: getLabel(tab), testID: TAB_TEST_IDS[tab] }))}
       activeTab={activeTab}
       onTabPress={onTabPress}

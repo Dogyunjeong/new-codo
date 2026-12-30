@@ -2,7 +2,8 @@ import type { StepDetails } from '@base/shared-types'
 import { useMemo, useState } from 'react'
 import type { CategoryFilter } from '../../components/discover/discoverTypes'
 import { useAuth } from '../../contexts/AuthContext'
-import { DiscoverContent, loadStepsOfOthers } from './loadDiscoverContent'
+import type { DiscoverContent } from './loadDiscoverContent'
+import { loadStepsOfOthers } from './loadStepsOfOthers'
 
 export type MoreStepsStatus = 'idle' | 'loading' | 'failed'
 

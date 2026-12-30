@@ -17,7 +17,6 @@ interface MediaToolbarProps {
   onAddLink: () => void
   isDisabled: boolean
   usedCharacters: number
-  maxCharacters: number
 }
 
 export const MediaToolbar: React.FC<MediaToolbarProps> = ({
@@ -26,7 +25,6 @@ export const MediaToolbar: React.FC<MediaToolbarProps> = ({
   onAddLink,
   isDisabled,
   usedCharacters,
-  maxCharacters,
 }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
@@ -62,9 +60,7 @@ export const MediaToolbar: React.FC<MediaToolbarProps> = ({
           disabled={isAddingPhotosDisabled}
           style={styles.tool}
         />
-        {usedCharacters > 0 && (
-          <StepContentCounter usedCharacters={usedCharacters} maxCharacters={maxCharacters} />
-        )}
+        {usedCharacters > 0 && <StepContentCounter usedCharacters={usedCharacters} />}
       </View>
     </View>
   )

@@ -2,7 +2,7 @@ import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, View } from 'react-native'
 import { testIds } from '../../../constants/testIds'
-import { Button } from '../../common'
+import { Button } from '../../common/Button'
 import { SettingsButton } from './SettingsButton'
 
 interface OwnProfileActionsProps {

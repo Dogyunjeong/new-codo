@@ -3,6 +3,10 @@ import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { SkeletonBlock } from '../common/SkeletonBlock'
+import {
+  createExploreJourneyCardStyle,
+  EXPLORE_JOURNEY_COVER_HEIGHT,
+} from './exploreJourneyCardStyles'
 
 /** The shape of an ExploreJourneyCard while journeys load. */
 export const ExploreJourneyCardSkeleton: React.FC = () => {
@@ -10,7 +14,7 @@ export const ExploreJourneyCardSkeleton: React.FC = () => {
 
   return (
     <View style={styles.card}>
-      <SkeletonBlock width="100%" height={144} />
+      <SkeletonBlock width="100%" height={EXPLORE_JOURNEY_COVER_HEIGHT} />
       <View style={styles.body}>
         <SkeletonBlock width="80%" height={16} />
         <SkeletonBlock width="48%" height={12} />
@@ -23,13 +27,8 @@ export const ExploreJourneyCardSkeleton: React.FC = () => {
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
     card: {
-      width: 240,
+      ...createExploreJourneyCardStyle(theme),
       flexShrink: 0,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      borderRadius: theme.borderRadius.lg,
-      backgroundColor: theme.colors.surface,
-      overflow: 'hidden',
     },
     body: {
       gap: theme.spacing.sm,

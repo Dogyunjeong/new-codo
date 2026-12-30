@@ -1,7 +1,7 @@
 import React, { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { View } from 'react-native'
-import { ErrorState } from '../../common'
+import { ErrorState } from '../../common/ErrorState'
 import { profileViewTestIds } from './profileViewTestIds'
 import { StepSkeleton } from './StepSkeleton'
 

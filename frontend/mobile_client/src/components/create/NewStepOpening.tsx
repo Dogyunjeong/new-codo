@@ -4,13 +4,13 @@ import { useTranslation } from 'react-i18next'
 import { useMediaToolbarAnnouncements } from '../../hooks/create/useMediaToolbarAnnouncements'
 import { useNewStepOpening } from '../../hooks/create/useNewStepOpening'
 import { useIsKeyboardVisible } from '../../hooks/useIsKeyboardVisible'
-import { CreateStepHeader } from './CreateStepHeader'
 import { MediaToolbar } from './MediaToolbar'
 import { getMediaToolbarPlace } from './mediaToolbarPlace'
 import { NewStepFields } from './NewStepFields'
+import { NewStepHeader } from './NewStepHeader'
 import { NewStepModalFrame } from './NewStepModalFrame'
 import { NewStepOverlays } from './NewStepOverlays'
-import { STEP_CONTENT_MAX_LENGTH, type NewStepPicker } from './newStepTypes'
+import type { NewStepPicker } from './newStepTypes'
 
 interface NewStepOpeningProps {
   userId: string
@@ -33,7 +33,6 @@ export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
   useMediaToolbarAnnouncements({
     photoNotice: newStep.photos.notice,
     usedCharacters: newStep.values.content.length,
-    maxCharacters: STEP_CONTENT_MAX_LENGTH,
   })
 
   const showPicker = (picker: NewStepPicker) => {
@@ -58,7 +57,6 @@ export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
       onAddLink={() => showPicker('link')}
       isDisabled={newStep.isDisabled}
       usedCharacters={newStep.values.content.length}
-      maxCharacters={STEP_CONTENT_MAX_LENGTH}
     />
   )
 
@@ -68,7 +66,7 @@ export const NewStepOpening: React.FC<NewStepOpeningProps> = ({ userId }) => {
       isVisible={newStep.isOnScreen}
       onRequestClose={handleRequestClose}
       header={
-        <CreateStepHeader
+        <NewStepHeader
           shareTexts={shareTexts}
           onClose={handleRequestClose}
           onShare={handleShare}

@@ -16,9 +16,7 @@ export const create = {
     saveSucceeded: 'Your step is saved',
     saveFailed: 'Couldn’t save your step. Your words are still here.',
   },
-  /** Still asked on Home */
   tryAgain: 'Try Again',
-  loadFailedMessage: 'Check your connection and try again.',
   content: {
     label: 'Your step',
     placeholder: 'What step would you add?',

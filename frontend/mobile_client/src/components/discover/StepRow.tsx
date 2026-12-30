@@ -8,11 +8,12 @@ import { CardPressable } from '../cards/CardPressable'
 import { getCategoryAndTime } from '../cards/getCategoryAndTime'
 import { ShortenedText } from '../common/ShortenedText'
 import { AvatarWithName } from '../people/AvatarWithName'
+import { createStepRowStyle } from './discoverRowStyles'
 
 interface StepRowProps {
   step: StepDetails
   onPress: () => void
-  testID?: string
+  testID: string
 }
 
 /** A step in short: who shared it, when, and the start of its text. */
@@ -47,10 +48,7 @@ export const StepRow: React.FC<StepRowProps> = ({ step, onPress, testID }) => {
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    row: {
-      gap: theme.spacing.md,
-      padding: theme.spacing.lg,
-    },
+    row: createStepRowStyle(theme),
     author: {
       flexDirection: 'row',
       alignItems: 'center',

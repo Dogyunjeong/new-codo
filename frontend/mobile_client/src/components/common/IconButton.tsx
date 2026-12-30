@@ -3,7 +3,7 @@ import React from 'react'
 import { Pressable, StyleProp, StyleSheet, ViewStyle } from 'react-native'
 import { useTheme } from '../../hooks/useTheme'
 
-export interface IconButtonProps {
+interface IconButtonProps {
   /** A FontAwesome6 icon name */
   iconName: string
   /** Read aloud by screen readers, because the button has no text */

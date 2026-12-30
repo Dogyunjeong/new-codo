@@ -3,8 +3,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { MAX_TEXT_GROWTH_IN_BARS } from '../../constants/textGrowth'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { TabRowProps } from './tabBarTypes'
+import { TabRowProps } from './tabRowTypes'
 
+/** Splits a screen into equally wide tabs. */
 export const UnderlineTabRow = <TabId extends string>({
   tabs,
   activeTab,

@@ -4,7 +4,7 @@ import type { ProfileTabId } from '../../../hooks/profile/profileData'
  * - `timeline`: a step of the person whose profile this is, named by what kind of step it is.
  * - `card`: a step of someone else, which has to say who wrote it.
  */
-export type StepRowLayout = 'timeline' | 'card'
+type StepRowLayout = 'timeline' | 'card'
 
 /** Only Saved can hold steps of other people. */
 export const getStepRowLayout = (tabId: ProfileTabId, isOwnStep: boolean): StepRowLayout => {

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { Button } from '../../common'
+import { Button } from '../../common/Button'
 import { profileViewTestIds } from './profileViewTestIds'
 
 interface AddBioButtonProps {

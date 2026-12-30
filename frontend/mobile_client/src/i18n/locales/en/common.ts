@@ -19,7 +19,6 @@ export const common = {
   },
   loading: 'Loading…',
   error: {
-    title: 'Something went wrong',
     message: 'Check your connection and try again.',
   },
   notFound: {
@@ -43,6 +42,10 @@ export const common = {
     minutesAgo: '{{count}}m ago',
     hoursAgo: '{{count}}h ago',
     daysAgo: '{{count}}d ago',
+  },
+  shortCount: {
+    thousands: '{{amount}}K',
+    millions: '{{amount}}M',
   },
   stepsCount_one: '{{count}} step',
   stepsCount_other: '{{count}} steps',
@@ -80,22 +83,20 @@ export const common = {
     openJourneyHint: 'Opens the journey',
     openAuthorHint: 'Opens their profile',
   },
-  /** The parts of a step on the open line, shared by Home, Next Step, Journey, Step and My Journeys */
-  stepLine: {
+  /** What the app says about one step, shared by every screen that shows steps */
+  step: {
     you: 'You',
     photoStep: 'Shared a photo',
     linkStep: 'Shared a link',
-    meta: {
+    marks: {
       upMoment: 'Up Moment',
       downMoment: 'Down Moment',
       milestone: 'Milestone',
     },
     withYou: {
       button: 'I’m With You',
-      onYourStep: {
-        withoutNames_one: '{{count}} person is with you',
-        withoutNames_other: '{{count}} people are with you',
-      },
+      onYourStep_one: '{{count}} person is with you',
+      onYourStep_other: '{{count}} people are with you',
     },
     relatedListHint: 'Shows their steps',
     related: {

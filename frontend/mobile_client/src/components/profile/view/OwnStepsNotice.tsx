@@ -1,14 +1,13 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
+import { useAddStepModal } from '../../../contexts/AddStepModalContext'
 import { ProfileTabId } from '../../../hooks/profile/profileData'
-import { EmptyState } from '../../common'
+import { useProfileNavigation } from '../../../hooks/profile/useProfileNavigation'
+import { EmptyState } from '../../common/EmptyState'
 import { profileViewTestIds } from './profileViewTestIds'
 
 interface OwnStepsNoticeProps {
   tabId: ProfileTabId
-  onAddStepPress: () => void
-  onFindStepsPress: () => void
-  onGoHomePress: () => void
 }
 
 const NOTICES = {
@@ -18,18 +17,15 @@ const NOTICES = {
 } as const
 
 /** What an empty tab of your own profile says, and the way to fill it. */
-export const OwnStepsNotice: React.FC<OwnStepsNoticeProps> = ({
-  tabId,
-  onAddStepPress,
-  onFindStepsPress,
-  onGoHomePress,
-}) => {
+export const OwnStepsNotice: React.FC<OwnStepsNoticeProps> = ({ tabId }) => {
   const { t } = useTranslation()
+  const { showModal: openAddStep } = useAddStepModal()
+  const { openDiscoverTab, openHomeTab } = useProfileNavigation()
   const { textKey, iconName } = NOTICES[tabId]
   const actions: Record<ProfileTabId, () => void> = {
-    mySteps: onAddStepPress,
-    saved: onFindStepsPress,
-    related: onGoHomePress,
+    mySteps: () => openAddStep(),
+    saved: openDiscoverTab,
+    related: openHomeTab,
   }
 
   return (

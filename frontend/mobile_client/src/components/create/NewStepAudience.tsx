@@ -2,7 +2,8 @@ import React from 'react'
 import { StyleSheet, Text } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { PrivateStepMark, StepAudienceButton } from '../step-visibility'
+import { PrivateStepMark } from '../step-visibility/PrivateStepMark'
+import { StepAudienceButton } from '../step-visibility/StepAudienceButton'
 import type { Theme } from '../../constants/theme'
 
 interface NewStepAudienceProps {
@@ -34,7 +35,7 @@ export const NewStepAudience: React.FC<NewStepAudienceProps> = ({
     )
   }
 
-  return <StepAudienceButton isPrivate={isPrivate} isJourneyPrivate={false} onPress={onPress} />
+  return <StepAudienceButton isPrivate={isPrivate} onPress={onPress} />
 }
 
 const createStyles = (theme: Theme) =>
