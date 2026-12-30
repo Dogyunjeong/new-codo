@@ -1,4 +1,4 @@
-import type { JourneyLineStep } from '@base/shared-types'
+import type { StepWithOutcome } from '@base/shared-types'
 import type { StepChange } from '../../feed/stepChanges'
 import type { JourneyDetail } from './loadJourneyDetail'
 
@@ -11,7 +11,7 @@ export const applyLikeChange = (detail: JourneyDetail, change: StepChange): Jour
     return detail
   }
 
-  const showLike = (step: JourneyLineStep): JourneyLineStep => {
+  const showLike = (step: StepWithOutcome): StepWithOutcome => {
     if (step.id !== change.stepId) {
       return step
     }

@@ -1,7 +1,8 @@
 import type { CommentDetails } from '@base/shared-types'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../../components/common/Toast'
+import { useDialogConfirmation } from '../useDialogConfirmation'
 
 interface CommentDeletionOptions {
   deleteComment: (commentId: string) => Promise<void>
@@ -12,39 +13,39 @@ interface CommentDeletionOptions {
 export const useCommentDeletion = ({ deleteComment, onDeleted }: CommentDeletionOptions) => {
   const { t } = useTranslation()
   const { showToast } = useToast()
-  const isDeletingRef = useRef(false)
   const [commentToDelete, setCommentToDelete] = useState<CommentDetails | null>(null)
-  const [isDeleting, setIsDeleting] = useState(false)
+  const isDialogVisible = commentToDelete !== null
 
   const cancelDeletion = () => setCommentToDelete(null)
 
-  const confirmDeletion = async () => {
-    // A second press before the button is disabled would lower the count twice.
-    if (!commentToDelete || isDeletingRef.current) {
-      return
+  const deleteChosenComment = async (): Promise<boolean> => {
+    if (!commentToDelete) {
+      return false
     }
-
-    isDeletingRef.current = true
-    setIsDeleting(true)
 
     try {
       await deleteComment(commentToDelete.id)
-      onDeleted()
+      return true
     } catch {
       showToast({ message: t('feed.toasts.deleteCommentFailed'), variant: 'error' })
-    } finally {
-      isDeletingRef.current = false
-      setIsDeleting(false)
-      // Also after a failure: the toast that explains it would be behind the dialog.
-      setCommentToDelete(null)
+      return false
     }
   }
 
+  const { isConfirming, confirm } = useDialogConfirmation({
+    isDialogVisible,
+    runConfirmedAction: deleteChosenComment,
+    closeDialog: cancelDeletion,
+    onSucceeded: onDeleted,
+  })
+
   return {
-    isDialogVisible: commentToDelete !== null,
-    isDeleting,
+    isDialogVisible,
+    isDeleting: isConfirming,
     askToDelete: setCommentToDelete,
     cancelDeletion,
-    confirmDeletion,
+    confirmDeletion: confirm,
   }
 }
+
+export type CommentDeletion = ReturnType<typeof useCommentDeletion>

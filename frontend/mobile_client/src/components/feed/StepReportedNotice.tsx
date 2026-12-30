@@ -5,8 +5,8 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
+import { getFirstName, getPersonName } from '../people/personNames'
 import { feedTestIds } from './feedTestIds'
-import { getFirstName, getPersonName } from './personNames'
 
 interface StepReportedNoticeProps {
   author: AuthorDetails

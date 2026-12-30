@@ -1,6 +1,7 @@
 import type { StepDetails } from '@base/shared-types'
 import { PostService } from '../../services/PostService'
-import { saveStepPrivate, waitUntilStepPrivacySettles } from '../journey/detail/saveStepPrivate'
+import { saveStepPrivate } from '../journey/step-privacy/saveStepPrivate'
+import { waitUntilStepPrivacySettles } from '../journey/step-privacy/stepPrivacyQueue'
 import { publishStepChange } from './stepChanges'
 import { withoutQuote, withPrivacy } from './stepValues'
 

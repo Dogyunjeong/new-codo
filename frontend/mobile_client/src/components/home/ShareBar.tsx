@@ -36,7 +36,7 @@ export const ShareBar: React.FC<ShareBarProps> = ({
         onPress={() => onAvatarPress()}
         hitSlop={ROUND_BUTTON_TOUCH_AREA}
         accessibilityRole="button"
-        accessibilityLabel={t('feed.shareBar.openOwnProfile')}
+        accessibilityLabel={t('home.shareBar.openOwnProfile')}
         style={({ pressed }) => pressed && styles.pressed}
       >
         <Avatar size="large" src={avatarUrl} name={userName} />
@@ -45,11 +45,11 @@ export const ShareBar: React.FC<ShareBarProps> = ({
       <Pressable
         onPress={() => onAddStepPress()}
         accessibilityRole="button"
-        accessibilityLabel={t('feed.shareBar.placeholder')}
+        accessibilityLabel={t('home.shareBar.placeholder')}
         style={({ pressed }) => [styles.field, pressed && styles.pressed]}
       >
         <Text style={styles.placeholder} numberOfLines={1}>
-          {t('feed.shareBar.placeholder')}
+          {t('home.shareBar.placeholder')}
         </Text>
       </Pressable>
 
@@ -58,7 +58,7 @@ export const ShareBar: React.FC<ShareBarProps> = ({
         onPress={() => onAddStepPress()}
         hitSlop={ROUND_BUTTON_TOUCH_AREA}
         accessibilityRole="button"
-        accessibilityLabel={t('feed.shareBar.addStep')}
+        accessibilityLabel={t('home.shareBar.addStep')}
         style={({ pressed }) => [styles.addButton, pressed && styles.pressed]}
       >
         <FontAwesome6 name="plus" size={16} color={theme.colors.onPrimary} solid />

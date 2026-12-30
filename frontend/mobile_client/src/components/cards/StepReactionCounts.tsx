@@ -7,8 +7,8 @@ import { Theme } from '../../constants/theme'
 import { useAuth } from '../../contexts/AuthContext'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { getFirstName } from '../feed/personNames'
-import { formatCount } from '../profile/view/formatCount'
+import { formatCount } from '../common/formatCount'
+import { getFirstName } from '../people/personNames'
 import { CardPressable } from './CardPressable'
 
 interface StepReactionCountsProps {
@@ -36,7 +36,7 @@ export const StepReactionCounts: React.FC<StepReactionCountsProps> = ({
   const name = getFirstName(step.author)
   const isOwnStep = step.author.userId === user?.userId
   const likesCount = isOwnStep
-    ? t('common.stepLine.withYou.onYourStep.withoutNames', { count: step.likesCount })
+    ? t('common.step.withYou.onYourStep', { count: step.likesCount })
     : t('common.cards.likesCount', { count: step.likesCount, name })
   const likeLabelParts = [t('common.cards.like', { name }), step.likesCount > 0 && likesCount]
   const commentsCount = t('common.cards.commentsCount', { count: step.commentsCount })
@@ -52,7 +52,7 @@ export const StepReactionCounts: React.FC<StepReactionCountsProps> = ({
       >
         <FontAwesome6 name="heart" size={16} color={theme.colors.primaryText} solid={step.isLikedByMe} />
         {isWithYouTextShown && (
-          <Text style={styles.countText}>{t('common.stepLine.withYou.button')}</Text>
+          <Text style={styles.countText}>{t('common.step.withYou.button')}</Text>
         )}
         <Text style={styles.countText}>{formatCount(step.likesCount, t, i18n.language)}</Text>
       </CardPressable>

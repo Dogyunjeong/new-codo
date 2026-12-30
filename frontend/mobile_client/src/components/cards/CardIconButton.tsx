@@ -5,7 +5,7 @@ import { useTheme } from '../../hooks/useTheme'
 import { CardPressable } from './CardPressable'
 
 interface CardIconButtonProps {
-  iconName: 'ellipsis-vertical' | 'bookmark' | 'share-nodes' | 'comment'
+  iconName: 'ellipsis-vertical' | 'bookmark' | 'share-nodes'
   isIconFilled?: boolean
   onPress: () => void
   accessibilityLabel: string

@@ -1,22 +1,13 @@
-import { createInstance } from 'i18next'
 import { describe, expect, it } from 'vitest'
-import { englishTranslations } from '../../i18n/locales/en'
+import { englishI18n } from '../../../test_support/englishI18n'
 import { getNeighbourStepsText } from './getNeighbourStepsText'
-
-const i18n = createInstance({
-  lng: 'en',
-  initAsync: false,
-  resources: { en: { translation: englishTranslations } },
-  interpolation: { escapeValue: false },
-})
-i18n.init()
 
 const now = new Date(2025, 5, 6, 9, 41)
 const june1 = new Date(2025, 5, 1, 12)
 const june4 = new Date(2025, 5, 4, 12)
 
 const getText = (steps: { earlierStepDate?: Date; laterStepDate?: Date }) =>
-  getNeighbourStepsText(steps, now, i18n.t, 'en')
+  getNeighbourStepsText(steps, now, englishI18n.t, 'en')
 
 describe('getNeighbourStepsText', () => {
   it('names the steps on both sides', () => {

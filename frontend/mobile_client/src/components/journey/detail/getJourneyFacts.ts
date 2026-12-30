@@ -4,9 +4,9 @@ import {
   type StepDetails,
 } from '@base/shared-types'
 import type { TFunction } from 'i18next'
-import { getJourneySince } from '../../../hooks/journey/detail/getJourneySince'
 import { formatLongDate } from '../../cards/cardDates'
 import { isSameCalendarDay, toCalendarDay } from '../../step-date/calendarDay'
+import { getJourneySince } from './getJourneySince'
 
 interface JourneyFactsOptions {
   journey: Pick<JourneySummary, 'category' | 'createdAt'>

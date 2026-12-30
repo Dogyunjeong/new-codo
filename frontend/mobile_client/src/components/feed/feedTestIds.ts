@@ -31,11 +31,18 @@ export const feedTestIds = {
   stepDetail: {
     /** Prefix of the header's `-back-button` */
     header: 'step-detail-header',
+    card: 'step-detail-card',
     moreButton: 'step-detail-more-button',
     content: 'step-detail-content',
     likeButton: 'step-detail-like-button',
     commentButton: 'step-detail-comment-button',
     saveButton: 'step-detail-save-button',
+    relateButton: 'step-detail-relate-button',
+    relatedPeople: 'step-detail-related-people',
+    previousStep: 'step-detail-previous-step',
+    nextStep: 'step-detail-next-step',
+    nextStepPrompt: 'step-detail-next-step-prompt',
+    whereAuthorIsNow: 'step-detail-where-author-is-now',
     loading: 'step-detail-loading',
     error: 'step-detail-error',
     notFound: 'step-detail-not-found',

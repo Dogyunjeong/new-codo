@@ -1,9 +1,9 @@
 import type { StepDetails } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { useScreenReaderAnnouncement } from '../../hooks/feed/step-detail/useScreenReaderAnnouncement'
+import { useScreenReaderAnnouncement } from '../../hooks/feed/useScreenReaderAnnouncement'
 import { ReportReasonsForm } from './ReportReasonsForm'
-import { ScreenReaderAnnouncement } from './step-detail/ScreenReaderAnnouncement'
+import { ScreenReaderAnnouncement } from './ScreenReaderAnnouncement'
 import { StepReportedNotice } from './StepReportedNotice'
 
 interface ReportStepContentProps {

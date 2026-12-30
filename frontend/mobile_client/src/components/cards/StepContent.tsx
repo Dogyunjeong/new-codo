@@ -5,20 +5,12 @@ import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { CardPressable } from './CardPressable'
 
-type StepTextSize = 'medium' | 'large'
-
 interface StepContentProps {
   content: string
   onPress?: () => void
-  /** `large` for a step among others on the open line */
-  textSize?: StepTextSize
 }
 
-export const StepContent: React.FC<StepContentProps> = ({
-  content,
-  onPress,
-  textSize = 'medium',
-}) => {
+export const StepContent: React.FC<StepContentProps> = ({ content, onPress }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
 
@@ -33,7 +25,7 @@ export const StepContent: React.FC<StepContentProps> = ({
       accessibilityLabel={content}
       accessibilityHint={t('common.cards.openStepHint')}
     >
-      <Text style={[styles.content, styles[textSize]]}>{content}</Text>
+      <Text style={styles.content}>{content}</Text>
     </CardPressable>
   )
 }
@@ -48,10 +40,5 @@ const createStyles = (theme: Theme) =>
     content: {
       ...theme.typography.body,
       color: theme.colors.primaryText,
-    },
-    medium: {},
-    large: {
-      fontSize: 16,
-      lineHeight: 24,
     },
   })

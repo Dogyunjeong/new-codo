@@ -2,7 +2,7 @@ import React from 'react'
 import { StyleSheet } from 'react-native'
 import { Theme } from '../../../constants/theme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { Button } from '../../common'
+import { Button } from '../../common/Button'
 import { journeyTestIds } from '../journeyTestIds'
 
 interface JourneySubmitButtonProps {

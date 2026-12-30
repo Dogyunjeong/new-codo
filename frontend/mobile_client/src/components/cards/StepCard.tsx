@@ -1,20 +1,14 @@
 import type { StepDetails, StepExcerpt } from '@base/shared-types'
 import React from 'react'
-import { useTranslation } from 'react-i18next'
-import { StyleSheet, View } from 'react-native'
 import { testIds } from '../../constants/testIds'
-import { CardIconButton } from './CardIconButton'
 import type { StepTimeShown } from './getCategoryAndTime'
 import { JourneyStepTiles } from './JourneyStepTiles'
 import { PostCard } from './PostCard'
+import { StepBody } from './StepBody'
+import { StepCardActions } from './StepCardActions'
 import { StepCardHeader } from './StepCardHeader'
-import { StepContent } from './StepContent'
 import { StepInspiredBy } from './StepInspiredBy'
 import { StepJourneyLine } from './StepJourneyLine'
-import { StepLink } from './StepLink'
-import { StepPhotos } from './StepPhotos'
-import { StepReactionCounts } from './StepReactionCounts'
-import { StepRelateButton } from './StepRelateButton'
 import { StepTags } from './StepTags'
 
 interface StepCardTestIDs {
@@ -40,13 +34,12 @@ interface StepCardProps {
   footer?: React.ReactNode
   /** For a screen that can be open together with another card of the same step */
   testIDs?: Partial<StepCardTestIDs>
-  /** Opens the step, from its text */
+  /** Opens the step, from its text or a photo */
   onPress?: (step: StepDetails) => void
   onAuthorPress?: (step: StepDetails) => void
   onJourneyPress?: (step: StepDetails) => void
-  onJourneyStepPress?: (step: StepDetails, journeyStepId: string) => void
-  onHashtagPress?: (step: StepDetails, hashtag: string) => void
-  onPhotoPress?: (step: StepDetails, photoIndex: number) => void
+  onJourneyStepPress?: (journeyStepId: string) => void
+  onHashtagPress?: (step: StepDetails) => void
   onLinkPress?: (step: StepDetails) => void
   onLikePress?: (step: StepDetails) => void
   onCommentPress?: (step: StepDetails) => void
@@ -82,7 +75,6 @@ export const StepCard: React.FC<StepCardProps> = ({
   onJourneyPress,
   onJourneyStepPress,
   onHashtagPress,
-  onPhotoPress,
   onLinkPress,
   onLikePress,
   onCommentPress,
@@ -91,37 +83,8 @@ export const StepCard: React.FC<StepCardProps> = ({
   onInspiredByPress,
   onMorePress,
 }) => {
-  const { t } = useTranslation()
-  const { author, journey, content, photoUrls, linkUrl, inspiredBy } = step
+  const { author, journey, photoUrls, inspiredBy } = step
   const testIDs = { ...getFeedTestIDs(step.id), ...ownTestIDs }
-
-  const actions = (
-    <>
-      <StepReactionCounts
-        step={step}
-        onLikePress={onLikePress}
-        onCommentPress={onCommentPress}
-        likeButtonTestID={testIDs.likeButton}
-        commentButtonTestID={testIDs.commentButton}
-        isWithYouTextShown={isWithYouTextShown}
-      />
-      <View style={styles.saveAndRelate}>
-        {onSavePress && (
-          <CardIconButton
-            iconName="bookmark"
-            isIconFilled={step.isSavedByMe}
-            onPress={() => onSavePress(step)}
-            accessibilityLabel={t('common.cards.save')}
-            isSelected={step.isSavedByMe}
-            testID={testIDs.saveButton}
-          />
-        )}
-        {onRelatePress && (
-          <StepRelateButton onPress={() => onRelatePress(step)} testID={testIDs.relateButton} />
-        )}
-      </View>
-    </>
-  )
 
   const quotes = (inspiredBy || footer) && (
     <>
@@ -148,24 +111,27 @@ export const StepCard: React.FC<StepCardProps> = ({
           moreButtonTestID={testIDs.moreButton}
         />
       }
-      actions={actions}
+      actions={
+        <StepCardActions
+          step={step}
+          isWithYouTextShown={isWithYouTextShown}
+          onLikePress={onLikePress}
+          onCommentPress={onCommentPress}
+          onSavePress={onSavePress}
+          onRelatePress={onRelatePress}
+          testIDs={testIDs}
+        />
+      }
       quotes={quotes}
     >
-      <StepContent content={content} onPress={onPress && (() => onPress(step))} />
-      <StepPhotos
-        photoUrls={photoUrls}
-        onPhotoPress={onPhotoPress && ((photoIndex) => onPhotoPress(step, photoIndex))}
-      />
-      {!!linkUrl && <StepLink linkUrl={linkUrl} onPress={onLinkPress && (() => onLinkPress(step))} />}
-      <StepTags
+      <StepBody
         step={step}
-        onHashtagPress={onHashtagPress && ((hashtag) => onHashtagPress(step, hashtag))}
+        onPress={onPress && (() => onPress(step))}
+        onLinkPress={onLinkPress && (() => onLinkPress(step))}
       />
+      <StepTags step={step} onHashtagPress={onHashtagPress && (() => onHashtagPress(step))} />
       {photoUrls.length === 0 && (
-        <JourneyStepTiles
-          journeySteps={journeySteps}
-          onStepPress={onJourneyStepPress && ((stepId) => onJourneyStepPress(step, stepId))}
-        />
+        <JourneyStepTiles journeySteps={journeySteps} onStepPress={onJourneyStepPress} />
       )}
       {journey && isJourneyLineShown && (
         <StepJourneyLine journey={journey} onPress={onJourneyPress && (() => onJourneyPress(step))} />
@@ -173,12 +139,3 @@ export const StepCard: React.FC<StepCardProps> = ({
     </PostCard>
   )
 }
-
-const styles = StyleSheet.create({
-  saveAndRelate: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    // At the end of the row, also when it wraps
-    marginLeft: 'auto',
-  },
-})

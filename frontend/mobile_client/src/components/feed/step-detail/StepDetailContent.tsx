@@ -1,4 +1,4 @@
-import type { StepOnLine } from '@base/shared-types'
+import type { StepWithNeighbors } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
@@ -8,27 +8,28 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useCommentComposer } from '../../../hooks/feed/step-detail/useCommentComposer'
 import { useCommentDeletion } from '../../../hooks/feed/step-detail/useCommentDeletion'
 import { type ModalTurn, useHoldModalTurn } from '../../../hooks/feed/step-detail/useModalTurn'
-import { useScreenReaderAnnouncement } from '../../../hooks/feed/step-detail/useScreenReaderAnnouncement'
 import { useShownCommentThreads } from '../../../hooks/feed/step-detail/useShownCommentThreads'
 import type { StepDetailData } from '../../../hooks/feed/step-detail/useStepDetail'
 import { useStepDetailScroll } from '../../../hooks/feed/step-detail/useStepDetailScroll'
-import { useRelatedSteps } from '../../../hooks/feed/useRelatedSteps'
+import { useRelatedStepsSheet } from '../../../hooks/feed/useRelatedStepsSheet'
+import { useScreenReaderAnnouncement } from '../../../hooks/feed/useScreenReaderAnnouncement'
 import { useStepActions } from '../../../hooks/feed/useStepActions'
 import { useTheme } from '../../../hooks/useTheme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { getCardListBackgroundColor } from '../../cards/cardColors'
-import { ConfirmDialog } from '../../common/ConfirmDialog'
-import { RelatedStepsSheet } from '../../related-steps'
+import { getRelatedStepListItem } from '../../related-steps/getRelatedStepListItem'
+import { RelatedStepsSheet } from '../../related-steps/RelatedStepsSheet'
 import { feedTestIds } from '../feedTestIds'
+import { ScreenReaderAnnouncement } from '../ScreenReaderAnnouncement'
 import { CommentComposer } from './CommentComposer'
 import { CommentsSection } from './CommentsSection'
-import { getRelatedStepListItem } from './relatedStepListItems'
-import { ScreenReaderAnnouncement } from './ScreenReaderAnnouncement'
+import { DeleteCommentDialog } from './DeleteCommentDialog'
+import { getTextOnOneLine } from './getTextOnOneLine'
 import { StepDetailCard } from './StepDetailCard'
 import { StepsAroundCard } from './StepsAroundCard'
 
 interface StepDetailContentProps {
-  step: StepOnLine
+  step: StepWithNeighbors
   stepDetail: StepDetailData
   modalTurn: ModalTurn
 }
@@ -46,7 +47,7 @@ export const StepDetailContent: React.FC<StepDetailContentProps> = ({
   const isOwnStep = step.author.userId === user?.userId
   const { openAuthor, openStep, relateToStep } = useStepActions()
   const { showModal } = useAddStepModal()
-  const relatedStepsSheet = useRelatedSteps()
+  const relatedStepsSheet = useRelatedStepsSheet()
   const { commentsState, isRefreshing, refresh, retry } = stepDetail
   const { announcement, announce } = useScreenReaderAnnouncement()
   const { shownThreads, hasMoreThreads, showMoreThreads, showAllThreads } =
@@ -129,25 +130,16 @@ export const StepDetailContent: React.FC<StepDetailContentProps> = ({
       <ScreenReaderAnnouncement announcement={announcement} />
       <RelatedStepsSheet
         isVisible={relatedStepsSheet.isOpen}
-        relatedSteps={relatedStepsSheet.relatedSteps.map(getRelatedStepListItem)}
+        relatedSteps={relatedStepsSheet.relatedSteps.map((relatedStep) =>
+          getRelatedStepListItem(relatedStep, getTextOnOneLine(relatedStep.content)),
+        )}
         isLoading={relatedStepsSheet.isLoading}
         hasFailed={relatedStepsSheet.hasFailed}
         onRetry={relatedStepsSheet.reloadRelatedSteps}
         onStepPress={openStep}
         onClose={relatedStepsSheet.closeRelatedSteps}
       />
-
-      <ConfirmDialog
-        isVisible={deletion.isDialogVisible}
-        title={t('feed.comments.deleteDialog.title')}
-        message={t('feed.comments.deleteDialog.message')}
-        confirmLabel={t('feed.comments.deleteDialog.confirm')}
-        isDestructive
-        isConfirming={deletion.isDeleting}
-        onConfirm={deletion.confirmDeletion}
-        onCancel={deletion.cancelDeletion}
-        testID={feedTestIds.comments.deleteDialog}
-      />
+      <DeleteCommentDialog deletion={deletion} />
     </>
   )
 }

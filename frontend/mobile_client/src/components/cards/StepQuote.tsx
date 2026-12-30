@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { ShortenedText } from '../common/ShortenedText'
-import { StackedAvatars, StackedPerson } from '../step-line/StackedAvatars'
+import { StackedAvatars, StackedPerson } from '../people/StackedAvatars'
 import { getCardColors } from './cardColors'
 import { CardPressable } from './CardPressable'
 
@@ -19,7 +19,7 @@ interface StepQuoteProps {
   /** Empty for a step with only photos, or for several steps */
   excerpt?: string
   onPress?: () => void
-  accessibilityHint?: string
+  accessibilityHint: string
   testID?: string
 }
 
@@ -44,7 +44,7 @@ export const StepQuote: React.FC<StepQuoteProps> = ({
       testID={testID}
     >
       <View style={styles.people}>
-        <StackedAvatars people={people} isOnInset />
+        <StackedAvatars people={people} />
         <Text style={styles.text}>{text}</Text>
       </View>
 

@@ -1,8 +1,6 @@
 import type { StepDetails } from '@base/shared-types'
 
-export type StepKind = 'breakthrough' | 'victory' | 'challenge' | 'step'
-
-type StepFeeling = Pick<StepDetails, 'isMilestone' | 'moment'>
+type StepKind = 'breakthrough' | 'victory' | 'challenge' | 'step'
 
 const STEP_KIND_ICONS = {
   breakthrough: 'trophy',
@@ -22,27 +20,21 @@ export const getStepKindIcon = (stepKind: StepKind) => STEP_KIND_ICONS[stepKind]
 
 export const getStepKindLabelKey = (stepKind: StepKind) => STEP_KIND_LABEL_KEYS[stepKind]
 
-const getMomentKinds = (moment: StepDetails['moment']): StepKind[] => {
+/** The one kind that names a step in a timeline. A milestone outranks its moment. */
+export const getMainStepKind = ({
+  isMilestone,
+  moment,
+}: Pick<StepDetails, 'isMilestone' | 'moment'>): StepKind => {
+  if (isMilestone) {
+    return 'breakthrough'
+  }
+
   switch (moment) {
     case 'up':
-      return ['victory']
+      return 'victory'
     case 'down':
-      return ['challenge']
+      return 'challenge'
     default:
-      return []
+      return 'step'
   }
 }
-
-/** Everything the author marked on the step: a milestone, a moment, both, or nothing. */
-const getMarkedStepKinds = ({ isMilestone, moment }: StepFeeling): StepKind[] => {
-  const momentKinds = getMomentKinds(moment)
-
-  if (isMilestone) {
-    return ['breakthrough', ...momentKinds]
-  }
-
-  return momentKinds
-}
-
-/** The one kind that names a step in a timeline. A milestone outranks its moment. */
-export const getMainStepKind = (step: StepFeeling): StepKind => getMarkedStepKinds(step)[0] ?? 'step'

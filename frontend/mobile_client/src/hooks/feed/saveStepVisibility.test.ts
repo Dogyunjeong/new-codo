@@ -9,7 +9,8 @@ const { postService, stepPrivacy } = vi.hoisted(() => ({
 }))
 
 vi.mock('../../services/PostService', () => ({ PostService: { getInstance: () => postService } }))
-vi.mock('../journey/detail/saveStepPrivate', () => stepPrivacy)
+vi.mock('../journey/step-privacy/saveStepPrivate', () => stepPrivacy)
+vi.mock('../journey/step-privacy/stepPrivacyQueue', () => stepPrivacy)
 
 const quote = { stepId: 'step-0', authorUsername: 'mina' } as StepInspiration
 

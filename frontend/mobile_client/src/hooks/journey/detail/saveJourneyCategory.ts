@@ -1,7 +1,7 @@
 import type { JourneyCategory } from '@base/shared-types'
 import { ProfileService } from '../../../services/ProfileService'
-import { failWhenTooSlow } from '../failWhenTooSlow'
-import { getWriteQueue } from '../writeQueue'
+import { failWhenTooSlow } from '../../saving/failWhenTooSlow'
+import { getWriteQueue } from '../../saving/writeQueue'
 
 const SAVE_TIMEOUT_MS = 15_000
 

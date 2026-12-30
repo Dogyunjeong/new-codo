@@ -1,5 +1,5 @@
-import { failWhenTooSlow } from '../failWhenTooSlow'
-import { getWriteQueue } from '../writeQueue'
+import { failWhenTooSlow } from '../../saving/failWhenTooSlow'
+import { getWriteQueue } from '../../saving/writeQueue'
 
 const SAVE_TIMEOUT_MS = 10_000
 

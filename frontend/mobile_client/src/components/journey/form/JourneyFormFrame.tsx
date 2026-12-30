@@ -1,5 +1,5 @@
 import React, { PropsWithChildren, ReactNode } from 'react'
-import { ScreenHeader } from '../../common'
+import { ScreenHeader } from '../../common/ScreenHeader'
 import { ScreenFrame } from '../../common/ScreenFrame'
 import { journeyTestIds } from '../journeyTestIds'
 

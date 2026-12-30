@@ -1,16 +1,19 @@
-import type { StepExcerpt, StepOnLine } from '@base/shared-types'
+import type { StepExcerpt, StepWithNeighbors } from '@base/shared-types'
 import { withoutDeletedRelatedStep, withoutRelatedPerson } from '../stepOutcomeChanges'
 
 export type StepState =
   | { status: 'loading' }
-  | { status: 'ready'; step: StepOnLine }
+  | { status: 'ready'; step: StepWithNeighbors }
   | { status: 'error' }
   | { status: 'notFound' }
 
-export type ApplyStepChange = (step: StepOnLine) => StepOnLine
+export type ApplyStepChange = (step: StepWithNeighbors) => StepWithNeighbors
 
 /** What is around the step, which only the server knows. The rest of the step can change on the screen. */
-const withSurroundingsOf = (shownStep: StepOnLine, loadedStep: StepOnLine): StepOnLine => ({
+const withSurroundingsOf = (
+  shownStep: StepWithNeighbors,
+  loadedStep: StepWithNeighbors,
+): StepWithNeighbors => ({
   ...shownStep,
   previousStep: loadedStep.previousStep,
   nextStep: loadedStep.nextStep,
@@ -58,7 +61,10 @@ export const withoutStepOf = (currentState: StepState, blockedUserId: string): S
 }
 
 /** Takes a blocked person out of who related to the step. */
-export const withoutPersonAroundStep = (step: StepOnLine, userId: string): StepOnLine => ({
+export const withoutPersonAroundStep = (
+  step: StepWithNeighbors,
+  userId: string,
+): StepWithNeighbors => ({
   ...step,
   outcome: withoutRelatedPerson(step.outcome, userId),
 })
@@ -68,10 +74,10 @@ export const withoutPersonAroundStep = (step: StepOnLine, userId: string): StepO
  * for `applyChange`, so the change is applied to a whole step with the excerpt's own values.
  */
 export const withChangedStepAround = (
-  step: StepOnLine,
+  step: StepWithNeighbors,
   changedStepId: string,
   applyChange: ApplyStepChange,
-): StepOnLine => {
+): StepWithNeighbors => {
   const changeExcerpt = (excerpt: StepExcerpt | null): StepExcerpt | null => {
     if (excerpt?.stepId !== changedStepId) {
       return excerpt
@@ -95,7 +101,10 @@ export const withChangedStepAround = (
 }
 
 /** Takes a deleted step out of everything shown around the step on the screen. */
-export const withoutDeletedStepAround = (step: StepOnLine, deletedStepId: string): StepOnLine => ({
+export const withoutDeletedStepAround = (
+  step: StepWithNeighbors,
+  deletedStepId: string,
+): StepWithNeighbors => ({
   ...step,
   inspiredBy: step.inspiredBy?.stepId === deletedStepId ? null : step.inspiredBy,
   previousStep: step.previousStep?.stepId === deletedStepId ? null : step.previousStep,

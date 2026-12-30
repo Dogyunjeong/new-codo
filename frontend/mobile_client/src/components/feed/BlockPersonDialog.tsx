@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useDialogConfirmation } from '../../hooks/feed/useDialogConfirmation'
 import { useSafetyActions } from '../../hooks/feed/useSafetyActions'
 import { ConfirmDialog } from '../common/ConfirmDialog'
+import { getFirstName, getPersonName } from '../people/personNames'
 import { feedTestIds } from './feedTestIds'
-import { getFirstName, getPersonName } from './personNames'
 
 interface BlockPersonDialogProps {
   person: AuthorDetails

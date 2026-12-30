@@ -1,8 +1,8 @@
-import type { JourneyLineStep } from '@base/shared-types'
+import type { StepWithOutcome } from '@base/shared-types'
 import { useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../../components/common/Toast'
-import { saveStepPrivate } from './saveStepPrivate'
+import { saveStepPrivate } from '../step-privacy/saveStepPrivate'
 import { useOptimisticFlags } from './useOptimisticFlags'
 
 /** Step privacy that shows at once and goes back with a toast when it can't be saved. */
@@ -17,7 +17,7 @@ export const useStepPrivacy = () => {
   const runningChangesRef = useRef(new Map<string, Promise<boolean>>())
 
   const applyPrivacy = useCallback(
-    (step: JourneyLineStep): JourneyLineStep => ({
+    (step: StepWithOutcome): StepWithOutcome => ({
       ...step,
       isPrivate: getPrivateFlag(step.id) ?? step.isPrivate,
     }),

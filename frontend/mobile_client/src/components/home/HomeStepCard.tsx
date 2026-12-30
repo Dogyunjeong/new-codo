@@ -26,12 +26,11 @@ export const HomeStepCard = memo<HomeStepCardProps>(function HomeStepCard({
       step={story}
       journeySteps={journeySteps}
       onPress={openThisStep}
-      onPhotoPress={openThisStep}
       onHashtagPress={openThisStep}
       onCommentPress={openThisStep}
       onAuthorPress={() => stepActions.openAuthor(author.userId)}
       onJourneyPress={journey ? () => stepActions.openJourney(journey.journeyId) : undefined}
-      onJourneyStepPress={(_, journeyStepId) => stepActions.openStep(journeyStepId)}
+      onJourneyStepPress={stepActions.openStep}
       onLinkPress={linkUrl ? () => stepActions.openLink(linkUrl) : undefined}
       onInspiredByPress={inspiredBy ? () => stepActions.openStep(inspiredBy.stepId) : undefined}
       onLikePress={isOwnStep ? undefined : () => stepActions.toggleStepLiked(story)}

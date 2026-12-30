@@ -1,4 +1,4 @@
-import type { StepOnLine } from '@base/shared-types'
+import type { StepWithNeighbors } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet, Text, View } from 'react-native'
@@ -6,14 +6,14 @@ import { Theme } from '../../../constants/theme'
 import { useStepActions } from '../../../hooks/feed/useStepActions'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { getCardColors, getCardFrame } from '../../cards/cardColors'
-import { getFirstName } from '../personNames'
+import { getFirstName } from '../../people/personNames'
+import { feedTestIds } from '../feedTestIds'
 import { AddNextStepRow } from './AddNextStepRow'
 import { getStepAfterThis } from './stepAfterThis'
 import { StepAroundRow } from './StepAroundRow'
-import { stepDetailTestIds } from './stepDetailTestIds'
 
 interface StepsAroundCardProps {
-  step: StepOnLine
+  step: StepWithNeighbors
   isOwnStep: boolean
   onAddNextStepPress: () => void
 }
@@ -42,7 +42,7 @@ export const StepsAroundCard: React.FC<StepsAroundCardProps> = ({
           stepAround={previousStep}
           journey={journey}
           onPress={() => openStep(previousStep.stepId)}
-          testID={stepDetailTestIds.previousStep}
+          testID={feedTestIds.stepDetail.previousStep}
         />
       )}
       {previousStep && stepAfterThis !== 'none' && <View style={styles.divider} />}
@@ -52,14 +52,14 @@ export const StepsAroundCard: React.FC<StepsAroundCardProps> = ({
           stepAround={nextStep}
           journey={journey}
           onPress={() => openStep(nextStep.stepId)}
-          testID={stepDetailTestIds.nextStep}
+          testID={feedTestIds.stepDetail.nextStep}
         />
       )}
       {stepAfterThis === 'whatHappenedNext' && (
         <AddNextStepRow lastStepDate={step.happenedAt} onPress={onAddNextStepPress} />
       )}
       {stepAfterThis === 'whereAuthorIsNow' && (
-        <Text style={styles.whereAuthorIsNow} testID={stepDetailTestIds.whereAuthorIsNow}>
+        <Text style={styles.whereAuthorIsNow} testID={feedTestIds.stepDetail.whereAuthorIsNow}>
           {t('step.whereAuthorIsNow', { name: getFirstName(step.author) })}
         </Text>
       )}

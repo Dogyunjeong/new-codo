@@ -5,30 +5,21 @@ import { Pressable, StyleSheet, Text, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { PrivateStepMark } from './PrivateStepMark'
 import { stepVisibilityTestIds } from './stepVisibilityTestIds'
 
 interface StepAudienceButtonProps {
   isPrivate: boolean
-  /** Nobody else sees any step of a private journey, so there is nothing to choose. */
-  isJourneyPrivate: boolean
   onPress: () => void
 }
 
-/** Says who can see the step and opens the choice. */
+/** Says who can see the step and opens the choice. Only for a step in a public journey. */
 export const StepAudienceButton: React.FC<StepAudienceButtonProps> = ({
   isPrivate,
-  isJourneyPrivate,
   onPress,
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
-
-  if (isJourneyPrivate) {
-    return <PrivateStepMark />
-  }
-
   const audience = t(`stepVisibility.audience.${isPrivate ? 'onlyYou' : 'everyone'}`)
 
   return (

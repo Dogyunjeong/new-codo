@@ -1,17 +1,17 @@
-import type { JourneyLineStep } from '@base/shared-types'
+import type { StepWithOutcome } from '@base/shared-types'
 import React from 'react'
 import type { StepActions } from '../../../../hooks/feed/useStepActions'
 import { StepCard } from '../../../cards/StepCard'
+import { RelatedPeopleQuote } from '../../../related-steps/RelatedPeopleQuote'
 import { journeyStepsTestIds } from './journeyStepsTestIds'
-import { RelatedPeopleQuote } from './RelatedPeopleQuote'
 
 interface JourneyStepCardProps {
-  step: JourneyLineStep
+  step: StepWithOutcome
   /** On an own step the count is only text, and there is no Relate. */
   isOwnStep: boolean
   viewerId?: string
   stepActions: StepActions
-  onMenuPress: (step: JourneyLineStep) => void
+  onMenuPress: (step: StepWithOutcome) => void
   onSeveralRelatedPeoplePress: (stepId: string) => void
 }
 
@@ -33,7 +33,6 @@ export const JourneyStepCard: React.FC<JourneyStepCardProps> = ({
       timeShown="happened"
       isJourneyLineShown={false}
       onPress={openThisStep}
-      onPhotoPress={openThisStep}
       onHashtagPress={openThisStep}
       onCommentPress={openThisStep}
       onAuthorPress={isOwnStep ? undefined : () => stepActions.openAuthor(author.userId)}
@@ -45,10 +44,11 @@ export const JourneyStepCard: React.FC<JourneyStepCardProps> = ({
       footer={
         outcome.peopleCount > 0 && (
           <RelatedPeopleQuote
-            step={step}
-            viewerId={viewerId}
+            outcome={outcome}
+            readerId={viewerId}
             onStepPress={stepActions.openStep}
-            onSeveralPeoplePress={onSeveralRelatedPeoplePress}
+            onSeveralPeoplePress={() => onSeveralRelatedPeoplePress(id)}
+            testID={journeyStepsTestIds.relatedPeople(id)}
           />
         )
       }

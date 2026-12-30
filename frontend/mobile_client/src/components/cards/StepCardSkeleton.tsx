@@ -2,9 +2,9 @@ import React from 'react'
 import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { getCardColors } from './cardColors'
 import { SkeletonAvatarWithLines } from '../common/SkeletonAvatarWithLines'
 import { SkeletonBlock } from '../common/SkeletonBlock'
+import { getCardColors, getCardFrame } from './cardColors'
 
 /** The shape of a StepCard with a photo. */
 export const StepCardSkeleton: React.FC = () => {
@@ -39,11 +39,7 @@ export const StepCardSkeleton: React.FC = () => {
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
-    card: {
-      ...theme.shadows.sm,
-      borderRadius: theme.borderRadius.lg,
-      backgroundColor: getCardColors(theme).card,
-    },
+    card: getCardFrame(theme),
     header: {
       minHeight: 61,
       paddingHorizontal: theme.spacing.md,

@@ -1,19 +1,4 @@
 export const feed = {
-  tabs: {
-    label: 'Feed',
-    forYou: 'For You',
-    following: 'Following',
-  },
-  shareBar: {
-    placeholder: 'Share your next step...',
-    openOwnProfile: 'Your profile',
-    addStep: 'Add a step',
-  },
-  error: {
-    title: 'Couldn’t load your feed',
-  },
-  loadMore: 'Load More',
-  loadMoreAgain: 'Try Again',
   stepMenu: {
     title: 'Step options',
     save: 'Save',
@@ -59,7 +44,6 @@ export const feed = {
   toasts: {
     likeFailed: 'Couldn’t update “I’m With You”',
     saveFailed: 'Couldn’t update your saved steps',
-    refreshFailed: 'Couldn’t refresh your feed',
     shareFailed: 'Couldn’t share this step',
     shareCopied: 'Copied to share',
     openLinkFailed: 'Couldn’t open this link',

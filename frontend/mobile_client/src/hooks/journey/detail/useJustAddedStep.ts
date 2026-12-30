@@ -1,4 +1,4 @@
-import type { JourneyLineStep } from '@base/shared-types'
+import type { StepWithOutcome } from '@base/shared-types'
 import { useFocusEffect } from 'expo-router'
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react'
 import { useAddStepModal } from '../../../contexts/AddStepModalContext'
@@ -7,7 +7,7 @@ import { getLastShownStepId, markStepShown, subscribeToShownStep } from './shown
 /** The step the reader just added to this journey, until they leave the page. */
 export const useJustAddedStep = (
   journeyId: string,
-  steps: JourneyLineStep[],
+  steps: StepWithOutcome[],
   reload: () => Promise<void>,
 ) => {
   const { lastCreatedStep } = useAddStepModal()

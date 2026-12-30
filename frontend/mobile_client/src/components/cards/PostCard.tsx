@@ -6,8 +6,7 @@ import { getCardColors, getCardFrame } from './cardColors'
 
 interface PostCardProps {
   header?: React.ReactNode
-  /** The body. Without it there is no space for one either. */
-  children?: React.ReactNode
+  children: React.ReactNode
   /** One row under a divider */
   actions?: React.ReactNode
   /** Other people's steps, as `StepQuote`s */
@@ -36,7 +35,7 @@ export const PostCard: React.FC<PostCardProps> = ({
       testID={testID}
     >
       {header}
-      {children && <View style={styles.body}>{children}</View>}
+      <View style={styles.body}>{children}</View>
       {actions && <View style={styles.actions}>{actions}</View>}
       {quotes && <View style={styles.quotes}>{quotes}</View>}
     </View>

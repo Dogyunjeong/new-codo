@@ -1,5 +1,5 @@
-import type { JourneyLineStep } from '@base/shared-types'
-import { foldJourneySteps } from '../../../../hooks/journey/detail/foldJourneySteps'
+import type { StepWithOutcome } from '@base/shared-types'
+import { foldJourneySteps } from './foldJourneySteps'
 import type { FoldRow, JourneyStepRow, StepRow } from './journeyStepRowTypes'
 
 interface JourneyStepRowsOptions {
@@ -7,7 +7,7 @@ interface JourneyStepRowsOptions {
   justAddedStepId: string | null
 }
 
-const buildStepRow = (step: JourneyLineStep): StepRow => ({
+const buildStepRow = (step: StepWithOutcome): StepRow => ({
   kind: 'step',
   key: `step-${step.id}`,
   step,
@@ -22,25 +22,22 @@ const buildFoldRow = (foldedStepsCount: number, isUnfolded: boolean): FoldRow =>
 
 /** The cards of a journey, from the first step down, with the middle of a long one folded. */
 export const buildJourneyStepRows = (
-  steps: JourneyLineStep[],
+  steps: StepWithOutcome[],
   { isUnfolded, justAddedStepId }: JourneyStepRowsOptions,
 ): JourneyStepRow[] => {
-  const mustShowStepIds = [justAddedStepId].filter((stepId) => stepId !== null)
-  const { canFold, firstSteps, lastSteps } = foldJourneySteps(steps, {
-    isUnfolded,
-    mustShowStepIds,
-  })
+  const foldedJourney = foldJourneySteps(steps, justAddedStepId)
 
-  if (!canFold) {
-    return firstSteps.map(buildStepRow)
+  if (!foldedJourney) {
+    return steps.map(buildStepRow)
   }
 
-  // While unfolded the steps are not in `hiddenSteps`, but the row still says how many there are.
-  const { hiddenSteps } = foldJourneySteps(steps, { isUnfolded: false, mustShowStepIds })
+  const { firstSteps, foldedSteps, lastSteps } = foldedJourney
+  const unfoldedSteps = isUnfolded ? foldedSteps : []
 
   return [
     ...firstSteps.map(buildStepRow),
-    buildFoldRow(hiddenSteps.length, isUnfolded),
+    buildFoldRow(foldedSteps.length, isUnfolded),
+    ...unfoldedSteps.map(buildStepRow),
     ...lastSteps.map(buildStepRow),
   ]
 }

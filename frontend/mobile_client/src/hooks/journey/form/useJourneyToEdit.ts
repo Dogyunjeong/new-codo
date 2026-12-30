@@ -3,10 +3,10 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { ProfileService } from '../../../services/ProfileService'
 import { isJourneyAccessDenied } from '../isJourneyAccessDenied'
-import { failWhenTooSlow } from '../failWhenTooSlow'
-import { getWriteQueue } from '../writeQueue'
+import { failWhenTooSlow } from '../../saving/failWhenTooSlow'
+import { getWriteQueue } from '../../saving/writeQueue'
 
-export type JourneyToEditState =
+type JourneyToEditState =
   | { status: 'loading' }
   | { status: 'failed' }
   | { status: 'notAvailable' }

@@ -8,7 +8,7 @@ import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { ShortenedText } from '../common/ShortenedText'
 import { getCardColors } from './cardColors'
 import { CardPressable } from './CardPressable'
-import { getLinkHostName } from './linkHostName'
+import { getLinkHostName } from './getLinkHostName'
 
 interface StepLinkProps {
   linkUrl: string

@@ -8,8 +8,8 @@ import { getCardColors } from '../../cards/cardColors'
 import { formatRelativeTime } from '../../cards/cardDates'
 import { CardPressable } from '../../cards/CardPressable'
 import { Avatar } from '../../common/Avatar'
-import { Button } from '../../common/Button'
 import { feedTestIds } from '../feedTestIds'
+import { CommentTextButton } from './CommentTextButton'
 
 interface CommentRowProps {
   ref: Ref<View>
@@ -68,26 +68,18 @@ export const CommentRow: React.FC<CommentRowProps> = ({
         {hasButtons && (
           <View style={styles.buttons}>
             {onReplyPress && (
-              <Button
-                variant="ghost"
-                size="small"
+              <CommentTextButton
                 title={t('feed.comments.reply')}
                 accessibilityLabel={t('feed.comments.replyTo', { name: author.displayName })}
                 onPress={() => onReplyPress(comment)}
-                style={styles.button}
-                textStyle={styles.buttonText}
                 testID={feedTestIds.comments.replyButton(comment.id)}
               />
             )}
             {comment.isMine && (
-              <Button
-                variant="ghost"
-                size="small"
+              <CommentTextButton
                 title={t('feed.comments.delete')}
                 accessibilityLabel={t('feed.comments.deleteYourComment')}
                 onPress={() => onDeletePress(comment)}
-                style={styles.button}
-                textStyle={styles.buttonText}
                 testID={feedTestIds.comments.deleteButton(comment.id)}
               />
             )}
@@ -148,16 +140,5 @@ const createStyles = (theme: Theme) =>
       gap: theme.spacing.sm,
       // Lines the first label up with the text above it.
       marginLeft: -theme.spacing.sm,
-    },
-    button: {
-      minWidth: 44,
-      minHeight: 44,
-      paddingHorizontal: theme.spacing.sm,
-      // The shared button's border would push the label 1px to the right.
-      borderWidth: 0,
-    },
-    buttonText: {
-      fontSize: theme.typography.caption.fontSize,
-      lineHeight: theme.typography.caption.lineHeight,
     },
   })

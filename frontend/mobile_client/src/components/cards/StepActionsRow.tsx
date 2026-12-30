@@ -8,14 +8,15 @@ import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { CardIconButton, ICON_BUTTON_SIDE_SPACE } from './CardIconButton'
 import { isStepShareable } from './isStepShareable'
 import { StepReactionCounts } from './StepReactionCounts'
+import { StepSaveButton } from './StepSaveButton'
 
 interface StepActionsRowProps {
   step: StepDetails
   onLikePress?: (step: StepDetails) => void
-  onCommentPress?: (step: StepDetails) => void
-  /** Save and share only show with their callback, and share never on a private step. */
-  onSavePress?: (step: StepDetails) => void
-  onSharePress?: (step: StepDetails) => void
+  onCommentPress: (step: StepDetails) => void
+  onSavePress: (step: StepDetails) => void
+  /** A private step has no share button. */
+  onSharePress: (step: StepDetails) => void
 }
 
 /** The last line of a step in a timeline. It must follow a gap of `md`, which it reaches into. */
@@ -39,17 +40,12 @@ export const StepActionsRow: React.FC<StepActionsRowProps> = ({
         commentButtonTestID={testIds.timeline.commentButton(step.id)}
       />
       <View style={styles.saveAndShare}>
-        {onSavePress && (
-          <CardIconButton
-            iconName="bookmark"
-            isIconFilled={step.isSavedByMe}
-            onPress={() => onSavePress(step)}
-            accessibilityLabel={t('common.cards.save')}
-            isSelected={step.isSavedByMe}
-            testID={testIds.timeline.saveButton(step.id)}
-          />
-        )}
-        {onSharePress && isStepShareable(step) && (
+        <StepSaveButton
+          step={step}
+          onPress={onSavePress}
+          testID={testIds.timeline.saveButton(step.id)}
+        />
+        {isStepShareable(step) && (
           <CardIconButton
             iconName="share-nodes"
             onPress={() => onSharePress(step)}

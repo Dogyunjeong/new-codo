@@ -1,4 +1,4 @@
-import type { JourneySummary, JourneyLineStep, UserProfile } from '@base/shared-types'
+import type { JourneySummary, StepWithOutcome, UserProfile } from '@base/shared-types'
 import { PostService } from '../../../services/PostService'
 import { ProfileService } from '../../../services/ProfileService'
 import { isJourneyAccessDenied } from '../isJourneyAccessDenied'
@@ -10,7 +10,7 @@ export interface JourneyDetail {
   owner: UserProfile | null
   isFollowingOwner: boolean
   /** Oldest first */
-  steps: JourneyLineStep[]
+  steps: StepWithOutcome[]
 }
 
 const loadIsFollowing = async (ownerId: string, viewerId: string | undefined): Promise<boolean> => {
@@ -29,7 +29,7 @@ const loadReadableJourneyDetail = async (
   const profileService = ProfileService.getInstance()
   const [journey, steps] = await Promise.all([
     profileService.getJourneySummary(journeyId),
-    PostService.getInstance().getJourneyLine(journeyId),
+    PostService.getInstance().getJourneySteps(journeyId),
     requireServerConnection('journeys', journeyId),
   ])
 

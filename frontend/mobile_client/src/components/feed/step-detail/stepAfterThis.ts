@@ -1,10 +1,10 @@
-import type { StepOnLine } from '@base/shared-types'
+import type { StepWithNeighbors } from '@base/shared-types'
 
 /** What stands below the step as the way its journey goes on. */
-export type StepAfterThis = 'nextStep' | 'whereAuthorIsNow' | 'whatHappenedNext' | 'none'
+type StepAfterThis = 'nextStep' | 'whereAuthorIsNow' | 'whatHappenedNext' | 'none'
 
 export const getStepAfterThis = (
-  { nextStep, journey }: Pick<StepOnLine, 'nextStep' | 'journey'>,
+  { nextStep, journey }: Pick<StepWithNeighbors, 'nextStep' | 'journey'>,
   isOwnStep: boolean,
 ): StepAfterThis => {
   if (nextStep) {

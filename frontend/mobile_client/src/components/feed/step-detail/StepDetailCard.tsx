@@ -1,13 +1,13 @@
-import type { StepOnLine } from '@base/shared-types'
+import type { StepWithNeighbors } from '@base/shared-types'
 import React from 'react'
+import { useAuth } from '../../../contexts/AuthContext'
 import { useStepActions } from '../../../hooks/feed/useStepActions'
 import { StepCard } from '../../cards/StepCard'
+import { RelatedPeopleQuote } from '../../related-steps/RelatedPeopleQuote'
 import { feedTestIds } from '../feedTestIds'
-import { PeopleRelatedToStep } from './PeopleRelatedToStep'
-import { stepDetailTestIds } from './stepDetailTestIds'
 
 interface StepDetailCardProps {
-  step: StepOnLine
+  step: StepWithNeighbors
   isOwnStep: boolean
   onCommentPress: () => void
   onRelatePress: () => void
@@ -16,11 +16,11 @@ interface StepDetailCardProps {
 
 /** Not those of Home, whose card of the same step can still be mounted behind this screen. */
 const CARD_TEST_IDS = {
-  card: stepDetailTestIds.card,
+  card: feedTestIds.stepDetail.card,
   likeButton: feedTestIds.stepDetail.likeButton,
   commentButton: feedTestIds.stepDetail.commentButton,
   saveButton: feedTestIds.stepDetail.saveButton,
-  relateButton: stepDetailTestIds.relateButton,
+  relateButton: feedTestIds.stepDetail.relateButton,
 }
 
 /** The card of Home, with Save and the people who related to the step. */
@@ -33,6 +33,7 @@ export const StepDetailCard: React.FC<StepDetailCardProps> = ({
 }) => {
   const { openAuthor, openJourney, openLink, openStep, toggleStepLiked, toggleStepSaved } =
     useStepActions()
+  const { user } = useAuth()
   const { author, journey, linkUrl, inspiredBy, outcome } = step
   const hasRelatedPeople = outcome.people.length > 0
 
@@ -59,7 +60,13 @@ export const StepDetailCard: React.FC<StepDetailCardProps> = ({
       {...actionsForOthers}
       footer={
         hasRelatedPeople && (
-          <PeopleRelatedToStep step={step} onRelatedStepsPress={onRelatedStepsPress} />
+          <RelatedPeopleQuote
+            outcome={outcome}
+            readerId={user?.userId}
+            onStepPress={openStep}
+            onSeveralPeoplePress={onRelatedStepsPress}
+            testID={feedTestIds.stepDetail.relatedPeople}
+          />
         )
       }
     />

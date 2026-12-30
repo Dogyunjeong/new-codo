@@ -17,7 +17,7 @@ import {
 
 const fetchStepState = async (stepId: string): Promise<StepState> => {
   try {
-    const step = await PostService.getInstance().getStepOnLine(stepId)
+    const step = await PostService.getInstance().getStepWithNeighbors(stepId)
 
     if (!step) {
       return { status: 'notFound' }

@@ -1,4 +1,4 @@
-import type { JourneyLineStep } from '@base/shared-types'
+import type { StepWithOutcome } from '@base/shared-types'
 import { describe, expect, it } from 'vitest'
 import type { StepChange } from '../../feed/stepChanges'
 import { withLike, withPrivacy } from '../../feed/stepValues'
@@ -6,7 +6,7 @@ import { applyLikeChange } from './applyLikeChange'
 import type { JourneyDetail } from './loadJourneyDetail'
 
 const makeStep = (id: string) =>
-  ({ id, isLikedByMe: false, likesCount: 4, isPrivate: true }) as JourneyLineStep
+  ({ id, isLikedByMe: false, likesCount: 4, isPrivate: true }) as StepWithOutcome
 
 const detail = { steps: [makeStep('first'), makeStep('second')] } as JourneyDetail
 

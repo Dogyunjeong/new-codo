@@ -1,9 +1,9 @@
-import type { JourneyLineStep } from '@base/shared-types'
+import type { StepWithOutcome } from '@base/shared-types'
 
 export interface StepRow {
   kind: 'step'
   key: string
-  step: JourneyLineStep
+  step: StepWithOutcome
 }
 
 /** Stands where the steps in the middle of a long journey are, or were before they were opened. */

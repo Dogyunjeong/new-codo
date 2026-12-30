@@ -1,4 +1,4 @@
-import type { JourneyLineStep } from '@base/shared-types'
+import type { StepWithOutcome } from '@base/shared-types'
 import React from 'react'
 import type { StepActions } from '../../../../hooks/feed/useStepActions'
 import { JourneyFoldCard } from './JourneyFoldCard'
@@ -7,7 +7,7 @@ import type { JourneyStepRow } from './journeyStepRowTypes'
 
 export interface JourneyStepRowActions {
   stepActions: StepActions
-  openStepMenu: (step: JourneyLineStep) => void
+  openStepMenu: (step: StepWithOutcome) => void
   openRelatedSteps: (stepId: string) => void
   toggleFold: () => void
 }

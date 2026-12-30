@@ -6,8 +6,8 @@ import { Theme } from '../../constants/theme'
 import { useSafetyActions } from '../../hooks/feed/useSafetyActions'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Button } from '../common/Button'
+import { getFirstName } from '../people/personNames'
 import { feedTestIds } from './feedTestIds'
-import { getFirstName } from './personNames'
 import { ReportReasonRow } from './ReportReasonRow'
 
 interface ReportReasonsFormProps {

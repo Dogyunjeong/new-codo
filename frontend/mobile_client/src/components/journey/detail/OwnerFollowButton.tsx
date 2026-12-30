@@ -3,7 +3,7 @@ import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { testIds } from '../../../constants/testIds'
 import { Button } from '../../common/Button'
-import { getFirstName } from '../../feed/personNames'
+import { getFirstName } from '../../people/personNames'
 import { UnfollowSheet } from '../../profile/follow/UnfollowSheet'
 import { journeyTestIds } from '../journeyTestIds'
 

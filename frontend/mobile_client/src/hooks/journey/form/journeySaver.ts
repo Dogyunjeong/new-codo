@@ -1,8 +1,8 @@
 import type { UpdateJourneyRequest } from '@base/shared-types'
 import { ProfileService } from '../../../services/ProfileService'
+import { createWriteQueue, getWriteQueue } from '../../saving/writeQueue'
 import { findLostJourneyId, UnansweredCreate } from './findLostJourney'
 import { getChangedJourneyFields, JourneyFormValues, trimJourneyTexts } from './journeyFormValues'
-import { createWriteQueue, getWriteQueue } from '../writeQueue'
 
 export interface SavedJourney {
   journeyId: string
@@ -15,7 +15,7 @@ interface StoredJourney {
   possibleValues: JourneyFormValues[]
 }
 
-export interface JourneySaver {
+interface JourneySaver {
   /**
    * Resolves with the journey's id. Safe to call again after a failure, and also
    * while an earlier save is still waiting for a connection.

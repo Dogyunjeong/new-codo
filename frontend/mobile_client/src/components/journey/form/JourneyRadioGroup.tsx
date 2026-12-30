@@ -1,10 +1,9 @@
 import React, { ReactNode } from 'react'
-import { Pressable, StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native'
-import { Theme } from '../../../constants/theme'
+import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
 import { getRadioGroupKeyboard } from '../../../hooks/radioGroupKeyboard'
-import { useThemedStyles } from '../../../hooks/useThemedStyles'
+import { FieldLabel } from '../../common/FieldLabel'
 
-export interface JourneyRadioOption<Value> {
+interface JourneyRadioOption<Value> {
   value: Value
   accessibilityLabel: string
   testID: string
@@ -36,7 +35,6 @@ export const JourneyRadioGroup = <Value extends string>({
   optionStyle,
   selectedOptionStyle,
 }: JourneyRadioGroupProps<Value>) => {
-  const styles = useThemedStyles(createStyles)
   const { groupProps, getOptionProps } = getRadioGroupKeyboard({
     values: options.map(({ value }) => value),
     selectedValue,
@@ -46,7 +44,7 @@ export const JourneyRadioGroup = <Value extends string>({
 
   return (
     <View>
-      <Text style={styles.label}>{label}</Text>
+      <FieldLabel label={label} />
       <View
         {...groupProps}
         accessibilityRole="radiogroup"
@@ -83,14 +81,8 @@ export const JourneyRadioGroup = <Value extends string>({
   )
 }
 
-const createStyles = (theme: Theme) =>
-  StyleSheet.create({
-    label: {
-      ...theme.typography.button,
-      marginBottom: theme.spacing.sm,
-      color: theme.colors.primaryText,
-    },
-    pressedOption: {
-      opacity: 0.7,
-    },
-  })
+const styles = StyleSheet.create({
+  pressedOption: {
+    opacity: 0.7,
+  },
+})

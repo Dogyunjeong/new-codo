@@ -1,12 +1,12 @@
-import type { StepExcerpt, StepOnLine } from '@base/shared-types'
+import type { StepExcerpt, StepWithNeighbors } from '@base/shared-types'
 import { describe, expect, it } from 'vitest'
 import { getStepAfterThis } from './stepAfterThis'
 
-const journey = { journeyId: 'journey-1' } as StepOnLine['journey']
+const journey = { journeyId: 'journey-1' } as StepWithNeighbors['journey']
 const nextStep = { stepId: 'step-2' } as StepExcerpt
 
-const makeStep = (changes: Partial<StepOnLine>): StepOnLine =>
-  ({ stepId: 'step-1', journey, nextStep: null, moment: 'up', ...changes }) as StepOnLine
+const makeStep = (changes: Partial<StepWithNeighbors>): StepWithNeighbors =>
+  ({ stepId: 'step-1', journey, nextStep: null, moment: 'up', ...changes }) as StepWithNeighbors
 
 describe('getStepAfterThis', () => {
   it('goes on to the next step, for the author as well', () => {

@@ -1,7 +1,7 @@
-import type { JourneyLineStep } from '@base/shared-types'
+import type { StepWithOutcome } from '@base/shared-types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { isStepShareable } from '../../../components/cards/isStepShareable'
-import { createHeldPromise, renderHookForTest } from './renderHookForTest'
+import { createHeldPromise, renderHookForTest } from '../../../../test_support/renderHookForTest'
 import { useStepPrivacy } from './useStepPrivacy'
 
 const { saveStepPrivate, showToast } = vi.hoisted(() => ({
@@ -11,18 +11,18 @@ const { saveStepPrivate, showToast } = vi.hoisted(() => ({
 
 vi.mock('react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react')>()),
-  ...(await import('./renderHookForTest')).fakeReactHooks,
+  ...(await import('../../../../test_support/renderHookForTest')).fakeReactHooks,
 }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock('../../../components/common/Toast', () => ({ useToast: () => ({ showToast }) }))
-vi.mock('./saveStepPrivate', () => ({ saveStepPrivate }))
+vi.mock('../step-privacy/saveStepPrivate', () => ({ saveStepPrivate }))
 
 const publicStep = {
   id: 'step',
   isPrivate: false,
   journey: { isPrivate: false },
-} as JourneyLineStep
-const privateStep: JourneyLineStep = { ...publicStep, isPrivate: true }
+} as StepWithOutcome
+const privateStep: StepWithOutcome = { ...publicStep, isPrivate: true }
 
 describe('useStepPrivacy', () => {
   beforeEach(() => {

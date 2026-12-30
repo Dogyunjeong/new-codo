@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { ProfileService } from '../../../services/ProfileService'
-import { failWhenTooSlow } from '../failWhenTooSlow'
+import { failWhenTooSlow } from '../../saving/failWhenTooSlow'
 import { DELETE_TIMEOUT_MS } from './deleteTimeout'
 
 /** `deleteJourney` resolves to false when the journey could not be deleted in time. */

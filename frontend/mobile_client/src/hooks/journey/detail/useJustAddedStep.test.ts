@@ -1,6 +1,6 @@
-import type { JourneyLineStep } from '@base/shared-types'
+import type { StepWithOutcome } from '@base/shared-types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { renderHookForTest } from './renderHookForTest'
+import { renderHookForTest } from '../../../../test_support/renderHookForTest'
 import { useJustAddedStep } from './useJustAddedStep'
 
 interface CreatedStep {
@@ -12,24 +12,24 @@ const { modal } = vi.hoisted(() => ({ modal: { lastCreatedStep: null as unknown 
 
 vi.mock('react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react')>()),
-  ...(await import('./renderHookForTest')).fakeReactHooks,
+  ...(await import('../../../../test_support/renderHookForTest')).fakeReactHooks,
 }))
 vi.mock('expo-router', async () => ({
-  useFocusEffect: (await import('./renderHookForTest')).useFakeFocusEffect,
+  useFocusEffect: (await import('../../../../test_support/renderHookForTest')).useFakeFocusEffect,
 }))
 vi.mock('../../../contexts/AddStepModalContext', () => ({ useAddStepModal: () => modal }))
 
 const NOTHING_ADDED = { justAddedStepId: null, isJustAddedFirstStep: false }
 const reload = vi.fn()
 
-const createSteps = (...ids: string[]) => ids.map((id) => ({ id }) as JourneyLineStep)
+const createSteps = (...ids: string[]) => ids.map((id) => ({ id }) as StepWithOutcome)
 
 /** The step ids differ per test: which one was shown last is remembered for the whole app. */
 const createStep = (stepId: string, journeyId = 'journey') => {
   modal.lastCreatedStep = { stepId, journeyId } satisfies CreatedStep
 }
 
-const openPage = (initialSteps: JourneyLineStep[]) => {
+const openPage = (initialSteps: StepWithOutcome[]) => {
   const page = { steps: initialSteps }
   const hook = renderHookForTest(() => useJustAddedStep('journey', page.steps, reload))
 

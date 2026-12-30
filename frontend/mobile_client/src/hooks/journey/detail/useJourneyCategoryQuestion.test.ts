@@ -1,6 +1,6 @@
 import type { JourneyCategory } from '@base/shared-types'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createHeldPromise, renderHookForTest } from './renderHookForTest'
+import { createHeldPromise, renderHookForTest } from '../../../../test_support/renderHookForTest'
 import { useJourneyCategoryQuestion } from './useJourneyCategoryQuestion'
 
 const { saveJourneyCategory, showToast } = vi.hoisted(() => ({
@@ -10,7 +10,7 @@ const { saveJourneyCategory, showToast } = vi.hoisted(() => ({
 
 vi.mock('react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react')>()),
-  ...(await import('./renderHookForTest')).fakeReactHooks,
+  ...(await import('../../../../test_support/renderHookForTest')).fakeReactHooks,
 }))
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }))
 vi.mock('../../../components/common/Toast', () => ({ useToast: () => ({ showToast }) }))

@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { waitUntilStepPrivacySettles } from './saveStepPrivate'
+import { waitUntilStepPrivacySettles } from '../step-privacy/stepPrivacyQueue'
 
 type SaveStepPrivacy = (stepId: string, isPrivate: boolean) => Promise<boolean>
 

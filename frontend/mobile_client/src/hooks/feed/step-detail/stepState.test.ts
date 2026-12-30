@@ -1,4 +1,4 @@
-import type { AuthorDetails, StepExcerpt, StepOnLine } from '@base/shared-types'
+import type { AuthorDetails, StepExcerpt, StepWithNeighbors } from '@base/shared-types'
 import { describe, expect, it } from 'vitest'
 import { withLike, withPrivacy } from '../stepValues'
 import {
@@ -17,7 +17,7 @@ const emma = { userId: 'emma' } as AuthorDetails
 
 const makeExcerpt = (stepId: string, author = emma) => ({ stepId, author }) as StepExcerpt
 
-const makeStep = (values: Partial<StepOnLine> = {}) =>
+const makeStep = (values: Partial<StepWithNeighbors> = {}) =>
   ({
     id: 'step',
     author: emma,
@@ -27,9 +27,9 @@ const makeStep = (values: Partial<StepOnLine> = {}) =>
     nextStep: null,
     outcome: { people: [], peopleCount: 0, latestStep: null },
     ...values,
-  }) as StepOnLine
+  }) as StepWithNeighbors
 
-const ready = (values?: Partial<StepOnLine>): StepState => ({
+const ready = (values?: Partial<StepWithNeighbors>): StepState => ({
   status: 'ready',
   step: makeStep(values),
 })

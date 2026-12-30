@@ -1,10 +1,9 @@
 import React from 'react'
-import { StyleSheet, Text, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { Theme } from '../../constants/theme'
-import { useTextGrowth } from '../../hooks/useTextGrowth'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Avatar, AvatarSize } from '../common/Avatar'
-import { getMaxLines } from '../common/getMaxLines'
+import { ShortenedText } from '../common/ShortenedText'
 
 interface AvatarWithNameProps {
   name: string
@@ -12,8 +11,6 @@ interface AvatarWithNameProps {
   detail: string
   avatarUrl?: string
   avatarSize?: AvatarSize
-  /** Long texts go on over more lines instead of being cut off after one. */
-  isFullTextShown?: boolean
 }
 
 /** A person's picture, name and one detail. Place it in a row, which sets the space between. */
@@ -22,22 +19,19 @@ export const AvatarWithName: React.FC<AvatarWithNameProps> = ({
   detail,
   avatarUrl,
   avatarSize = 'large',
-  isFullTextShown = false,
 }) => {
   const styles = useThemedStyles(createStyles)
-  const textGrowth = useTextGrowth()
-  const numberOfLines = isFullTextShown ? undefined : getMaxLines(1, textGrowth)
 
   return (
     <>
       <Avatar size={avatarSize} src={avatarUrl} name={name} />
       <View style={styles.texts}>
-        <Text style={styles.name} numberOfLines={numberOfLines}>
+        <ShortenedText style={styles.name} maxLines={1}>
           {name}
-        </Text>
-        <Text style={styles.detail} numberOfLines={numberOfLines}>
+        </ShortenedText>
+        <ShortenedText style={styles.detail} maxLines={1}>
           {detail}
-        </Text>
+        </ShortenedText>
       </View>
     </>
   )

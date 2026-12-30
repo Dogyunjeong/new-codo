@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { PostService } from '../../../services/PostService'
-import { failWhenTooSlow } from '../failWhenTooSlow'
+import { failWhenTooSlow } from '../../saving/failWhenTooSlow'
 import { DELETE_TIMEOUT_MS } from './deleteTimeout'
 
 /** `deleteStep` resolves to false when the step could not be deleted in time. */

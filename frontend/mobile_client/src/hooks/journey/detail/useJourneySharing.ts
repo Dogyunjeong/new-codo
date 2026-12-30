@@ -2,7 +2,7 @@ import type { JourneySummary, StepDetails } from '@base/shared-types'
 import { useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useToast } from '../../../components/common/Toast'
-import { SharedLink, shareLink } from './shareLink'
+import { SharedLink, shareLink } from '../../sharing/shareLink'
 
 /** Shares a public journey or one of its steps. */
 export const useJourneySharing = (journey: JourneySummary) => {

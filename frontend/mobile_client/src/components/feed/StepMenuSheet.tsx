@@ -7,9 +7,9 @@ import { isStepShareable } from '../cards/isStepShareable'
 import { BottomSheet } from '../common/BottomSheet'
 import { MenuRow } from '../common/MenuRow'
 import { SheetClosedObserver } from '../common/SheetClosedObserver'
+import { getPersonName } from '../people/personNames'
 import { canChooseStepVisibility } from '../step-visibility/canChooseStepVisibility'
 import { feedTestIds } from './feedTestIds'
-import { getPersonName } from './personNames'
 
 interface StepMenuSheetProps {
   step: StepDetails

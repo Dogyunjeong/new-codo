@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { failWhenTooSlow } from '../failWhenTooSlow'
+import { failWhenTooSlow } from '../../saving/failWhenTooSlow'
 import { hasChangedJourneyFields, JourneyFormValues } from './journeyFormValues'
 import { createJourneySaver, SavedJourney } from './journeySaver'
 
@@ -95,24 +95,4 @@ export const useJourneySave = (currentValues: JourneyFormValues, savedJourney?: 
     isFormLocked: saveState.status === 'saving' || saveState.status === 'saved',
     savedJourneyId: saveState.status === 'saved' ? saveState.journeyId : undefined,
   }
-}
-
-/**
- * Leaves the screen in an effect, one render after the save, when the
- * unsaved-changes guard is already off. Call it after that guard.
- */
-export const useLeaveOnceSaved = (
-  savedJourneyId: string | undefined,
-  onSaved: (journeyId: string) => void
-) => {
-  const hasLeftRef = useRef(false)
-
-  useEffect(() => {
-    if (savedJourneyId === undefined || hasLeftRef.current) {
-      return
-    }
-
-    hasLeftRef.current = true
-    onSaved(savedJourneyId)
-  }, [savedJourneyId, onSaved])
 }

@@ -6,10 +6,12 @@ import {
   JOURNEY_DESCRIPTION_ANNOUNCED_LENGTH,
   JOURNEY_DESCRIPTION_MAX_LENGTH,
 } from '../../../hooks/journey/form/journeyFormLimits'
-import { useAnnouncedCharacterCount } from '../../../hooks/journey/form/useAnnouncedCharacterCount'
+import { useIosAnnouncement } from '../../../hooks/useIosAnnouncement'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
-import { TextField } from '../../common'
+import { TextField } from '../../common/TextField'
 import { journeyTestIds } from '../journeyTestIds'
+
+const TYPING_PAUSE_MS = 1000
 
 interface JourneyDescriptionFieldProps {
   value: string
@@ -37,7 +39,7 @@ export const JourneyDescriptionField: React.FC<JourneyDescriptionFieldProps> = (
     maxLength: JOURNEY_DESCRIPTION_MAX_LENGTH,
   })
   const isCountAnnounced = value.length >= JOURNEY_DESCRIPTION_ANNOUNCED_LENGTH
-  useAnnouncedCharacterCount(characterCountLabel, isCountAnnounced)
+  useIosAnnouncement(isCountAnnounced ? characterCountLabel : null, TYPING_PAUSE_MS)
 
   return (
     <View>

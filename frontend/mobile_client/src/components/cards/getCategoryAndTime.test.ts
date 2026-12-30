@@ -6,7 +6,7 @@ const translateToKey = ((key: string) => key) as unknown as TFunction
 
 const LONG_AGO = new Date(2020, 3, 19, 12)
 
-const journey = { journeyId: 'j1', title: 'Back to running', category: 'health', stepsCount: 3, lastStepAt: null, isPrivate: false } as const
+const journey = { journeyId: 'j1', title: 'Back to running', category: 'health', stepsCount: 3, isPrivate: false } as const
 
 describe('getCategoryAndTime', () => {
   it('names the category of the journey before the time', () => {

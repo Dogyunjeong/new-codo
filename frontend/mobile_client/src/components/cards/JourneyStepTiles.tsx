@@ -6,9 +6,9 @@ import { testIds } from '../../constants/testIds'
 import { Theme } from '../../constants/theme'
 import { useTextGrowth } from '../../hooks/useTextGrowth'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
-import { getStepShortText } from '../step-line/getStepShortText'
 import { getCardColors } from './cardColors'
 import { CardPressable } from './CardPressable'
+import { getStepShortText } from './getStepShortText'
 
 interface JourneyStepTilesProps {
   journeySteps: StepExcerpt[]

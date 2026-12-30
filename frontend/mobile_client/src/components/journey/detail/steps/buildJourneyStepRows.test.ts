@@ -1,12 +1,12 @@
-import type { JourneyLineStep } from '@base/shared-types'
+import type { StepWithOutcome } from '@base/shared-types'
 import { describe, expect, it } from 'vitest'
 import { buildJourneyStepRows } from './buildJourneyStepRows'
 
 const makeSteps = (count: number) =>
-  Array.from({ length: count }, (_, index) => ({ id: `s${index + 1}` }) as JourneyLineStep)
+  Array.from({ length: count }, (_, index) => ({ id: `s${index + 1}` }) as StepWithOutcome)
 
 const getKeys = (
-  steps: JourneyLineStep[],
+  steps: StepWithOutcome[],
   options: Partial<Parameters<typeof buildJourneyStepRows>[1]> = {},
 ) =>
   buildJourneyStepRows(steps, { isUnfolded: false, justAddedStepId: null, ...options }).map(
@@ -41,7 +41,9 @@ describe('buildJourneyStepRows', () => {
 
     expect(rows).toHaveLength(13)
     expect(rows[1]).toMatchObject({ kind: 'fold', foldedStepsCount: 7, isUnfolded: true })
-    expect(rows[2].key).toBe('step-s2')
+    expect(rows.map(({ key }) => key).filter((key) => key !== 'fold')).toEqual(
+      makeSteps(12).map(({ id }) => `step-${id}`),
+    )
   })
 
   it('never hides a step that was just added with an old date', () => {

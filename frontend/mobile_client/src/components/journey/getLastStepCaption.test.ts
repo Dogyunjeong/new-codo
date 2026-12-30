@@ -1,21 +1,12 @@
-import type { JourneyLineStep } from '@base/shared-types'
-import { createInstance } from 'i18next'
+import type { StepWithOutcome } from '@base/shared-types'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { englishTranslations } from '../../i18n/locales/en'
+import { englishI18n } from '../../../test_support/englishI18n'
 import { getLastStepCaption } from './getLastStepCaption'
-
-const i18n = createInstance({
-  lng: 'en',
-  initAsync: false,
-  resources: { en: { translation: englishTranslations } },
-  interpolation: { escapeValue: false },
-})
-i18n.init()
 
 const NOW = new Date(2026, 4, 20, 12)
 
 const getCaptionOfStep = (happenedAt: Date, createdAt = happenedAt) =>
-  getLastStepCaption({ lastStep: { happenedAt, createdAt } as JourneyLineStep }, i18n.t, 'en')
+  getLastStepCaption({ lastStep: { happenedAt, createdAt } as StepWithOutcome }, englishI18n.t, 'en')
 
 describe('getLastStepCaption', () => {
   beforeEach(() => {
@@ -42,6 +33,6 @@ describe('getLastStepCaption', () => {
   })
 
   it('says that a journey has no steps', () => {
-    expect(getLastStepCaption({ lastStep: null }, i18n.t, 'en')).toBe('No steps yet')
+    expect(getLastStepCaption({ lastStep: null }, englishI18n.t, 'en')).toBe('No steps yet')
   })
 })

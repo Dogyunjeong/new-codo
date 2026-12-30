@@ -10,7 +10,7 @@ type OptimisticFlagsById = ReadonlyMap<string, OptimisticFlag>
 /** The value that could not be saved; undefined when nothing went wrong. */
 type FailedValue = boolean | undefined
 
-export interface OptimisticFlags {
+interface OptimisticFlags {
   /** Undefined when the loaded data is up to date. */
   getFlag: (id: string) => boolean | undefined
   isFlagSaving: (id: string) => boolean

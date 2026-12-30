@@ -2,9 +2,9 @@ import type { StepAnswer } from '@base/shared-types'
 import React from 'react'
 import { useTranslation } from 'react-i18next'
 import { StepQuote } from '../cards/StepQuote'
-import { getStepShortText } from '../step-line/getStepShortText'
-import { getRelatedPeopleText } from '../step-line/relatedPeopleText'
-import { getStepPerson } from './getStepPerson'
+import { getStepShortText } from '../cards/getStepShortText'
+import { getRelatedPeopleText } from '../related-steps/getRelatedPeopleText'
+import { getStepPerson } from '../people/getStepPerson'
 import { myJourneysTestIds } from './myJourneysTestIds'
 
 interface MyJourneyLatestAnswerQuoteProps {

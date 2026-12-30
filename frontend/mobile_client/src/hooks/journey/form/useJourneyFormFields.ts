@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { JOURNEY_DESCRIPTION_MAX_LENGTH, JOURNEY_TITLE_MAX_LENGTH } from './journeyFormLimits'
 import { hasChangedJourneyFields, JourneyFormValues } from './journeyFormValues'
 
-export type JourneyTitleError = 'missing' | 'tooLong'
+type JourneyTitleError = 'missing' | 'tooLong'
 
 const isBlank = (text: string) => text.trim() === ''
 

@@ -4,9 +4,9 @@ import type { TFunction } from 'i18next'
 const getMomentLabels = (moment: StepDetails['moment'], t: TFunction): string[] => {
   switch (moment) {
     case 'up':
-      return [t('common.stepLine.meta.upMoment')]
+      return [t('common.step.marks.upMoment')]
     case 'down':
-      return [t('common.stepLine.meta.downMoment')]
+      return [t('common.step.marks.downMoment')]
     default:
       return []
   }
@@ -20,7 +20,7 @@ export const getStepMarkLabels = (
   const momentLabels = getMomentLabels(moment, t)
 
   if (isMilestone) {
-    return [t('common.stepLine.meta.milestone'), ...momentLabels]
+    return [t('common.step.marks.milestone'), ...momentLabels]
   }
 
   return momentLabels

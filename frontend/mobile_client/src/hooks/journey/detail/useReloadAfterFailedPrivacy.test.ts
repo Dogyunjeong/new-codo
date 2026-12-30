@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { createHeldPromise, renderHookForTest } from './renderHookForTest'
+import { createHeldPromise, renderHookForTest } from '../../../../test_support/renderHookForTest'
 import { useReloadAfterFailedPrivacy } from './useReloadAfterFailedPrivacy'
 
 const { reload, saveStepPrivacy, waitUntilStepPrivacySettles } = vi.hoisted(() => ({
@@ -10,9 +10,9 @@ const { reload, saveStepPrivacy, waitUntilStepPrivacySettles } = vi.hoisted(() =
 
 vi.mock('react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react')>()),
-  ...(await import('./renderHookForTest')).fakeReactHooks,
+  ...(await import('../../../../test_support/renderHookForTest')).fakeReactHooks,
 }))
-vi.mock('./saveStepPrivate', () => ({ waitUntilStepPrivacySettles }))
+vi.mock('../step-privacy/stepPrivacyQueue', () => ({ waitUntilStepPrivacySettles }))
 
 describe('useReloadAfterFailedPrivacy', () => {
   beforeEach(() => {

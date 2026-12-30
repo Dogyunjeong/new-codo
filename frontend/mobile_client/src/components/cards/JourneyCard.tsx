@@ -14,7 +14,7 @@ import { JourneyPressable } from './JourneyPressable'
 
 interface JourneyCardProps {
   journey: JourneySummary
-  onPress?: (journey: JourneySummary) => void
+  onPress: (journey: JourneySummary) => void
 }
 
 /** With less room than this beside the pill, the title takes its own line. */
@@ -32,7 +32,7 @@ export const JourneyCard: React.FC<JourneyCardProps> = ({ journey, onPress }) =>
   return (
     <JourneyPressable
       style={styles.card}
-      onPress={onPress && (() => onPress(journey))}
+      onPress={() => onPress(journey)}
       labelParts={[journey.title, privacy, activity, journey.description, startDate, stepsCount]}
       testID={testIds.profile.journeyCard(journey.id)}
     >

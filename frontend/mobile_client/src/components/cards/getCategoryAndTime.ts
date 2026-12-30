@@ -1,7 +1,7 @@
 import type { StepDetails } from '@base/shared-types'
 import type { TFunction } from 'i18next'
-import { formatStepTime } from '../step-line/stepTimes'
 import { formatRelativeTime } from './cardDates'
+import { formatStepTime } from './stepTimes'
 
 /** `shared` for a feed, which is sorted by it; `happened` for a step on its own or in its journey */
 export type StepTimeShown = 'shared' | 'happened'

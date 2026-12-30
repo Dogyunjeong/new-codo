@@ -1,10 +1,10 @@
-import type { JourneyLineStep } from '@base/shared-types'
+import type { StepWithOutcome } from '@base/shared-types'
 import React, { ReactElement, useCallback, useState } from 'react'
 import type { JourneyDetail } from '../../../hooks/journey/detail/loadJourneyDetail'
 import type { JourneyDetailController } from '../../../hooks/journey/detail/useJourneyDetail'
 import { useJourneySharing } from '../../../hooks/journey/detail/useJourneySharing'
 import { isStepShareable } from '../../cards/isStepShareable'
-import { StepVisibilitySheet } from '../../step-visibility'
+import { StepVisibilitySheet } from '../../step-visibility/StepVisibilitySheet'
 import { DeleteStepFromJourneyDialog } from './DeleteStepFromJourneyDialog'
 import { JourneyStepMenu } from './JourneyStepMenu'
 import { JourneySteps } from './steps/JourneySteps'
@@ -37,7 +37,7 @@ export const JourneyStepsWithMenu: React.FC<JourneyStepsWithMenuProps> = ({
   const canChooseAudience = isOwnJourney && !journey.isPrivate
 
   // Stable, so the cards don't render again when a part opens or closes
-  const openStepMenu = useCallback((step: JourneyLineStep) => {
+  const openStepMenu = useCallback((step: StepWithOutcome) => {
     setMenuStepId(step.id)
     setOpenPart('menu')
   }, [])
@@ -46,7 +46,7 @@ export const JourneyStepsWithMenu: React.FC<JourneyStepsWithMenuProps> = ({
   return (
     <>
       <JourneySteps
-        controller={journeyDetail}
+        journeyDetail={journeyDetail}
         detail={detail}
         isOwnJourney={isOwnJourney}
         header={header}

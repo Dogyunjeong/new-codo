@@ -6,8 +6,8 @@ import { Theme } from '../../../constants/theme'
 import { useTheme } from '../../../hooks/useTheme'
 import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { CardPressable } from '../../cards/CardPressable'
-import { getNextStepQuestion } from '../../step-line/getNextStepQuestion'
-import { stepDetailTestIds } from './stepDetailTestIds'
+import { feedTestIds } from '../feedTestIds'
+import { getNextStepQuestion } from './getNextStepQuestion'
 
 interface AddNextStepRowProps {
   lastStepDate: Date
@@ -26,8 +26,8 @@ export const AddNextStepRow: React.FC<AddNextStepRowProps> = ({ lastStepDate, on
       style={styles.row}
       onPress={onPress}
       accessibilityLabel={question}
-      accessibilityHint={t('common.stepLine.nextStepPrompt.hint')}
-      testID={stepDetailTestIds.nextStepPrompt}
+      accessibilityHint={t('common.step.nextStepPrompt.hint')}
+      testID={feedTestIds.stepDetail.nextStepPrompt}
     >
       <Text style={styles.question}>{question}</Text>
       <FontAwesome6 name="plus" size={14} color={theme.colors.primaryText} solid />

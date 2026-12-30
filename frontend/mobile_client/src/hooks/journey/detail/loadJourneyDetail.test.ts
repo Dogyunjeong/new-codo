@@ -2,14 +2,14 @@ import { FirebaseError } from 'firebase/app'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { loadJourneyDetail } from './loadJourneyDetail'
 
-const { getJourneyLine, profileService, requireServerConnection } = vi.hoisted(() => ({
-  getJourneyLine: vi.fn(),
+const { getJourneySteps, profileService, requireServerConnection } = vi.hoisted(() => ({
+  getJourneySteps: vi.fn(),
   profileService: { getJourneySummary: vi.fn(), getProfile: vi.fn(), getRelationship: vi.fn() },
   requireServerConnection: vi.fn(),
 }))
 
 vi.mock('../../../services/PostService', () => ({
-  PostService: { getInstance: () => ({ getJourneyLine }) },
+  PostService: { getInstance: () => ({ getJourneySteps }) },
 }))
 vi.mock('../../../services/ProfileService', () => ({
   ProfileService: { getInstance: () => profileService },
@@ -21,7 +21,7 @@ const OWNER = { id: 'owner' }
 describe('loadJourneyDetail', () => {
   beforeEach(() => {
     vi.resetAllMocks()
-    getJourneyLine.mockResolvedValue([{ id: 'first' }, { id: 'second' }])
+    getJourneySteps.mockResolvedValue([{ id: 'first' }, { id: 'second' }])
     profileService.getJourneySummary.mockResolvedValue({
       id: 'journey',
       userId: 'owner',
@@ -31,14 +31,14 @@ describe('loadJourneyDetail', () => {
     profileService.getRelationship.mockResolvedValue({ isFollowing: true })
   })
 
-  it('loads the journey with its line, oldest first', async () => {
+  it('loads the journey with its steps, oldest first', async () => {
     expect(await loadJourneyDetail('journey', 'viewer')).toEqual({
       journey: { id: 'journey', userId: 'owner', isPrivate: false },
       owner: OWNER,
       isFollowingOwner: true,
       steps: [{ id: 'first' }, { id: 'second' }],
     })
-    expect(getJourneyLine).toHaveBeenCalledWith('journey')
+    expect(getJourneySteps).toHaveBeenCalledWith('journey')
   })
 
   it('counts a journey that does not say so as private', async () => {
@@ -63,7 +63,7 @@ describe('loadJourneyDetail', () => {
   })
 
   it('is null for a private journey of someone else', async () => {
-    getJourneyLine.mockRejectedValue(new FirebaseError('permission-denied', 'denied'))
+    getJourneySteps.mockRejectedValue(new FirebaseError('permission-denied', 'denied'))
 
     expect(await loadJourneyDetail('journey', 'viewer')).toBeNull()
   })

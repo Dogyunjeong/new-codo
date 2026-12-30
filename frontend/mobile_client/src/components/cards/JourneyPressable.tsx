@@ -4,9 +4,9 @@ import type { StyleProp, ViewStyle } from 'react-native'
 import { CardPressable } from './CardPressable'
 
 interface JourneyPressableProps {
-  onPress?: () => void
+  onPress: () => void
   /** What a screen reader reads out, in this order; empty parts are left out. */
-  labelParts: (string | false | null | undefined)[]
+  labelParts: (string | undefined)[]
   testID?: string
   style: StyleProp<ViewStyle>
   children: ReactNode

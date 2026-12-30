@@ -8,11 +8,11 @@ import { CardPressable } from './CardPressable'
 
 interface StepPhotosProps {
   photoUrls: string[]
-  onPhotoPress?: (photoIndex: number) => void
+  onPress?: () => void
 }
 
 /** One photo fills the width, two share it, and more become a row that scrolls sideways. */
-export const StepPhotos: React.FC<StepPhotosProps> = ({ photoUrls, onPhotoPress }) => {
+export const StepPhotos: React.FC<StepPhotosProps> = ({ photoUrls, onPress }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
 
@@ -24,7 +24,7 @@ export const StepPhotos: React.FC<StepPhotosProps> = ({ photoUrls, onPhotoPress 
     return (
       <CardPressable
         style={styles.widePhoto}
-        onPress={onPhotoPress && (() => onPhotoPress(0))}
+        onPress={onPress}
         accessibilityLabel={t('common.cards.photo')}
       >
         <Image style={styles.image} source={photoUrls[0]} contentFit="cover" />
@@ -36,7 +36,7 @@ export const StepPhotos: React.FC<StepPhotosProps> = ({ photoUrls, onPhotoPress 
     <CardPressable
       key={`${photoIndex}-${photoUrl}`}
       style={[styles.smallPhoto, photoUrls.length === 2 ? styles.halfWidth : styles.square]}
-      onPress={onPhotoPress && (() => onPhotoPress(photoIndex))}
+      onPress={onPress}
       accessibilityLabel={t('common.cards.photoOfTotal', {
         photoNumber: photoIndex + 1,
         photosTotal: photoUrls.length,

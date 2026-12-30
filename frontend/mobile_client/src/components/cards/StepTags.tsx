@@ -11,7 +11,7 @@ import { isStepSeenOnlyByAuthor } from './isStepSeenOnlyByAuthor'
 
 interface StepTagsProps {
   step: StepDetails
-  onHashtagPress?: (hashtag: string) => void
+  onHashtagPress?: () => void
 }
 
 /** One row for all that marks a step: "Only you", "Milestone", its moment and its hashtags. */
@@ -32,11 +32,7 @@ export const StepTags: React.FC<StepTagsProps> = ({ step, onHashtagPress }) => {
         <Pill key={markLabel} label={markLabel} />
       ))}
       {step.hashtags.map((hashtag) => (
-        <HashtagPill
-          key={hashtag}
-          hashtag={hashtag}
-          onPress={onHashtagPress && (() => onHashtagPress(hashtag))}
-        />
+        <HashtagPill key={hashtag} hashtag={hashtag} onPress={onHashtagPress} />
       ))}
     </View>
   )
