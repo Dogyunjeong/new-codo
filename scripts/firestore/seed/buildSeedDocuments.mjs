@@ -14,7 +14,8 @@ const HOUR_IN_MS = 60 * MINUTE_IN_MS;
 const DAY_IN_MS = 24 * HOUR_IN_MS;
 const MIDDAY_HOUR = 12;
 
-// The same length the app uses when it copies an inspiring step.
+// The same length and cut as in packages/shared-api-controllers/src/inspirationExcerpt.mts,
+// which Node cannot import here.
 const INSPIRATION_EXCERPT_LENGTH = 120;
 
 const findByKey = (items, key) => {
@@ -32,7 +33,10 @@ const toExcerpt = (content) => {
     return content;
   }
 
-  return `${content.slice(0, INSPIRATION_EXCERPT_LENGTH).trimEnd()}…`;
+  // With one character more, a word that ends exactly at the limit stays.
+  const wholeWords = content.slice(0, INSPIRATION_EXCERPT_LENGTH + 1).replace(/\s+\S*$/, '');
+
+  return `${wholeWords.replace(/[\s,;:]+$/, '')}…`;
 };
 
 const getAvatarUrl = (person) => describeSeedPhotoFile(toSeedId(person.key), 'avatar').downloadUrl;

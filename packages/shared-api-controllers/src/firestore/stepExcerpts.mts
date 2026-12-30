@@ -1,5 +1,5 @@
 import { getPhotoUrls } from './postPhotos.mts';
-import { toInspirationExcerpt } from './stepContent.mts';
+import { toInspirationExcerpt } from '../inspirationExcerpt.mts';
 import { getHappenedAt } from './stepTime.mts';
 import type { AuthorDetails, ProgressPost, StepExcerpt, StepMark } from './types.mts';
 

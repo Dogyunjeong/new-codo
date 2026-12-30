@@ -8,6 +8,9 @@ import { StackedAvatars, StackedPerson } from '../step-line/StackedAvatars'
 import { getCardColors } from './cardColors'
 import { CardPressable } from './CardPressable'
 
+/** Room for a whole excerpt, which already ends after a whole word. Only its line breaks can need more. */
+const MAX_EXCERPT_LINES = 5
+
 interface StepQuoteProps {
   /** Up to three of them show their faces. */
   people: StackedPerson[]
@@ -46,7 +49,7 @@ export const StepQuote: React.FC<StepQuoteProps> = ({
       </View>
 
       {excerpt !== '' && (
-        <ShortenedText style={styles.excerpt} maxLines={3}>
+        <ShortenedText style={styles.excerpt} maxLines={MAX_EXCERPT_LINES}>
           {t('common.cards.quote', { text: excerpt })}
         </ShortenedText>
       )}

@@ -1,7 +1,5 @@
 import { STEP_CONTENT_MAX_LENGTH } from './types.mts';
 
-const INSPIRATION_EXCERPT_LENGTH = 120;
-
 /** Trim the text of a step or comment and refuse it when it is too long. */
 export const toValidContent = (content: string): string => {
   const trimmedContent = content.trim();
@@ -30,12 +28,4 @@ export const toValidLinkUrl = (linkUrl: string | undefined): string | undefined 
   }
 
   throw new Error('Link is not a web address');
-};
-
-export const toInspirationExcerpt = (content: string): string => {
-  if (content.length <= INSPIRATION_EXCERPT_LENGTH) {
-    return content;
-  }
-
-  return `${content.slice(0, INSPIRATION_EXCERPT_LENGTH).trimEnd()}…`;
 };

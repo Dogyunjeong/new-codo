@@ -5,7 +5,8 @@
   "main": "./src/index.mts",
   "exports": {
     ".": "./src/index.mts",
-    "./firestore": "./src/firestore/index.mts"
+    "./firestore": "./src/firestore/index.mts",
+    "./inspiration-excerpt": "./src/inspirationExcerpt.mts"
   },
   "dependencies": {
     "@base/shared-types": "workspace:^",

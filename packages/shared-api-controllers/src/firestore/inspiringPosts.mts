@@ -3,7 +3,7 @@ import { getEntityIfReadable } from './documentLookups.mts';
 import type { FirestoreContext } from './FirestoreContext.mts';
 import { getHiddenUserIds } from './hiddenUsers.mts';
 import { snapshotToEntity } from './mappers.mts';
-import { toInspirationExcerpt } from './stepContent.mts';
+import { toInspirationExcerpt } from '../inspirationExcerpt.mts';
 import { StepInspirationError } from './stepInspirationError.mts';
 import type { ProgressPost, StoredUser } from './types.mts';
 
