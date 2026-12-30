@@ -14,8 +14,8 @@ i18n.init()
 
 const NOW = new Date(2026, 4, 20, 12)
 
-const getCaptionOfStepOn = (happenedAt: Date) =>
-  getLastStepCaption({ lastStep: { happenedAt } as JourneyLineStep }, i18n.t, 'en')
+const getCaptionOfStep = (happenedAt: Date, createdAt = happenedAt) =>
+  getLastStepCaption({ lastStep: { happenedAt, createdAt } as JourneyLineStep }, i18n.t, 'en')
 
 describe('getLastStepCaption', () => {
   beforeEach(() => {
@@ -27,18 +27,18 @@ describe('getLastStepCaption', () => {
     vi.useRealTimers()
   })
 
-  it('counts calendar days since the last step', () => {
-    expect(getCaptionOfStepOn(new Date(2026, 4, 20, 1))).toBe('Last step today')
-    expect(getCaptionOfStepOn(new Date(2026, 4, 19, 23))).toBe('Last step yesterday')
-    expect(getCaptionOfStepOn(new Date(2026, 4, 18, 23))).toBe('Last step 2 days ago')
-    expect(getCaptionOfStepOn(new Date(2026, 4, 7, 12))).toBe('Last step 13 days ago')
+  it('tells the time as the step itself does', () => {
+    expect(getCaptionOfStep(NOW)).toBe('Last step: Just now')
+    expect(getCaptionOfStep(new Date(2026, 4, 20, 10))).toBe('Last step: 2h ago')
+    expect(getCaptionOfStep(new Date(2026, 4, 14, 23))).toBe('Last step: 5d ago')
   })
 
-  it('leaves out the length of a longer break and gives the date', () => {
-    const caption = getCaptionOfStepOn(new Date(2026, 4, 6, 12))
+  it('gives the date once a week has passed', () => {
+    expect(getCaptionOfStep(new Date(2026, 4, 6, 12))).toBe('Last step: May 6, 2026')
+  })
 
-    expect(caption).toMatch(/^Last step .*May/)
-    expect(caption).not.toContain('ago')
+  it('gives the day that the author picked', () => {
+    expect(getCaptionOfStep(new Date(2026, 4, 19, 12), NOW)).toBe('Last step: May 19, 2026')
   })
 
   it('says that a journey has no steps', () => {

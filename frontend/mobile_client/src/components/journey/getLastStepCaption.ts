@@ -1,11 +1,8 @@
 import type { OwnJourney } from '@base/shared-types'
 import type { TFunction } from 'i18next'
-import { formatLongDate } from '../cards/cardDates'
-import { getCalendarDaysBetween } from '../step-line/stepGap'
+import { formatStepTime } from '../step-line/stepTimes'
 
-const MAX_DAYS_TOLD_AS_AGO = 13
-
-/** "Last step 2 days ago", under the name of a journey */
+/** "Last step: 2d ago", under the name of a journey. The time reads as on the step itself. */
 export const getLastStepCaption = (
   { lastStep }: Pick<OwnJourney, 'lastStep'>,
   t: TFunction,
@@ -15,20 +12,9 @@ export const getLastStepCaption = (
     return t('journey.myJourneys.noSteps')
   }
 
-  const { happenedAt } = lastStep
-  const daysAgo = getCalendarDaysBetween(happenedAt, new Date())
+  const { happenedAt, createdAt } = lastStep
 
-  if (daysAgo <= 0) {
-    return t('journey.myJourneys.lastStep.today')
-  }
-
-  if (daysAgo === 1) {
-    return t('journey.myJourneys.lastStep.yesterday')
-  }
-
-  if (daysAgo <= MAX_DAYS_TOLD_AS_AGO) {
-    return t('journey.myJourneys.lastStep.daysAgo', { count: daysAgo })
-  }
-
-  return t('journey.myJourneys.lastStep.onDate', { date: formatLongDate(happenedAt, language) })
+  return t('journey.myJourneys.lastStep', {
+    time: formatStepTime({ date: happenedAt, sharedAt: createdAt }, t, language),
+  })
 }

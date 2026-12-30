@@ -37,6 +37,6 @@ export const formatRecentTime = (date: Date, t: TFunction): string | null => {
   return null
 }
 
-/** "2h ago", or the short date once a week has passed. */
+/** "2h ago", or "June 4, 2025" once a week has passed. */
 export const formatRelativeTime = (date: Date, t: TFunction, language: string): string =>
-  formatRecentTime(date, t) ?? formatShortDate(date, language)
+  formatRecentTime(date, t) ?? formatLongDate(date, language)
