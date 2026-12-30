@@ -28,7 +28,6 @@ export const toUserProfile = (user: StoredUser): UserProfile => ({
   interests: user.interests ?? [],
   followersCount: user.followersCount ?? 0,
   followingCount: user.followingCount ?? 0,
-  journeysCount: user.journeysCount ?? 0,
   stepsCount: user.stepsCount ?? 0,
   createdAt: user.createdAt,
 });

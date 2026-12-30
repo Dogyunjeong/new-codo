@@ -4,7 +4,8 @@ import { isPossibleDocumentId } from './documentIds.mts';
 import { requireUid, type FirestoreContext } from './FirestoreContext.mts';
 import { snapshotsToEntities } from './mappers.mts';
 import { fetchPosts, onlyPublicPosts, postsQuery, withPostIds } from './postQueries.mts';
-import { toStepExcerpt, toStepMark } from './stepExcerpts.mts';
+import { toStepExcerpt } from './stepExcerpts.mts';
+import { getHappenedAt } from './stepTime.mts';
 import type { ProgressPost, StepAnswer } from './types.mts';
 import { toAuthorDetails } from './userMappers.mts';
 
@@ -65,7 +66,8 @@ export const pickLatestAnswers = async (
     }
 
     const answer = toStepExcerpt(post, toAuthorDetails(author.id, author));
-    return [[ownPost.journeyId, { ownStep: toStepMark(ownPost), answer }]];
+    const ownStep = { stepId: ownPost.id, happenedAt: getHappenedAt(ownPost) };
+    return [[ownPost.journeyId, { ownStep, answer }]];
   });
 
   // The last entry of a journey stays in the map, so the newest has to come last.

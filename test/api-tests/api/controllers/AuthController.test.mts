@@ -62,7 +62,7 @@ describe('Auth Service Controller', () => {
 
       it('should handle logout with refresh token', async () => {
         // API currently accepts any refresh token and returns success message
-        const response = await authController.logout('fake-refresh-token');
+        const response: any = await authController.logout('fake-refresh-token');
         expect(response).toBeDefined();
         expect(response.message).toBe('Logged out successfully');
       });

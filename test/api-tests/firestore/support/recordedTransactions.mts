@@ -1,11 +1,7 @@
 import type { DocumentData, DocumentReference, Transaction } from 'firebase/firestore';
 
 /** For example ['delete', 'posts/a/likes/b'] or ['update', 'posts/a', { likesCount: 0 }]. */
-export type RecordedWrite = [
-  method: 'set' | 'update' | 'delete',
-  path: string,
-  ...values: unknown[],
-];
+type RecordedWrite = [method: 'set' | 'update' | 'delete', path: string, ...values: unknown[]];
 
 interface RecordedTransactions {
   run: <T>(db: unknown, update: (transaction: Transaction) => Promise<T>) => Promise<T>;

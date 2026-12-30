@@ -56,15 +56,15 @@ describe('Feed Service Direct API Tests', () => {
       expect(response2Time).toBeLessThan(100);
     });
 
-    it('should cache goal timeline responses', async () => {
-      const goalId = 'goal_strength_id';
+    it('should cache journey timeline responses', async () => {
+      const journeyId = 'journey_strength_id';
       
       // First call
-      const response1 = await fetch(`${FEED_SERVICE_URL}/api/feed/journey/${goalId}?page=1`);
+      const response1 = await fetch(`${FEED_SERVICE_URL}/api/feed/journey/${journeyId}?page=1`);
       const data1 = await response1.json();
 
       // Second call should be cached
-      const response2 = await fetch(`${FEED_SERVICE_URL}/api/feed/journey/${goalId}?page=1`);
+      const response2 = await fetch(`${FEED_SERVICE_URL}/api/feed/journey/${journeyId}?page=1`);
       const data2 = await response2.json();
 
       expect(response1.status).toBe(200);
@@ -115,7 +115,7 @@ describe('Feed Service Direct API Tests', () => {
       expect(responseTime).toBeLessThan(500); // Performance target
     });
 
-    it('should handle goal timeline within performance target (<500ms)', async () => {
+    it('should handle journey timeline within performance target (<500ms)', async () => {
       const startTime = Date.now();
       const response = await fetch(`${FEED_SERVICE_URL}/api/feed/journey/journey_spanish_id?page=1`);
       const endTime = Date.now();
@@ -272,9 +272,9 @@ describe('Feed Service Direct API Tests', () => {
       expect(data.items).toBeDefined();
     });
 
-    it('should return timeline for specific goal', async () => {
-      const goalId = 'goal_meditation_id';
-      const response = await fetch(`${FEED_SERVICE_URL}/api/feed/journey/${goalId}?page=1`);
+    it('should return timeline for specific journey', async () => {
+      const journeyId = 'journey_meditation_id';
+      const response = await fetch(`${FEED_SERVICE_URL}/api/feed/journey/${journeyId}?page=1`);
       const data = await response.json();
 
       expect(response.status).toBe(200);
@@ -285,9 +285,9 @@ describe('Feed Service Direct API Tests', () => {
       expect(data.cached).toBeDefined();
       expect(data.responseTime).toBeDefined();
 
-      // All items should be from the specified goal (if any items exist)
+      // All items should be from the specified journey (if any items exist)
       data.items.forEach((item: any) => {
-        expect(item.content.goalId).toBe(goalId);
+        expect(item.content.journeyId).toBe(journeyId);
       });
     });
   });

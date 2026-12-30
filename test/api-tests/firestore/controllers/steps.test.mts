@@ -50,7 +50,6 @@ describe.concurrent('steps', () => {
         title: `Morning runs ${owner.uid}`,
         category: 'health',
         stepsCount: 1,
-        lastStepAt: createdAt,
         isPrivate: false,
       },
       isPrivate: false,
@@ -80,9 +79,9 @@ describe.concurrent('steps', () => {
     expect((await reader.profiles.getJourneySummary(journeyId))?.lastStepAt).toEqual(
       stepOfToday.happenedAt,
     );
-    expect(await reader.posts.getStepsByJourney(journeyId)).toMatchObject([
-      { id: stepOfToday.id },
+    expect(await reader.posts.getJourneySteps(journeyId)).toMatchObject([
       { id: pastStep.id },
+      { id: stepOfToday.id },
     ]);
     expect(await reader.posts.getStepsByUser(owner.uid)).toMatchObject([
       { id: pastStep.id },
@@ -110,7 +109,7 @@ describe.concurrent('steps', () => {
     const [owner] = await createUsers('owner');
     const media = new FirestoreMediaController(owner, async () => PIXEL_PNG);
     const photoWithLocation = `data:image/jpeg;base64,${btoa('GPS 52.5, 13.4')}`;
-    const [{ originalUrl }] = await media.uploadPhotos([photoWithLocation]);
+    const [{ originalUrl = '' }] = await media.uploadPhotos([photoWithLocation]);
 
     const response = await fetch(originalUrl);
     expect(response.headers.get('content-type')).toBe('image/png');

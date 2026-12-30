@@ -75,15 +75,12 @@ describe('quotes of someone who deleted their account', () => {
       await friend.profiles.updateJourney(journey.id, { isPrivate: false });
       await reader.profiles.followUser(friend.uid);
       await Promise.all(stepIds.map((stepId) => reader.reactions.setStepSaved(stepId, true)));
-      const stepsByPlace = {
-        ...(await loadStepsByPlace(reader, {
-          authorId: friend.uid,
-          journeyId: journey.id,
-          stepIds,
-          hashtag,
-        })),
-        followingFeed: (await reader.feed.getFollowingFeed()).steps,
-      };
+      const stepsByPlace = await loadStepsByPlace(reader, {
+        authorId: friend.uid,
+        journeyId: journey.id,
+        stepIds,
+        hashtag,
+      });
 
       Object.entries(stepsByPlace).forEach(([place, steps]) => {
         const quotes = getQuotes(steps, stepIds);
@@ -95,6 +92,10 @@ describe('quotes of someone who deleted their account', () => {
 
         expect(quotes, place).toEqual(quotesAfterwards);
       });
+
+      // Home shows only the newest step of a journey.
+      const { stories } = await reader.feed.getFollowingStories();
+      expect(getQuotes(stories, stepIds)).toEqual({ [oldQuoteOfLeaver.id]: null });
     },
     EVERYWHERE_TIMEOUT_MS,
   );
@@ -127,7 +128,7 @@ it.each(['a/b', '..', '__name__', 5, { id: 'nobody' }])(
     const { step, journeyId } = await createJourneyWithStep(forger);
     await storeQuoteBy(step.id, authorId);
 
-    expect(await reader.posts.getStepsByJourney(journeyId)).toMatchObject([
+    expect(await reader.posts.getJourneySteps(journeyId)).toMatchObject([
       { id: step.id, inspiredBy: null },
     ]);
     expect(await reader.posts.getStepsByUser(forger.uid)).toMatchObject([

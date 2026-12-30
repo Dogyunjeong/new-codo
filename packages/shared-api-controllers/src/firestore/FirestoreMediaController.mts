@@ -30,7 +30,7 @@ const getPhotoType = (localPhotoUri: string, blob: Blob): string => {
 };
 
 /** Returns the address of a copy without location or other hidden data. */
-export type RemovePhotoMetadata = (localPhotoUri: string) => Promise<string>;
+type RemovePhotoMetadata = (localPhotoUri: string) => Promise<string>;
 
 /**
  * Uploads photos to `media/{uid}/` in Firebase Storage. Other people can open them,

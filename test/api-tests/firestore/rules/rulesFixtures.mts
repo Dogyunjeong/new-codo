@@ -297,7 +297,7 @@ export const writeBlock = (
 
 // ----- Follows -----
 
-export interface FollowCountChanges {
+interface FollowCountChanges {
   followingCount: number;
   followersCount: number;
 }

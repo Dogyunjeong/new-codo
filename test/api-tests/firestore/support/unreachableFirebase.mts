@@ -8,7 +8,7 @@ const UNUSED_PORT = 1;
 
 const UID = 'offline-user';
 
-export interface UnreachableFirebase extends FirestoreContext {
+interface UnreachableFirebase extends FirestoreContext {
   uid: string;
   dispose: () => Promise<void>;
 }

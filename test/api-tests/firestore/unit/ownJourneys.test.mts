@@ -65,7 +65,7 @@ describe('my journeys', () => {
     storeStep('secret run', { ...inRuns, ...privateStep, createdAt: day(4) });
 
     const journey = await loadJourney('runs');
-    expect(journey?.lastStep?.journey).toMatchObject({ stepsCount: 2, lastStepAt: day(4) });
+    expect(journey?.lastStep?.journey).toMatchObject({ stepsCount: 2 });
     expect(server.requests.filter((path) => path.startsWith('journeys'))).toEqual(['journeys']);
     // Private steps, answers to me, the latest steps of both journeys, and what those led to.
     expect(server.requests.filter((path) => path === 'posts')).toHaveLength(5);

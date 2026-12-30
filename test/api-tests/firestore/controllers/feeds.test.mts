@@ -1,14 +1,19 @@
+import type { StepStoryPage } from '@base/shared-types';
 import { describe, expect, it } from 'vitest';
-import type { StepPage } from '@base/shared-types';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
-import { createJourneyWithStep, stepRequest } from '../support/journeyWithStep.mts';
+import { findStepInFeed, toStoryPageLoader, type LoadFeedPage } from '../support/feedPages.mts';
+import {
+  createJourneyWithPrivateStep,
+  createJourneyWithStep,
+  stepRequest,
+} from '../support/journeyWithStep.mts';
 
 const createUsers = setUpEmulatorUsers();
 
 const loadAllPages = async (
-  loadPage: (cursor?: string) => Promise<StepPage>,
+  loadPage: (cursor?: string) => Promise<StepStoryPage>,
   cursor?: string,
-): Promise<StepPage[]> => {
+): Promise<StepStoryPage[]> => {
   const page = await loadPage(cursor);
 
   if (!page.nextCursor) {
@@ -18,48 +23,29 @@ const loadAllPages = async (
   return [page, ...(await loadAllPages(loadPage, page.nextCursor))];
 };
 
-/** Other tests add steps at the same time, so a new step may have left the first page. */
-const isStepWithinPages = async (
-  stepId: string,
-  loadPage: (cursor?: string) => Promise<StepPage>,
-  pagesLeft: number,
-  cursor?: string,
-): Promise<boolean> => {
-  const page = await loadPage(cursor);
-
-  if (page.steps.some(({ id }) => id === stepId)) {
-    return true;
-  }
-
-  if (!page.nextCursor || pagesLeft === 1) {
-    return false;
-  }
-
-  return isStepWithinPages(stepId, loadPage, pagesLeft - 1, page.nextCursor);
-};
-
 describe.concurrent('feeds and search', () => {
-  it('pages through the following feed without gaps or repeats', async () => {
+  it('pages through the steps of followed people without gaps or repeats', async () => {
     const [author, follower, stranger] = await createUsers('author', 'follower', 'stranger');
     const { journeyId } = await createJourneyWithStep(author);
     await createJourneyWithStep(stranger);
     await Promise.all(
-      Array.from({ length: 4 }, async () => {
-        const { journey } = await author.profiles.createJourney({ title: 'Side journey' });
-        await Array.from({ length: 6 }).reduce<Promise<unknown>>(
-          (previousStep) =>
-            previousStep.then(() => author.posts.createStep(stepRequest(journey.id))),
+      Array.from({ length: 4 }, () =>
+        Array.from({ length: 6 }).reduce<Promise<unknown>>(
+          (previousJourney) => previousJourney.then(() => createJourneyWithStep(author)),
           Promise.resolve(),
-        );
-      }),
+        ),
+      ),
     );
 
-    expect(await follower.feed.getFollowingFeed()).toEqual({ steps: [], nextCursor: null });
+    expect(await follower.feed.getFollowingStories()).toEqual({
+      stories: [],
+      nextCursor: null,
+    });
     await follower.profiles.followUser(author.uid);
-    const pages = await loadAllPages(follower.feed.getFollowingFeed);
-    const steps = pages.flatMap((page) => page.steps);
+    const pages = await loadAllPages(follower.feed.getFollowingStories);
+    const steps = pages.flatMap((page) => page.stories);
 
-    expect(pages.map((page) => page.steps.length)).toEqual([20, 5]);
+    expect(pages.map((page) => page.stories.length)).toEqual([20, 5]);
     expect(new Set(steps.map(({ id }) => id)).size).toBe(25);
     expect(steps.every((step) => step.author.userId === author.uid)).toBe(true);
     expect(steps[24].journey?.journeyId).toBe(journeyId);
@@ -67,15 +53,42 @@ describe.concurrent('feeds and search', () => {
     expect(times).toEqual([...times].sort((timeA, timeB) => timeB - timeA));
   });
 
-  it('shows a new public step in the for-you feed and in its own category only', async () => {
+  it('shows a new public step for everyone and in its own category only', async () => {
     const [author, reader] = await createUsers('author', 'reader');
     const { step } = await createJourneyWithStep(author);
-    const isShownIn = async (loadPage: (cursor?: string) => Promise<StepPage>) =>
-      isStepWithinPages(step.id, loadPage, 5);
+    const isShownIn = async <Step extends { id: string }>(loadPage: LoadFeedPage<Step>) =>
+      Boolean(await findStepInFeed(loadPage, step.id));
 
-    expect(await isShownIn(reader.feed.getForYouFeed)).toBe(true);
+    expect(await isShownIn(toStoryPageLoader(reader.feed.getForYouStories))).toBe(true);
     expect(await isShownIn((cursor) => reader.feed.getCategoryFeed('health', cursor))).toBe(true);
     expect(await isShownIn((cursor) => reader.feed.getCategoryFeed('career', cursor))).toBe(false);
+  });
+
+  it('shows one story per journey on Home, with the public steps before it', async () => {
+    const [author, follower] = await createUsers('author', 'follower');
+    const { journeyId, firstStep, lastStep } = await createJourneyWithPrivateStep(author);
+    await follower.profiles.followUser(author.uid);
+
+    // The step about the past was shared last, so it is the newest one in a feed.
+    const { stories, nextCursor } = await follower.feed.getFollowingStories();
+    expect(stories).toMatchObject([{ id: firstStep.id, journeySteps: [] }]);
+    expect(nextCursor).toBeNull();
+
+    const newStep = await author.posts.createStep(stepRequest(journeyId));
+    const newStory = {
+      id: newStep.id,
+      journeySteps: [{ stepId: firstStep.id }, { stepId: lastStep.id }],
+    };
+    const loadHealthStories = (cursor?: string) =>
+      follower.feed.getCategoryStories('health', cursor);
+    const findNewStory = (loadStories: (cursor?: string) => Promise<StepStoryPage>) =>
+      findStepInFeed(toStoryPageLoader(loadStories), newStep.id);
+
+    expect((await follower.feed.getFollowingStories()).stories).toMatchObject([newStory]);
+    expect(await findNewStory(follower.feed.getForYouStories)).toMatchObject(newStory);
+    expect(await findNewStory(loadHealthStories)).toMatchObject(newStory);
+    // The author does not get the private step in between either.
+    expect(await findNewStory(author.feed.getForYouStories)).toMatchObject(newStory);
   });
 
   it('shows public journeys and the most liked steps first in explore', async () => {

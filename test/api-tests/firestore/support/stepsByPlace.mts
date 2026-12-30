@@ -33,9 +33,9 @@ export const loadStepsByPlace = async (
   searchSteps: (await feed.search(hashtag)).steps,
   saved: await posts.getSavedSteps(),
   stepsByUser: await posts.getStepsByUser(authorId),
-  stepsByJourney: await posts.getStepsByJourney(journeyId),
+  stepsByJourney: await posts.getJourneySteps(journeyId),
   step: await loadOneByOne(stepIds, posts.getStep),
-  forYou: (await feed.getForYouFeed()).steps,
+  forYou: (await feed.getForYouStories()).stories,
   category: (await feed.getCategoryFeed('health')).steps,
   exploreSteps: (await feed.getExplore()).popularSteps,
 });

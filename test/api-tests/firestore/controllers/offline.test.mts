@@ -36,17 +36,23 @@ const newStep = stepRequest('journey');
 const photo = 'data:image/png;base64,iVBORw0KGgo=';
 const newJourney = { title: 'Learn to draw', description: '' };
 
-const lists: [string, () => Promise<unknown>][] = [
-  ['the for-you feed', () => feed.getForYouFeed()],
-  ['the following feed', () => feed.getFollowingFeed()],
+const reads: [string, () => Promise<unknown>][] = [
+  ['the for-you stories', () => feed.getForYouStories()],
+  ['the following stories', () => feed.getFollowingStories()],
+  ['the stories of a category', () => feed.getCategoryStories('health')],
   ['a category feed', () => feed.getCategoryFeed('health')],
   ['explore', () => feed.getExplore()],
   ['search', () => feed.search('mina')],
   ['comments', () => comments.getComments('step')],
+  ['a step with its neighbors', () => posts.getStepWithNeighbors('step')],
+  ['the steps of a journey', () => posts.getJourneySteps('journey')],
+  ['the own steps around a new one', () => posts.getOwnStepsAround('journey')],
+  ['the steps inspired by a step', () => posts.getStepsInspiredBy('step')],
   ['the steps of a user', () => posts.getStepsByUser('someone')],
   ['saved steps', () => posts.getSavedSteps()],
   ['related steps', () => posts.getRelatedSteps()],
   ['journeys', () => profiles.getJourneySummaries('someone')],
+  ['the own journeys', () => profiles.getOwnJourneys()],
   ['followers', () => profiles.getFollowers('someone')],
   ['blocked people', () => safety.getBlockedUsers()],
 ];
@@ -73,7 +79,7 @@ const saves: [string, () => Promise<unknown>][] = [
 
 // A save that waits for the connection never settles, and fails by timeout.
 describe.concurrent('without a connection', () => {
-  it.each(lists)('loading %s fails instead of looking empty', async (_name, load) => {
+  it.each(reads)('loading %s fails instead of looking empty', async (_name, load) => {
     await assert.rejects(load(), { code: 'unavailable' });
   });
 

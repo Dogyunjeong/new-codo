@@ -1,25 +1,25 @@
 import { FirestoreBaseController } from './FirestoreContext.mts';
-import { fetchJourneyLine } from './journeyLine.mts';
 import { removePostFromJourney } from './journeyPostRemoval.mts';
+import { fetchJourneySteps } from './journeySteps.mts';
 import { fetchOwnInspiredPosts, fetchSavedPosts } from './ownPostQueries.mts';
 import { createPostId, createSharingId, getPostFromServer } from './postLookups.mts';
 import { getPhotosNotInPost } from './postPhotos.mts';
 import { setPostPrivate, undoPostSharing } from './postPrivacy.mts';
-import { fetchPostsByJourney, fetchPostsByUser, loadVisiblePost } from './postQueries.mts';
 import { savePost } from './postSaving.mts';
-import { buildStepDetails, toStepDetails } from './stepDetails.mts';
+import { buildStepDetails } from './stepDetails.mts';
+import { toStepDetails } from './stepMappers.mts';
 import { fetchOwnStepsAround } from './stepNeighbors.mts';
-import { fetchStepOnLine } from './stepOnLine.mts';
 import { fetchStepsInspiredBy } from './stepOutcomes.mts';
-import { compareLatestStepFirst } from './stepTime.mts';
+import { fetchStepWithNeighbors } from './stepWithNeighbors.mts';
 import type {
   CreateStepRequest,
   FileTypes,
-  JourneyLineStep,
   StepDetails,
   StepNeighbors,
-  StepOnLine,
+  StepWithNeighbors,
+  StepWithOutcome,
 } from './types.mts';
+import { fetchPostsByUser, loadVisiblePost } from './visiblePosts.mts';
 
 /**
  * Steps, stored in posts/{postId}. Each post copies its journey's title,
@@ -44,18 +44,18 @@ export class FirestorePostController extends FirestoreBaseController {
   };
 
   /**
-   * One step with the steps around it. Null when it no longer exists or its author is
-   * hidden by a block. Throws when it is someone else's private step.
+   * One step with what it led to and the steps around it. Null when it no longer
+   * exists or its author is hidden by a block. Throws when it is someone else's private step.
    */
-  public getStepOnLine = async (stepId: string): Promise<StepOnLine | null> =>
-    fetchStepOnLine(this.ctx, stepId);
+  public getStepWithNeighbors = async (stepId: string): Promise<StepWithNeighbors | null> =>
+    fetchStepWithNeighbors(this.ctx, stepId);
 
   /**
    * Every step of a journey that the reader may see, the first one first. Throws for
    * someone else's private journey.
    */
-  public getJourneyLine = async (journeyId: string): Promise<JourneyLineStep[]> =>
-    fetchJourneyLine(this.ctx, journeyId);
+  public getJourneySteps = async (journeyId: string): Promise<StepWithOutcome[]> =>
+    fetchJourneySteps(this.ctx, journeyId);
 
   /**
    * The own steps that a new one would stand between. Without a day it happens today.
@@ -70,12 +70,6 @@ export class FirestorePostController extends FirestoreBaseController {
 
   public getStepsByUser = async (userId: string): Promise<StepDetails[]> =>
     buildStepDetails(this.ctx, await fetchPostsByUser(this.ctx, userId));
-
-  /** The step that happened last comes first. */
-  public getStepsByJourney = async (journeyId: string): Promise<StepDetails[]> => {
-    const posts = await fetchPostsByJourney(this.ctx, journeyId);
-    return buildStepDetails(this.ctx, [...posts].sort(compareLatestStepFirst));
-  };
 
   /**
    * Last saved first. Leaves out steps that were since deleted or made private,

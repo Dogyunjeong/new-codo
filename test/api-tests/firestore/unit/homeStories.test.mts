@@ -175,7 +175,7 @@ describe('the steps of the journey before a story', () => {
   });
 
   it('tell enough to stand alone', async () => {
-    storeStep('run-1', { ...inRuns, createdAt: day(1), moment: 'down', isMilestone: true });
+    storeStep('run-1', { ...inRuns, createdAt: day(1) });
     storeStep('run-2', { ...inRuns, createdAt: day(2) });
 
     const [{ journeySteps }] = (await feed.getForYouStories()).stories;
@@ -185,8 +185,6 @@ describe('the steps of the journey before a story', () => {
         author: { userId: 'author', username: 'author', displayName: 'Name of author' },
         excerpt: 'Words of run-1',
         hasPhotos: false,
-        moment: 'down',
-        isMilestone: true,
         isPrivate: false,
         happenedAt: day(1),
       },

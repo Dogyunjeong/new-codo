@@ -1,12 +1,12 @@
 import { collection, getDocsFromServer, limit, orderBy, query, where } from 'firebase/firestore';
 import { requireUid, type FirestoreContext } from './FirestoreContext.mts';
 import { getHiddenUserIds, toVisiblePosts } from './hiddenUsers.mts';
-import { buildJourneyLineSteps } from './journeyLineSteps.mts';
 import { toOwnJourneySummary } from './journeyMappers.mts';
 import { fetchPostsQuotingMe, pickLatestAnswers } from './latestAnswers.mts';
 import { snapshotsToEntities } from './mappers.mts';
 import { fetchOwnPrivatePosts } from './ownPrivatePosts.mts';
 import { fetchPosts, latestStepsFirst } from './postQueries.mts';
+import { buildStepsWithOutcome } from './stepsWithOutcome.mts';
 import type { Journey, OwnJourney, ProgressPost } from './types.mts';
 
 /** Newest first, so journeys without steps stand in that order. */
@@ -52,7 +52,7 @@ export const fetchOwnJourneys = async (ctx: FirestoreContext): Promise<OwnJourne
     pickLatestAnswers(ctx, postsQuotingMe, hiddenUserIds),
   ]);
   const lastPosts = toVisiblePosts(lastPostsPerJourney.flat(), hiddenUserIds);
-  const lastSteps = await buildJourneyLineSteps(ctx, lastPosts, {
+  const lastSteps = await buildStepsWithOutcome(ctx, lastPosts, {
     hiddenUserIds,
     loadedJourneyData: { journeys, ownPrivatePosts },
   });

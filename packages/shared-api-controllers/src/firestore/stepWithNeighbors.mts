@@ -1,18 +1,18 @@
 import type { FirestoreContext } from './FirestoreContext.mts';
-import { buildJourneyLineSteps } from './journeyLineSteps.mts';
-import { loadVisiblePost } from './postQueries.mts';
 import { toStepExcerpt } from './stepExcerpts.mts';
 import { fetchNextPost, fetchPreviousPost } from './stepNeighbors.mts';
-import type { StepOnLine } from './types.mts';
+import { buildStepsWithOutcome } from './stepsWithOutcome.mts';
+import type { StepWithNeighbors } from './types.mts';
+import { loadVisiblePost } from './visiblePosts.mts';
 
 /**
- * One step with everything around it. Null when it no longer exists or its author is
- * hidden by a block. Throws when it is someone else's private step.
+ * One step with what it led to and the steps around it. Null when it no longer exists or its
+ * author is hidden by a block. Throws when it is someone else's private step.
  */
-export const fetchStepOnLine = async (
+export const fetchStepWithNeighbors = async (
   ctx: FirestoreContext,
   stepId: string,
-): Promise<StepOnLine | null> => {
+): Promise<StepWithNeighbors | null> => {
   const { post, hiddenUserIds } = await loadVisiblePost(ctx, stepId);
 
   if (!post) {
@@ -20,7 +20,7 @@ export const fetchStepOnLine = async (
   }
 
   const [[step], previousPost, nextPost] = await Promise.all([
-    buildJourneyLineSteps(ctx, [post], { hiddenUserIds }),
+    buildStepsWithOutcome(ctx, [post], { hiddenUserIds }),
     fetchPreviousPost(ctx, post),
     fetchNextPost(ctx, post),
   ]);

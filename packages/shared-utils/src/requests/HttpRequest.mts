@@ -1,7 +1,7 @@
 import axios from 'axios';
 import type { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 
-export interface ResponseType<T> extends Partial<AxiosResponse<T>> {
+interface ResponseType<T> extends Partial<AxiosResponse<T>> {
   data: T;
 }
 

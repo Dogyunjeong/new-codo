@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fetchJourneyLine } from '../../../../packages/shared-api-controllers/src/firestore/journeyLine.mts';
+import { fetchJourneySteps } from '../../../../packages/shared-api-controllers/src/firestore/journeySteps.mts';
 import { fetchStepsInspiredBy } from '../../../../packages/shared-api-controllers/src/firestore/stepOutcomes.mts';
 import { resetServer, server, storedContext } from '../support/storedDocuments.mts';
 import {
@@ -33,7 +33,7 @@ beforeEach(() => {
 });
 
 const loadOutcome = async () => {
-  const steps = await fetchJourneyLine(storedContext, 'journey');
+  const steps = await fetchJourneySteps(storedContext, 'journey');
   return steps.find(({ id }) => id === 'step')?.outcome;
 };
 
@@ -85,14 +85,14 @@ describe('what a step led to', () => {
       });
     });
 
-    const [, ...steps] = await fetchJourneyLine(storedContext, 'journey');
+    const [, ...steps] = await fetchJourneySteps(storedContext, 'journey');
     expect(steps.map(({ outcome }) => outcome.latestStep?.stepId)).toEqual(
       stepIds.map((id) => `answer to ${id}`),
     );
   });
 });
 
-describe('the line of a journey', () => {
+describe('the steps of a journey', () => {
   beforeEach(() => {
     storeStep('about the past', { ...inJourney, createdAt: day(9), happenedAt: day(0) });
     storeStep('from before the backfill', {
@@ -107,7 +107,7 @@ describe('the line of a journey', () => {
   });
 
   const loadIds = async (): Promise<string[]> =>
-    (await fetchJourneyLine(storedContext, 'journey')).map(({ id }) => id);
+    (await fetchJourneySteps(storedContext, 'journey')).map(({ id }) => id);
 
   it('starts with the first step, and shows private ones only to the owner', async () => {
     expect(await loadIds()).toEqual([
@@ -127,6 +127,13 @@ describe('the line of a journey', () => {
     ]);
   });
 
+  it('keeps steps about the same day in the order in which they were shared', async () => {
+    storeStep('shared last', { ...inJourney, createdAt: day(12), happenedAt: day(8) });
+    storeStep('shared first', { ...inJourney, createdAt: day(10), happenedAt: day(8) });
+
+    expect((await loadIds()).slice(-2)).toEqual(['shared first', 'shared last']);
+  });
+
   it.each([
     ['the owner', 'author', 6],
     ['someone else', 'reader', 5],
@@ -134,7 +141,7 @@ describe('the line of a journey', () => {
     storeJourney('journey', { userId: 'author', stepsCount: 5 });
     server.uid = uid;
 
-    const [firstStep] = await fetchJourneyLine(storedContext, 'journey');
+    const [firstStep] = await fetchJourneySteps(storedContext, 'journey');
     expect(firstStep.journey?.stepsCount).toBe(stepsCount);
     expect(server.requests.filter((path) => path.startsWith('journeys'))).toEqual([
       'journeys/journey',
@@ -145,16 +152,16 @@ describe('the line of a journey', () => {
 
   it('never asks who likes the steps, because only their number shows', async () => {
     server.uid = 'author';
-    await fetchJourneyLine(storedContext, 'journey');
+    await fetchJourneySteps(storedContext, 'journey');
 
     expect(server.requests.filter((path) => /^posts\/.*\/likes$/.test(path))).toEqual([]);
   });
 
   it('is empty for a missing journey and one hidden by a block, and refuses a private one', async () => {
-    expect(await fetchJourneyLine(storedContext, 'nothing')).toEqual([]);
+    expect(await fetchJourneySteps(storedContext, 'nothing')).toEqual([]);
 
     storeJourney('private journey', { userId: 'author', isPrivate: true });
-    await expect(fetchJourneyLine(storedContext, 'private journey')).rejects.toMatchObject({
+    await expect(fetchJourneySteps(storedContext, 'private journey')).rejects.toMatchObject({
       code: 'permission-denied',
     });
 

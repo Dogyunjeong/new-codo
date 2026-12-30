@@ -1,19 +1,20 @@
 import type { FirestoreContext } from './FirestoreContext.mts';
-import { buildStepDetails, type LoadedJourneyData } from './stepDetails.mts';
+import { buildStepDetails } from './stepDetails.mts';
+import type { LoadedJourneyData } from './stepJourneys.mts';
 import { fetchStepOutcomes, NO_OUTCOME } from './stepOutcomes.mts';
-import type { JourneyLineStep, ProgressPost } from './types.mts';
+import type { ProgressPost, StepWithOutcome } from './types.mts';
 
-interface JourneyLineOptions {
+interface StepsWithOutcomeOptions {
   hiddenUserIds: Set<string>;
   loadedJourneyData?: LoadedJourneyData;
 }
 
-/** Stored posts as steps on a line, in the same order. */
-export const buildJourneyLineSteps = async (
+/** Stored posts as steps with what each of them led to, in the same order. */
+export const buildStepsWithOutcome = async (
   ctx: FirestoreContext,
   posts: ProgressPost[],
-  { hiddenUserIds, loadedJourneyData }: JourneyLineOptions,
-): Promise<JourneyLineStep[]> => {
+  { hiddenUserIds, loadedJourneyData }: StepsWithOutcomeOptions,
+): Promise<StepWithOutcome[]> => {
   const [steps, outcomesByPostId] = await Promise.all([
     buildStepDetails(ctx, posts, loadedJourneyData),
     fetchStepOutcomes(ctx, posts, hiddenUserIds),

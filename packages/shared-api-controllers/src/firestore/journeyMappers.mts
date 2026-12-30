@@ -1,3 +1,4 @@
+import { isJourneyPrivate } from './privacyChecks.mts';
 import { getHappenedAt } from './stepTime.mts';
 import {
   ACTIVE_JOURNEY_MAX_DAYS_SINCE_LAST_STEP,
@@ -22,10 +23,6 @@ const getJourneyActivity = (lastStepAt: Date | null | undefined): JourneySummary
 
   return 'ongoing';
 };
-
-/** The rules let nobody else read an old journey that does not say who can see it. */
-export const isJourneyPrivate = ({ isPrivate }: Pick<Journey, 'isPrivate'>): boolean =>
-  isPrivate !== false;
 
 /** When the latest of the posts happened, unless a time that is already known is later. */
 export const getLastStepAt = (posts: ProgressPost[], knownTime?: Date | null): Date | null =>

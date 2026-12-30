@@ -1,8 +1,8 @@
 import { orderBy } from 'firebase/firestore';
 import { fetchCategoryFeed, fetchCategoryStories } from './categoryFeed.mts';
 import { FirestoreBaseController } from './FirestoreContext.mts';
-import { fetchFollowingFeed, fetchFollowingStories } from './followingFeed.mts';
-import { fetchForYouFeed, fetchForYouStories } from './forYouFeed.mts';
+import { fetchFollowingStories } from './followingFeed.mts';
+import { fetchForYouStories } from './forYouFeed.mts';
 import { getHiddenUserIds } from './hiddenUsers.mts';
 import { fetchVisiblePosts, onlyPublicPosts } from './postQueries.mts';
 import { fetchPublicJourneys } from './publicJourneys.mts';
@@ -26,13 +26,13 @@ export class FirestoreFeedController extends FirestoreBaseController {
   // ----- Feeds, one page at a time -----
 
   /**
-   * For Home: the for-you feed with only the newest step of each journey in a page. A later
-   * page can hold an older step of the same journey.
+   * For Home: the newest public step of each journey in a page; within a page, the user's
+   * interests come first. A later page can hold an older step of the same journey.
    */
   public getForYouStories = async (cursor?: string): Promise<StepStoryPage> =>
     fetchForYouStories(this.ctx, cursor);
 
-  /** For Home: the following feed, also with one step per journey in a page. */
+  /** For Home: steps of the people the user follows, also with one step per journey in a page. */
   public getFollowingStories = async (cursor?: string): Promise<StepStoryPage> =>
     fetchFollowingStories(this.ctx, cursor);
 
@@ -42,13 +42,7 @@ export class FirestoreFeedController extends FirestoreBaseController {
     cursor?: string,
   ): Promise<StepStoryPage> => fetchCategoryStories(this.ctx, category, cursor);
 
-  /** Newest public steps; within a page, the user's interests come first. */
-  public getForYouFeed = async (cursor?: string): Promise<StepPage> =>
-    fetchForYouFeed(this.ctx, cursor);
-
-  public getFollowingFeed = async (cursor?: string): Promise<StepPage> =>
-    fetchFollowingFeed(this.ctx, cursor);
-
+  /** For Discover: every new public step of one category. */
   public getCategoryFeed = async (category: JourneyCategory, cursor?: string): Promise<StepPage> =>
     fetchCategoryFeed(this.ctx, category, cursor);
 

@@ -64,32 +64,16 @@ describe('a step', () => {
   });
 
   it('counts the private steps of its journey for the author only', async () => {
-    expect((await posts.getStep('run'))?.journey).toMatchObject({
-      stepsCount: 1,
-      lastStepAt: day(1),
-    });
+    expect((await posts.getStep('run'))?.journey).toMatchObject({ stepsCount: 1 });
 
     server.uid = 'author';
-    expect((await posts.getStep('run'))?.journey).toMatchObject({
-      stepsCount: 2,
-      lastStepAt: day(3),
-    });
+    expect((await posts.getStep('run'))?.journey).toMatchObject({ stepsCount: 2 });
   });
 
   it('needs no look at private steps when all steps are by others', async () => {
     await posts.getStep('run');
 
     expect(server.requests).not.toContain('posts');
-  });
-});
-
-describe('the steps of a journey', () => {
-  it('start with the one that happened last', async () => {
-    storeStep('later that day', { ...inRuns, createdAt: day(6), happenedAt: day(1) });
-    storeStep('of yesterday', { ...inRuns, createdAt: day(4) });
-
-    const steps = await posts.getStepsByJourney('runs');
-    expect(steps.map(({ id }) => id)).toEqual(['of yesterday', 'later that day', 'run']);
   });
 });
 

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { patchAsAdmin } from '../support/adminAccess.mts';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
+import { readStoredUser } from '../support/storedUser.mts';
 
 const createUsers = setUpEmulatorUsers();
 
@@ -12,12 +13,12 @@ it('keeps someone without a name nameless when they save the rest of their profi
 
   const savedProfile = await user.profiles.updateOwnProfile({ bio: 'Runner', interests: [] });
   expect(savedProfile).toMatchObject({ displayName: username, bio: 'Runner' });
-  expect((await user.profiles.getUserProfile(user.uid))?.displayName).toBeUndefined();
+  expect((await readStoredUser(user))?.displayName).toBeUndefined();
 
   await user.usernames.chooseUsername(`${username}_new`);
-  const profile = await user.profiles.getUserProfile(user.uid);
-  expect(profile?.displayName).toBeUndefined();
-  expect(profile?.displayNameLower).toBe(`${username}_new`);
+  const storedUser = await readStoredUser(user);
+  expect(storedUser?.displayName).toBeUndefined();
+  expect(storedUser?.displayNameLower).toBe(`${username}_new`);
   expect((await user.profiles.getProfile(user.uid))?.displayName).toBe(`${username}_new`);
 });
 
@@ -27,7 +28,7 @@ it('stores a new name, leaves it alone when it is left out, and refuses an empty
 
   await user.profiles.updateOwnProfile({ ...profile, displayName: ' Mina Lee ' });
   await user.profiles.updateOwnProfile({ ...profile, bio: 'Runner' });
-  expect(await user.profiles.getUserProfile(user.uid)).toMatchObject({
+  expect(await readStoredUser(user)).toMatchObject({
     displayName: 'Mina Lee',
     displayNameLower: 'mina lee',
     bio: 'Runner',

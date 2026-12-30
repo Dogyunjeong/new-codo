@@ -127,7 +127,7 @@ export interface FeedServiceEnv extends BaseEnv {
 /**
  * API Gateway specific environment
  */
-export interface ApiGatewayEnv extends BaseEnv {
+interface ApiGatewayEnv extends BaseEnv {
   SERVICE_NAME: 'ziririt-api-gateway';
   HTTP_PORT: 4100;
   // Gateway-specific configurations

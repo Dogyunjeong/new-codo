@@ -12,18 +12,22 @@ This test suite validates the refactored domain-driven architecture with:
 ## Test Structure
 
 ```
-test/
-├── api/
-│   ├── controllers/          # Individual service controller tests
-│   │   ├── AuthController.test.ts
-│   │   ├── ProfileController.test.ts
-│   │   └── PostController.test.ts
-│   └── integration/          # Cross-service integration tests
-│       ├── CrossService.test.ts
-│       └── DomainArchitecture.test.ts
-├── setup.ts                  # Test configuration and setup
-├── vitest.config.ts         # Vitest configuration
-└── package.json             # Test dependencies
+test/api-tests/
+├── api/                      # The backend services, through shared-api-controllers
+│   ├── controllers/          # One file per service
+│   ├── direct/               # Plain HTTP requests to the feed service
+│   ├── integration/          # Several services together
+│   └── auth-refresh.test.mts
+├── firestore/                # The mobile app's data layer, see below
+│   ├── controllers/          # Controllers against the Firebase emulators
+│   ├── rules/                # Security rules against the Firebase emulators
+│   ├── support/              # Test users, stored documents and other helpers
+│   └── unit/                 # Needs no emulators
+├── post-creation.test.mts
+├── api-test.sh               # The same services with curl
+├── setup.mts                 # Service URLs
+├── vitest.config.mts         # For `yarn test`
+└── vitest.firestore.config.mts # For `yarn test:firestore`
 ```
 
 ## Features
@@ -49,7 +53,7 @@ test/
 ### Prerequisites
 Ensure all services are running via Docker:
 ```bash
-docker compose up -d
+cd deploy/local && docker-compose up -d
 ```
 
 ### Run Tests
@@ -57,8 +61,8 @@ docker compose up -d
 # From project root
 yarn test
 
-# Or directly in test directory
-cd test
+# Or directly in the test directory
+cd test/api-tests
 yarn test
 
 # With UI

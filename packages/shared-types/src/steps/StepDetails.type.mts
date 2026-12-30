@@ -26,8 +26,6 @@ export interface StepJourney {
   category: JourneyCategory;
   /** Holds the private steps too, but only for the owner of the journey. */
   stepsCount: number;
-  /** Null while there is no step. Like `stepsCount`, it follows private steps only for the owner. */
-  lastStepAt: Date | null;
   /** Whether the whole journey is private, and with it every step in it. */
   isPrivate: boolean;
 }

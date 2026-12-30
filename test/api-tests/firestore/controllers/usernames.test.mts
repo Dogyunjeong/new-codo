@@ -20,6 +20,7 @@ import { patchAsAdmin } from '../support/adminAccess.mts';
 import type { EmulatorUser } from '../support/emulatorUser.mts';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 import { signInNewUser, type SignedInFirebase } from '../support/signedInFirebase.mts';
+import { readStoredUser, readUsername } from '../support/storedUser.mts';
 
 const createUsers = setUpEmulatorUsers();
 const usersWithoutProfile: SignedInFirebase[] = [];
@@ -41,9 +42,6 @@ const readOwnerId = async (firebase: SignedInFirebase, username: string): Promis
   const reservation = await getDoc(doc(firebase.db, 'usernames', username));
   return reservation.data()?.userId ?? null;
 };
-
-const readUsername = async (user: EmulatorUser): Promise<string> =>
-  (await user.auth.getCurrentUser())?.username ?? '';
 
 /** A user from before unique usernames: the name in the profile was never reserved. */
 const createOldUser = async (username: string | null): Promise<EmulatorUser> => {
@@ -106,7 +104,7 @@ describe.concurrent('the username of a new user', () => {
     expect(stored.username).toMatch(/^[a-z]+_[a-z]+_[a-z]+$/);
     expect(JSON.stringify(stored)).not.toContain('secretemail');
     expect(stored).toMatchObject({ isUsernameChosen: false, displayNameLower: stored.username });
-    expect(await auth.getCurrentUser()).toMatchObject({
+    expect(await readStoredUser(user)).toMatchObject({
       username: stored.username,
       isUsernameChosen: false,
     });
@@ -121,7 +119,7 @@ describe.concurrent('the username of a new user', () => {
     const [{ username }] = storedUsers;
 
     expect(storedUsers.map((stored) => stored.username)).toEqual([username, username, username]);
-    expect((await auth.getCurrentUser())?.username).toBe(username);
+    expect((await readStoredUser(user))?.username).toBe(username);
     expect(await readOwnerId(user, username)).toBe(user.uid);
   });
 
@@ -197,7 +195,7 @@ describe.concurrent('choosing a username', () => {
     const newName = newUsername('new');
 
     expect(await user.usernames.chooseUsername(` @${newName.toUpperCase()}`)).toBe(newName);
-    expect(await user.auth.getCurrentUser()).toMatchObject({
+    expect(await readStoredUser(user)).toMatchObject({
       username: newName,
       isUsernameChosen: true,
       displayNameLower: 'chooser',
@@ -212,7 +210,7 @@ describe.concurrent('choosing a username', () => {
     const username = await readUsername(user);
 
     expect(await user.usernames.chooseUsername(username)).toBe(username);
-    expect(await user.auth.getCurrentUser()).toMatchObject({ username, isUsernameChosen: true });
+    expect(await readStoredUser(user)).toMatchObject({ username, isUsernameChosen: true });
     expect(await readOwnerId(user, username)).toBe(user.uid);
   });
 
@@ -223,7 +221,7 @@ describe.concurrent('choosing a username', () => {
 
     await expect(refusal).rejects.toBeInstanceOf(UsernameError);
     await expect(refusal).rejects.toMatchObject({ code: 'taken' });
-    expect(await user.auth.getCurrentUser()).toMatchObject({
+    expect(await readStoredUser(user)).toMatchObject({
       username: ownName,
       isUsernameChosen: false,
     });
@@ -275,7 +273,7 @@ describe.concurrent('choosing a username', () => {
     const username = newUsername('nameless');
     await user.usernames.chooseUsername(username);
 
-    expect((await user.auth.getCurrentUser())?.displayNameLower).toBe(username);
+    expect((await readStoredUser(user))?.displayNameLower).toBe(username);
   });
 });
 

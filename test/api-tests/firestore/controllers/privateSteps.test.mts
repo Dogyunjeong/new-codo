@@ -5,6 +5,7 @@ import type { EmulatorUser } from '../support/emulatorUser.mts';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 import { createJourneyWithStep, stepRequest } from '../support/journeyWithStep.mts';
 import { toPhotos, toPhotoUrl } from '../support/photos.mts';
+import { readStoredUser } from '../support/storedUser.mts';
 
 const createUsers = setUpEmulatorUsers();
 const permissionDenied = { code: 'permission-denied' };
@@ -47,11 +48,11 @@ describe.concurrent('a private step', () => {
 
     expect(privateStep).toMatchObject({
       isPrivate: true,
-      journey: { stepsCount: 2, lastStepAt: privateStep.happenedAt },
+      journey: { stepsCount: 2 },
     });
     expect(privateStep).toEqual(await owner.posts.getStep(privateStep.id));
     expect(await reader.posts.getStep(openStep.id)).toMatchObject({
-      journey: { stepsCount: 1, lastStepAt: openStep.happenedAt },
+      journey: { stepsCount: 1 },
     });
     expect(await readPublicTotals(reader, { owner, journeyId })).toEqual(publicTotals);
 
@@ -64,10 +65,15 @@ describe.concurrent('a private step', () => {
       { stepsCount: 1, lastStepAt: openStep.happenedAt },
     ]);
 
-    const bothIds = [privateStep.id, openStep.id];
-    expect(toIds(await owner.posts.getStepsByJourney(journeyId))).toEqual(bothIds);
-    expect(toIds(await owner.posts.getStepsByUser(owner.uid))).toEqual(bothIds);
-    expect(toIds(await reader.posts.getStepsByJourney(journeyId))).toEqual([openStep.id]);
+    expect(toIds(await owner.posts.getJourneySteps(journeyId))).toEqual([
+      openStep.id,
+      privateStep.id,
+    ]);
+    expect(toIds(await owner.posts.getStepsByUser(owner.uid))).toEqual([
+      privateStep.id,
+      openStep.id,
+    ]);
+    expect(toIds(await reader.posts.getJourneySteps(journeyId))).toEqual([openStep.id]);
     expect(toIds(await reader.posts.getStepsByUser(owner.uid))).toEqual([openStep.id]);
     await Promise.all([
       expect(reader.posts.getStep(privateStep.id)).rejects.toMatchObject(permissionDenied),
@@ -209,7 +215,7 @@ describe.concurrent('a private step', () => {
 
     await owner.profiles.deleteJourney(journeyId);
     expect(await owner.posts.getStepsByUser(owner.uid)).toEqual([]);
-    expect(await owner.profiles.getProfile(owner.uid)).toMatchObject({
+    expect(await readStoredUser(owner)).toMatchObject({
       stepsCount: 0,
       journeysCount: 0,
     });
@@ -312,10 +318,10 @@ describe.concurrent('the words of a step', () => {
     expect(quoteOfPrivateStep.inspiredBy).not.toBeNull();
 
     await owner.profiles.updateJourney(journeyId, { isPrivate: false });
-    expect(toIds(await reader.posts.getStepsByJourney(journeyId))).toEqual([
-      quoteOfOpeningStep.id,
-      quoteOfPrivateStep.id,
+    expect(toIds(await reader.posts.getJourneySteps(journeyId))).toEqual([
       step.id,
+      quoteOfPrivateStep.id,
+      quoteOfOpeningStep.id,
     ]);
     expect(await readStoredPost(reader, quoteOfPrivateStep.id)).not.toHaveProperty('inspiredBy');
     expect(await readStoredPost(reader, quoteOfOpeningStep.id)).toHaveProperty('inspiredBy');

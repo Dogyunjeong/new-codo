@@ -3,11 +3,12 @@ import { fetchDocumentsByIds, getUsersById } from './documentLookups.mts';
 import type { FirestoreContext } from './FirestoreContext.mts';
 import { toVisiblePosts } from './hiddenUsers.mts';
 import { snapshotsToEntities } from './mappers.mts';
-import { loadVisiblePost, onlyPublicPosts, postsQuery } from './postQueries.mts';
+import { onlyPublicPosts, postsQuery } from './postQueries.mts';
 import { buildStepDetails } from './stepDetails.mts';
 import { toStepExcerpt } from './stepExcerpts.mts';
 import type { ProgressPost, StepDetails, StepOutcome, StoredUser } from './types.mts';
 import { toAuthorDetails } from './userMappers.mts';
+import { loadVisiblePost } from './visiblePosts.mts';
 
 /**
  * Up to 30 inspiring posts share one query, and with it this limit. When they have more

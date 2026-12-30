@@ -10,6 +10,7 @@ import {
   storePhotosOf,
   type DocumentsByPath,
 } from './storedTraces.mts';
+import { readUsername } from './storedUser.mts';
 
 /** Somebody who used every part of the app, and the people they met there. */
 export interface AccountWithEverything {
@@ -75,7 +76,7 @@ export const createAccountWithEverything = async (
     'opponent',
   );
   const words = `words-${crypto.randomUUID()}`;
-  const username = (await leaver.auth.getCurrentUser())?.username ?? '';
+  const username = await readUsername(leaver);
   const publicStep = await createJourneyWithStep(friend);
   const hiddenStep = await createJourneyWithStep(friend);
   const deletedStep = await createJourneyWithStep(friend);

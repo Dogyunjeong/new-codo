@@ -1,11 +1,7 @@
-import { doc, getDoc, runTransaction, type Transaction } from 'firebase/firestore';
+import { doc, runTransaction, type Transaction } from 'firebase/firestore';
 import { AccountDeletionUnfinishedError } from './accountDeletionErrors.mts';
 import { getAccountRef, isDeletionStarted } from './accountDeletionMark.mts';
-import {
-  FirestoreBaseController,
-  requireUid,
-  type FirestoreContext,
-} from './FirestoreContext.mts';
+import { FirestoreBaseController, type FirestoreContext } from './FirestoreContext.mts';
 import { snapshotToEntity } from './mappers.mts';
 import { toSearchKey } from './searchText.mts';
 import type { StoredAccount, StoredUser } from './types.mts';
@@ -16,7 +12,7 @@ import {
   type UsernameReservation,
 } from './usernameReservations.mts';
 
-export interface EnsureUserInput {
+interface EnsureUserInput {
   uid: string;
   email: string | null;
   displayName?: string | null;
@@ -69,26 +65,6 @@ export class FirestoreAuthController extends FirestoreBaseController {
       this.readOrCreateUser(transaction, input),
     );
   };
-
-  public getCurrentUser = async (): Promise<StoredUser | null> => {
-    const uid = this.ctx.getCurrentUid();
-
-    if (!uid) {
-      return null;
-    }
-
-    const snap = await getDoc(doc(this.ctx.db, 'users', uid));
-    return snapshotToEntity<StoredUser>(snap);
-  };
-
-  public verifyToken = async (): Promise<{ valid: boolean }> => ({
-    valid: this.ctx.getCurrentUid() !== null,
-  });
-
-  // Logout is handled by Firebase Auth signOut in the app; nothing to do here.
-  public logout = async (): Promise<{ success: boolean }> => ({ success: true });
-
-  public getCurrentUid = (): string => requireUid(this.ctx);
 
   /** Null when the user has no profile yet. */
   private readUser = async (transaction: Transaction, uid: string): Promise<StoredUser | null> => {

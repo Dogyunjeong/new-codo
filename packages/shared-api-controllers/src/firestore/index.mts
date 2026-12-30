@@ -1,9 +1,7 @@
 // Firestore-backed controllers — direct, serverless data access for the client.
 // Typed with @base/shared-types.
 
-export * from './FirestoreContext.mts';
-export * from './types.mts';
-export * from './mappers.mts';
+export type { FirestoreContext } from './FirestoreContext.mts';
 
 export { default as FirestoreAuthController } from './FirestoreAuthController.mts';
 export { default as FirestoreProfileController } from './FirestoreProfileController.mts';
@@ -16,8 +14,7 @@ export { default as FirestoreUsernameController } from './FirestoreUsernameContr
 export { default as FirestoreFeedController } from './FirestoreFeedController.mts';
 export { default as FirestoreAccountDeletionController } from './FirestoreAccountDeletionController.mts';
 
-export type { EnsureUserInput } from './FirestoreAuthController.mts';
-export { AccountChangedError, AccountDeletionUnfinishedError } from './accountDeletionErrors.mts';
+export { AccountDeletionUnfinishedError } from './accountDeletionErrors.mts';
 export { UsernameError, type UsernameErrorCode } from './usernameErrors.mts';
 export { QuotesNotRemovedError } from './quotesNotRemovedError.mts';
 export { StepInspirationError, type StepInspirationErrorCode } from './stepInspirationError.mts';

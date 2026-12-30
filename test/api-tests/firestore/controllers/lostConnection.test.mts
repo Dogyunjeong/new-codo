@@ -5,6 +5,7 @@ import type { EmulatorUser } from '../support/emulatorUser.mts';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 import { createJourneyWithStep, stepRequest } from '../support/journeyWithStep.mts';
 import { toPhotos, toPhotoUrl } from '../support/photos.mts';
+import { readStoredUser } from '../support/storedUser.mts';
 
 const connection = vi.hoisted(() => ({
   endsAfterSaving: false,
@@ -98,7 +99,7 @@ describe('trying again after a step was saved but the answer got lost', () => {
       mediaFiles: toPhotos('second'),
     });
 
-    const storedSteps = await owner.posts.getStepsByJourney(journey.id);
+    const storedSteps = await owner.posts.getJourneySteps(journey.id);
     expect(storedSteps).toHaveLength(1);
     expect(storedSteps[0]).toMatchObject({
       id: firstTry.stepId,
@@ -146,8 +147,8 @@ describe('trying again after a step was saved but the answer got lost', () => {
     await shareWithLostAnswer(owner, firstTry);
     await owner.posts.createStep({ ...firstTry, journeyId: chosenJourney.id });
 
-    expect(await owner.posts.getStepsByJourney(firstJourney.id)).toEqual([]);
-    expect(await owner.posts.getStepsByJourney(chosenJourney.id)).toHaveLength(1);
+    expect(await owner.posts.getJourneySteps(firstJourney.id)).toEqual([]);
+    expect(await owner.posts.getJourneySteps(chosenJourney.id)).toHaveLength(1);
     const [firstSummary, chosenSummary] = await Promise.all([
       owner.profiles.getJourneySummary(firstJourney.id),
       owner.profiles.getJourneySummary(chosenJourney.id),
@@ -176,7 +177,7 @@ describe('trying again after a step was saved but the answer got lost', () => {
     expect(step.happenedAt.toDateString()).toBe(daysAgo(2).toDateString());
     expect(step).toMatchObject({
       isPrivate: true,
-      journey: { stepsCount: 1, lastStepAt: step.happenedAt },
+      journey: { stepsCount: 1 },
     });
     const journeyForReader = await reader.profiles.getJourneySummary(journey.id);
     expect(journeyForReader).toMatchObject({ stepsCount: 0, lastStepAt: null });
@@ -253,7 +254,7 @@ it('counts a step once when every transaction runs twice', async () => {
   ]);
 
   await owner.profiles.deleteJourney(journey.id);
-  expect(await owner.profiles.getProfile(owner.uid)).toMatchObject({
+  expect(await readStoredUser(owner)).toMatchObject({
     stepsCount: 0,
     journeysCount: 0,
   });

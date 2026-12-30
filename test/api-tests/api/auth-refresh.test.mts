@@ -17,7 +17,7 @@ describe('Auth Token Refresh Test', () => {
     // First, try to authenticate with mock credentials
     // This should return both accessToken and token fields
     try {
-      const authResult = await authController.googleAuth({
+      const authResult: any = await authController.googleAuth({
         idToken: 'mock-google-token'
       });
 
@@ -44,7 +44,7 @@ describe('Auth Token Refresh Test', () => {
       // Now test the refresh endpoint
       if (authResult.refreshToken) {
         console.log('\nTesting token refresh...');
-        const refreshResult = await authController.refreshToken(authResult.refreshToken as string);
+        const refreshResult: any = await authController.refreshToken(authResult.refreshToken);
 
         console.log('Refresh response structure:', Object.keys(refreshResult));
 
@@ -71,12 +71,12 @@ describe('Auth Token Refresh Test', () => {
 
     } catch (error: any) {
       // If mock auth is not enabled, this is expected
-      if (error.response?.status === 401) {
-        console.log('⚠️  Mock authentication not enabled - skipping test');
-        console.log('   To enable: Set MOCK_AUTH=true in backend environment');
-      } else {
+      if (error.response?.status !== 401) {
         throw error;
       }
+
+      console.log('⚠️  Mock authentication not enabled - skipping test');
+      console.log('   To enable: Set MOCK_AUTH=true in backend environment');
     }
   });
 });

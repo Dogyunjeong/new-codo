@@ -1,11 +1,10 @@
 import { doc, getDoc } from 'firebase/firestore';
 import type { FirestoreContext } from './FirestoreContext.mts';
 import { getHiddenUserIds } from './hiddenUsers.mts';
-import { fetchPublicPostPage } from './publicStepPages.mts';
-import { buildStepDetails } from './stepDetails.mts';
+import { fetchPublicPostPage } from './publicPostPages.mts';
 import { toPostPage } from './stepPages.mts';
 import { buildStepStories, pickNewestPostPerJourney } from './stepStories.mts';
-import type { ProgressPost, StepPage, StepStoryPage } from './types.mts';
+import type { ProgressPost, StepStoryPage } from './types.mts';
 
 const getOwnInterests = async (ctx: FirestoreContext): Promise<string[]> => {
   const uid = ctx.getCurrentUid();
@@ -23,38 +22,19 @@ const putInterestsFirst = (posts: ProgressPost[], interests: string[]): Progress
   return [...posts.filter(isInteresting), ...posts.filter((post) => !isInteresting(post))];
 };
 
-interface ForYouPage {
-  /** Newest first. */
-  posts: ProgressPost[];
-  nextCursor: string | null;
-  interests: string[];
-}
-
-const loadForYouPage = async (ctx: FirestoreContext, cursor?: string): Promise<ForYouPage> => {
-  const [hiddenUserIds, interests] = await Promise.all([
-    getHiddenUserIds(ctx),
-    getOwnInterests(ctx),
-  ]);
-  const posts = await fetchPublicPostPage(ctx, hiddenUserIds, cursor);
-
-  return { ...toPostPage(posts), interests };
-};
-
-/** Newest public steps; within a page, the user's interests come first. */
-export const fetchForYouFeed = async (
-  ctx: FirestoreContext,
-  cursor?: string,
-): Promise<StepPage> => {
-  const { posts, nextCursor, interests } = await loadForYouPage(ctx, cursor);
-  return { steps: await buildStepDetails(ctx, putInterestsFirst(posts, interests)), nextCursor };
-};
-
-/** The for-you feed with the newest step of each journey in a page. */
+/**
+ * The newest public step of each journey in a page. Within a page, the user's interests come
+ * first.
+ */
 export const fetchForYouStories = async (
   ctx: FirestoreContext,
   cursor?: string,
 ): Promise<StepStoryPage> => {
-  const { posts, nextCursor, interests } = await loadForYouPage(ctx, cursor);
+  const [hiddenUserIds, interests] = await Promise.all([
+    getHiddenUserIds(ctx),
+    getOwnInterests(ctx),
+  ]);
+  const { posts, nextCursor } = toPostPage(await fetchPublicPostPage(ctx, hiddenUserIds, cursor));
   const shownPosts = putInterestsFirst(pickNewestPostPerJourney(posts), interests);
 
   return { stories: await buildStepStories(ctx, shownPosts), nextCursor };

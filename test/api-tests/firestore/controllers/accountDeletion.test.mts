@@ -1,10 +1,8 @@
 import { FirebaseError } from 'firebase/app';
 import { doc, getDoc } from 'firebase/firestore';
 import { describe, expect, it } from 'vitest';
-import {
-  AccountChangedError,
-  AccountDeletionUnfinishedError,
-} from '@base/shared-api-controllers/firestore';
+import { AccountDeletionUnfinishedError } from '@base/shared-api-controllers/firestore';
+import { AccountChangedError } from '../../../../packages/shared-api-controllers/src/firestore/accountDeletionErrors.mts';
 import {
   createAccountWithEverything,
   expectOthersLoseNothing,
@@ -18,11 +16,9 @@ import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 import { createJourneyWithStep } from '../support/journeyWithStep.mts';
 import { switchAccount } from '../support/signedInFirebase.mts';
 import { findFilesOf, findPathsWith, readDocumentsWith } from '../support/storedTraces.mts';
+import { readUsername } from '../support/storedUser.mts';
 
 const createUsers = setUpEmulatorUsers();
-
-const readUsername = async (user: EmulatorUser): Promise<string> =>
-  (await user.auth.getCurrentUser())?.username ?? '';
 
 const readReservationOwner = async (user: EmulatorUser, username: string): Promise<unknown> =>
   (await getDoc(doc(user.db, 'usernames', username))).data()?.userId;

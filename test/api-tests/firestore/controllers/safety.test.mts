@@ -81,7 +81,6 @@ describe.concurrent('blocking someone', () => {
     expect(await getCounts(blocked)).toEqual([0, 0]);
     expect(await blocker.profiles.getRelationship(blocked.uid)).toMatchObject({
       isFollowing: false,
-      isFollowedBy: false,
       isBlockedByMe: true,
       isBlockingMe: false,
     });
@@ -111,7 +110,6 @@ describe.concurrent('blocking someone', () => {
     expect(await getCounts(followed)).toEqual([0, 0]);
     expect(await blocker.profiles.getRelationship(blocked.uid)).toMatchObject({
       isFollowing: false,
-      isFollowedBy: false,
     });
   });
 
@@ -229,7 +227,6 @@ describe('what a block hides in all places', () => {
         following: (await profiles.getFollowing(witness.uid)).map(({ userId }) => userId),
         journeys: (await profiles.getJourneySummaries(author.uid)).map(({ id }) => id),
         journey: [(await profiles.getJourneySummary(journeyId))?.id],
-        oldJourney: [(await profiles.getJourney(journeyId)).journey?.id],
       };
       const idsOfAuthor = [author.uid, journeyId, step.id];
 
@@ -252,7 +249,6 @@ describe('what a block hides in all places', () => {
       'following',
       'journeys',
       'journey',
-      'oldJourney',
     ];
     const withoutCrowded = (places: string[]) =>
       places.filter((place) => !crowdedPlaces.includes(place));
@@ -268,7 +264,7 @@ describe('what a block hides in all places', () => {
     expect(withoutCrowded(await findPlaces(blocked, blocked, ofBlocked))).toEqual(
       certainPlaces.filter((place) => place !== 'saved'),
     );
-    expect((await blocked.feed.getFollowingFeed()).steps.map(({ id }) => id)).toEqual([
+    expect((await blocked.feed.getFollowingStories()).stories.map(({ id }) => id)).toEqual([
       ofWitness.step.id,
     ]);
   }, EVERYWHERE_TIMEOUT_MS);

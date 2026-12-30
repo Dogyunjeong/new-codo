@@ -3,7 +3,7 @@ import type { Transaction } from 'firebase/firestore';
 type FirestoreSdk = typeof import('firebase/firestore');
 type StorageSdk = typeof import('firebase/storage');
 
-export type RequestName =
+type RequestName =
   | 'getDocFromServer'
   | 'getDocsFromServer'
   | 'runTransaction'

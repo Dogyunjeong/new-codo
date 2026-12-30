@@ -23,10 +23,9 @@ export type {
   StepOutcome,
   StepStory,
   StepStoryPage,
-  JourneyLineStep,
-  StepOnLine,
   StepNeighbors,
-  StepMark,
+  StepWithOutcome,
+  StepWithNeighbors,
   StepAnswer,
   OwnJourney,
   CreateStepRequest,
@@ -82,8 +81,4 @@ export interface StoredAccount {
   deletionStartedAt?: Date;
   /** For firestore.rules: the own comment that the same write deletes from a private post. */
   deletedCommentId?: string;
-}
-
-export interface MutationResult {
-  success: boolean;
 }

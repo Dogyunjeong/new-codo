@@ -1,9 +1,8 @@
 import { deleteField, doc, where } from 'firebase/firestore';
 import type { FirestoreContext } from './FirestoreContext.mts';
-import { isJourneyPrivate } from './journeyMappers.mts';
 import { updateDocuments, type PlannedUpdate } from './onlineWrites.mts';
-import { isPostPrivate } from './postPrivacy.mts';
 import { fetchPosts } from './postQueries.mts';
+import { isJourneyPrivate, isPostPrivate } from './privacyChecks.mts';
 import { findPostsWithPrivateQuote } from './quotedPosts.mts';
 import { removeQuotesFrom, removeQuotesOf } from './quoteRemoval.mts';
 import type { Journey, ProgressPost } from './types.mts';

@@ -84,9 +84,8 @@ describe.concurrent('likes, saves, comments and follows', () => {
 
     expect(await follower.profiles.getRelationship(followed.uid)).toMatchObject({
       isFollowing: true,
-      isFollowedBy: false,
-      followersCount: 1,
     });
+    expect((await followed.profiles.getProfile(followed.uid))?.followersCount).toBe(1);
     expect((await follower.profiles.getProfile(follower.uid))?.followingCount).toBe(1);
     expect(await followed.profiles.getFollowers(followed.uid)).toMatchObject([
       { userId: follower.uid },

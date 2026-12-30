@@ -3,7 +3,7 @@ export enum CLOUD_TASK_TYPE {
   WORD_SOUND_GENERATE = 'WORD_SOUND_GENERATE',
 }
 
-export interface CloudTaskAttempt {
+interface CloudTaskAttempt {
   scheduledTime: Date;
   responseTime?: Date;
   responseStatus?: {

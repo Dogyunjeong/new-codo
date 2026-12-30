@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { EmulatorUser } from '../support/emulatorUser.mts';
 import { setUpEmulatorUsers } from '../support/emulatorUsers.mts';
 import { createJourneyWithStep, stepRequest } from '../support/journeyWithStep.mts';
+import { readStoredUser } from '../support/storedUser.mts';
 
 const createUsers = setUpEmulatorUsers();
 const permissionDenied = { code: 'permission-denied' };
@@ -14,8 +15,8 @@ const findVisibleIds = async (
   hashtag: string,
 ): Promise<string[]> => {
   const [forYou, following, category, explore, search, byUser, journeys] = await Promise.all([
-    reader.feed.getForYouFeed(),
-    reader.feed.getFollowingFeed(),
+    reader.feed.getForYouStories(),
+    reader.feed.getFollowingStories(),
     reader.feed.getCategoryFeed('health'),
     reader.feed.getExplore(),
     reader.feed.search(hashtag),
@@ -24,8 +25,8 @@ const findVisibleIds = async (
   ]);
 
   return [
-    ...forYou.steps,
-    ...following.steps,
+    ...forYou.stories,
+    ...following.stories,
     ...category.steps,
     ...explore.popularSteps,
     ...explore.journeys,
@@ -50,14 +51,14 @@ describe.concurrent('privacy', () => {
     expect(visibleIds).not.toContain(journeyId);
     await Promise.all([
       expect(reader.posts.getStep(step.id)).rejects.toMatchObject(permissionDenied),
-      expect(reader.posts.getStepsByJourney(journeyId)).rejects.toMatchObject(permissionDenied),
+      expect(reader.posts.getJourneySteps(journeyId)).rejects.toMatchObject(permissionDenied),
       expect(reader.profiles.getJourneySummary(journeyId)).rejects.toMatchObject(permissionDenied),
       expect(reader.comments.getComments(step.id)).rejects.toMatchObject(permissionDenied),
       expect(reader.comments.addComment(step.id, 'Hi')).rejects.toMatchObject(permissionDenied),
       expect(reader.reactions.setStepLiked(step.id, true)).rejects.toMatchObject(permissionDenied),
     ]);
 
-    expect((await owner.posts.getStepsByJourney(journeyId)).map(({ id }) => id)).toEqual([step.id]);
+    expect((await owner.posts.getJourneySteps(journeyId)).map(({ id }) => id)).toEqual([step.id]);
     expect((await owner.posts.getStepsByUser(owner.uid)).map(({ id }) => id)).toEqual([step.id]);
     expect(await owner.profiles.getJourneySummaries(owner.uid)).toMatchObject([{ id: journeyId }]);
   });
@@ -66,11 +67,13 @@ describe.concurrent('privacy', () => {
     const [owner, reader] = await createUsers('owner', 'reader');
     const hashtag = `tag${owner.uid}`.toLowerCase();
     const { journeyId, step } = await createJourneyWithStep(owner, { hashtags: [hashtag] });
-    await owner.posts.createStep(stepRequest(journeyId));
+    const newestStep = await owner.posts.createStep(stepRequest(journeyId));
     expect(await findVisibleIds(reader, owner, hashtag)).toContain(step.id);
 
     await owner.profiles.updateJourney(journeyId, { isPrivate: true });
-    expect(await findVisibleIds(reader, owner, hashtag)).not.toContain(step.id);
+    const visibleIds = await findVisibleIds(reader, owner, hashtag);
+    expect(visibleIds).not.toContain(step.id);
+    expect(visibleIds).not.toContain(newestStep.id);
     expect(await reader.posts.getStepsByUser(owner.uid)).toEqual([]);
     await expect(reader.posts.getStep(step.id)).rejects.toMatchObject(permissionDenied);
 
@@ -79,7 +82,7 @@ describe.concurrent('privacy', () => {
       title: 'Evening walks',
       category: 'mindfulness',
     });
-    const steps = await reader.posts.getStepsByJourney(journeyId);
+    const steps = await reader.posts.getJourneySteps(journeyId);
     expect(steps).toHaveLength(2);
     expect(steps[0].journey).toMatchObject({ title: 'Evening walks', category: 'mindfulness' });
     const storedPost = await getDoc(doc(reader.db, 'posts', step.id));
@@ -101,7 +104,7 @@ describe.concurrent('privacy', () => {
     expect(await reader.profiles.getJourneySummary(journeyId)).toBeNull();
     expect(await reader.posts.getStep(step.id)).toBeNull();
     expect(await owner.posts.getStepsByUser(owner.uid)).toEqual([]);
-    expect(await owner.profiles.getProfile(owner.uid)).toMatchObject({
+    expect(await readStoredUser(owner)).toMatchObject({
       stepsCount: 0,
       journeysCount: 0,
     });

@@ -1,26 +1,24 @@
 import type { FirestoreContext } from './FirestoreContext.mts';
-import { buildJourneyLineSteps } from './journeyLineSteps.mts';
-import { loadVisibleJourneyPosts } from './postQueries.mts';
+import { buildStepsWithOutcome } from './stepsWithOutcome.mts';
 import { compareFirstStepFirst } from './stepTime.mts';
-import type { JourneyLineStep } from './types.mts';
+import type { StepWithOutcome } from './types.mts';
+import { loadVisibleJourneyPosts } from './visiblePosts.mts';
 
 /**
  * Every step of a journey that the reader may see, the first one first. None when its
  * owner is hidden by a block. Throws for someone else's private journey.
- *
- * Only the owner sees who likes a step: that takes one request per liked step.
  */
-export const fetchJourneyLine = async (
+export const fetchJourneySteps = async (
   ctx: FirestoreContext,
   journeyId: string,
-): Promise<JourneyLineStep[]> => {
+): Promise<StepWithOutcome[]> => {
   const { journey, posts, hiddenUserIds } = await loadVisibleJourneyPosts(ctx, journeyId);
 
   if (!journey) {
     return [];
   }
 
-  return buildJourneyLineSteps(ctx, [...posts].sort(compareFirstStepFirst), {
+  return buildStepsWithOutcome(ctx, [...posts].sort(compareFirstStepFirst), {
     hiddenUserIds,
     loadedJourneyData: {
       journeys: [journey],

@@ -31,7 +31,7 @@ export const toDate = (value: unknown): Date => {
 /**
  * Recursively convert Firestore `Timestamp` fields to `Date` on a plain object.
  */
-export const normalizeTimestamps = <T extends Record<string, unknown>,>(data: T): T => {
+const normalizeTimestamps = <T extends Record<string, unknown>,>(data: T): T => {
   const entries = Object.keys(data).map((key) => {
     const value = data[key];
 

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchOwnStepsAround } from '../../../../packages/shared-api-controllers/src/firestore/stepNeighbors.mts';
-import { fetchStepOnLine } from '../../../../packages/shared-api-controllers/src/firestore/stepOnLine.mts';
+import { fetchStepWithNeighbors } from '../../../../packages/shared-api-controllers/src/firestore/stepWithNeighbors.mts';
 import { resetServer, server, storedContext } from '../support/storedDocuments.mts';
 import {
   day,
@@ -31,7 +31,7 @@ beforeEach(() => {
 });
 
 const getNeighborIds = async (stepId: string): Promise<(string | undefined)[]> => {
-  const step = await fetchStepOnLine(storedContext, stepId);
+  const step = await fetchStepWithNeighbors(storedContext, stepId);
   return [step?.previousStep?.stepId, step?.nextStep?.stepId];
 };
 
@@ -66,17 +66,13 @@ describe('the steps around a step', () => {
       ...inJourney,
       createdAt: day(5),
       content: 'x'.repeat(300),
-      moment: 'down',
-      isMilestone: true,
     });
 
-    expect((await fetchStepOnLine(storedContext, 'middle'))?.nextStep).toEqual({
+    expect((await fetchStepWithNeighbors(storedContext, 'middle'))?.nextStep).toEqual({
       stepId: 'last',
       author: { userId: 'author', username: 'author', displayName: 'Name of author' },
       excerpt: `${'x'.repeat(120)}…`,
       hasPhotos: false,
-      moment: 'down',
-      isMilestone: true,
       isPrivate: false,
       happenedAt: day(5),
     });
@@ -93,16 +89,16 @@ describe('the steps around a step', () => {
 describe('opening a step', () => {
   it('is null for a missing step and for an author hidden by a block', async () => {
     server.uid = 'reader';
-    expect(await fetchStepOnLine(storedContext, 'nothing')).toBeNull();
+    expect(await fetchStepWithNeighbors(storedContext, 'nothing')).toBeNull();
 
     storeBlock('author', 'reader');
-    expect(await fetchStepOnLine(storedContext, 'first')).toBeNull();
+    expect(await fetchStepWithNeighbors(storedContext, 'first')).toBeNull();
   });
 
   it('refuses the private step of someone else', async () => {
     server.uid = 'reader';
 
-    await expect(fetchStepOnLine(storedContext, 'secret')).rejects.toMatchObject({
+    await expect(fetchStepWithNeighbors(storedContext, 'secret')).rejects.toMatchObject({
       code: 'permission-denied',
     });
   });
@@ -113,7 +109,7 @@ describe('opening a step', () => {
     storeStep('first', { ...inJourney, createdAt: day(1), likesCount: 2 });
     storeLikes('first', 'a', 'reader');
 
-    expect(await fetchStepOnLine(storedContext, 'first')).toMatchObject({
+    expect(await fetchStepWithNeighbors(storedContext, 'first')).toMatchObject({
       likesCount: 2,
       isLikedByMe: true,
     });

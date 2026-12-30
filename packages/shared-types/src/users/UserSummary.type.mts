@@ -16,7 +16,6 @@ export interface UserProfile extends UserSummary {
   interests: string[];
   followersCount: number;
   followingCount: number;
-  journeysCount: number;
   stepsCount: number;
   createdAt: Date;
 }

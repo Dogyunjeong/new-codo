@@ -27,14 +27,7 @@ export const requireUid = (ctx: FirestoreContext): string => {
   return uid;
 };
 
-/**
- * Base for the Firestore controllers. Holds the injected context and provides
- * the no-op transport setters that exist purely for drop-in compatibility with
- * the HTTP controller API (Firestore needs neither a base URL nor a token).
- */
+/** Base for the Firestore controllers. Holds the injected context. */
 export abstract class FirestoreBaseController {
   constructor(protected readonly ctx: FirestoreContext) {}
-
-  public setBaseUrl = (_baseUrl: string): void => {};
-  public setAccessToken = (_accessToken: string): void => {};
 }
