@@ -1,28 +1,31 @@
 # Team briefs, parts 4 to 10
 
-One brief per remaining part. Read `handover.md` first: it replaces three things below.
+Parts 4 to 9 are done; only part 10 is open. The briefs are kept as they were given, so they can name files that have
+moved since. Read `handover.md` first: it has the status, and it replaces some things below.
 
+- The design is now the post cards after the pictures in `frontend/mobile_client_designs/`. Where a mockup in `rebuild/`
+  differs from a picture, the picture counts.
 - "Bring in the branches of parts 1, 2 and 3" is done. All three are on `feat/integration`.
 - `src/services/storage/` now belongs to part 9. Web sign-in is already fixed there.
-- English texts are in `src/i18n/locales/en/`, not `src/i18n/en/`.
+- The old methods, mapper files, `services/monitoring` and `services/security` that step 3 of part 10 names are gone.
 
 ## Part 4: Home feed, step detail and comments
 
 - Team: home feed
 - Starts after parts: 1, 2, 3
 - Subagents: none
-- Owns: `frontend/mobile_client/app/(tabs)/index.tsx`, `frontend/mobile_client/app/step/`, `frontend/mobile_client/src/components/feed/`, `frontend/mobile_client/src/hooks/feed/`, `frontend/mobile_client/src/i18n/en/feed.ts`, `frontend/mobile_client/e2e_test/web/feed/`
+- Owns: `frontend/mobile_client/app/(tabs)/index.tsx`, `frontend/mobile_client/app/step/`, `frontend/mobile_client/src/components/feed/`, `frontend/mobile_client/src/hooks/feed/`, `frontend/mobile_client/src/i18n/locales/en/feed.ts`, `frontend/mobile_client/e2e_test/web/feed/`
 
 PROJECT: Ziririt (shown as "HeroJourney"), a journey sharing app. Expo / React Native app in frontend/mobile_client, talking directly to Firestore. First bring in the branches of parts 1 (mockups), 2 (data) and 3 (app base), and read their reports, claude.md and frontend/mobile_client_designs/rebuild/SPECS.md. Code style: early return, no else, blank line before if, no components inside components, explicit names, one responsibility per file.
 
 GOAL: Home and step detail as in the mockups 'home' and 'step-detail' and in Home.png, with real data.
 
 DO:
-- Home (app/(tabs)/index.tsx): app name header (no bell or mail icon: nothing is behind them), the 'Share your next step...' bar that opens New Step, tabs For You, Following and the categories, and a list of StepCard. Use FeedService.getForYouFeed, getFollowingFeed and getCategoryFeed with nextCursor for endless scroll, pull to refresh, and reload when createdStepsCount from the New Step context changes. Load once on open: today the screen loads twice.
+- Home (app/(tabs)/index.tsx): app name header (no bell or mail icon: nothing is behind them), the 'Share your next step...' bar that opens New Step, tabs For You, Following and the categories, and a list of StepCard. Use FeedService.getForYouStories, getFollowingStories and getCategoryStories with nextCursor for endless scroll, pull to refresh, and reload when createdStepsCount from the New Step context changes. Load once on open: today the screen loads twice.
 - Card actions: like and unlike, and save and unsave, change at once and go back with a message if saving fails. Comment opens /step/[stepId]. Relate calls showModal({ inspiredByStepId }). The author opens /user/[userId], the journey opens /journey/[journeyId]. The three-dot menu offers delete, with confirmation, on my own steps; hide the menu on others' steps.
 - Step detail (app/step/[stepId].tsx): the full step, all photos, the link, who inspired it, comments with replies, add a comment (500 characters), delete my own.
 - Loading, empty and error states with retry. A good empty text for Following, with a link to Discover.
-- Data loading goes into hooks in src/hooks/feed. All text goes in src/i18n/en/feed.ts. Use useTheme(), the common components and the shared cards; do not make copies of them. Remove files in src/components/feed that you no longer use.
+- Data loading goes into hooks in src/hooks/feed. All text goes in src/i18n/locales/en/feed.ts. Use useTheme(), the common components and the shared cards; do not make copies of them. Remove files in src/components/feed that you no longer use.
 
 LIMITS: change only your listed paths. No new packages. If a shared component or service has a bug, work around it as little as possible and report it with file and line; do not edit it, because five other teams are working at the same time. Use only the emulators with project demo-ziririt, never a live Firebase project.
 
@@ -35,7 +38,7 @@ FINISH: push your branch. Report its name, what works, test results and any prob
 - Team: new step
 - Starts after parts: 1, 2, 3
 - Subagents: Photo picking and preview; Journey picker and inspiration picker
-- Owns: `frontend/mobile_client/src/screens/AddNewStepModal.tsx`, `frontend/mobile_client/src/components/create/`, `frontend/mobile_client/src/hooks/create/`, `frontend/mobile_client/src/i18n/en/create.ts`, `frontend/mobile_client/e2e_test/web/create/`
+- Owns: `frontend/mobile_client/src/screens/AddNewStepModal.tsx`, `frontend/mobile_client/src/components/create/`, `frontend/mobile_client/src/hooks/create/`, `frontend/mobile_client/src/i18n/locales/en/create.ts`, `frontend/mobile_client/e2e_test/web/create/`
 
 PROJECT: Ziririt (shown as "HeroJourney"), a journey sharing app. Expo / React Native app in frontend/mobile_client, talking directly to Firestore. First bring in the branches of parts 1 (mockups), 2 (data) and 3 (app base), and read their reports, claude.md and frontend/mobile_client_designs/rebuild/SPECS.md. Code style: early return, no else, blank line before if, no components inside components, explicit names, one responsibility per file. Look up the current expo-image-picker docs before using it.
 
@@ -49,7 +52,7 @@ DO:
 - Inspiration: pick from saved steps or search, or preset from modalParams.inspiredByStepId; show it with a remove button.
 - Share uses PostService.createStep, is disabled until journey and text are there, shows progress, cannot send twice, and keeps everything if it fails. On success: notifyStepCreated(), close, short message.
 - Draft: closing with content asks to keep or discard; a kept draft (AsyncStorage) returns next time.
-- The form state goes in one hook in src/hooks/create. All text goes in src/i18n/en/create.ts. Use useTheme() and the common components. The keyboard must not cover the field or Share.
+- The form state goes in one hook in src/hooks/create. All text goes in src/i18n/locales/en/create.ts. Use useTheme() and the common components. The keyboard must not cover the field or Share.
 
 LIMITS: change only your listed paths. No new packages. If a shared component, the modal context or a service has a bug, work around it as little as possible and report it with file and line; do not edit it, because five other teams are working at the same time. Use only the emulators with project demo-ziririt, never a live Firebase project.
 
@@ -62,7 +65,7 @@ FINISH: push your branch. Report its name, what works, test results and any prob
 - Team: profile screens
 - Starts after parts: 1, 2, 3
 - Subagents: Edit profile and settings; Follow lists and follow button
-- Owns: `frontend/mobile_client/app/(tabs)/profile.tsx`, `frontend/mobile_client/app/user/`, `frontend/mobile_client/app/follow-list/`, `frontend/mobile_client/app/edit-profile.tsx`, `frontend/mobile_client/app/settings.tsx`, `frontend/mobile_client/src/components/profile/`, `frontend/mobile_client/src/hooks/profile/`, `frontend/mobile_client/src/i18n/en/profile.ts`, `frontend/mobile_client/e2e_test/web/profile/`
+- Owns: `frontend/mobile_client/app/(tabs)/profile.tsx`, `frontend/mobile_client/app/user/`, `frontend/mobile_client/app/follow-list/`, `frontend/mobile_client/app/edit-profile.tsx`, `frontend/mobile_client/app/settings.tsx`, `frontend/mobile_client/src/components/profile/`, `frontend/mobile_client/src/hooks/profile/`, `frontend/mobile_client/src/i18n/locales/en/profile.ts`, `frontend/mobile_client/e2e_test/web/profile/`
 
 PROJECT: Ziririt (shown as "HeroJourney"), a journey sharing app. Expo / React Native app in frontend/mobile_client, talking directly to Firestore. First bring in the branches of parts 1 (mockups), 2 (data) and 3 (app base), and read their reports, claude.md and frontend/mobile_client_designs/rebuild/SPECS.md. Code style: early return, no else, blank line before if, no components inside components, explicit names, one responsibility per file.
 
@@ -75,7 +78,7 @@ DO:
 - Follow and unfollow change at once and go back if saving fails. Follow lists (app/follow-list/[userId].tsx) with two tabs and a follow button per person.
 - Edit profile: photo, display name, bio, interests; checks input, shows saving, calls updateOwnProfile and then updateUser from AuthContext so the whole app shows the new name.
 - Settings: account email, app version, sign out with confirmation. Leave out anything without a working feature.
-- Loading, empty and error states with retry. Data loading goes into hooks in src/hooks/profile. All text goes in src/i18n/en/profile.ts. Use useTheme(), the common components and shared cards; remove files in src/components/profile that you no longer use, after checking that nothing imports them.
+- Loading, empty and error states with retry. Data loading goes into hooks in src/hooks/profile. All text goes in src/i18n/locales/en/profile.ts. Use useTheme(), the common components and shared cards; remove files in src/components/profile that you no longer use, after checking that nothing imports them.
 
 LIMITS: change only your listed paths. No new packages. If a shared component, AuthContext or a service has a bug, work around it as little as possible and report it with file and line; do not edit it, because five other teams are working at the same time. Use only the emulators with project demo-ziririt, never a live Firebase project.
 
@@ -88,7 +91,7 @@ FINISH: push your branch. Report its name, what works, test results and any prob
 - Team: journeys
 - Starts after parts: 1, 2, 3
 - Subagents: Create and edit form
-- Owns: `frontend/mobile_client/app/(tabs)/journey.tsx`, `frontend/mobile_client/app/journey/`, `frontend/mobile_client/app/journey-form.tsx`, `frontend/mobile_client/src/components/journey/`, `frontend/mobile_client/src/hooks/journey/`, `frontend/mobile_client/src/i18n/en/journey.ts`, `frontend/mobile_client/e2e_test/web/journey/`
+- Owns: `frontend/mobile_client/app/(tabs)/journey.tsx`, `frontend/mobile_client/app/journey/`, `frontend/mobile_client/app/journey-form.tsx`, `frontend/mobile_client/src/components/journey/`, `frontend/mobile_client/src/hooks/journey/`, `frontend/mobile_client/src/i18n/locales/en/journey.ts`, `frontend/mobile_client/e2e_test/web/journey/`
 
 PROJECT: Ziririt (shown as "HeroJourney"), a journey sharing app. Expo / React Native app in frontend/mobile_client, talking directly to Firestore. First bring in the branches of parts 1 (mockups), 2 (data) and 3 (app base), and read their reports, claude.md and frontend/mobile_client_designs/rebuild/SPECS.md. Code style: early return, no else, blank line before if, no components inside components, explicit names, one responsibility per file.
 
@@ -98,7 +101,7 @@ DO:
 - My Journey (app/(tabs)/journey.tsx): my journeys with JourneyCard, a button for a new one, pull to refresh, a friendly empty state.
 - Journey detail (app/journey/[journeyId].tsx): title, description, category, privacy mark, step count and a timeline of steps in the order they happened, using StepTimelineCard. The owner can add a step with showModal({ journeyId }), edit, and delete with a confirmation that says the steps are deleted too. Others see the author with a link to /user/[userId]. A private or deleted journey shows a clear 'not available' message. Reload when createdStepsCount changes. Likes and saves on the timeline work.
 - Journey form (app/journey-form.tsx, edit when journeyId is given): title (required), description, category, emoji, colour, public or private, with a live preview. Explain in one line what private means. Uses ProfileService.createJourney and updateJourney; no double sending; keeps the input if saving fails. After creating, go to the new journey; if the form was opened from New Step, go back there.
-- Loading, empty and error states with retry. Data loading goes into hooks in src/hooks/journey. All text goes in src/i18n/en/journey.ts. Use useTheme(), the common components and shared cards; do not make copies of them.
+- Loading, empty and error states with retry. Data loading goes into hooks in src/hooks/journey. All text goes in src/i18n/locales/en/journey.ts. Use useTheme(), the common components and shared cards; do not make copies of them.
 
 LIMITS: change only your listed paths. No new packages. If a shared component or service has a bug, work around it as little as possible and report it with file and line; do not edit it, because five other teams are working at the same time. Use only the emulators with project demo-ziririt, never a live Firebase project.
 
@@ -111,7 +114,7 @@ FINISH: push your branch. Report its name, what works, test results and any prob
 - Team: discover
 - Starts after parts: 1, 2, 3
 - Subagents: none
-- Owns: `frontend/mobile_client/app/(tabs)/discover.tsx`, `frontend/mobile_client/app/search.tsx`, `frontend/mobile_client/src/components/discover/`, `frontend/mobile_client/src/hooks/discover/`, `frontend/mobile_client/src/i18n/en/discover.ts`, `frontend/mobile_client/e2e_test/web/discover/`
+- Owns: `frontend/mobile_client/app/(tabs)/discover.tsx`, `frontend/mobile_client/app/search.tsx`, `frontend/mobile_client/src/components/discover/`, `frontend/mobile_client/src/hooks/discover/`, `frontend/mobile_client/src/i18n/locales/en/discover.ts`, `frontend/mobile_client/e2e_test/web/discover/`
 
 PROJECT: Ziririt (shown as "HeroJourney"), a journey sharing app. Expo / React Native app in frontend/mobile_client, talking directly to Firestore. First bring in the branches of parts 1 (mockups), 2 (data) and 3 (app base), and read their reports, claude.md and frontend/mobile_client_designs/rebuild/SPECS.md. Code style: early return, no else, blank line before if, no components inside components, explicit names, one responsibility per file.
 
@@ -121,7 +124,7 @@ DO:
 - Discover (app/(tabs)/discover.tsx): search bar that opens /search, category pills, journeys to explore in a sideways list and popular steps below, from FeedService.getExplore and getCategoryFeed. Pull to refresh.
 - Search (app/search.tsx): the field is focused on open, searches 300 ms after typing stops, ignores late answers to older text, and shows people, journeys and steps in tabs, from FeedService.search. Text starting with # goes straight to steps. A clear button, a useful empty result text, and a start state that suggests categories. Search matches the start of names and titles, so tell the user what they can search for.
 - Cards open /user/[userId], /journey/[journeyId] and /step/[stepId]; like, save and Relate work as on Home.
-- Loading, empty and error states with retry. Data loading goes into hooks in src/hooks/discover. All text goes in src/i18n/en/discover.ts. Use useTheme(), the common components and shared cards; do not make copies of them.
+- Loading, empty and error states with retry. Data loading goes into hooks in src/hooks/discover. All text goes in src/i18n/locales/en/discover.ts. Use useTheme(), the common components and shared cards; do not make copies of them.
 
 LIMITS: change only your listed paths. No new packages. If a shared component or service has a bug, work around it as little as possible and report it with file and line; do not edit it, because five other teams are working at the same time. Use only the emulators with project demo-ziririt, never a live Firebase project.
 
@@ -134,7 +137,7 @@ FINISH: push your branch. Report its name, what works, test results and any prob
 - Team: sign-in
 - Starts after parts: 1, 2, 3
 - Subagents: Type errors in the auth services
-- Owns: `frontend/mobile_client/app/auth/`, `frontend/mobile_client/src/screens/auth/`, `frontend/mobile_client/src/components/auth/`, `frontend/mobile_client/src/contexts/AuthContext.tsx`, `frontend/mobile_client/src/services/AuthService.ts`, `frontend/mobile_client/src/services/auth/`, `frontend/mobile_client/src/i18n/en/auth.ts`, `frontend/mobile_client/e2e_test/web/auth/`
+- Owns: `frontend/mobile_client/app/auth/`, `frontend/mobile_client/src/screens/auth/`, `frontend/mobile_client/src/components/auth/`, `frontend/mobile_client/src/contexts/AuthContext.tsx`, `frontend/mobile_client/src/services/AuthService.ts`, `frontend/mobile_client/src/services/auth/`, `frontend/mobile_client/src/i18n/locales/en/auth.ts`, `frontend/mobile_client/e2e_test/web/auth/`
 
 PROJECT: Ziririt (shown as "HeroJourney"), a journey sharing app. Expo / React Native app in frontend/mobile_client, using Firebase Auth directly; there is no backend in this path. First bring in the branches of parts 1 (mockups), 2 (data) and 3 (app base), and read their reports, claude.md and frontend/mobile_client_designs/rebuild/SPECS.md. Code style: early return, no else, blank line before if, no components inside components, explicit names, one responsibility per file. Look up current docs for Firebase Auth, @react-native-google-signin/google-signin v15 and expo-apple-authentication before changing calls to them.
 
@@ -146,7 +149,7 @@ DO:
 - After sign-in go to Home; when signed out go to login. No flash of the wrong screen. Today AuthContext shows native Alerts, which do nothing on web: use Toast or inline text.
 - Fix the type errors in src/services/auth and AuthService.ts by using the right Firebase functions (for example linkWithCredential(user, credential), unlink(user, id), updateProfile(user, data), getAdditionalUserInfo(result)) and the current library names, not by casting to any. Keep the public methods of useAuth(), because other teams use user, signOut and updateUser.
 - Do not log emails or tokens; AuthContext logs the email today.
-- All text goes in src/i18n/en/auth.ts. Use useTheme().
+- All text goes in src/i18n/locales/en/auth.ts. Use useTheme().
 
 LIMITS: change only your listed paths. No new packages. If something outside them has a bug, report it with file and line; do not edit it, because five other teams are working at the same time. Use only the emulators with project demo-ziririt, never a live Firebase project or real accounts.
 

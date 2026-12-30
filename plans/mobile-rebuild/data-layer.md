@@ -1,6 +1,6 @@
 # Firestore data layer
 
-Part 2 of the 10-part mobile rebuild. `handover.md` has the overall status. Status on 2026-12-28: finished and tested on
+Part 2 of the 10-part mobile rebuild. `handover.md` has the overall status. Status on 2026-12-30: finished and tested on
 the local Firebase emulators, including private steps and step dates. Nothing has been deployed.
 
 ## What is done
@@ -8,7 +8,7 @@ the local Firebase emulators, including private steps and step dates. Nothing ha
 - Types for steps, users and journey summaries in `packages/shared-types`.
 - Firestore controllers in `packages/shared-api-controllers/src/firestore`.
 - `FeedService`, `PostService` and `ProfileService` in `frontend/mobile_client/src/services`.
-  Screens use these. Methods under "Old screens only" can go once no screen calls them.
+  Screens use these.
 - `firestore.rules`, `storage.rules` and `firestore.indexes.json`.
 - Test data and a backfill for old documents in `scripts/firestore`. Both reach the emulator only.
 - Tests for rules and controllers in `test/api-tests/firestore`.
@@ -75,13 +75,13 @@ Methods in `frontend/mobile_client/src/services`:
 | --- | --- |
 | `FeedService.getForYouStories`, `getFollowingStories`, `getCategoryStories` | Home: one step per journey in a page, with `journeySteps`: up to six public steps before it, first one first |
 | `FeedService.getCategoryFeed` | Discover: the steps of a category, without the steps before them |
-| `PostService.getStepOnLine` | The Step screen, with the steps before and after |
-| `PostService.getJourneyLine` | The Journey screen, first step first |
-| `PostService.getOwnStepsAround` | Next Step: where a new step would stand on the picked day |
+| `PostService.getStepWithNeighbors` | The Step screen, with the steps before and after |
+| `PostService.getJourneySteps` | The Journey screen, first step first |
+| `PostService.getOwnStepsAround` | New Step: where a new step would stand on the picked day |
 | `PostService.getStepsInspiredBy` | All public steps of others that a step inspired |
 | `PostService.createStep` | Takes `isPrivate` and `happenedAt` |
 | `PostService.setStepPrivate` | Makes a saved step private, or opens it again |
-| `FirestorePostController.createSharingId`, `undoStepSharing` | An id for one try to open a step, given to `setStepPrivate`, and the undo of that try only. `PostService` does not offer them yet |
+| `PostService.createSharingId`, `undoStepSharing` | An id for one try to open a step, given to `setStepPrivate`, and the undo of that try only |
 | `ProfileService.getOwnJourneys` | My Journeys, with the private steps |
 
 ## Report, block and usernames
@@ -99,7 +99,7 @@ Methods in `frontend/mobile_client/src/services`:
 ## Next: fixes that need an owner
 
 - [ ] Decide who reads reports, how often, and how they remove a step.
-- [ ] Seed photos use `127.0.0.1`, which the Android emulator cannot reach.
+- [ ] Seed photos use `127.0.0.1`. The Android emulator reaches them only after `adb reverse tcp:9199 tcp:9199`.
 - [ ] `firebase` and `firebase-admin` are not declared in `test/api-tests/package.json` or the root
       one. The tests and scripts find them only because other workspaces install them.
 
@@ -118,7 +118,6 @@ Rules alone cannot close these. Cloud Functions that own the counts would.
 - [ ] The rules check a quote when it is written and when its author opens that one step, but not when a whole journey
       opens. All its posts open together, and that would take too many lookups. The app removes quotes of private and
       deleted steps then. A step that becomes private at that very moment can be missed.
-- [ ] `getStepsByJourney` has no caller in the mobile app any more, only tests.
 - [ ] The rules cannot check a quote of a step that does not exist, so its author and words can be made up.
 
 Known and accepted for private steps:
@@ -130,7 +129,6 @@ Known and accepted for private steps:
 
 ## Not checked yet
 
-- [ ] The services inside the running app. They were only typechecked; the controllers under them were tested.
 - [ ] Photo upload from a real phone, on iOS and Android.
 - [ ] Renaming and opening a journey with several hundred steps on real Firestore. Its rules may evaluate 1,000
       expressions per request; the emulator counts them per document, and there one step takes about 200.
@@ -154,7 +152,7 @@ Why the order matters:
 - Old app versions cannot sign up, load feeds or post once the new rules are live.
 - Without the backfill, old steps are visible only to their owner.
 - Without the backfill, old steps have no `happenedAt`. A query sorted by it leaves them out, so they would be missing
-  as the step before or after another one, in `journeySteps` on Home, and among the latest steps on My Journeys.
+  as the step before or after another one, in `journeySteps` on Home, and as the last step on My Journeys.
 - Old app versions do not send `happenedAt`, so the new rules refuse their steps.
 - The new app must not be out before the new rules: the old ones do not check that a private step stays private.
 - Without the backfill, a new user can take the username of an old one.

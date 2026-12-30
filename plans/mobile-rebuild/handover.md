@@ -1,9 +1,13 @@
 # Mobile rebuild: handover
 
-Start here when you continue this work in a new session. Status on 2026-12-28.
+Start here when you continue this work in a new session. Status on 2026-12-30.
 
-Goal: every Phase 1 screen of the mobile app matches its mockup, uses real data and
+Goal: every Phase 1 screen of the mobile app matches its design, uses real data and
 passes its checks in a running app.
+
+The design: post cards, after the pictures in `frontend/mobile_client_designs/` (`Home.png`, `Profile.png`,
+`Add New Step.png`). Journey, My Journeys and Step have no picture and follow the card side of
+`line-or-cards/index.html` there. All other screens follow `rebuild/`. The "open line" design is dropped (`open-line.md`).
 
 ## Where things stand
 
@@ -18,22 +22,23 @@ deployed. Appearance and Remove Photo are not built.
 
 ## What to do next
 
-1. Done: the five open line screens are built, merged and checked in a browser: Next Step (`7f24fac`), Journey and
-   My Journeys (`03fdb82`), Home and Step (`9df96ec`). Guide: `plans/mobile-rebuild/open-line.md`.
-2. Run the tests that are still owed, listed below.
-3. Finish part 10 and open a draft pull request.
-4. Check the app on a real phone (the simulators are done, see "Phone check"), then go live. Both lists are below.
+1. Run the tests that are still owed, listed below.
+2. Finish part 10 and open a draft pull request.
+3. Check the app on a real phone (the simulators are done, see "Phone check"), then go live. Both lists are below.
 
 ### Tests still owed
 
-The full browser suite (`e2e:web`) ran on 2026-12-28 with the new design. See "Check results" below. Still owed:
+The full browser suite (`e2e:web`) ran on 2026-12-28, before the post cards. See "Check results" below. Still owed:
 
-- [ ] The phone tests: `e2e_test/detox/tests/02-feed/feed-navigation.test.js` was rewritten for the Home of 2026-12-29
-      (share bar and category filters) but not run. No phone test has run since the rebuild.
+- [ ] The full browser suite with the post cards. Its helpers moved to `e2e_test/web/support` on 2026-12-30. Since then
+      79 of the 257 tests ran and passed (14 files, one to three per area); the other 178 have not run.
+- [ ] The phone tests in `e2e_test/detox`: cut down on 2026-12-30 to what the app still has, but not run. No phone test
+      has run since the rebuild. They are for iOS only, because `android/` was never set up for Detox.
 - [ ] An account switch between two browser tabs: start Delete Account in one tab, log in to another
       account in the second tab, then confirm in the first. Neither account's data may be deleted by
       mistake. No browser test covers this yet, only unit tests.
-- [ ] New browser tests for the open line: private steps, "When did it happen?", the related steps sheet.
+- [ ] New browser tests: "When did it happen?", the related steps sheet, sharing a new step only for yourself, and
+      opening a private step to everyone. Making a shared step private is covered (`journeyPrivacy.spec.ts`).
 - [ ] Web only: the browser's back button in Edit Profile and the journey form with unsaved changes. It probably leaves
       without asking, because `useUnsavedChangesGuard.ts` uses the hook that did not work for Delete Account
       (see `browserBackBlocking.ts`). Not tried.
@@ -137,7 +142,7 @@ cd test/api-tests && yarn test:firestore
 | Firestore rules and controllers | 591 of 591 pass. A failure with "Failed to get documents from server" next to "Received message larger than max" in the log is a fault of the emulator: run it again |
 | Backfill and seed scripts | All pass |
 | Web, iOS and Android bundles | All build |
-| Lint and mobile typecheck | 0 errors. If the typecheck complains about a route, start Expo once: the generated list is old |
+| Lint and mobile typecheck | 0 errors. `yarn workspace mobile_client typecheck` first renews the generated list of routes; `tsc` alone can complain about a route when that list is old |
 | Mobile unit tests | 644 of 644 pass |
 | Web browser tests | All 251 pass at least once on this code. In the last full run 247 passed; the other 4 (`blockedPeople`, `connectionErrors` twice, `profileViewOwn`) failed because of the tests, were fixed and then passed repeatedly. 6 screenshot tests only run with `E2E_SCREENSHOT_FOLDER` |
 
@@ -202,27 +207,20 @@ Paths without a test:
   up. `SPECS.md` asks for both (`BottomSheet.tsx`, part 10).
 - Seen once in the full browser run, not in 3 repeats: an internal error of the Firestore SDK 11.10.0 ("Unexpected
   state (ID: ca9)") after a block and a reload. If it comes back, look for a newer SDK.
-- Part 10 must check two things with the real screens, because the New Step tests used stand-ins:
-  Relate on Home opens New Step with that step filled in, and New Journey in New Step opens the
-  journey form and comes back with the new journey chosen.
 - On a very busy Mac some Firestore and browser tests time out. Run those files again on their own
   before looking for a bug.
 - The Terms and Privacy Policy addresses are still empty in `src/config/legalLinks.ts`. The owner
   has to provide them.
-- `formatRelativeTime` shows older dates as "Dec 10, 2026"; `SPECS.md` wants the full month (part 10).
 - `ProfileService.getFollowing` reads the profile of every followed person. Discover needs only the
   ids, so an ids-only read would save many reads.
-- `e2e_test/web/auth/helpers/signOutThroughUseAuth.ts` stands in for the Log Out button. Use the
-  real button once settings is merged (part 10).
 - All storage emulators on one Mac share a temp folder, so stopping one deletes the photos of the
   others. Start each with its own: `TMPDIR=<own folder> firebase emulators:start ...`.
 - Try Again no longer saves a step twice (`99e22a2`, and `aba2077` for kept drafts): every try uses
   the same step id, and a later try updates the step that was already saved. Two limits, from
   reading the code: someone who discards the form after a lost answer still has the saved step, and
   after an unclear failure the uploaded photos stay in storage even if the step was never saved.
-- Leftovers from the merge, all for part 10: the journey timeline has its own `StepMenu` and should
-  use `components/feed/StepMenu` (with `isShareHidden` for private journeys); `OtherProfileMenu.tsx`
-  needs the full-size View while `isChangingPanel` is true, or a fast double click reaches the
+- Leftovers from the merge, all for part 10: the journey timeline has its own `JourneyStepMenu` and should use
+  `components/feed/StepMenu`; `OtherProfileMenu.tsx` needs the full-size View while `isChangingPanel` is true, or a fast double click reaches the
   profile behind.
 - After an unblock, a step screen that stayed open hides that person's comments until it is opened
   again (`useStepComments.ts`).

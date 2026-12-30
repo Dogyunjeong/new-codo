@@ -1,5 +1,11 @@
 # The open line: what the screen teams build with
 
+> **No longer in use since 2026-12-29.** The app shows post cards instead, after the pictures in
+> `frontend/mobile_client_designs/` (`handover.md`, "The design"). `components/line`, `components/step-line` and
+> `react-native-svg` are gone. This file only records the dropped design: do not build from it.
+> Still in use from the table below: `step-visibility`, `step-date`, `related-steps`, `ScreenHeader` and `lastCreatedStep`.
+> Their folders have no `index.ts` any more: import the component file. `data-layer.md` has today's method names.
+
 The user approved this design on 2026-12-28 for five screens: Home, Next Step, Journey, Step and My
 Journeys. Inspiration Chain and Hero Journey come later. The mockups, sizes and one table per screen are
 in `frontend/mobile_client_designs/purpose/` (start with "What the five screens need" in `NOTES.md`).
