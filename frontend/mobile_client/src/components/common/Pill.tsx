@@ -1,6 +1,15 @@
 import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
-import { Pressable, StyleProp, StyleSheet, Text, TextStyle, View, ViewStyle } from 'react-native'
+import {
+  LayoutChangeEvent,
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  Text,
+  TextStyle,
+  View,
+  ViewStyle,
+} from 'react-native'
 import { Theme } from '../../constants/theme'
 import { useTheme } from '../../hooks/useTheme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
@@ -24,6 +33,7 @@ export interface PillProps {
   accessibilityLabel?: string
   /** `tab` is for pills that switch between views, inside a `tablist`. */
   accessibilityRole?: 'button' | 'tab'
+  onLayout?: (event: LayoutChangeEvent) => void
 }
 
 const ICON_SIZES: Record<PillSize, number> = { small: 12, medium: 14 }
@@ -47,6 +57,7 @@ export const Pill: React.FC<PillProps> = ({
   testID,
   accessibilityLabel,
   accessibilityRole = 'button',
+  onLayout,
 }) => {
   const theme = useTheme()
   const styles = useThemedStyles(createStyles)
@@ -74,6 +85,7 @@ export const Pill: React.FC<PillProps> = ({
     return (
       <View
         testID={testID}
+        onLayout={onLayout}
         accessible={accessibilityLabel !== undefined}
         accessibilityLabel={accessibilityLabel}
         style={[
@@ -93,6 +105,7 @@ export const Pill: React.FC<PillProps> = ({
   return (
     <Pressable
       testID={testID}
+      onLayout={onLayout}
       onPress={() => onPress()}
       disabled={disabled}
       hitSlop={TOUCH_AREAS[size]}

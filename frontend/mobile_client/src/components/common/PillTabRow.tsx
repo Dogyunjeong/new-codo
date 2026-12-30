@@ -4,6 +4,7 @@ import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { Pill } from './Pill'
 import { TabRowProps } from './tabBarTypes'
+import { useScrollToActivePill } from './useScrollToActivePill'
 
 interface PillTabRowProps<TabId extends string> extends TabRowProps<TabId> {
   scrollable: boolean
@@ -18,9 +19,12 @@ export const PillTabRow = <TabId extends string>({
 }: PillTabRowProps<TabId>) => {
   const styles = useThemedStyles(createStyles)
 
+  const { scrollViewRef, scrollViewProps, setPillPlace } = useScrollToActivePill(activeTab)
+
   const pills = tabs.map((tab) => (
     <Pill
       key={tab.id}
+      onLayout={({ nativeEvent }) => setPillPlace(tab.id, nativeEvent.layout)}
       testID={tab.testID}
       label={tab.label}
       size="medium"
@@ -40,6 +44,8 @@ export const PillTabRow = <TabId extends string>({
 
   return (
     <ScrollView
+      ref={scrollViewRef}
+      {...scrollViewProps}
       testID={testID}
       horizontal
       showsHorizontalScrollIndicator={false}
