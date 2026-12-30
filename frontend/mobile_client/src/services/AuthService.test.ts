@@ -31,9 +31,6 @@ vi.mock('./api/ApiClientManager', () => ({
   ApiClientManager: { getInstance: () => ({ authController: { ensureUser: mocks.ensureUser } }) },
 }));
 vi.mock('./auth/AppleAuthService', () => ({ AppleAuthService: {} }));
-vi.mock('./auth/BiometricAuthService', () => ({
-  BiometricAuthService: { isBiometricEnabled: async () => false },
-}));
 vi.mock('./auth/EmailAuthService', () => ({
   EmailAuthService: { signIn: mocks.signInWithPassword, createAccount: mocks.createAccount },
 }));

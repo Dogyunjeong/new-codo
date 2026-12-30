@@ -132,7 +132,6 @@ FIREBASE_PRIVATE_KEY="-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY----
   "auth": {
     "useGCPIdentityPlatform": true,
     "enableOAuth": true,
-    "enableBiometric": true,
     "mockMode": false
   }
 }

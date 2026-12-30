@@ -1,6 +1,5 @@
 import type { User as FirebaseUser } from 'firebase/auth';
 import { AppleAuthService } from './auth/AppleAuthService';
-import { confirmBiometricIfEnabled } from './auth/confirmBiometricIfEnabled';
 import { isSignedIn, signOutOfFirebase } from './auth/currentAccount';
 import { EmailAuthService } from './auth/EmailAuthService';
 import { GoogleAuthService } from './auth/GoogleAuthService';
@@ -38,7 +37,6 @@ export class AuthService {
 
   signInWithEmail(email: string, password: string): Promise<Session> {
     return withSignInErrors(async () => {
-      await confirmBiometricIfEnabled();
       const firebaseUser = await EmailAuthService.signIn(email, password);
 
       return openSignInSession(firebaseUser);

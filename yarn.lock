@@ -8970,17 +8970,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"expo-local-authentication@npm:~16.0.5":
-  version: 16.0.5
-  resolution: "expo-local-authentication@npm:16.0.5"
-  dependencies:
-    invariant: "npm:^2.2.4"
-  peerDependencies:
-    expo: "*"
-  checksum: 10c0/b85717475311b2fb4f415a7db332187523076836d2757837b94652ea4f1d512bf531a05ac440117f423f43bb185c8a52d397609fb402e360b0e77fb4cf231aa6
-  languageName: node
-  linkType: hard
-
 "expo-manifests@npm:~0.16.6":
   version: 0.16.6
   resolution: "expo-manifests@npm:0.16.6"
@@ -13110,7 +13099,6 @@ __metadata:
     expo-image-manipulator: "npm:~13.1.7"
     expo-image-picker: "npm:~16.1.4"
     expo-linking: "npm:~7.1.7"
-    expo-local-authentication: "npm:~16.0.5"
     expo-router: "npm:~5.1.4"
     expo-secure-store: "npm:~14.2.3"
     expo-splash-screen: "npm:~0.30.10"

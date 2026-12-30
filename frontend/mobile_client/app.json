@@ -32,6 +32,7 @@
         "backgroundColor": "#111827"
       },
       "edgeToEdgeEnabled": true,
+      "blockedPermissions": ["android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT"],
       "package": "com.codo.codo",
       "googleServicesFile": "./google-services.json"
     },
@@ -57,7 +58,12 @@
           "launchMode": "most-recent"
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-apple-authentication",
       "@react-native-google-signin/google-signin",
       [

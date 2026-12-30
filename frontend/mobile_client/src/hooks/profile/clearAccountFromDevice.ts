@@ -1,4 +1,3 @@
-import { BiometricAuthService } from '../../services/auth/BiometricAuthService'
 import { GoogleAuthService } from '../../services/auth/GoogleAuthService'
 import { clearPendingProfile } from '../../services/auth/pendingProfile'
 import { forgetStartedDeletion } from '../../services/auth/startedDeletion'
@@ -18,7 +17,6 @@ export const clearAccountFromDevice = async (userId: string): Promise<void> => {
     clearSharingsToUndo(userId),
     clearPendingProfile(userId),
     forgetStartedDeletion(userId),
-    BiometricAuthService.disableBiometric(),
     GoogleAuthService.forgetChosenAccount(),
     SecureStorage.clearOldSession(),
   ])

@@ -45,11 +45,6 @@ export const auth = {
     continueWithGoogle: 'Continue with Google',
     continueWithApple: 'Continue with Apple',
   },
-  /** Shown by the phone when it asks for a face or fingerprint */
-  biometricPrompts: {
-    signIn: 'Confirm it is you to log in',
-    enable: 'Confirm it is you to turn this on',
-  },
   terms: {
     agreement:
       'By signing up you agree to our <termsLink>Terms</termsLink> and <privacyPolicyLink>Privacy Policy</privacyPolicyLink>',

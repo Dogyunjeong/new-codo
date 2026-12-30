@@ -16,7 +16,6 @@ interface OAuthConfig {
 interface FeatureFlags {
   enableGoogleLogin: boolean;
   enableAppleLogin: boolean;
-  enableBiometricAuth: boolean;
 }
 
 // Expo puts the EXPO_PUBLIC_* values into the bundle when it is built. It only
@@ -64,7 +63,6 @@ export const getOAuthConfig = (): OAuthConfig => ({
 export const getFeatureFlags = (): FeatureFlags => ({
   enableGoogleLogin: process.env.EXPO_PUBLIC_ENABLE_GOOGLE_LOGIN === 'true',
   enableAppleLogin: process.env.EXPO_PUBLIC_ENABLE_APPLE_LOGIN === 'true',
-  enableBiometricAuth: process.env.EXPO_PUBLIC_ENABLE_BIOMETRIC_AUTH === 'true',
 });
 
 /** Tells a developer at start-up that the .env file is incomplete. */

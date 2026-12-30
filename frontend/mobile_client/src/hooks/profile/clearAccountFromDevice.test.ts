@@ -21,10 +21,7 @@ vi.mock('../../services/storage/keyValueStore', () => ({
 vi.mock('../../services/auth/GoogleAuthService', () => ({
   GoogleAuthService: { forgetChosenAccount: mocks.forgetChosenAccount },
 }))
-vi.mock('expo-local-authentication', () => ({}))
 vi.mock('react-native', () => ({ Platform: { OS: 'ios' } }))
-vi.mock('../../config/environment', () => ({ getFeatureFlags: vi.fn() }))
-vi.mock('../../i18n', () => ({ i18next: { t: vi.fn() } }))
 vi.mock('../create/parseNewStepDraft', () => ({ parseNewStepDraft: vi.fn() }))
 
 const fill = (values: Map<string, string>, keys: string[]) => {
@@ -44,7 +41,6 @@ beforeEach(() => {
   fill(mocks.secureValues, [
     'pending_profile_robin',
     'started_deletion_robin',
-    'biometric_enabled',
     'auth_token',
     'refresh_token',
     'user_data',
