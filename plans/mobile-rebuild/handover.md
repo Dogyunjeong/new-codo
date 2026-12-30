@@ -165,14 +165,15 @@ Keep to these when you add a screen:
 - Build styles with `useThemedStyles`: it limits text to twice its size (`constants/textGrowth.ts`; less in bars). Use
   `ShortenedText` instead of `numberOfLines`, and `minHeight` instead of `height` around text.
 
-Left as they are:
+The small faults of this check are fixed and seen working on both phones: the keyboard over Log In, a category at the
+edge of Home, two ways to tell the age of a step, quotes that ended inside a word, and on Android the text size and the
+status icons when they change while the app is open.
 
-- [ ] The app icon is still Expo's placeholder on both phones.
-- [ ] Android: when the text size of the phone changes while the app is open, text can be cut off until the app restarts.
-- [ ] Android: changing between light and dark while New Step is open leaves the status icons in the old color.
-- [ ] iPhone: after a failed sign-in the keyboard covers Log In. The keyboard's Go key works.
-- [ ] A chosen category at the edge of Home is not scrolled fully into view.
-- [ ] The same step can say "5d ago" on Home and "6 days ago" in My Journeys.
+- Changes to the phone's text size need all text styles to go through `useThemedStyles`, and `MainActivity.kt` to pass
+  the new size on. A new entry in `configChanges` needs a look at `onConfigurationChanged` there.
+- The app icon is a simple mark of our own, until there is final art. Replace `assets/app-icon/mark.svg`, then run
+  `node scripts/makeAppIcons.mjs` in `frontend/mobile_client`, and make new builds.
+- Quotes are stored with the step that has them. The ones saved before 2026-12-30 keep their old ending.
 
 Not tried: a real phone, the camera, VoiceOver and TalkBack, Google and Apple login, Edit Profile and Sign Up on the phones, a
 release build, and opening a link while the app is closed (the development build catches it first).
