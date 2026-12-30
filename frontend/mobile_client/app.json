@@ -28,7 +28,8 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "monochromeImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#111827"
       },
       "edgeToEdgeEnabled": true,
       "package": "com.codo.codo",
