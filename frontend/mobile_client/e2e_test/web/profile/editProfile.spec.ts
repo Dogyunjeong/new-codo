@@ -1,59 +1,44 @@
 import { writeFile } from 'node:fs/promises';
-import { expect, test, type FileChooser, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { editProfileTestIds } from '../../../src/components/profile/edit/editProfileTestIds';
 import { settingsTestIds } from '../../../src/components/profile/settings/settingsTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { collectConsoleErrors } from '../helpers/consoleErrors';
-import { signIn } from '../helpers/signIn';
-import {
-  MARCUS_CREDENTIALS,
-  readMarcus,
-  readMarcusPhotoUrl,
-  restoreMarcus,
-} from './editProfileMarcus';
-import { openEditProfile, save } from './editProfilePage';
+import { collectConsoleErrors } from '../support/consoleErrors';
+import { cutFirestoreOff } from '../support/firestoreConnection';
+import type { DocumentData } from '../support/firestoreValues';
+import { seededPeople } from '../support/seededPeople';
+import { signIn } from '../support/signIn';
 import { describeUsernameChanges } from './editProfileUsernameTests';
-import { FIRESTORE_REQUESTS, PHOTO_REQUESTS } from './profileEmulators';
-
-const PHOTO_FILE = {
-  name: 'portrait.png',
-  mimeType: 'image/png',
-  // One red pixel
-  buffer: Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==',
-    'base64',
-  ),
-};
-
-const chooseFile = async (page: Page, file: Parameters<FileChooser['setFiles']>[0]) => {
-  await page.getByTestId(editProfileTestIds.changePhotoButton).click();
-  const fileChooserPromise = page.waitForEvent('filechooser');
-  await page.getByTestId(editProfileTestIds.photoSourceButton('gallery')).click();
-  await (await fileChooserPromise).setFiles(file);
-};
+import { openEditProfile, saveProfile } from './helpers/profilePages';
+import {
+  chooseProfilePhoto,
+  getShownPhoto,
+  PHOTO_FILE,
+  PHOTO_REQUESTS,
+} from './helpers/profilePhoto';
+import { readMarcus, readMarcusPhotoUrl, restoreMarcus } from './helpers/storedMarcus';
 
 const close = (page: Page) => page.getByTestId(editProfileTestIds.closeButton).click();
-const shownPhoto = (page: Page) => page.getByTestId(editProfileTestIds.photo).locator('img');
 
 // Every test edits the same person, so they take turns.
 test.describe.configure({ mode: 'serial' });
 
-let originalFields: Awaited<ReturnType<typeof readMarcus>>;
+let originalMarcus: DocumentData;
 
-test.beforeAll(async ({ request }) => {
-  originalFields = await readMarcus(request);
+test.beforeAll(async () => {
+  originalMarcus = await readMarcus();
 });
 
-test.beforeEach(async ({ page, request }) => {
-  await restoreMarcus(request, originalFields);
-  await signIn(page, MARCUS_CREDENTIALS);
+test.beforeEach(async ({ page }) => {
+  await restoreMarcus(originalMarcus);
+  await signIn(page, seededPeople.marcus);
 });
 
-test.afterAll(async ({ request }) => {
-  await restoreMarcus(request, originalFields);
+test.afterAll(async () => {
+  await restoreMarcus(originalMarcus);
 });
 
-test('an edited name, bio and tags are still there after a reload', async ({ page, request }) => {
+test('an edited name, bio and tags are still there after a reload', async ({ page }) => {
   const consoleErrors = collectConsoleErrors(page);
   await openEditProfile(page);
 
@@ -63,11 +48,11 @@ test('an edited name, bio and tags are still there after a reload', async ({ pag
   await page.getByTestId(editProfileTestIds.removeTagButton('learning')).click();
   await page.getByTestId(editProfileTestIds.tagInput).fill('Late starts');
   await page.getByTestId(editProfileTestIds.tagInput).press('Enter');
-  await save(page);
+  await saveProfile(page);
 
   await expect(page.getByTestId(editProfileTestIds.nameInput)).toBeHidden();
   await expect(page.getByTestId(settingsTestIds.editProfileRow)).toBeVisible();
-  expect((await readMarcus(request)).displayName.stringValue).toBe('Marcus Bellamy');
+  expect((await readMarcus()).displayName).toBe('Marcus Bellamy');
 
   await page.goto('/edit-profile');
   await expect(page.getByTestId(editProfileTestIds.nameInput)).toHaveValue('Marcus Bellamy');
@@ -80,43 +65,46 @@ test('an edited name, bio and tags are still there after a reload', async ({ pag
   expect(consoleErrors).toEqual([]);
 });
 
-test('a chosen photo shows right away and is stored without hidden data', async ({ page, request }) => {
+test('a chosen photo shows right away and is stored without hidden data', async ({
+  page,
+  request,
+}) => {
   await openEditProfile(page);
-  const originalPhotoUrl = await readMarcusPhotoUrl(request);
+  const originalPhotoUrl = await readMarcusPhotoUrl();
 
   // Bytes after the end of a PNG are ignored, so the picture still opens.
   const hiddenData = Buffer.from('GPS 52.52, 13.405');
-  await chooseFile(page, {
+  await chooseProfilePhoto(page, {
     ...PHOTO_FILE,
     buffer: Buffer.concat([PHOTO_FILE.buffer, hiddenData]),
   });
-  await expect(shownPhoto(page)).toHaveAttribute('src', /^data:image\/png/);
-  expect(await readMarcusPhotoUrl(request)).toBe(originalPhotoUrl);
-  await save(page);
+  await expect(getShownPhoto(page)).toHaveAttribute('src', /^data:image\/png/);
+  expect(await readMarcusPhotoUrl()).toBe(originalPhotoUrl);
+  await saveProfile(page);
   await expect(page.getByTestId(editProfileTestIds.nameInput)).toBeHidden();
 
-  const newPhotoUrl = await readMarcusPhotoUrl(request);
+  const newPhotoUrl = await readMarcusPhotoUrl();
   expect(newPhotoUrl).not.toBe(originalPhotoUrl);
   const storedPhoto = await request.get(newPhotoUrl);
   expect(storedPhoto.headers()['content-type']).toBe('image/png');
   expect((await storedPhoto.body()).includes(hiddenData)).toBe(false);
 
   await page.goto('/edit-profile');
-  await expect(shownPhoto(page)).toHaveAttribute('src', newPhotoUrl);
+  await expect(getShownPhoto(page)).toHaveAttribute('src', newPhotoUrl);
 });
 
 test('a file that is not a photo is refused', async ({ page }) => {
   await openEditProfile(page);
-  const photoBefore = await shownPhoto(page).getAttribute('src');
+  const photoBefore = await getShownPhoto(page).getAttribute('src');
 
-  await chooseFile(page, {
+  await chooseProfilePhoto(page, {
     name: 'notes.txt',
     mimeType: 'text/plain',
     buffer: Buffer.from('not a photo'),
   });
 
   await expect(page.getByTestId(testIds.common.toast)).toContainText('Couldn’t open that photo');
-  await expect(shownPhoto(page)).toHaveAttribute('src', photoBefore ?? '');
+  await expect(getShownPhoto(page)).toHaveAttribute('src', photoBefore ?? '');
 });
 
 test('a photo over the storage limit is refused', async ({ page }, testInfo) => {
@@ -133,7 +121,7 @@ test('a photo over the storage limit is refused', async ({ page }, testInfo) => 
     expect(page.getByTestId(testIds.common.toast)).toContainText('under 10 MB', {
       timeout: 60_000,
     }),
-    chooseFile(page, largePhotoPath),
+    chooseProfilePhoto(page, largePhotoPath),
   ]);
 });
 
@@ -213,23 +201,23 @@ test('closing with changes asks first', async ({ page }) => {
 });
 
 test('a profile that could not be loaded can be tried again', async ({ page }) => {
-  await page.route(FIRESTORE_REQUESTS, (route) => route.abort());
+  const reconnect = await cutFirestoreOff(page);
   await page.goto('/edit-profile');
 
   // Firestore itself tries for about 10 seconds before it gives up.
   await expect(page.getByTestId(testIds.common.errorView)).toBeVisible({ timeout: 40_000 });
   await expect(page.getByTestId(editProfileTestIds.saveButton)).toHaveCount(0);
 
-  await page.unroute(FIRESTORE_REQUESTS);
+  await reconnect();
   await page.getByTestId(testIds.common.retryButton).click();
   await expect(page.getByTestId(editProfileTestIds.nameInput)).toHaveValue('Marcus Bell');
 });
 
-test('a failed save says so and keeps what was typed', async ({ page, request }) => {
+test('a failed save says so and keeps what was typed', async ({ page }) => {
   await openEditProfile(page);
   const nameInput = page.getByTestId(editProfileTestIds.nameInput);
-  await chooseFile(page, PHOTO_FILE);
-  await expect(shownPhoto(page)).toHaveAttribute('src', /^data:image\/png/);
+  await chooseProfilePhoto(page, PHOTO_FILE);
+  await expect(getShownPhoto(page)).toHaveAttribute('src', /^data:image\/png/);
   await nameInput.fill('Marcus Bellweather');
 
   let refuseUpload = () => {};
@@ -243,7 +231,7 @@ test('a failed save says so and keeps what was typed', async ({ page, request })
       json: { error: { code: 403, message: 'Permission denied.' } },
     });
   });
-  await save(page);
+  await saveProfile(page);
 
   await expect(page.getByTestId(editProfileTestIds.saveButton)).toHaveText('Saving…');
   await expect(page.getByTestId(editProfileTestIds.saveButton)).toBeDisabled();
@@ -253,13 +241,13 @@ test('a failed save says so and keeps what was typed', async ({ page, request })
   await expect(page.getByTestId(testIds.common.toast)).toContainText('Couldn’t save your changes');
   await expect(nameInput).toHaveValue('Marcus Bellweather');
   await expect(nameInput).toBeEditable();
-  await expect(shownPhoto(page)).toHaveAttribute('src', /^data:image\/png/);
-  expect((await readMarcus(request)).displayName.stringValue).toBe('Marcus Bell');
+  await expect(getShownPhoto(page)).toHaveAttribute('src', /^data:image\/png/);
+  expect((await readMarcus()).displayName).toBe('Marcus Bell');
 
   await page.unroute(PHOTO_REQUESTS);
-  await save(page);
+  await saveProfile(page);
   await expect(nameInput).toBeHidden();
-  expect((await readMarcus(request)).displayName.stringValue).toBe('Marcus Bellweather');
+  expect((await readMarcus()).displayName).toBe('Marcus Bellweather');
 });
 
 test.describe('username', describeUsernameChanges);

@@ -1,11 +1,12 @@
 import type { Page } from '@playwright/test';
 import { authTestIds } from '../../../../src/components/auth/authTestIds';
 import { testIds } from '../../../../src/constants/testIds';
-import type { TestPerson } from './testPerson';
+import type { SignInCredentials } from '../../support/signIn';
+import type { PersonDetails } from '../../support/testPeople';
 
 export const submitSignUpForm = async (
   page: Page,
-  { displayName, username, email, password }: TestPerson,
+  { displayName, username, email, password }: PersonDetails,
 ): Promise<void> => {
   await page.getByTestId(testIds.auth.nameInput).fill(displayName);
   await page.getByTestId(authTestIds.usernameInput).fill(username);
@@ -16,7 +17,7 @@ export const submitSignUpForm = async (
 
 export const submitLogInForm = async (
   page: Page,
-  { email, password }: Pick<TestPerson, 'email' | 'password'>,
+  { email, password }: SignInCredentials,
 ): Promise<void> => {
   await page.getByTestId(testIds.auth.emailInput).fill(email);
   await page.getByTestId(testIds.auth.passwordInput).fill(password);

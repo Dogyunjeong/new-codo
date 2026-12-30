@@ -1,12 +1,12 @@
 import { searchTestIds } from '../../../src/components/discover/discoverTestIds';
-import { signIn } from '../helpers/signIn';
-import { recordAppearance } from './support/appearances';
-import { expect, test } from './support/discoverTest';
-import { holdQueryFor } from './support/firestoreNetwork';
-import { openSearch, openSearchTab, searchFor } from './support/screens';
-import { seededPeople } from './support/seedIds';
-import { createUniqueWord } from './support/testPeople';
-import { t } from './support/translate';
+import { seededPeople } from '../support/seededPeople';
+import { signIn } from '../support/signIn';
+import { expect, test } from './helpers/discoverTest';
+import { holdQueryFor } from './helpers/heldQuery';
+import { recordAppearance } from './helpers/recordAppearance';
+import { openSearch, openSearchTab, searchFor } from './helpers/screens';
+import { createUniqueWord } from './helpers/testJourneys';
+import { t } from './helpers/translate';
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -27,7 +27,10 @@ test('clearing the text keeps the focus and goes back to the start', async ({ pa
 test('a late answer to an earlier text never shows', async ({ page }) => {
   const laterText = createUniqueWord();
   const earlierQuery = await holdQueryFor(page, 'sofia');
-  const earlierResult = await recordAppearance(page, searchTestIds.person(seededPeople.sofia));
+  const earlierResult = await recordAppearance(
+    page,
+    searchTestIds.person(seededPeople.sofia.userId),
+  );
 
   await searchFor(page, 'sofia');
   await openSearchTab(page, 'people');

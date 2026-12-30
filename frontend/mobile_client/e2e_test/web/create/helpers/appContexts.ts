@@ -3,7 +3,7 @@ import type { AddStepModalParams } from '../../../../src/contexts/AddStepModalCo
 
 /**
  * Calls a function that one of the app's React contexts offers to its screens.
- * Only for what no built screen can do yet: it looks into React's own tree.
+ * Only for what a tap can't do in a test: it looks into React's own tree.
  */
 const callContextFunction = async (
   page: Page,
@@ -46,9 +46,9 @@ const callContextFunction = async (
   );
 };
 
-/** What a Relate button does. Replace it with a real tap once a screen has a working one. */
+/** What Relate and Add a Step do, for any step and journey, also ones that no screen shows. */
 export const showNewStepModal = (page: Page, params: AddStepModalParams): Promise<void> =>
   callContextFunction(page, 'showModal', params);
 
-/** What the settings screen will do. It is not built yet, and the open modal would cover it. */
+/** What Log Out in Settings does. The open modal covers that button. */
 export const signOutOfApp = (page: Page): Promise<void> => callContextFunction(page, 'signOut');

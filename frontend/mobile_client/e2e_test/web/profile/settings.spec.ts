@@ -1,21 +1,21 @@
 import { expect, test } from '@playwright/test';
 import { settingsTestIds } from '../../../src/components/profile/settings/settingsTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { collectConsoleErrors } from '../helpers/consoleErrors';
-import { signIn } from '../helpers/signIn';
-import { MARCUS_CREDENTIALS } from './editProfileMarcus';
+import { collectConsoleErrors } from '../support/consoleErrors';
+import { seededPeople } from '../support/seededPeople';
+import { signIn } from '../support/signIn';
 
 const RESET_EMAIL_REQUEST_URL = /accounts:sendOobCode/;
 
 test.beforeEach(async ({ page }) => {
-  await signIn(page, MARCUS_CREDENTIALS);
+  await signIn(page, seededPeople.marcus);
   await page.goto('/settings');
 });
 
 test('shows the account and the app version', async ({ page }) => {
   const consoleErrors = collectConsoleErrors(page);
 
-  await expect(page.getByTestId(settingsTestIds.emailRow)).toContainText(MARCUS_CREDENTIALS.email);
+  await expect(page.getByTestId(settingsTestIds.emailRow)).toContainText(seededPeople.marcus.email);
   await expect(page.getByTestId(settingsTestIds.versionRow)).toContainText(/\d+\.\d+\.\d+/);
   expect(consoleErrors).toEqual([]);
 });
@@ -27,10 +27,10 @@ test('Change Password sends the reset email and says so', async ({ page }) => {
 
   expect((await resetEmailRequest).postDataJSON()).toMatchObject({
     requestType: 'PASSWORD_RESET',
-    email: MARCUS_CREDENTIALS.email,
+    email: seededPeople.marcus.email,
   });
   await expect(page.getByTestId(testIds.common.toast)).toContainText(
-    `We sent a reset link to ${MARCUS_CREDENTIALS.email}`,
+    `We sent a reset link to ${seededPeople.marcus.email}`,
   );
 });
 

@@ -1,16 +1,12 @@
 import { journeyTestIds } from '../../../src/components/journey/journeyTestIds';
 import { myJourneysTestIds } from '../../../src/components/journey/myJourneysTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import {
-  cutFirestoreConnection,
-  LOST_CONNECTION_ERRORS,
-  restoreFirestoreConnection,
-} from './helpers/firestoreConnection';
+import { cutFirestoreOff } from '../support/firestoreConnection';
+import { signIn } from '../support/signIn';
+import { createTestPerson } from '../support/testPeople';
 import { openMyJourneysTab, signInAndOpenMyJourneys } from './helpers/journeyScreens';
-import { expect, test } from './helpers/journeyTest';
+import { expect, LOST_CONNECTION_ERRORS, test } from './helpers/journeyTest';
 import { createTestJourney, createTestStep, hoursAgo } from './helpers/testJourneys';
-import { createTestPerson } from './helpers/testPeople';
-import { signIn } from '../helpers/signIn';
 
 test('a new user sees an empty state that leads to the form', async ({ page }) => {
   const newUser = await createTestPerson('Nora New');
@@ -77,7 +73,7 @@ test.describe('without a connection', () => {
     const owner = await createTestPerson('Rita Retry');
     const journey = await createTestJourney(owner, { title: 'Back again' });
     await signIn(page, owner);
-    await cutFirestoreConnection(page);
+    const reconnect = await cutFirestoreOff(page);
 
     await page.goto('/journey');
 
@@ -85,12 +81,10 @@ test.describe('without a connection', () => {
     await expect(errorState).toContainText('Couldn’t load your journeys');
     await expect(page.getByTestId(myJourneysTestIds.empty)).toBeHidden();
 
-    await restoreFirestoreConnection(page);
+    await reconnect();
     await errorState.getByTestId(testIds.common.retryButton).click();
 
-    await expect(
-      page.getByTestId(myJourneysTestIds.journeyCard(journey.journeyId)),
-    ).toBeVisible();
+    await expect(page.getByTestId(myJourneysTestIds.journeyCard(journey.journeyId))).toBeVisible();
     await expect(errorState).toBeHidden();
   });
 
@@ -102,7 +96,7 @@ test.describe('without a connection', () => {
     await expect(journeyCard).toBeVisible();
 
     await page.getByTestId(testIds.navigation.homeTab).click();
-    await cutFirestoreConnection(page);
+    await cutFirestoreOff(page);
     await openMyJourneysTab(page);
 
     await expect(page.getByTestId(testIds.common.toast)).toContainText(

@@ -1,5 +1,7 @@
-import { expect, type APIRequestContext } from '@playwright/test';
-import { AUTH_EMULATOR_URL, EMULATOR_PROJECT_ID } from './emulatorAddresses';
+import { AUTH_EMULATOR_URL, PROJECT_ID } from '../../support/emulatorAddresses';
+import { requestAsAdmin } from '../../support/emulatorRequests';
+
+const EMAIL_CODES_URL = `${AUTH_EMULATOR_URL}/emulator/v1/projects/${PROJECT_ID}/oobCodes`;
 
 interface EmailCode {
   email: string;
@@ -7,17 +9,10 @@ interface EmailCode {
 }
 
 /** How many password reset emails the auth emulator would have sent to this address. */
-export const countPasswordResetEmails = async (
-  request: APIRequestContext,
-  email: string,
-): Promise<number> => {
-  const response = await request.get(
-    `${AUTH_EMULATOR_URL}/emulator/v1/projects/${EMULATOR_PROJECT_ID}/oobCodes`,
-  );
+export const countPasswordResetEmails = async (email: string): Promise<number> => {
+  const response = await requestAsAdmin(EMAIL_CODES_URL, 'GET');
+  const { oobCodes } = (await response.json()) as { oobCodes: EmailCode[] };
 
-  await expect(response).toBeOK();
-  const { oobCodes }: { oobCodes: EmailCode[] } = await response.json();
-  return oobCodes.filter(
-    (code) => code.requestType === 'PASSWORD_RESET' && code.email === email,
-  ).length;
+  return oobCodes.filter((code) => code.requestType === 'PASSWORD_RESET' && code.email === email)
+    .length;
 };

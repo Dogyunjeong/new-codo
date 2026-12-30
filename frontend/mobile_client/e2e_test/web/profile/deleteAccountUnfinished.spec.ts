@@ -2,9 +2,9 @@ import { expect, test } from '@playwright/test';
 import { deleteAccountTestIds } from '../../../src/components/profile/deleteAccount/deleteAccountTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import { submitLogInForm } from '../auth/helpers/authForms';
-import { findAccountsByEmail } from '../auth/helpers/emulatorAccounts';
-import { cutFirestoreOff } from '../auth/helpers/firestoreConnection';
-import { signIn } from '../helpers/signIn';
+import { findAccountsByEmail } from '../support/accounts';
+import { cutFirestoreOff } from '../support/firestoreConnection';
+import { signIn } from '../support/signIn';
 import {
   DELETE_LOGIN_REQUESTS,
   enterPassword,
@@ -15,43 +15,42 @@ import {
   openDeleteAccount,
   pressDelete,
   refuseAuthRequests,
-} from './deleteAccountPage';
+} from './helpers/deleteAccountPage';
 import {
   createLeavingPerson,
   findExistingDocuments,
   type LeavingPerson,
   markDeletionAsStarted,
   removeLeavingPerson,
-} from './deleteAccountPeople';
+} from './helpers/leavingPeople';
 
 let leaving: LeavingPerson;
 
-test.beforeEach(async ({ request }) => {
-  leaving = await createLeavingPerson(request);
+test.beforeEach(async () => {
+  leaving = await createLeavingPerson();
 });
 
-test.afterEach(async ({ request }) => {
-  await removeLeavingPerson(request, leaving);
+test.afterEach(async () => {
+  await removeLeavingPerson(leaving);
 });
 
 test('a login that could not be deleted leaves only finishing, also after a reload', async ({
   page,
-  request,
 }) => {
-  const { credentials } = leaving.person;
-  await signIn(page, credentials);
+  const { person } = leaving;
+  await signIn(page, person);
   await openDeleteAccount(page);
   await refuseAuthRequests(page, DELETE_LOGIN_REQUESTS, 'CREDENTIAL_TOO_OLD_LOGIN_AGAIN');
-  await enterPassword(page, credentials.password);
+  await enterPassword(page, person.password);
   await pressDelete(page);
 
   await expect(getMessage(page)).toContainText(
     'Your content is gone, but your login isn’t deleted yet.',
   );
   await expectOnlyFinishing(page);
-  expect(await findAccountsByEmail(request, credentials.email)).toHaveLength(1);
+  expect(await findAccountsByEmail(person.email)).toHaveLength(1);
   // Only the mark is back, so other devices know it too.
-  expect(await findExistingDocuments(request, leaving.documentPaths)).toEqual([
+  expect(await findExistingDocuments(leaving.documentPaths)).toEqual([
     `users/${leaving.person.userId}/private/account`,
   ]);
 
@@ -61,21 +60,20 @@ test('a login that could not be deleted leaves only finishing, also after a relo
   await expectOnlyFinishing(page);
 
   await page.unroute(DELETE_LOGIN_REQUESTS);
-  await enterPassword(page, credentials.password);
+  await enterPassword(page, person.password);
   await pressDelete(page);
   await expectAccountDeleted(page);
-  expect(await findAccountsByEmail(request, credentials.email)).toEqual([]);
-  expect(await findExistingDocuments(request, leaving.documentPaths)).toEqual([]);
+  expect(await findAccountsByEmail(person.email)).toEqual([]);
+  expect(await findExistingDocuments(leaving.documentPaths)).toEqual([]);
 });
 
 test('a connection lost while deleting is explained, and a reload without it stays on the screen', async ({
   page,
-  request,
 }) => {
-  const { credentials } = leaving.person;
-  await signIn(page, credentials);
+  const { person } = leaving;
+  await signIn(page, person);
   await openDeleteAccount(page);
-  await enterPassword(page, credentials.password);
+  await enterPassword(page, person.password);
   await expect(getDialog(page)).toBeVisible();
   const reconnect = await cutFirestoreOff(page);
   await pressDelete(page);
@@ -97,30 +95,27 @@ test('a connection lost while deleting is explained, and a reload without it sta
   });
   await expect(page.getByTestId(deleteAccountTestIds.header)).toContainText('Delete Account');
   await expect(page.getByTestId(deleteAccountTestIds.logOutButton)).toHaveCount(0);
-  expect(await findExistingDocuments(request, leaving.documentPaths)).toEqual(
-    leaving.documentPaths,
-  );
+  expect(await findExistingDocuments(leaving.documentPaths)).toEqual(leaving.documentPaths);
   await page.goto('/');
   await expect(page.getByTestId(testIds.navigation.homeTab)).toBeVisible();
 });
 
 test('logging in to an account that another device began to delete only offers to finish', async ({
   page,
-  request,
 }) => {
-  const { credentials } = leaving.person;
-  await markDeletionAsStarted(request, leaving.person);
+  const { person } = leaving;
+  await markDeletionAsStarted(leaving.person);
   await page.goto('/auth/login');
-  await submitLogInForm(page, credentials);
+  await submitLogInForm(page, person);
   await expectOnlyFinishing(page);
 
   await page.getByTestId(deleteAccountTestIds.logOutButton).click();
   await expect(page.getByTestId(testIds.auth.loginButton)).toBeVisible();
 
-  await submitLogInForm(page, credentials);
+  await submitLogInForm(page, person);
   await expectOnlyFinishing(page);
-  await enterPassword(page, credentials.password);
+  await enterPassword(page, person.password);
   await pressDelete(page);
   await expectAccountDeleted(page);
-  expect(await findExistingDocuments(request, leaving.documentPaths)).toEqual([]);
+  expect(await findExistingDocuments(leaving.documentPaths)).toEqual([]);
 });

@@ -1,5 +1,9 @@
 import { expect, test as baseTest } from '@playwright/test';
-import { collectConsoleErrors } from '../../helpers/consoleErrors';
+import { collectConsoleErrors } from '../../support/consoleErrors';
+
+/** For `allowedConsoleErrors`: what the browser, Firestore and the sign-in log without a connection */
+export const LOST_CONNECTION_ERRORS =
+  /net::ERR_(?:FAILED|INTERNET_DISCONNECTED)|Could not reach Cloud Firestore backend|Failed to hydrate user profile/;
 
 interface JourneyTestFixtures {
   /** For tests that cause errors on purpose, such as a lost connection */

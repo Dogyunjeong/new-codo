@@ -3,24 +3,19 @@ import { createTestIds } from '../../../src/components/create/createTestIds';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import { common as commonTexts } from '../../../src/i18n/locales/en/common';
-import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
 import { home as homeTexts } from '../../../src/i18n/locales/en/home';
-import { signIn } from '../helpers/signIn';
-import type { TestPerson, TestStep } from './support/feedData';
-import {
-  getFeedTab,
-  getStepCard,
-  openFeedTab,
-  openFollowingTab,
-} from './support/feedScreen';
-import { expect, test } from './support/feedTest';
+import { cutFirestoreOff } from '../support/firestoreConnection';
+import { signIn } from '../support/signIn';
+import type { TestStep } from '../support/testDocuments';
+import type { TestPerson } from '../support/testPeople';
+import { getFeedTab, getStepCard, openFeedTab, openFollowingTab } from './helpers/feedScreen';
+import { expect, test } from './helpers/feedTest';
 import {
   collectQueries,
-  cutConnection,
   cutConnectionAfterSave,
   isFeedPageQuery,
   refuseQueries,
-} from './support/firestoreTraffic';
+} from './helpers/firestoreTraffic';
 
 const STEPS_PER_PAGE = 20;
 
@@ -33,7 +28,7 @@ test('loads the feed once when Home opens', async ({ page, follower }) => {
   const postQueries = collectQueries(page, 'posts');
 
   await page.reload();
-  await expect(getFeedTab(page, feedTexts.tabs.forYou)).toHaveAttribute('aria-selected', 'true');
+  await expect(getFeedTab(page, homeTexts.tabs.forYou)).toHaveAttribute('aria-selected', 'true');
   await expect(getAllStories(page).first()).toBeVisible();
   // A second load would start right after the first one, from an effect or a focus event.
   await page.waitForTimeout(3000);
@@ -62,7 +57,7 @@ test('For You shows everyone, Following only followed people, a category only it
   const ownStep = await createNewStep(follower);
   await signIn(page, follower);
 
-  await expect(getFeedTab(page, feedTexts.tabs.forYou)).toHaveAttribute('aria-selected', 'true');
+  await expect(getFeedTab(page, homeTexts.tabs.forYou)).toHaveAttribute('aria-selected', 'true');
   await expect(getStepCard(page, strangerStep)).toBeVisible();
   await expect(getStepCard(page, followedStep)).toBeVisible();
   await expect(getStepCard(page, ownStep)).toBeVisible();
@@ -84,9 +79,12 @@ test('a journey has one card with its earlier steps as tiles, also when its step
   follower,
   author,
 }) => {
-  const [newestStep, stepBefore] = await feedData.createSteps(await feedData.createJourney(author), {
-    count: STEPS_PER_PAGE + 5,
-  });
+  const [newestStep, stepBefore] = await feedData.createSteps(
+    await feedData.createJourney(author),
+    {
+      count: STEPS_PER_PAGE + 5,
+    },
+  );
   const [stepOfOlderJourney] = await feedData.createSteps(await feedData.createJourney(author), {
     newestAt: new Date('2020-05-01T12:00:00Z'),
   });
@@ -95,9 +93,9 @@ test('a journey has one card with its earlier steps as tiles, also when its step
   await openFollowingTab(page);
 
   await expect(getStepCard(page, newestStep)).toBeVisible();
-  await expect(
-    page.getByTestId(testIds.feed.journeyStepTile(stepBefore.stepId)),
-  ).toContainText(stepBefore.content);
+  await expect(page.getByTestId(testIds.feed.journeyStepTile(stepBefore.stepId))).toContainText(
+    stepBefore.content,
+  );
   // It is on the second page, which loads by itself: one story leaves nothing to scroll.
   await expect(getStepCard(page, stepOfOlderJourney)).toBeVisible();
   await expect(getAllStories(page)).toHaveCount(2);
@@ -155,11 +153,11 @@ test.describe('when the feed cannot load', () => {
     authorStep,
   }) => {
     await signIn(page, follower);
-    const restoreConnection = await cutConnection(page);
+    const restoreConnection = await cutFirestoreOff(page);
 
     await openFollowingTab(page);
     const errorState = page.getByTestId(feedTestIds.home.error);
-    await expect(errorState).toContainText(feedTexts.error.title, { timeout: 30_000 });
+    await expect(errorState).toContainText(homeTexts.loadFailed, { timeout: 30_000 });
     await expect(page.getByTestId(feedTestIds.home.empty)).toHaveCount(0);
 
     await restoreConnection();
@@ -187,7 +185,7 @@ test.describe('when the feed cannot load', () => {
 
     await page.getByTestId(createTestIds.shareButton).click();
 
-    await expect(page.getByText(feedTexts.toasts.refreshFailed)).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText(homeTexts.refreshFailed)).toBeVisible({ timeout: 30_000 });
     await expect(getStepCard(page, authorStep)).toBeVisible();
     await expect(page.getByTestId(feedTestIds.home.error)).toHaveCount(0);
   });
@@ -198,7 +196,7 @@ test.describe('when the feed cannot load', () => {
 
     await openFollowingTab(page);
     const errorState = page.getByTestId(feedTestIds.home.error);
-    await expect(errorState).toContainText(feedTexts.error.title);
+    await expect(errorState).toContainText(homeTexts.loadFailed);
     await expect(getStepCard(page, authorStep)).toHaveCount(0);
 
     await allowQueries();

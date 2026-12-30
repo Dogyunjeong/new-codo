@@ -2,17 +2,19 @@ import type { Page } from '@playwright/test';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
-import { signIn } from '../helpers/signIn';
-import { doesDocumentExist } from './support/emulatorAdmin';
-import type { FeedData, TestPerson, TestStep } from './support/feedData';
+import { signIn } from '../support/signIn';
+import { doesDocumentExist } from '../support/storedDocuments';
+import type { TestStep } from '../support/testDocuments';
+import type { TestPerson } from '../support/testPeople';
+import type { FeedData } from './helpers/feedData';
 import {
   getStepCard,
   openFollowingTab,
-  openStepFromHome,
   openStep,
+  openStepFromHome,
   openStepMenuOnHome,
-} from './support/feedScreen';
-import { expect, test } from './support/feedTest';
+} from './helpers/feedScreen';
+import { expect, test } from './helpers/feedTest';
 
 const createPersonWithSteps = async (
   feedData: FeedData,

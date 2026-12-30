@@ -1,6 +1,7 @@
 import { createTestIds } from '../../../src/components/create/createTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { signIn } from '../helpers/signIn';
+import { signIn } from '../support/signIn';
+import type { TestPerson } from '../support/testPeople';
 import {
   contentInput,
   openNewStepWithParams,
@@ -8,13 +9,8 @@ import {
   signInAndOpenNewStep,
 } from './helpers/newStepModal';
 import { expect, test } from './helpers/newStepTest';
-import { readStepsOfUser } from './helpers/storedDocuments';
-import {
-  createTestJourney,
-  createTestStep,
-  saveStepForLater,
-  type TestPerson,
-} from './helpers/testPerson';
+import { readStepsOfUser } from './helpers/storedSteps';
+import { createTestJourney, createTestStep, saveStepForLater } from './helpers/testJourneys';
 
 const createInspiringStep = async (
   author: TestPerson,
@@ -35,11 +31,11 @@ test('Relate opens the modal with the step and journey filled in', async ({
     lastStepMinutesAgo: 90,
   });
   const inspiringStep = await createInspiringStep(otherPerson, { content: 'One pen, no eraser' });
-  await signIn(page, person.credentials);
+  await signIn(page, person);
 
   await openNewStepWithParams(page, {
-    journeyId: presetJourney.id,
-    inspiredByStepId: inspiringStep.id,
+    journeyId: presetJourney.journeyId,
+    inspiredByStepId: inspiringStep.stepId,
   });
 
   const quote = page.getByTestId(createTestIds.inspirationQuote);
@@ -48,11 +44,11 @@ test('Relate opens the modal with the step and journey filled in', async ({
   await expect(page.getByTestId(createTestIds.journeySelector)).toContainText(presetJourney.title);
   await contentInput(page).fill('No eraser for me either');
   await shareStep(page);
-  expect(await readStepsOfUser(person.id)).toMatchObject([
+  expect(await readStepsOfUser(person.userId)).toMatchObject([
     {
-      journeyId: presetJourney.id,
-      inspiredFromPostId: inspiringStep.id,
-      inspiredBy: { stepId: inspiringStep.id, authorUsername: otherPerson.username },
+      journeyId: presetJourney.journeyId,
+      inspiredFromPostId: inspiringStep.stepId,
+      inspiredBy: { stepId: inspiringStep.stepId, authorUsername: otherPerson.username },
     },
   ]);
 });
@@ -64,7 +60,7 @@ test('a saved step can be chosen and removed again', async ({ page, person, othe
   await signInAndOpenNewStep(page, person);
 
   await page.getByTestId(createTestIds.addInspirationButton).click();
-  await page.getByTestId(createTestIds.inspirationOption(savedStep.id)).click();
+  await page.getByTestId(createTestIds.inspirationOption(savedStep.stepId)).click();
   await expect(page.getByTestId(createTestIds.inspirationSheet)).toBeHidden();
   await expect(page.getByTestId(createTestIds.inspirationQuote)).toContainText(savedStep.content);
 
@@ -89,7 +85,7 @@ test('search replaces the saved steps, and clearing it brings them back', async 
   await saveStepForLater(person, savedStep);
   await signInAndOpenNewStep(page, person);
   await page.getByTestId(createTestIds.addInspirationButton).click();
-  const savedOption = page.getByTestId(createTestIds.inspirationOption(savedStep.id));
+  const savedOption = page.getByTestId(createTestIds.inspirationOption(savedStep.stepId));
   const searchInput = page.getByTestId(createTestIds.inspirationSearchInput);
   await expect(savedOption).toBeVisible();
 
@@ -99,7 +95,7 @@ test('search replaces the saved steps, and clearing it brings them back', async 
   await expect(savedOption).toBeVisible();
   await searchInput.fill(hashtag);
   await expect(savedOption).toBeHidden();
-  await page.getByTestId(createTestIds.inspirationOption(foundStep.id)).click();
+  await page.getByTestId(createTestIds.inspirationOption(foundStep.stepId)).click();
 
   await expect(page.getByTestId(createTestIds.inspirationQuote)).toContainText(foundStep.content);
 });

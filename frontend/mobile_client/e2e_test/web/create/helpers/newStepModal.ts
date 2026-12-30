@@ -2,9 +2,9 @@ import { expect, type Locator, type Page } from '@playwright/test';
 import { createTestIds } from '../../../../src/components/create/createTestIds';
 import { testIds } from '../../../../src/constants/testIds';
 import type { AddStepModalParams } from '../../../../src/contexts/AddStepModalContext';
-import { signIn } from '../../helpers/signIn';
+import { signIn } from '../../support/signIn';
+import type { TestPerson } from '../../support/testPeople';
 import { showNewStepModal } from './appContexts';
-import type { TestPerson } from './testPerson';
 
 export const openNewStep = async (page: Page): Promise<void> => {
   await page.getByTestId(testIds.navigation.createTab).click();
@@ -12,7 +12,7 @@ export const openNewStep = async (page: Page): Promise<void> => {
 };
 
 export const signInAndOpenNewStep = async (page: Page, person: TestPerson): Promise<void> => {
-  await signIn(page, person.credentials);
+  await signIn(page, person);
   await openNewStep(page);
 };
 

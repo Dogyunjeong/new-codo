@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test';
 import { testIds } from '../../../../src/constants/testIds';
-import type { TestPerson } from './testPerson';
+import type { PersonDetails } from '../../support/testPeople';
 
 export const openGooglePopup = async (page: Page): Promise<Page> => {
   const popupOpened = page.waitForEvent('popup');
@@ -12,7 +12,7 @@ export const openGooglePopup = async (page: Page): Promise<Page> => {
 /** The auth emulator shows its own page in place of Google's. */
 export const addGoogleAccountInPopup = async (
   popup: Page,
-  { email, displayName }: TestPerson,
+  { email, displayName }: PersonDetails,
 ): Promise<void> => {
   const emailInput = popup.locator('#email-input');
 
@@ -28,7 +28,10 @@ export const addGoogleAccountInPopup = async (
 };
 
 /** Signs in from the login screen with a Google account that is new to the app. */
-export const signInWithNewGoogleAccount = async (page: Page, person: TestPerson): Promise<void> => {
+export const signInWithNewGoogleAccount = async (
+  page: Page,
+  person: PersonDetails,
+): Promise<void> => {
   await page.goto('/auth/login');
   const popup = await openGooglePopup(page);
 

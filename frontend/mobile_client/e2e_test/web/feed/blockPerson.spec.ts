@@ -2,9 +2,12 @@ import type { Page } from '@playwright/test';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
-import { signIn } from '../helpers/signIn';
-import { doesDocumentExist } from './support/emulatorAdmin';
-import type { TestPerson, TestStep } from './support/feedData';
+import { home as homeTexts } from '../../../src/i18n/locales/en/home';
+import { refuseFirestoreWrites } from '../support/firestoreConnection';
+import { signIn } from '../support/signIn';
+import { doesDocumentExist } from '../support/storedDocuments';
+import { getBlockPath, getFollowPath, type TestStep } from '../support/testDocuments';
+import type { TestPerson } from '../support/testPeople';
 import {
   expectToast,
   getFeedTab,
@@ -16,9 +19,9 @@ import {
   openStepFromHome,
   openStepMenuOnHome,
   pressTwiceAtOnce,
-} from './support/feedScreen';
-import { expect, test as feedTest } from './support/feedTest';
-import { countSaves, refuseTransactions } from './support/firestoreTraffic';
+} from './helpers/feedScreen';
+import { expect, test as feedTest } from './helpers/feedTest';
+import { countSaves } from './helpers/firestoreTraffic';
 
 interface BlockFixtures {
   /** In two journeys, so Home shows both. */
@@ -69,10 +72,10 @@ const blockFromOpenMenu = async (page: Page, person: TestPerson): Promise<void> 
 };
 
 const doesBlockExist = (blocker: TestPerson, blocked: TestPerson): Promise<boolean> =>
-  doesDocumentExist(`blocks/${blocker.userId}_${blocked.userId}`);
+  doesDocumentExist(getBlockPath(blocker.userId, blocked.userId));
 
-const doesFollowExist = (follower: TestPerson, following: TestPerson): Promise<boolean> =>
-  doesDocumentExist(`follows/${follower.userId}_${following.userId}`);
+const doesFollowExist = (follower: TestPerson, followed: TestPerson): Promise<boolean> =>
+  doesDocumentExist(getFollowPath(follower.userId, followed.userId));
 
 const expectBlockedToast = (page: Page, person: TestPerson): Promise<void> =>
   expectToast(page, withName(feedTexts.toasts.blocked, person));
@@ -148,7 +151,7 @@ test('after a reload the blocked person stays away and is no longer followed', a
   await expectNoStepsOf(page, authorSteps);
 
   // Not following would be enough to hide them above, but not here.
-  await openFeedTab(page, feedTexts.tabs.forYou);
+  await openFeedTab(page, homeTexts.tabs.forYou);
   await expect(getStepCard(page, quotingStep)).toBeVisible();
   // Only in this card: other tests' people with the same name can be quoted on this tab.
   await expect(getQuoteOnCardOf(getStepCard(page, quotingStep), author)).toHaveCount(0);
@@ -220,7 +223,7 @@ test.describe('after a block with the keyboard', () => {
 
     await blockWithKeyboard(page, authorSteps[0]);
 
-    await expect(getFeedTab(page, feedTexts.tabs.following)).toBeFocused();
+    await expect(getFeedTab(page, homeTexts.tabs.following)).toBeFocused();
   });
 });
 
@@ -301,7 +304,9 @@ test.describe('comments of a blocked person', () => {
     await expect(page).toHaveURL(new RegExp(`${quotingStep.stepId}$`));
     await expect(page.getByText('By the friend')).toBeVisible();
     await expect(page.getByText('By the person to block')).toHaveCount(0);
-    await expect(getQuoteOnCardOf(page.getByTestId(feedTestIds.stepDetail.content), author)).toHaveCount(0);
+    await expect(
+      getQuoteOnCardOf(page.getByTestId(feedTestIds.stepDetail.content), author),
+    ).toHaveCount(0);
   });
 
   test('are not there when the step is opened later', async ({
@@ -319,7 +324,9 @@ test.describe('comments of a blocked person', () => {
 
     await expect(page.getByText('By the friend')).toBeVisible();
     await expect(page.getByText('By the person to block')).toHaveCount(0);
-    await expect(getQuoteOnCardOf(page.getByTestId(feedTestIds.stepDetail.content), author)).toHaveCount(0);
+    await expect(
+      getQuoteOnCardOf(page.getByTestId(feedTestIds.stepDetail.content), author),
+    ).toHaveCount(0);
   });
 });
 
@@ -336,7 +343,7 @@ test.describe('when the server refuses a block', () => {
     await signIn(page, follower);
     await openFollowingTab(page);
     await openStepMenuOnHome(page, authorSteps[0]);
-    await refuseTransactions(page);
+    await refuseFirestoreWrites(page);
 
     await blockFromOpenMenu(page, author);
 

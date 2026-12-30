@@ -10,8 +10,8 @@ import {
 } from './helpers/newStepModal';
 import { expect, test } from './helpers/newStepTest';
 import { choosePhotos, PHOTO_PATHS } from './helpers/photos';
-import { readStepsOfUser } from './helpers/storedDocuments';
-import { createTestJourney } from './helpers/testPerson';
+import { readStepsOfUser } from './helpers/storedSteps';
+import { createTestJourney } from './helpers/testJourneys';
 
 test('closing an empty step does not ask anything', async ({ page, person }) => {
   await createTestJourney(person, { title: 'Learning the cello' });
@@ -34,7 +34,7 @@ test('a kept draft returns, also after the app restarts, and is gone once shared
   });
   await signInAndOpenNewStep(page, person);
   await page.getByTestId(createTestIds.journeySelector).click();
-  await page.getByTestId(createTestIds.journeyOption(olderJourney.id)).click();
+  await page.getByTestId(createTestIds.journeyOption(olderJourney.journeyId)).click();
   await contentInput(page).fill('Half a thought');
   await choosePhotos(page, [PHOTO_PATHS[0]]);
   await expect(page.getByTestId(createTestIds.photo(0))).toBeVisible();
@@ -55,8 +55,8 @@ test('a kept draft returns, also after the app restarts, and is gone once shared
   await expect(page.getByTestId(createTestIds.journeySelector)).toContainText(olderJourney.title);
 
   await shareStep(page);
-  expect(await readStepsOfUser(person.id)).toMatchObject([
-    { content: 'Half a thought', journeyId: olderJourney.id },
+  expect(await readStepsOfUser(person.userId)).toMatchObject([
+    { content: 'Half a thought', journeyId: olderJourney.journeyId },
   ]);
   await openNewStep(page);
   await expect(contentInput(page)).toHaveValue('');

@@ -1,15 +1,16 @@
 import { expect, test } from '@playwright/test';
 import { profileViewTestIds } from '../../../src/components/profile/view/profileViewTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { collectConsoleErrors } from '../helpers/consoleErrors';
-import { signIn } from '../helpers/signIn';
-import { createTestPerson, deleteTestPeople } from './blockingPeople';
-import { openOwnProfile, readCount } from './profileViewData';
+import { collectConsoleErrors } from '../support/consoleErrors';
+import { signIn } from '../support/signIn';
+import { createTestPerson, deleteTestPeople } from '../support/testPeople';
+import { openOwnProfile } from './helpers/profilePages';
+import { readCount } from './helpers/storedCounts';
 
 // Jamie, who only gets read here.
 const JAMIE = 'users/demoseed-jamie';
 
-test('my profile shows my real name, counts, tags and journeys', async ({ page, request }) => {
+test('my profile shows my real name, counts, tags and journeys', async ({ page }) => {
   const consoleErrors = collectConsoleErrors(page);
 
   await signIn(page);
@@ -18,19 +19,21 @@ test('my profile shows my real name, counts, tags and journeys', async ({ page, 
   await expect(page.getByTestId(profileViewTestIds.displayName)).toHaveText('Jamie Park');
   await expect(page.getByTestId(testIds.profile.username)).toHaveText('@jamiepark');
   await expect(page.getByTestId(testIds.profile.bio)).toContainText('Learning to go slower.');
-  await expect(page.getByTestId(profileViewTestIds.tags)).toHaveText('HealingCreativityMindfulness');
+  await expect(page.getByTestId(profileViewTestIds.tags)).toHaveText(
+    'HealingCreativityMindfulness',
+  );
   await expect(page.getByTestId(testIds.profile.postsCount)).toHaveText(
-    `${await readCount(request, JAMIE, 'stepsCount')}Steps`,
+    `${await readCount(JAMIE, 'stepsCount')}Steps`,
   );
   // Other tests may follow Jamie at this moment, so compare with the count as it is now.
   await expect(async () => {
     await page.reload();
     await expect(page.getByTestId(testIds.profile.followersCount)).toHaveText(
-      `${await readCount(request, JAMIE, 'followersCount')}Followers`,
+      `${await readCount(JAMIE, 'followersCount')}Followers`,
       { timeout: 5000 },
     );
     await expect(page.getByTestId(testIds.profile.followingCount)).toHaveText(
-      `${await readCount(request, JAMIE, 'followingCount')}Following`,
+      `${await readCount(JAMIE, 'followingCount')}Following`,
       { timeout: 5000 },
     );
   }).toPass();
@@ -67,9 +70,7 @@ test('Saved and Related show the right steps, under tabs that stay on top', asyn
   await expect(
     page.getByTestId(profileViewTestIds.stepRow('demoseed-burnout-ten-minutes')),
   ).toContainText('Inspired by @priya_nair');
-  await expect(
-    page.locator(`[data-testid^="${profileViewTestIds.stepRow('')}"]`),
-  ).toHaveCount(2);
+  await expect(page.locator(`[data-testid^="${profileViewTestIds.stepRow('')}"]`)).toHaveCount(2);
 
   const tabs = page.getByTestId(testIds.profile.tabSelector);
   await page.getByTestId(profileViewTestIds.list).evaluate((list) => {
@@ -101,11 +102,11 @@ test('the parts of my profile lead to their screens', async ({ page }) => {
   await expect(page).toHaveURL(/\/settings$/);
 });
 
-test('a new person sees zeros and a way to start in every part', async ({ page, request }) => {
-  const newPerson = await createTestPerson(request, 'Robin Vale');
+test('a new person sees zeros and a way to start in every part', async ({ page }) => {
+  const newPerson = await createTestPerson('Robin Vale');
 
   try {
-    await signIn(page, newPerson.credentials);
+    await signIn(page, newPerson);
     await openOwnProfile(page);
 
     await expect(page.getByTestId(testIds.profile.postsCount)).toHaveText('0Steps');
@@ -127,7 +128,7 @@ test('a new person sees zeros and a way to start in every part', async ({ page, 
     await page.getByTestId(`${profileViewTestIds.emptySteps}-action-button`).click();
     await expect(page).toHaveURL(/\/discover$/);
   } finally {
-    await deleteTestPeople(request, [newPerson]);
+    await deleteTestPeople([newPerson]);
   }
 });
 
@@ -138,7 +139,9 @@ test('a tab that cannot load says so instead of looking empty', async ({ page, c
   await context.setOffline(true);
   await page.getByTestId(profileViewTestIds.related).click();
   // Firestore tries for ten seconds before it gives up.
-  await expect(page.getByTestId(profileViewTestIds.stepsLoadError)).toBeVisible({ timeout: 45_000 });
+  await expect(page.getByTestId(profileViewTestIds.stepsLoadError)).toBeVisible({
+    timeout: 45_000,
+  });
 
   await context.setOffline(false);
   // Home, behind Profile, can have a retry button too.

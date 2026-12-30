@@ -2,17 +2,17 @@ import type { Locator, Page } from '@playwright/test';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import { home as homeTexts } from '../../../src/i18n/locales/en/home';
-import { signIn } from '../helpers/signIn';
-import type { TestPerson } from './support/feedData';
+import { signIn } from '../support/signIn';
+import type { TestPerson } from '../support/testPeople';
 import {
   getStepCard,
   goBackFromStep,
   openFollowingTab,
-  openStepFromHome,
   openStep,
+  openStepFromHome,
   pressTwiceAtOnce,
-} from './support/feedScreen';
-import { expect, test } from './support/feedTest';
+} from './helpers/feedScreen';
+import { expect, test } from './helpers/feedTest';
 
 const getAuthorButton = (container: Locator, { displayName }: TestPerson): Locator =>
   container.getByRole('button', { name: new RegExp(`^${displayName}, `) });

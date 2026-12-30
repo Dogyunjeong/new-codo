@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { createTestIds } from '../../../src/components/create/createTestIds';
+import type { TestPerson } from '../support/testPeople';
 import {
   contentInput,
   openNewStep,
@@ -8,8 +9,8 @@ import {
   signInAndOpenNewStep,
 } from './helpers/newStepModal';
 import { expect, test } from './helpers/newStepTest';
-import { readStepsOfUser } from './helpers/storedDocuments';
-import { createTestJourney, type TestPerson } from './helpers/testPerson';
+import { readStepsOfUser } from './helpers/storedSteps';
+import { createTestJourney } from './helpers/testJourneys';
 
 /** The journey form belongs to another team, so the test saves the journey in its place. */
 const createJourneyAndReturn = async (page: Page, person: TestPerson, title: string) => {
@@ -48,13 +49,15 @@ test('another journey can be picked, and is chosen first the next time', async (
   await expect(journeySelector).toContainText('Learning the cello');
 
   await journeySelector.click();
-  await page.getByTestId(createTestIds.journeyOption(quietJourney.id)).click();
+  await page.getByTestId(createTestIds.journeyOption(quietJourney.journeyId)).click();
 
   await expect(page.getByTestId(createTestIds.journeySheet)).toBeHidden();
   await expect(journeySelector).toContainText('Allotment');
   await contentInput(page).fill('Cleared the brambles');
   await shareStep(page);
-  expect(await readStepsOfUser(person.id)).toMatchObject([{ journeyId: quietJourney.id }]);
+  expect(await readStepsOfUser(person.userId)).toMatchObject([
+    { journeyId: quietJourney.journeyId },
+  ]);
 
   await openNewStep(page);
   await expect(journeySelector).toContainText('Allotment');
@@ -92,5 +95,7 @@ test('a person without journeys is led to create the first one', async ({ page, 
   await expect(page.getByTestId(createTestIds.journeySelector)).toContainText(firstJourney.title);
   await expect(contentInput(page)).toHaveValue('My very first step');
   await shareStep(page);
-  expect(await readStepsOfUser(person.id)).toMatchObject([{ journeyId: firstJourney.id }]);
+  expect(await readStepsOfUser(person.userId)).toMatchObject([
+    { journeyId: firstJourney.journeyId },
+  ]);
 });

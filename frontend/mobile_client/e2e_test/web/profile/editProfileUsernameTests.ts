@@ -1,22 +1,21 @@
-import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { editProfileTestIds } from '../../../src/components/profile/edit/editProfileTestIds';
 import { settingsTestIds } from '../../../src/components/profile/settings/settingsTestIds';
 import { testIds } from '../../../src/constants/testIds';
+import {
+  FIRESTORE_COMMITS,
+  FIRESTORE_LISTEN_REQUESTS,
+  FIRESTORE_TRANSACTION_READS,
+} from '../support/firestoreConnection';
+import { seededPeople } from '../support/seededPeople';
+import { openEditProfile, openOwnProfile, saveProfile } from './helpers/profilePages';
 import {
   FREE_USERNAME,
   readMarcus,
   readUsernameOwnerId,
   removeMarcusName,
   reserveUsername,
-} from './editProfileMarcus';
-import { openEditProfile, save } from './editProfilePage';
-import { openOwnProfile } from './profileViewData';
-
-const MARCUS_ID = 'demoseed-marcus';
-const THEO_ID = 'demoseed-theo';
-const COMMIT_URL = /documents:commit/;
-const TRANSACTION_READ_URL = /documents:batchGet/;
-const FIRESTORE_LISTEN_URL = /Firestore\/Listen\/channel/;
+} from './helpers/storedMarcus';
 
 const TAKEN_MESSAGE = 'That username is taken. Try another one.';
 const RESERVED_MESSAGE = 'This username can’t be used. Try another.';
@@ -39,7 +38,7 @@ const collectWrittenDocuments = (page: Page): string[] => {
   const writtenDocuments: string[] = [];
 
   page.on('request', (request) => {
-    if (request.method() === 'POST' && COMMIT_URL.test(request.url())) {
+    if (request.method() === 'POST' && FIRESTORE_COMMITS.test(request.url())) {
       const { writes = [] } = request.postDataJSON() as { writes?: FirestoreWrite[] };
       const documentNames = writes.map((write) => write.update?.name ?? write.delete ?? '');
       writtenDocuments.push(...documentNames.filter(Boolean));
@@ -49,16 +48,15 @@ const collectWrittenDocuments = (page: Page): string[] => {
   return writtenDocuments;
 };
 
-const expectUsername = async (request: APIRequestContext, username: string) => {
-  expect((await readMarcus(request)).username.stringValue).toBe(username);
-  expect(await readUsernameOwnerId(request, username)).toBe(MARCUS_ID);
+const expectUsername = async (username: string) => {
+  expect((await readMarcus()).username).toBe(username);
+  expect(await readUsernameOwnerId(username)).toBe(seededPeople.marcus.userId);
 };
 
 /** Part of editProfile.spec.ts, because its tests change the same person and must take turns. */
 export const describeUsernameChanges = () => {
   test('a new username shows on the profile and is still there after a reload', async ({
     page,
-    request,
   }) => {
     await openOwnProfile(page);
     await expect(page.getByTestId(testIds.profile.username)).toHaveText('@marcusbell');
@@ -66,12 +64,12 @@ export const describeUsernameChanges = () => {
     await expect(page.getByText(HELP_MESSAGE, { exact: true })).toBeVisible();
 
     await usernameInput(page).fill(` @${FREE_USERNAME.toUpperCase()}`);
-    await save(page);
+    await saveProfile(page);
 
     await expect(usernameInput(page)).toBeHidden();
     await expect(page.getByTestId(testIds.profile.username)).toHaveText(`@${FREE_USERNAME}`);
-    await expectUsername(request, FREE_USERNAME);
-    expect(await readUsernameOwnerId(request, 'marcusbell')).toBeNull();
+    await expectUsername(FREE_USERNAME);
+    expect(await readUsernameOwnerId('marcusbell')).toBeNull();
 
     await page.goto('/edit-profile');
     await expect(usernameInput(page)).toHaveValue(FREE_USERNAME);
@@ -90,39 +88,36 @@ export const describeUsernameChanges = () => {
     await expect(saveButton(page)).toBeEnabled();
   });
 
-  test('a username that was taken in the meantime changes nothing', async ({ page, request }) => {
+  test('a username that was taken in the meantime changes nothing', async ({ page }) => {
     await openEditProfile(page);
     await page.getByTestId(editProfileTestIds.nameInput).fill('Marcus Bellamy');
     await usernameInput(page).fill(FREE_USERNAME);
-    await reserveUsername(request, FREE_USERNAME, THEO_ID);
-    await save(page);
+    await reserveUsername(FREE_USERNAME, seededPeople.theo.userId);
+    await saveProfile(page);
 
     await expect(usernameError(page)).toHaveText(TAKEN_MESSAGE);
     await expect(usernameInput(page)).toBeFocused();
     await expect(usernameInput(page)).toBeEditable();
     await expect(page.getByTestId(editProfileTestIds.nameInput)).toHaveValue('Marcus Bellamy');
-    expect((await readMarcus(request)).displayName.stringValue).toBe('Marcus Bell');
-    await expectUsername(request, 'marcusbell');
-    expect(await readUsernameOwnerId(request, FREE_USERNAME)).toBe(THEO_ID);
+    expect((await readMarcus()).displayName).toBe('Marcus Bell');
+    await expectUsername('marcusbell');
+    expect(await readUsernameOwnerId(FREE_USERNAME)).toBe(seededPeople.theo.userId);
   });
 
-  test('a username refused after the screen was closed is still reported', async ({
-    page,
-    request,
-  }) => {
+  test('a username refused after the screen was closed is still reported', async ({ page }) => {
     await openEditProfile(page);
     await usernameInput(page).fill(FREE_USERNAME);
-    await reserveUsername(request, FREE_USERNAME, THEO_ID);
+    await reserveUsername(FREE_USERNAME, seededPeople.theo.userId);
 
     let continueSaving = () => {};
     const savingContinues = new Promise<void>((resolve) => {
       continueSaving = resolve;
     });
-    await page.route(TRANSACTION_READ_URL, async (route) => {
+    await page.route(FIRESTORE_TRANSACTION_READS, async (route) => {
       await savingContinues;
       await route.continue();
     });
-    await save(page);
+    await saveProfile(page);
     await page.getByTestId(editProfileTestIds.closeButton).click();
     await expect(usernameInput(page)).toBeHidden();
     continueSaving();
@@ -154,7 +149,7 @@ export const describeUsernameChanges = () => {
     await expect(usernameError(page)).toHaveText(TAKEN_MESSAGE);
     await usernameInput(page).fill('MarcusBell');
     await expect(usernameError(page)).toHaveCount(0);
-    await save(page);
+    await saveProfile(page);
 
     await expect(usernameInput(page)).toBeHidden();
     await expect(page.getByTestId(testIds.common.confirmDialog)).toBeHidden();
@@ -167,14 +162,15 @@ export const describeUsernameChanges = () => {
     const oldCheckIsAnswered = new Promise<void>((resolve) => {
       answerOldCheck = resolve;
     });
-    await page.route(FIRESTORE_LISTEN_URL, async (route) => {
+    await page.route(FIRESTORE_LISTEN_REQUESTS, async (route) => {
       await oldCheckIsAnswered;
       await route.continue();
     });
 
     const oldCheck = page.waitForRequest(
       (request) =>
-        FIRESTORE_LISTEN_URL.test(request.url()) && (request.postData() ?? '').includes('priya_nair'),
+        FIRESTORE_LISTEN_REQUESTS.test(request.url()) &&
+        (request.postData() ?? '').includes('priya_nair'),
     );
     await usernameInput(page).fill('priya_nair');
     await oldCheck;
@@ -189,45 +185,41 @@ export const describeUsernameChanges = () => {
 
   test('someone without a name does not get their username stored as their name', async ({
     page,
-    request,
   }) => {
-    await removeMarcusName(request);
+    await removeMarcusName();
     await openOwnProfile(page);
     await page.getByTestId(testIds.profile.editButton).click();
     await expect(page.getByTestId(editProfileTestIds.nameInput)).toHaveValue('marcusbell');
 
     await page.getByTestId(editProfileTestIds.bioInput).fill('Writing code now.');
-    await save(page);
+    await saveProfile(page);
     await expect(page.getByTestId(testIds.profile.bio)).toHaveText('Writing code now.');
-    expect((await readMarcus(request)).displayName).toBeUndefined();
+    expect((await readMarcus()).displayName).toBeUndefined();
 
     await page.getByTestId(testIds.profile.editButton).click();
     await usernameInput(page).fill(FREE_USERNAME);
-    await save(page);
+    await saveProfile(page);
     await expect(page.getByTestId(testIds.profile.username)).toHaveText(`@${FREE_USERNAME}`);
     await expect(page.getByRole('heading', { name: FREE_USERNAME, exact: true })).toBeVisible();
-    expect((await readMarcus(request)).displayName).toBeUndefined();
+    expect((await readMarcus()).displayName).toBeUndefined();
   });
 
-  test('changing only the name leaves the username alone', async ({ page, request }) => {
+  test('changing only the name leaves the username alone', async ({ page }) => {
     const writtenDocuments = collectWrittenDocuments(page);
     await openEditProfile(page);
     await page.getByTestId(editProfileTestIds.nameInput).fill('Marcus Bellamy');
-    await save(page);
+    await saveProfile(page);
 
     await expect(page.getByTestId(settingsTestIds.editProfileRow)).toBeVisible();
-    expect((await readMarcus(request)).displayName.stringValue).toBe('Marcus Bellamy');
-    await expectUsername(request, 'marcusbell');
+    expect((await readMarcus()).displayName).toBe('Marcus Bellamy');
+    await expectUsername('marcusbell');
     expect(writtenDocuments).toEqual([expect.stringMatching(/\/users\/demoseed-marcus$/)]);
   });
 
-  test('when only the username could be saved, Save again stores the rest', async ({
-    page,
-    request,
-  }) => {
+  test('when only the username could be saved, Save again stores the rest', async ({ page }) => {
     const writtenDocuments = collectWrittenDocuments(page);
     await openEditProfile(page);
-    await page.route(COMMIT_URL, async (route) => {
+    await page.route(FIRESTORE_COMMITS, async (route) => {
       if (route.request().postData()?.includes('/usernames/')) {
         await route.continue();
         return;
@@ -241,7 +233,7 @@ export const describeUsernameChanges = () => {
 
     await page.getByTestId(editProfileTestIds.nameInput).fill('Marcus Bellamy');
     await usernameInput(page).fill(FREE_USERNAME);
-    await save(page);
+    await saveProfile(page);
 
     await expect(page.getByTestId(testIds.common.toast)).toContainText(
       'Couldn’t save your changes',
@@ -249,16 +241,16 @@ export const describeUsernameChanges = () => {
     await expect(page.getByTestId(editProfileTestIds.nameInput)).toHaveValue('Marcus Bellamy');
     await expect(usernameInput(page)).toHaveValue(FREE_USERNAME);
     await expect(usernameError(page)).toHaveCount(0);
-    await expectUsername(request, FREE_USERNAME);
-    expect((await readMarcus(request)).displayName.stringValue).toBe('Marcus Bell');
+    await expectUsername(FREE_USERNAME);
+    expect((await readMarcus()).displayName).toBe('Marcus Bell');
 
-    await page.unroute(COMMIT_URL);
+    await page.unroute(FIRESTORE_COMMITS);
     writtenDocuments.length = 0;
-    await save(page);
+    await saveProfile(page);
 
     await expect(page.getByTestId(settingsTestIds.editProfileRow)).toBeVisible();
-    expect((await readMarcus(request)).displayName.stringValue).toBe('Marcus Bellamy');
-    await expectUsername(request, FREE_USERNAME);
+    expect((await readMarcus()).displayName).toBe('Marcus Bellamy');
+    await expectUsername(FREE_USERNAME);
     expect(writtenDocuments).toEqual([expect.stringMatching(/\/users\/demoseed-marcus$/)]);
   });
 };

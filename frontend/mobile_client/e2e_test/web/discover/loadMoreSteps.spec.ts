@@ -1,8 +1,8 @@
 import { discoverTestIds } from '../../../src/components/discover/discoverTestIds';
-import { signIn } from '../helpers/signIn';
-import { expect, test } from './support/discoverTest';
-import { chooseCategory, openDiscover } from './support/screens';
-import { createTestJourney } from './support/testPeople';
+import { signIn } from '../support/signIn';
+import { expect, test } from './helpers/discoverTest';
+import { chooseCategory, openDiscover } from './helpers/screens';
+import { createTestJourney } from './helpers/testJourneys';
 
 // More than one page, which holds 20 steps.
 const STEPS_COUNT = 25;

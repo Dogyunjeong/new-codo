@@ -1,15 +1,22 @@
 import type { Page } from '@playwright/test';
 import { discoverTestIds, searchTestIds } from '../../../src/components/discover/discoverTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { signIn } from '../helpers/signIn';
-import { expect, test } from './support/discoverTest';
-import { refuseFirestoreWrites } from './support/firestoreNetwork';
-import { chooseCategory, openDiscover, openSearch, openSearchTab, searchFor } from './support/screens';
-import { createTestJourney, createUniqueWord, type TestPerson } from './support/testPeople';
-import { t } from './support/translate';
+import { refuseFirestoreWrites } from '../support/firestoreConnection';
+import { signIn } from '../support/signIn';
+import type { TestPerson } from '../support/testPeople';
+import { expect, test } from './helpers/discoverTest';
+import {
+  chooseCategory,
+  openDiscover,
+  openSearch,
+  openSearchTab,
+  searchFor,
+} from './helpers/screens';
+import { createTestJourney, createUniqueWord } from './helpers/testJourneys';
+import { t } from './helpers/translate';
 
 const getFollowButton = (page: Page, person: TestPerson) =>
-  page.getByTestId(discoverTestIds.followButton(person.id));
+  page.getByTestId(discoverTestIds.followButton(person.userId));
 
 test('a follow made in Discover is still there after a reload', async ({ page, addTestPerson }) => {
   const viewer = await addTestPerson('Follow Viewer');
@@ -20,7 +27,7 @@ test('a follow made in Discover is still there after a reload', async ({ page, a
     category: 'career',
     stepContents: ['First day.'],
   });
-  await signIn(page, viewer.credentials);
+  await signIn(page, viewer);
   await openDiscover(page);
   await chooseCategory(page, 'career');
 
@@ -34,13 +41,13 @@ test('a follow made in Discover is still there after a reload', async ({ page, a
   await page.reload();
   await openDiscover(page);
   await chooseCategory(page, 'career');
-  await expect(page.getByTestId(discoverTestIds.journey(followedJourney.id))).toBeAttached();
-  await expect(page.getByTestId(discoverTestIds.person(author.id))).toHaveCount(0);
+  await expect(page.getByTestId(discoverTestIds.journey(followedJourney.journeyId))).toBeAttached();
+  await expect(page.getByTestId(discoverTestIds.person(author.userId))).toHaveCount(0);
 
   await openSearch(page);
   await searchFor(page, author.displayName);
   await openSearchTab(page, 'people');
-  await expect(page.getByTestId(searchTestIds.followButton(author.id))).toHaveText(
+  await expect(page.getByTestId(searchTestIds.followButton(author.userId))).toHaveText(
     t('discover.following'),
   );
 });
@@ -54,7 +61,7 @@ test('a refused follow changes back and says so', async ({ page, addTestPerson }
     category: 'career',
     stepContents: ['Second day.'],
   });
-  await signIn(page, viewer.credentials);
+  await signIn(page, viewer);
   await openDiscover(page);
   await chooseCategory(page, 'career');
   await expect(getFollowButton(page, author)).toHaveText(t('discover.follow'));

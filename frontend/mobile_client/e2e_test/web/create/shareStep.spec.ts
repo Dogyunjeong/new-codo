@@ -1,4 +1,5 @@
 import { createTestIds } from '../../../src/components/create/createTestIds';
+import { readDocument } from '../support/storedDocuments';
 import {
   addLink,
   contentInput,
@@ -8,8 +9,8 @@ import {
 } from './helpers/newStepModal';
 import { expect, test } from './helpers/newStepTest';
 import { choosePhotos, PHOTO_PATHS } from './helpers/photos';
-import { readDocument, readStepsOfUser } from './helpers/storedDocuments';
-import { createTestJourney } from './helpers/testPerson';
+import { readStepsOfUser } from './helpers/storedSteps';
+import { createTestJourney } from './helpers/testJourneys';
 
 test('a step with only text is saved, with its hashtags, and counted', async ({ page, person }) => {
   const journey = await createTestJourney(person, {
@@ -28,18 +29,18 @@ test('a step with only text is saved, with its hashtags, and counted', async ({ 
   await shareStep(page);
 
   await expect(page.getByText('Your step is shared')).toBeVisible();
-  const steps = await readStepsOfUser(person.id);
+  const steps = await readStepsOfUser(person.userId);
   expect(steps).toHaveLength(1);
   expect(steps[0]).toMatchObject({
     content,
-    journeyId: journey.id,
+    journeyId: journey.journeyId,
     hashtags: ['#cello', '#smallwins'],
     mediaFiles: [],
     moment: null,
     isMilestone: false,
   });
-  expect(await readDocument(`journeys/${journey.id}`)).toMatchObject({ stepsCount: 1 });
-  expect(await readDocument(`users/${person.id}`)).toMatchObject({ stepsCount: 1 });
+  expect(await readDocument(`journeys/${journey.journeyId}`)).toMatchObject({ stepsCount: 1 });
+  expect(await readDocument(`users/${person.userId}`)).toMatchObject({ stepsCount: 1 });
 });
 
 test('text stops at 500 characters', async ({ page, person }) => {
@@ -73,10 +74,10 @@ test('a photo, a link, a moment and a milestone are saved, and the photo address
   await page.getByTestId(createTestIds.milestoneSwitch).click();
   await shareStep(page);
 
-  const steps = await readStepsOfUser(person.id);
+  const steps = await readStepsOfUser(person.userId);
   expect(steps).toHaveLength(1);
   expect(steps[0]).toMatchObject({
-    journeyId: journey.id,
+    journeyId: journey.journeyId,
     linkUrl: 'https://example.com/cello',
     moment: 'up',
     isMilestone: true,
@@ -107,7 +108,7 @@ test('a chosen moment can be switched off again', async ({ page, person }) => {
   await expect(downMoment).not.toBeChecked();
   await shareStep(page);
 
-  expect(await readStepsOfUser(person.id)).toMatchObject([{ moment: null }]);
+  expect(await readStepsOfUser(person.userId)).toMatchObject([{ moment: null }]);
 });
 
 test('a double tap on Share creates one step', async ({ page, person }) => {
@@ -126,6 +127,6 @@ test('a double tap on Share creates one step', async ({ page, person }) => {
   // A second save would still be on its way when the modal closes. Nothing on the
   // screen tells when it would be done, so this gives it time.
   await page.waitForTimeout(3000);
-  expect(await readStepsOfUser(person.id)).toHaveLength(1);
-  expect(await readDocument(`journeys/${journey.id}`)).toMatchObject({ stepsCount: 1 });
+  expect(await readStepsOfUser(person.userId)).toHaveLength(1);
+  expect(await readDocument(`journeys/${journey.journeyId}`)).toMatchObject({ stepsCount: 1 });
 });

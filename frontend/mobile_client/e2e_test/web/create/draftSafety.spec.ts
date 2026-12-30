@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { createTestIds } from '../../../src/components/create/createTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { signIn } from '../helpers/signIn';
+import { signIn } from '../support/signIn';
 import { signOutOfApp } from './helpers/appContexts';
 import {
   contentInput,
@@ -11,7 +11,7 @@ import {
 } from './helpers/newStepModal';
 import { expect, test } from './helpers/newStepTest';
 import { choosePhotos, PHOTO_PATHS } from './helpers/photos';
-import { createTestJourney } from './helpers/testPerson';
+import { createTestJourney } from './helpers/testJourneys';
 
 /** Leaves room in the browser's storage for a text, but not for a photo. */
 const fillBrowserStorage = (page: Page): Promise<void> =>
@@ -91,7 +91,7 @@ test('after signing out with an open step, the next person starts closed and emp
 
   await signOutOfApp(page);
   await expect(page.getByTestId(testIds.navigation.homeTab)).toBeHidden();
-  await signIn(page, otherPerson.credentials);
+  await signIn(page, otherPerson);
 
   await expect(contentInput(page)).toBeHidden();
   await openNewStep(page);

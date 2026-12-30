@@ -1,48 +1,34 @@
-const testIDs = require('../../helpers/testIds');
-const actions = require('../../helpers/actions');
+/* global beforeAll, describe, it */
+const { by, element, expect } = require('detox');
+const { createTestIds } = require('../../../../src/components/create/createTestIds');
+const { testIds } = require('../../../../src/constants/testIds');
+const { launchAsJamie } = require('../../helpers/signIn');
 
-describe('Feed Navigation', () => {
-  beforeAll(async () => {
-    await device.reloadReactNative();
-    await actions.login('test@example.com', 'password123');
+describe('Home', () => {
+  beforeAll(launchAsJamie);
+
+  it('shows the share bar and the filters', async () => {
+    await expect(element(by.id(testIds.feed.storyBar))).toBeVisible();
+    await expect(element(by.id(testIds.feed.tabBar))).toBeVisible();
+    await expect(element(by.id(testIds.feed.tab('for-you')))).toBeVisible();
+    await expect(element(by.id(testIds.feed.tab('following')))).toBeVisible();
+    await expect(element(by.id(testIds.feed.tab('career')))).toExist();
+    await expect(element(by.id(testIds.feed.tab('healing')))).toExist();
   });
 
-  beforeEach(async () => {
-    // Ensure we're on the feed screen
-    await actions.navigateToFeed();
+  it('shows a list for a category and for Following', async () => {
+    await element(by.id(testIds.feed.tab('career'))).tap();
+    await expect(element(by.id(testIds.feed.feedList))).toBeVisible();
+
+    await element(by.id(testIds.feed.tab('following'))).tap();
+    await expect(element(by.id(testIds.feed.feedList))).toBeVisible();
   });
 
-  it('should show feed tabs', async () => {
-    await expect(element(by.id(testIDs.feed.tabBar))).toBeVisible();
-    await expect(element(by.id(testIDs.feed.tab('following')))).toBeVisible();
-    await expect(element(by.id(testIDs.feed.tab('career')))).toBeVisible();
-    await expect(element(by.id(testIDs.feed.tab('healing')))).toBeVisible();
-  });
+  it('opens New Step from the share bar', async () => {
+    await element(by.id(testIds.feed.addStepButton)).tap();
+    await expect(element(by.id(createTestIds.contentInput))).toBeVisible();
 
-  it('should switch between feed tabs', async () => {
-    // Switch to a category
-    await element(by.id(testIDs.feed.tab('career'))).tap();
-    await expect(element(by.id(testIDs.feed.feedList))).toBeVisible();
-    
-    // Switch to another category
-    await element(by.id(testIDs.feed.tab('healing'))).tap();
-    await expect(element(by.id(testIDs.feed.feedList))).toBeVisible();
-    
-    // Switch back to following
-    await element(by.id(testIDs.feed.tab('following'))).tap();
-    await expect(element(by.text('Following'))).toBeVisible();
-  });
-
-  it('should show story bar', async () => {
-    await expect(element(by.id(testIDs.feed.storyBar))).toBeVisible();
-    await expect(element(by.id(testIDs.feed.addStepButton))).toBeVisible();
-  });
-
-  it('should open add step modal from story bar', async () => {
-    await element(by.id(testIDs.feed.addStepButton)).tap();
-    await expect(element(by.id(testIDs.post.textInput))).toBeVisible();
-    
-    // Close modal
-    await element(by.id(testIDs.post.cancelButton)).tap();
+    await element(by.id(createTestIds.closeButton)).tap();
+    await expect(element(by.id(createTestIds.contentInput))).not.toBeVisible();
   });
 });

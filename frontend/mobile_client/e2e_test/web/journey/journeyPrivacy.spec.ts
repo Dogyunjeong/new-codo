@@ -2,13 +2,13 @@ import { journeyStepsTestIds } from '../../../src/components/journey/detail/step
 import { journeyTestIds } from '../../../src/components/journey/journeyTestIds';
 import { stepVisibilityTestIds } from '../../../src/components/step-visibility/stepVisibilityTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { collectConsoleErrors } from '../helpers/consoleErrors';
-import { getStoredState } from './helpers/firebaseEmulatorRequests';
-import { cutFirestoreConnection, LOST_CONNECTION_ERRORS } from './helpers/firestoreConnection';
+import { collectConsoleErrors } from '../support/consoleErrors';
+import { cutFirestoreOff } from '../support/firestoreConnection';
+import { readDocument } from '../support/storedDocuments';
+import { createTestPerson } from '../support/testPeople';
 import { getJourneySteps, signInAndOpenJourney } from './helpers/journeyScreens';
-import { expect, test } from './helpers/journeyTest';
+import { expect, LOST_CONNECTION_ERRORS, test } from './helpers/journeyTest';
 import { createTestJourney, createTestStep, hoursAgo } from './helpers/testJourneys';
-import { createTestPerson } from './helpers/testPeople';
 
 test('a journey switched to private disappears for another signed-in user', async ({
   page: ownerPage,
@@ -59,9 +59,7 @@ test('a step only its author can see is not there for anyone else', async ({
     title: 'Mostly public',
     steps: [publicStep, privateStep],
   });
-  const stepMenuButton = ownerPage.getByTestId(
-    journeyStepsTestIds.menuButton(privateStep.stepId),
-  );
+  const stepMenuButton = ownerPage.getByTestId(journeyStepsTestIds.menuButton(privateStep.stepId));
 
   await signInAndOpenJourney(ownerPage, owner, journey.journeyId);
   await stepMenuButton.click();
@@ -72,7 +70,7 @@ test('a step only its author can see is not there for anyone else', async ({
 
   // The screen shows the change before the server has it.
   await expect
-    .poll(async () => (await getStoredState(`posts/${privateStep.stepId}`)).isPrivate)
+    .poll(async () => (await readDocument(`posts/${privateStep.stepId}`))?.isPrivate)
     .toBe(true);
   await expect(getJourneySteps(ownerPage)).toContainText([publicStep.content, privateStep.content]);
   await stepMenuButton.click();
@@ -103,7 +101,7 @@ test.describe('without a connection', () => {
     await page.getByTestId(journeyTestIds.detail.menuEdit).click();
     await expect(page.getByTestId(journeyTestIds.form.titleInput)).toHaveValue(journey.title);
 
-    await cutFirestoreConnection(page);
+    await cutFirestoreOff(page);
     await page.getByTestId(journeyTestIds.form.closeButton).click();
 
     // Firestore takes a while to notice that a connection it had is gone.

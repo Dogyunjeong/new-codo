@@ -1,8 +1,9 @@
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
-import { signIn } from '../helpers/signIn';
-import { doesDocumentExist } from './support/emulatorAdmin';
+import { refuseFirestoreWrites } from '../support/firestoreConnection';
+import { signIn } from '../support/signIn';
+import { doesDocumentExist } from '../support/storedDocuments';
 import {
   expectToast,
   getStepCard,
@@ -10,9 +11,8 @@ import {
   openFollowingTab,
   openStepFromHome,
   openStepMenuOnHome,
-} from './support/feedScreen';
-import { expect, test } from './support/feedTest';
-import { refuseTransactions } from './support/firestoreTraffic';
+} from './helpers/feedScreen';
+import { expect, test } from './helpers/feedTest';
 
 test('a like and an unlike are still right after a reload', async ({
   page,
@@ -102,15 +102,15 @@ test.describe('when the server refuses a like', () => {
     await signIn(page, follower);
     await openFollowingTab(page);
     await expect(getStepCard(page, authorStep)).toBeVisible();
-    await refuseTransactions(page);
+    await refuseFirestoreWrites(page);
 
     await likeButton.click();
 
     await expectToast(page, feedTexts.toasts.likeFailed);
     await expect(likeButton).toHaveAccessibleName('I’m with you, Avery');
     await expect(likeButton).toHaveAttribute('aria-pressed', 'false');
-    expect(
-      await doesDocumentExist(`posts/${authorStep.stepId}/likes/${follower.userId}`),
-    ).toBe(false);
+    expect(await doesDocumentExist(`posts/${authorStep.stepId}/likes/${follower.userId}`)).toBe(
+      false,
+    );
   });
 });

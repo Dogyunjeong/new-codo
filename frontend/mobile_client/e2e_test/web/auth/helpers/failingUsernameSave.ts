@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { FIRESTORE_EMULATOR_URL } from './emulatorAddresses';
+import { FIRESTORE_EMULATOR_URL } from '../../support/emulatorAddresses';
 
 const CHOSEN_USERNAME_PATTERN = /"isUsernameChosen":\{"booleanValue":true\}/;
 

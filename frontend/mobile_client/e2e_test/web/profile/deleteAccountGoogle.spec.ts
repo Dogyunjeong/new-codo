@@ -1,24 +1,24 @@
 import { expect, test, type Page } from '@playwright/test';
 import { deleteAccountTestIds } from '../../../src/components/profile/deleteAccount/deleteAccountTestIds';
-import { findAccountsByEmail } from '../auth/helpers/emulatorAccounts';
 import { addGoogleAccountInPopup, signInWithNewGoogleAccount } from '../auth/helpers/googlePopup';
-import { createTestPerson, type TestPerson } from '../auth/helpers/testPerson';
 import {
   expectHomeWithoutUsernameScreen,
   pressUseThisUsername,
   readSuggestedUsername,
 } from '../auth/helpers/usernameScreen';
+import { findAccountsByEmail } from '../support/accounts';
+import { createPersonDetails, type PersonDetails } from '../support/testPeople';
 import {
   expectAccountDeleted,
   getDialog,
   getMessage,
   openDeleteAccount,
   pressDelete,
-} from './deleteAccountPage';
-import { removeAccountsWithEmail } from './deleteAccountPeople';
+} from './helpers/deleteAccountPage';
+import { removeAccountsWithEmail } from './helpers/leavingPeople';
 
-let person: TestPerson;
-let otherPerson: TestPerson;
+let person: PersonDetails;
+let otherPerson: PersonDetails;
 
 const openGoogleConfirmation = async (page: Page): Promise<Page> => {
   const popupOpened = page.waitForEvent('popup');
@@ -35,8 +35,8 @@ const chooseKnownGoogleAccount = async (popup: Page, email: string): Promise<voi
 };
 
 test.beforeEach(async ({ page }) => {
-  person = createTestPerson();
-  otherPerson = createTestPerson();
+  person = createPersonDetails();
+  otherPerson = createPersonDetails();
   await signInWithNewGoogleAccount(page, person);
   await readSuggestedUsername(page);
   await pressUseThisUsername(page);
@@ -44,22 +44,22 @@ test.beforeEach(async ({ page }) => {
   await openDeleteAccount(page);
 });
 
-test.afterEach(async ({ request }) => {
-  await removeAccountsWithEmail(request, person.email);
-  await removeAccountsWithEmail(request, otherPerson.email);
+test.afterEach(async () => {
+  await removeAccountsWithEmail(person.email);
+  await removeAccountsWithEmail(otherPerson.email);
 });
 
-test('a Google account confirms with Google instead of a password', async ({ page, request }) => {
+test('a Google account confirms with Google instead of a password', async ({ page }) => {
   await expect(page.getByTestId(deleteAccountTestIds.passwordInput)).toHaveCount(0);
   await expect(page.getByTestId(deleteAccountTestIds.appleButton)).toHaveCount(0);
 
   await chooseKnownGoogleAccount(await openGoogleConfirmation(page), person.email);
   await pressDelete(page);
   await expectAccountDeleted(page);
-  expect(await findAccountsByEmail(request, person.email)).toEqual([]);
+  expect(await findAccountsByEmail(person.email)).toEqual([]);
 });
 
-test('closing Google or choosing another account deletes nothing', async ({ page, request }) => {
+test('closing Google or choosing another account deletes nothing', async ({ page }) => {
   const closedPopup = await openGoogleConfirmation(page);
   await closedPopup.waitForLoadState();
   await closedPopup.close();
@@ -68,5 +68,5 @@ test('closing Google or choosing another account deletes nothing', async ({ page
   await addGoogleAccountInPopup(await openGoogleConfirmation(page), otherPerson);
   await expect(getMessage(page)).toContainText('That’s a different Google account.');
   await expect(getDialog(page)).toHaveCount(0);
-  expect(await findAccountsByEmail(request, person.email)).toHaveLength(1);
+  expect(await findAccountsByEmail(person.email)).toHaveLength(1);
 });

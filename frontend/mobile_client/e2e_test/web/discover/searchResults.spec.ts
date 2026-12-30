@@ -1,10 +1,11 @@
 import { discoverTestIds, searchTestIds } from '../../../src/components/discover/discoverTestIds';
-import { signIn } from '../helpers/signIn';
-import { expect, test } from './support/discoverTest';
-import { openSearch, openSearchTab, searchFor } from './support/screens';
-import { seededJourneys, seededPeople, seededSteps } from './support/seedIds';
-import { createUniqueWord } from './support/testPeople';
-import { t } from './support/translate';
+import { seededPeople } from '../support/seededPeople';
+import { signIn } from '../support/signIn';
+import { expect, test } from './helpers/discoverTest';
+import { openSearch, openSearchTab, searchFor } from './helpers/screens';
+import { seededJourneys, seededSteps } from './helpers/seededContent';
+import { createUniqueWord } from './helpers/testJourneys';
+import { t } from './helpers/translate';
 
 test.beforeEach(async ({ page }) => {
   await signIn(page);
@@ -15,7 +16,7 @@ test('search finds a person by name', async ({ page }) => {
   await searchFor(page, 'Sofia');
   await openSearchTab(page, 'people');
 
-  await expect(page.getByTestId(searchTestIds.person(seededPeople.sofia))).toBeVisible();
+  await expect(page.getByTestId(searchTestIds.person(seededPeople.sofia.userId))).toBeVisible();
 });
 
 test('search finds a journey by the start of its title', async ({ page }) => {
@@ -42,17 +43,19 @@ test('text that is no longer a hashtag goes back to the tab from before', async 
 
   await searchFor(page, 'Sofia');
 
-  await expect(page.getByTestId(searchTestIds.person(seededPeople.sofia))).toBeVisible();
+  await expect(page.getByTestId(searchTestIds.person(seededPeople.sofia.userId))).toBeVisible();
 });
 
 test('the own profile appears without a Follow button', async ({ page }) => {
   await searchFor(page, 'jamie');
   await openSearchTab(page, 'people');
 
-  await expect(page.getByTestId(searchTestIds.person(seededPeople.jamie))).toContainText(
+  await expect(page.getByTestId(searchTestIds.person(seededPeople.jamie.userId))).toContainText(
     t('discover.personLineYou', { username: 'jamiepark' }),
   );
-  await expect(page.getByTestId(searchTestIds.followButton(seededPeople.jamie))).toHaveCount(0);
+  await expect(page.getByTestId(searchTestIds.followButton(seededPeople.jamie.userId))).toHaveCount(
+    0,
+  );
 });
 
 test('every tab names the text that found nothing', async ({ page }) => {
@@ -76,6 +79,8 @@ test('a category suggestion opens Discover with that category', async ({ page })
     'aria-pressed',
     'true',
   );
-  await expect(page.getByTestId(discoverTestIds.journey(seededJourneys.sofiaRunning))).toBeVisible();
-  await expect(page.getByTestId(discoverTestIds.person(seededPeople.theo))).toHaveCount(0);
+  await expect(
+    page.getByTestId(discoverTestIds.journey(seededJourneys.sofiaRunning)),
+  ).toBeVisible();
+  await expect(page.getByTestId(discoverTestIds.person(seededPeople.theo.userId))).toHaveCount(0);
 });

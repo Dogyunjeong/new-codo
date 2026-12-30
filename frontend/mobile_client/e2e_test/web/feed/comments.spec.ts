@@ -2,15 +2,11 @@ import type { Locator, Page } from '@playwright/test';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
-import { signIn } from '../helpers/signIn';
-import {
-  goBackFromStep,
-  openFollowingTab,
-  openStep,
-  openStepFromHome,
-} from './support/feedScreen';
-import { expect, test } from './support/feedTest';
-import { cutConnection, refuseQueries } from './support/firestoreTraffic';
+import { cutFirestoreOff } from '../support/firestoreConnection';
+import { signIn } from '../support/signIn';
+import { goBackFromStep, openFollowingTab, openStep, openStepFromHome } from './helpers/feedScreen';
+import { expect, test } from './helpers/feedTest';
+import { refuseQueries } from './helpers/firestoreTraffic';
 
 /** Firestore makes the comment's id, so a row is found by its text. */
 const COMMENT_ROW_TEST_ID = /^comment-[A-Za-z0-9]{20}$/;
@@ -126,7 +122,7 @@ test.describe('when a comment cannot be sent', () => {
     await signIn(page, follower);
     await openStep(page, authorStep);
     await expect(page.getByTestId(feedTestIds.comments.empty)).toBeVisible();
-    const restoreConnection = await cutConnection(page);
+    const restoreConnection = await cutFirestoreOff(page);
 
     await input.fill('Written in a tunnel');
     await page.getByTestId(feedTestIds.comments.sendButton).click();

@@ -1,21 +1,12 @@
 import path from 'node:path';
 import type { Page } from '@playwright/test';
 import { createTestIds } from '../../../src/components/create/createTestIds';
+import type { TestPerson } from '../support/testPeople';
 import { BLOCKED_SAVING_ERRORS, blockSaving } from './helpers/blockedSaving';
-import {
-  addLink,
-  contentInput,
-  shareButton,
-  signInAndOpenNewStep,
-} from './helpers/newStepModal';
+import { addLink, contentInput, shareButton, signInAndOpenNewStep } from './helpers/newStepModal';
 import { expect, test } from './helpers/newStepTest';
 import { choosePhotos, PHOTO_PATHS } from './helpers/photos';
-import {
-  createTestJourney,
-  createTestStep,
-  saveStepForLater,
-  type TestPerson,
-} from './helpers/testPerson';
+import { createTestJourney, createTestStep, saveStepForLater } from './helpers/testJourneys';
 
 // Pictures to look at beside the mockups. They are only taken on request:
 //   E2E_SCREENSHOT_FOLDER=/some/folder yarn e2e:web create/screenshots
@@ -77,7 +68,9 @@ COLOR_SCHEMES.forEach((colorScheme) => {
       await page.keyboard.press('Escape');
 
       await page.getByTestId(createTestIds.addInspirationButton).click();
-      await expect(page.getByTestId(createTestIds.inspirationOption(savedStep.id))).toBeVisible();
+      await expect(
+        page.getByTestId(createTestIds.inspirationOption(savedStep.stepId)),
+      ).toBeVisible();
       await takePicture(page, 'inspiration-picker');
       await page.getByTestId(createTestIds.inspirationSearchInput).focus();
       await takePicture(page, 'inspiration-search-focused');
@@ -103,7 +96,7 @@ COLOR_SCHEMES.forEach((colorScheme) => {
       await fillStep(page);
       await takePicture(page, 'filled-top');
       await page.getByTestId(createTestIds.addInspirationButton).click();
-      await page.getByTestId(createTestIds.inspirationOption(savedStep.id)).click();
+      await page.getByTestId(createTestIds.inspirationOption(savedStep.stepId)).click();
       await page.getByTestId(createTestIds.inspirationQuote).scrollIntoViewIfNeeded();
       await takePicture(page, 'filled-bottom');
 

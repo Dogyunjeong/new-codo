@@ -2,23 +2,17 @@ import { journeyStepsTestIds } from '../../../src/components/journey/detail/step
 import { journeyTestIds } from '../../../src/components/journey/journeyTestIds';
 import { myJourneysTestIds } from '../../../src/components/journey/myJourneysTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { signIn } from '../helpers/signIn';
-import { deleteDocument, isDocumentStored, writeDocuments } from './helpers/firebaseEmulatorRequests';
 import {
-  cutFirestoreConnection,
+  cutFirestoreOff,
   FIRESTORE_COMMITS,
   holdFirestoreWrites,
-  LOST_CONNECTION_ERRORS,
-  restoreFirestoreConnection,
-} from './helpers/firestoreConnection';
-import {
-  getJourneySteps,
-  openMyJourneysTab,
-  signInAndOpenJourney,
-} from './helpers/journeyScreens';
-import { expect, test } from './helpers/journeyTest';
+} from '../support/firestoreConnection';
+import { signIn } from '../support/signIn';
+import { deleteDocuments, doesDocumentExist, writeDocuments } from '../support/storedDocuments';
+import { createTestPerson } from '../support/testPeople';
+import { getJourneySteps, openMyJourneysTab, signInAndOpenJourney } from './helpers/journeyScreens';
+import { expect, LOST_CONNECTION_ERRORS, test } from './helpers/journeyTest';
 import { createTestJourney, createTestStep, hoursAgo } from './helpers/testJourneys';
-import { createTestPerson } from './helpers/testPeople';
 
 test('the journey shows the oldest step first', async ({ page }) => {
   const owner = await createTestPerson('Tilda Timeline');
@@ -58,7 +52,7 @@ test('a saved step is still saved after a reload', async ({ page }) => {
 
   // It shows at once, so wait until the server has it too.
   await expect
-    .poll(() => isDocumentStored(`users/${reader.userId}/savedSteps/${step.stepId}`))
+    .poll(() => doesDocumentExist(`users/${reader.userId}/savedSteps/${step.stepId}`))
     .toBe(true);
   await page.reload();
 
@@ -106,9 +100,7 @@ test('following the owner is still on after a reload', async ({ page }) => {
   await followButton.click();
   await expect(followButton).toHaveText('Following');
 
-  await expect
-    .poll(() => isDocumentStored(`follows/${reader.userId}_${owner.userId}`))
-    .toBe(true);
+  await expect.poll(() => doesDocumentExist(`follows/${reader.userId}_${owner.userId}`)).toBe(true);
   await page.reload();
   await expect(followButton).toHaveText('Following');
 });
@@ -179,7 +171,7 @@ test.describe('changes the server refuses', () => {
     const followButton = page.getByTestId(journeyTestIds.detail.followButton);
     const toast = page.getByTestId(testIds.common.toast);
     await expect(followButton).toHaveText('Follow Olaf');
-    await deleteDocument(`users/${owner.userId}`);
+    await deleteDocuments([`users/${owner.userId}`]);
 
     await followButton.click();
     await expect(toast).toContainText('Couldn’t follow @');
@@ -217,7 +209,7 @@ test('deleting a journey deletes its steps too', async ({ page }) => {
       `journeys/${journey.journeyId}`,
       `posts/${firstStep.stepId}`,
       `posts/${secondStep.stepId}`,
-    ].map(isDocumentStored),
+    ].map(doesDocumentExist),
   );
   expect(documentsLeft).toEqual([false, false, false]);
 
@@ -235,13 +227,13 @@ test.describe('without a connection', () => {
       steps: [createTestStep('Loaded in the end', hoursAgo(3))],
     });
     await signIn(page, owner);
-    await cutFirestoreConnection(page);
+    const reconnect = await cutFirestoreOff(page);
     await page.goto(`/journey/${journey.journeyId}`);
 
     const errorState = page.getByTestId(journeyTestIds.detail.error);
     await expect(errorState).toContainText('Couldn’t load this journey');
 
-    await restoreFirestoreConnection(page);
+    await reconnect();
     await errorState.getByTestId(testIds.common.retryButton).click();
     await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Worth the wait');
     await expect(getJourneySteps(page)).toHaveCount(1);
@@ -273,7 +265,7 @@ test.describe('without a connection', () => {
     await lateWrite;
     // Long enough for the late save and the undo behind it to arrive.
     await page.waitForTimeout(3000);
-    expect(await isDocumentStored(savedStepPath)).toBe(false);
+    expect(await doesDocumentExist(savedStepPath)).toBe(false);
   });
 
   test('a delete that gets stuck closes its question and says so', async ({ page }) => {

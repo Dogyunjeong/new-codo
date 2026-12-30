@@ -1,17 +1,21 @@
 import type { Page } from '@playwright/test';
 import { discoverTestIds, searchTestIds } from '../../../src/components/discover/discoverTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { signIn } from '../helpers/signIn';
-import { expect, test } from './support/discoverTest';
-import { refuseFirestoreWrites } from './support/firestoreNetwork';
-import { chooseCategory, openDiscover, openSearch, openSearchTab, searchFor } from './support/screens';
+import { refuseFirestoreWrites } from '../support/firestoreConnection';
+import { signIn } from '../support/signIn';
+import { incrementCounts, writeDocuments } from '../support/storedDocuments';
+import { toFollowDocument } from '../support/testDocuments';
+import type { TestPerson } from '../support/testPeople';
+import { expect, test } from './helpers/discoverTest';
 import {
-  createTestJourney,
-  createUniqueWord,
-  followAsTestPerson,
-  type TestPerson,
-} from './support/testPeople';
-import { t } from './support/translate';
+  chooseCategory,
+  openDiscover,
+  openSearch,
+  openSearchTab,
+  searchFor,
+} from './helpers/screens';
+import { createTestJourney, createUniqueWord } from './helpers/testJourneys';
+import { t } from './helpers/translate';
 
 interface FollowingPair {
   viewer: TestPerson;
@@ -23,7 +27,11 @@ const addFollowingPair = async (
 ): Promise<FollowingPair> => {
   const viewer = await addTestPerson('Unfollow Viewer');
   const followedPerson = await addTestPerson(`${createUniqueWord()} Followed`);
-  await followAsTestPerson(viewer, followedPerson);
+  await Promise.all([
+    writeDocuments([toFollowDocument(viewer.userId, followedPerson.userId)]),
+    incrementCounts([`users/${viewer.userId}`], 'followingCount'),
+    incrementCounts([`users/${followedPerson.userId}`], 'followersCount'),
+  ]);
 
   return { viewer, followedPerson };
 };
@@ -33,12 +41,12 @@ const findPerson = async (page: Page, person: TestPerson) => {
   await searchFor(page, person.displayName);
   await openSearchTab(page, 'people');
 
-  return page.getByTestId(searchTestIds.followButton(person.id));
+  return page.getByTestId(searchTestIds.followButton(person.userId));
 };
 
 test('unfollowing asks first, and is still so after a reload', async ({ page, addTestPerson }) => {
   const { viewer, followedPerson } = await addFollowingPair(addTestPerson);
-  await signIn(page, viewer.credentials);
+  await signIn(page, viewer);
   await openSearch(page);
   const followButton = await findPerson(page, followedPerson);
   await expect(followButton).toHaveText(t('discover.following'));
@@ -65,7 +73,7 @@ test('unfollowing asks first, and is still so after a reload', async ({ page, ad
 
 test('a refused unfollow changes back and says so', async ({ page, addTestPerson }) => {
   const { viewer, followedPerson } = await addFollowingPair(addTestPerson);
-  await signIn(page, viewer.credentials);
+  await signIn(page, viewer);
   await openSearch(page);
   const followButton = await findPerson(page, followedPerson);
   await expect(followButton).toHaveText(t('discover.following'));
@@ -89,10 +97,10 @@ test('a follow made in Search also shows in Discover', async ({ page, addTestPer
     category: 'healing',
     stepContents: ['One step.'],
   });
-  await signIn(page, viewer.credentials);
+  await signIn(page, viewer);
   await openDiscover(page);
   await chooseCategory(page, 'healing');
-  const discoverFollowButton = page.getByTestId(discoverTestIds.followButton(author.id));
+  const discoverFollowButton = page.getByTestId(discoverTestIds.followButton(author.userId));
   await expect(discoverFollowButton).toHaveText(t('discover.follow'));
   await page.getByTestId(discoverTestIds.searchButton).click();
 

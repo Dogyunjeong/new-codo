@@ -1,16 +1,16 @@
 import type { Page } from '@playwright/test';
 import { journeyTestIds } from '../../../src/components/journey/journeyTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { deleteDocument, getStoredState } from './helpers/firebaseEmulatorRequests';
-import { holdFirestoreWrites, LOST_CONNECTION_ERRORS } from './helpers/firestoreConnection';
+import { holdFirestoreWrites } from '../support/firestoreConnection';
+import { deleteDocuments, readStoredDocument } from '../support/storedDocuments';
+import { createTestPerson, type TestPerson } from '../support/testPeople';
 import {
   discardForm,
   signInAndOpenJourney,
   submitFormUntilTimeout,
 } from './helpers/journeyScreens';
-import { expect, test } from './helpers/journeyTest';
+import { expect, LOST_CONNECTION_ERRORS, test } from './helpers/journeyTest';
 import { createTestJourney, createTestStep, hoursAgo } from './helpers/testJourneys';
-import { createTestPerson, type TestPerson } from './helpers/testPeople';
 
 const signInAndOpenEditForm = async (
   page: Page,
@@ -62,7 +62,7 @@ test('a failed save keeps the changes in the form', async ({ page }) => {
   await titleInput.fill('After the failure');
 
   // As when the journey was just deleted on another phone.
-  await deleteDocument(`journeys/${journey.journeyId}`);
+  await deleteDocuments([`journeys/${journey.journeyId}`]);
   await page.getByTestId(journeyTestIds.form.submitButton).click();
 
   await expect(page.getByTestId(testIds.common.toast)).toContainText('Couldn’t save your journey');
@@ -99,7 +99,7 @@ test.describe('when the connection is lost while a private journey is made publi
       steps: [step],
     });
     const paths = [`journeys/${journey.journeyId}`, `posts/${step.stepId}`];
-    const getStates = () => Promise.all(paths.map(getStoredState));
+    const getStates = () => Promise.all(paths.map(readStoredDocument));
     const statesBefore = await getStates();
 
     await signInAndOpenEditForm(page, owner, journey.journeyId);
@@ -112,7 +112,7 @@ test.describe('when the connection is lost while a private journey is made publi
       releaseFirestoreWrites,
       expectStoredAsPublic: () =>
         expect
-          .poll(async () => (await getStates()).map((state) => state.isPrivate))
+          .poll(async () => (await getStates()).map((state) => state?.data.isPrivate))
           .toEqual([false, false]),
       /** Private again, not still: the late save has been there in between. */
       expectStoredAsPrivateAgain: () =>
@@ -120,7 +120,7 @@ test.describe('when the connection is lost while a private journey is made publi
           .poll(async () =>
             (await getStates()).map(
               (state, index) =>
-                state.isPrivate && state.updateTime !== statesBefore[index].updateTime,
+                state?.data.isPrivate && state.updateTime !== statesBefore[index]?.updateTime,
             ),
           )
           .toEqual([true, true]),

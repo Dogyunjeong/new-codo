@@ -1,8 +1,9 @@
 import { discoverTestIds, searchTestIds } from '../../../src/components/discover/discoverTestIds';
-import { signIn } from '../helpers/signIn';
-import { expect, test } from './support/discoverTest';
-import { openDiscover, openSearch, openSearchTab, searchFor } from './support/screens';
-import { seededJourneys, seededPeople, seededSteps } from './support/seedIds';
+import { seededPeople } from '../support/seededPeople';
+import { signIn } from '../support/signIn';
+import { expect, test } from './helpers/discoverTest';
+import { openDiscover, openSearch, openSearchTab, searchFor } from './helpers/screens';
+import { seededJourneys, seededSteps } from './helpers/seededContent';
 
 const discoverDestinations = [
   {
@@ -12,8 +13,8 @@ const discoverDestinations = [
   },
   {
     name: 'a person',
-    testId: discoverTestIds.person(seededPeople.sofia),
-    path: `/user/${seededPeople.sofia}`,
+    testId: discoverTestIds.person(seededPeople.sofia.userId),
+    path: `/user/${seededPeople.sofia.userId}`,
   },
   {
     name: 'a step',
@@ -43,8 +44,8 @@ const searchDestinations = [
   {
     tab: 'people' as const,
     text: 'sofia',
-    testId: searchTestIds.person(seededPeople.sofia),
-    path: `/user/${seededPeople.sofia}`,
+    testId: searchTestIds.person(seededPeople.sofia.userId),
+    path: `/user/${seededPeople.sofia.userId}`,
   },
   {
     tab: 'steps' as const,

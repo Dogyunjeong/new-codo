@@ -1,14 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { profileViewTestIds } from '../../../src/components/profile/view/profileViewTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { collectConsoleErrors } from '../helpers/consoleErrors';
-import { signIn } from '../helpers/signIn';
-import { SOFIA } from './profileViewData';
+import { collectConsoleErrors } from '../support/consoleErrors';
+import { seededPeople } from '../support/seededPeople';
+import { signIn } from '../support/signIn';
 
 test('another profile hides private journeys and the steps in them', async ({ page }) => {
   const consoleErrors = collectConsoleErrors(page);
 
-  await signIn(page, SOFIA.credentials);
+  await signIn(page, seededPeople.sofia);
   await page.goto('/user/demoseed-jamie');
 
   await expect(page.getByTestId(profileViewTestIds.header)).toContainText('@jamiepark');
@@ -42,8 +42,8 @@ test('another profile hides private journeys and the steps in them', async ({ pa
 });
 
 test('my own id shows my own profile', async ({ page }) => {
-  await signIn(page, SOFIA.credentials);
-  await page.goto(`/user/${SOFIA.userId}`);
+  await signIn(page, seededPeople.sofia);
+  await page.goto(`/user/${seededPeople.sofia.userId}`);
 
   await expect(page.getByTestId(profileViewTestIds.displayName)).toHaveText('Sofia Reyes');
   await expect(page.getByTestId(testIds.profile.editButton)).toBeVisible();
@@ -56,7 +56,7 @@ test('my own id shows my own profile', async ({ page }) => {
 });
 
 test('an unknown id says so and leads back to Home', async ({ page }) => {
-  await signIn(page, SOFIA.credentials);
+  await signIn(page, seededPeople.sofia);
   await page.goto('/user/nobody-has-this-id');
 
   const notFound = page.getByTestId(profileViewTestIds.notFound);

@@ -2,10 +2,10 @@ import type { Page } from '@playwright/test';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
-import { signIn } from '../helpers/signIn';
-import { openStep } from './support/feedScreen';
-import { expect, test } from './support/feedTest';
-import { cutConnection } from './support/firestoreTraffic';
+import { cutFirestoreOff } from '../support/firestoreConnection';
+import { signIn } from '../support/signIn';
+import { openStep } from './helpers/feedScreen';
+import { expect, test } from './helpers/feedTest';
 
 const expectStepNotFound = async (page: Page): Promise<void> => {
   const notFound = page.getByTestId(feedTestIds.stepDetail.notFound);
@@ -60,7 +60,7 @@ test.describe('when the step cannot be read', () => {
     authorStep,
   }) => {
     await signIn(page, follower);
-    const restoreConnection = await cutConnection(page);
+    const restoreConnection = await cutFirestoreOff(page);
 
     await page.goto(`/step/${authorStep.stepId}`);
     const errorState = page.getByTestId(feedTestIds.stepDetail.error);

@@ -2,7 +2,7 @@ import { createTestIds } from '../../../src/components/create/createTestIds';
 import { addLink, signInAndOpenNewStep } from './helpers/newStepModal';
 import { expect, test } from './helpers/newStepTest';
 import { choosePhotos, PHOTO_PATHS } from './helpers/photos';
-import { createTestJourney } from './helpers/testPerson';
+import { createTestJourney } from './helpers/testJourneys';
 
 test.beforeEach(async ({ page, person }) => {
   await createTestJourney(person, { title: 'Learning the cello' });

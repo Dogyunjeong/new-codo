@@ -1,14 +1,12 @@
 import type { Page } from '@playwright/test';
-
-/** Firestore sends every write of a transaction to an address that ends like this. */
-const isFirestoreCommit = (url: URL): boolean => url.pathname.endsWith('/documents:commit');
+import { FIRESTORE_COMMITS } from '../../support/firestoreConnection';
 
 /** Cuts the connection for saving only, so the screens around the modal still load. */
 export const blockSaving = async (page: Page): Promise<void> => {
-  await page.route(isFirestoreCommit, (route) => route.abort('connectionfailed'));
+  await page.route(FIRESTORE_COMMITS, (route) => route.abort('connectionfailed'));
 };
 
-export const allowSaving = (page: Page): Promise<void> => page.unroute(isFirestoreCommit);
+export const allowSaving = (page: Page): Promise<void> => page.unroute(FIRESTORE_COMMITS);
 
 /** What the browser and the app log about a blocked save. */
 export const BLOCKED_SAVING_ERRORS = [

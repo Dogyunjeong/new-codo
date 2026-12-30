@@ -2,19 +2,20 @@ import { journeyStepsTestIds } from '../../../src/components/journey/detail/step
 import { journeyTestIds } from '../../../src/components/journey/journeyTestIds';
 import { myJourneysTestIds } from '../../../src/components/journey/myJourneysTestIds';
 import { testIds } from '../../../src/constants/testIds';
+import { holdFirestoreWrites } from '../support/firestoreConnection';
 import {
-  countDocumentsOfUser,
-  deleteDocument,
-  getStoredState,
-} from './helpers/firebaseEmulatorRequests';
-import { holdFirestoreWrites, LOST_CONNECTION_ERRORS } from './helpers/firestoreConnection';
+  deleteDocuments,
+  findDocumentsOfUser,
+  readDocument,
+  readStoredDocument,
+} from '../support/storedDocuments';
+import { createTestPerson, writeProfile } from '../support/testPeople';
 import {
   discardForm,
   signInAndOpenNewJourneyForm,
   submitFormUntilTimeout,
 } from './helpers/journeyScreens';
-import { expect, test } from './helpers/journeyTest';
-import { createTestPerson, writeNewProfile } from './helpers/testPeople';
+import { expect, LOST_CONNECTION_ERRORS, test } from './helpers/journeyTest';
 
 test('a journey can be created once it has a title and a category', async ({ page }) => {
   const owner = await createTestPerson('Cleo Create');
@@ -36,7 +37,7 @@ test('a journey can be created once it has a title and a category', async ({ pag
   // A journey without steps does not show its category.
   const { pathname } = new URL(page.url());
   const journeyId = pathname.replace('/journey/', '');
-  expect((await getStoredState(`journeys/${journeyId}`)).category).toBe('health');
+  expect((await readDocument(`journeys/${journeyId}`))?.category).toBe('health');
 });
 
 test('two quick taps on Create make one journey', async ({ page }) => {
@@ -53,11 +54,9 @@ test('two quick taps on Create make one journey', async ({ page }) => {
 
   await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Only once');
   await page.goto('/journey');
-  const journeyCards = page.getByTestId(
-    new RegExp(`^${myJourneysTestIds.journeyCard('')}`),
-  );
+  const journeyCards = page.getByTestId(new RegExp(`^${myJourneysTestIds.journeyCard('')}`));
   await expect(journeyCards).toHaveCount(1);
-  expect(await countDocumentsOfUser('journeys', owner.userId)).toBe(1);
+  expect(await findDocumentsOfUser('journeys', owner.userId)).toHaveLength(1);
 });
 
 test.describe('when the server refuses the save', () => {
@@ -78,7 +77,7 @@ test.describe('when the server refuses the save', () => {
 
     // Creating a journey also raises the count on the profile, so without a
     // profile the server refuses the whole save.
-    await deleteDocument(`users/${owner.userId}`);
+    await deleteDocuments([`users/${owner.userId}`]);
     await page.getByTestId(journeyTestIds.form.submitButton).click();
 
     const toast = page.getByTestId(testIds.common.toast);
@@ -87,13 +86,13 @@ test.describe('when the server refuses the save', () => {
     await expect(descriptionInput).toHaveValue('One small canvas a week.');
     await expect(categoryOption).toBeChecked();
     await expect(privateOption).toBeChecked();
-    expect(await countDocumentsOfUser('journeys', owner.userId)).toBe(0);
+    expect(await findDocumentsOfUser('journeys', owner.userId)).toHaveLength(0);
 
-    await writeNewProfile(owner);
+    await writeProfile(owner);
     // The toast with its own Try Again button may be gone by now; Create stays.
     await page.getByTestId(journeyTestIds.form.submitButton).click();
     await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Oil painting');
-    expect(await countDocumentsOfUser('journeys', owner.userId)).toBe(1);
+    expect(await findDocumentsOfUser('journeys', owner.userId)).toHaveLength(1);
   });
 });
 
@@ -115,7 +114,7 @@ test('closing asks before it discards what was typed', async ({ page }) => {
   await discardDialog.getByTestId(testIds.common.confirmButton).click();
   await expect(titleInput).toBeHidden();
   await expect(page.getByTestId(myJourneysTestIds.empty)).toBeVisible();
-  expect(await countDocumentsOfUser('journeys', owner.userId)).toBe(0);
+  expect(await findDocumentsOfUser('journeys', owner.userId)).toHaveLength(0);
 });
 
 test('an untouched form closes without a question', async ({ page }) => {
@@ -155,7 +154,7 @@ test.describe('when the connection is lost during the save', () => {
       await signInAndOpenNewJourneyForm(page, owner);
       await page.getByTestId(journeyTestIds.form.titleInput).fill('Changed my mind');
       await page.getByTestId(journeyTestIds.form.categoryOption('other')).click();
-      const profileBefore = await getStoredState(`users/${owner.userId}`);
+      const profileBefore = await readStoredDocument(`users/${owner.userId}`);
       await page.clock.install();
       const releaseFirestoreWrites = await holdFirestoreWrites(page);
 
@@ -171,11 +170,11 @@ test.describe('when the connection is lost during the save', () => {
       // The late save also changes the profile, which shows that it has arrived.
       await expect
         .poll(async () => {
-          const profile = await getStoredState(`users/${owner.userId}`);
-          return profile.updateTime !== profileBefore.updateTime;
+          const profile = await readStoredDocument(`users/${owner.userId}`);
+          return profile?.updateTime !== profileBefore?.updateTime;
         })
         .toBe(true);
-      await expect.poll(() => countDocumentsOfUser('journeys', owner.userId)).toBe(0);
+      await expect.poll(() => findDocumentsOfUser('journeys', owner.userId)).toEqual([]);
     });
   });
 
@@ -191,6 +190,6 @@ test.describe('when the connection is lost during the save', () => {
     releaseFirestoreWrites();
 
     await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Worth waiting for');
-    expect(await countDocumentsOfUser('journeys', owner.userId)).toBe(1);
+    expect(await findDocumentsOfUser('journeys', owner.userId)).toHaveLength(1);
   });
 });

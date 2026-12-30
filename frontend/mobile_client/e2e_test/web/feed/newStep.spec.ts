@@ -1,8 +1,8 @@
 import { createTestIds } from '../../../src/components/create/createTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { signIn } from '../helpers/signIn';
-import { openFollowingTab } from './support/feedScreen';
-import { expect, test } from './support/feedTest';
+import { signIn } from '../support/signIn';
+import { openFollowingTab } from './helpers/feedScreen';
+import { expect, test } from './helpers/feedTest';
 
 test('Relate opens New Step with that step as the inspiration', async ({
   page,

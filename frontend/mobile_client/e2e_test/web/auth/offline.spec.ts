@@ -1,13 +1,13 @@
 import { expect, test } from '@playwright/test';
 import { testIds } from '../../../src/constants/testIds';
+import { createPersonDetails } from '../support/testPeople';
 import { requestResetLink, submitLogInForm, submitSignUpForm } from './helpers/authForms';
-import { createTestPerson } from './helpers/testPerson';
 
 test('logging in without a connection says so', async ({ page, context }) => {
   await page.goto('/auth/login');
   await page.waitForLoadState('networkidle');
   await context.setOffline(true);
-  await submitLogInForm(page, createTestPerson());
+  await submitLogInForm(page, createPersonDetails());
 
   await expect(page.getByTestId(testIds.auth.errorMessage)).toContainText(
     "You're offline. Connect to the internet to log in.",
@@ -15,7 +15,7 @@ test('logging in without a connection says so', async ({ page, context }) => {
 });
 
 test('signing up without a connection says so and keeps the form', async ({ page, context }) => {
-  const person = createTestPerson();
+  const person = createPersonDetails();
 
   await page.goto('/auth/signup');
   await page.waitForLoadState('networkidle');
@@ -29,7 +29,7 @@ test('signing up without a connection says so and keeps the form', async ({ page
 });
 
 test('asking for a reset link without a connection says so', async ({ page, context }) => {
-  const { email } = createTestPerson();
+  const { email } = createPersonDetails();
 
   await page.goto('/auth/forgot-password');
   await page.waitForLoadState('networkidle');

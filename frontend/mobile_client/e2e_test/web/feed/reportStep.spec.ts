@@ -2,9 +2,11 @@ import type { Page } from '@playwright/test';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import { feed as feedTexts } from '../../../src/i18n/locales/en/feed';
-import { signIn } from '../helpers/signIn';
-import { readTextField } from './support/emulatorAdmin';
-import type { TestPerson, TestStep } from './support/feedData';
+import { holdFirestoreWrites, refuseFirestoreWrites } from '../support/firestoreConnection';
+import { signIn } from '../support/signIn';
+import { readDocument } from '../support/storedDocuments';
+import type { TestStep } from '../support/testDocuments';
+import type { TestPerson } from '../support/testPeople';
 import {
   expectToast,
   getStepCard,
@@ -13,9 +15,9 @@ import {
   openStepMenuOnHome,
   pressTwiceAtOnce,
   slowDownFades,
-} from './support/feedScreen';
-import { expect, test } from './support/feedTest';
-import { countSaves, holdTransactions, refuseTransactions } from './support/firestoreTraffic';
+} from './helpers/feedScreen';
+import { expect, test } from './helpers/feedTest';
+import { countSaves } from './helpers/firestoreTraffic';
 
 const { reportStep: reportTestIds, stepMenu: menuTestIds } = feedTestIds;
 const { reportStep: reportTexts, toasts: toastTexts } = feedTexts;
@@ -31,8 +33,9 @@ const openReportOnHome = async (page: Page, step: TestStep): Promise<void> => {
   await openReportFromMenu(page);
 };
 
-const readReportedReason = (reporter: TestPerson, step: TestStep): Promise<string | undefined> =>
-  readTextField(`reports/${reporter.userId}_${step.stepId}`, 'reason');
+/** Undefined when nothing was reported. */
+const readReportedReason = async (reporter: TestPerson, step: TestStep) =>
+  (await readDocument(`reports/${reporter.userId}_${step.stepId}`))?.reason;
 
 const expectReported = async (page: Page): Promise<void> => {
   await expect(page.getByTestId(reportTestIds.reportedSheet)).toContainText(
@@ -47,7 +50,9 @@ test('Send Report is off until a reason is chosen, and only one can be', async (
   authorStep,
 }) => {
   const sendButton = page.getByTestId(reportTestIds.sendButton);
-  const checkedReasons = page.getByTestId(reportTestIds.sheet).getByRole('radio', { checked: true });
+  const checkedReasons = page
+    .getByTestId(reportTestIds.sheet)
+    .getByRole('radio', { checked: true });
   await signIn(page, follower);
   await openFollowingTab(page);
   await openReportOnHome(page, authorStep);
@@ -196,7 +201,9 @@ test('a second click right after Report Step does not reach the card behind the 
   await page.getByTestId(menuTestIds.reportButton).click();
   await page.mouse.click(otherMoreButton!.x + 22, otherMoreButton!.y + 22);
 
-  await expect(page.getByTestId(reportTestIds.sheet)).toContainText(author.displayName.split(' ')[0]);
+  await expect(page.getByTestId(reportTestIds.sheet)).toContainText(
+    author.displayName.split(' ')[0],
+  );
   await expect(page.getByTestId(reportTestIds.sheet)).not.toContainText('Sasha');
 });
 
@@ -215,14 +222,14 @@ test('an answer after the sheet was closed leaves the menu of the next step alon
   await openFollowingTab(page);
   await openReportOnHome(page, firstStep);
   await page.getByTestId(reportTestIds.reason('spam')).click();
-  const releaseTransactions = await holdTransactions(page);
+  const releaseFirestoreWrites = await holdFirestoreWrites(page);
   await page.getByTestId(reportTestIds.sendButton).click();
   await slowDownFades(page);
 
   // Without waiting, so that the menu opens while the report sheet is still fading out.
   await press(reportTestIds.cancelButton);
   await press(testIds.feed.moreButton(secondStep.stepId));
-  releaseTransactions();
+  releaseFirestoreWrites();
 
   // Not only at the end: the thanks must not even show for a moment.
   const thanksForWrongStep = page
@@ -263,7 +270,7 @@ test.describe('when the server refuses a report', () => {
     await openFollowingTab(page);
     await openReportOnHome(page, authorStep);
     await chosenReason.click();
-    const allowTransactions = await refuseTransactions(page);
+    const allowFirestoreWrites = await refuseFirestoreWrites(page);
 
     await page.getByTestId(reportTestIds.sendButton).click();
 
@@ -273,7 +280,7 @@ test.describe('when the server refuses a report', () => {
     await expect(page.getByTestId(reportTestIds.reportedSheet)).toHaveCount(0);
     expect(await readReportedReason(follower, authorStep)).toBeUndefined();
 
-    await allowTransactions();
+    await allowFirestoreWrites();
     await page.getByTestId(reportTestIds.sendButton).click();
     await expectReported(page);
     expect(await readReportedReason(follower, authorStep)).toBe('violence');

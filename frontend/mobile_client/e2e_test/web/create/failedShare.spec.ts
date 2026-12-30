@@ -1,6 +1,6 @@
 import { createTestIds } from '../../../src/components/create/createTestIds';
 import { allowSaving, BLOCKED_SAVING_ERRORS, blockSaving } from './helpers/blockedSaving';
-import { storageEmulator } from './helpers/emulatorRequests';
+import { listPhotoNamesOfUser } from '../support/storedPhotos';
 import {
   addLink,
   contentInput,
@@ -10,8 +10,8 @@ import {
 } from './helpers/newStepModal';
 import { expect, test } from './helpers/newStepTest';
 import { choosePhotos, PHOTO_PATHS } from './helpers/photos';
-import { readStepsOfUser } from './helpers/storedDocuments';
-import { createTestJourney } from './helpers/testPerson';
+import { readStepsOfUser } from './helpers/storedSteps';
+import { createTestJourney } from './helpers/testJourneys';
 
 test('in a private journey, a failed save keeps everything, and Try Again saves it once', async ({
   page,
@@ -43,19 +43,19 @@ test('in a private journey, a failed save keeps everything, and Try Again saves 
   await expect(page.getByTestId(createTestIds.momentOption('up'))).toBeChecked();
   await expect(page.getByTestId(createTestIds.journeySelector)).toContainText(journey.title);
   await expect(shareButton(page)).toBeEnabled();
-  expect(await readStepsOfUser(person.id)).toEqual([]);
+  expect(await readStepsOfUser(person.userId)).toEqual([]);
 
   await allowSaving(page);
   await page.getByTestId(createTestIds.shareErrorRetryButton).click();
   await expectNewStepClosed(page);
   await expect(page.getByText('Your step is saved')).toBeVisible();
 
-  expect(await readStepsOfUser(person.id)).toMatchObject([
+  expect(await readStepsOfUser(person.userId)).toMatchObject([
     { content: 'Written on the train', linkUrl: 'https://example.com/train', moment: 'up' },
   ]);
   // One photo per try. The first stays on purpose: after a lost connection nobody can tell
   // whether the step was saved with it.
-  expect(await storageEmulator.listFileNames(`media/${person.id}/`)).toHaveLength(2);
+  expect(await listPhotoNamesOfUser(person.userId)).toHaveLength(2);
 });
 
 test('while sharing, everything is locked and the title stays in place', async ({

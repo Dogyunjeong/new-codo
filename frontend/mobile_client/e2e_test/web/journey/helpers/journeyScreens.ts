@@ -3,8 +3,8 @@ import { journeyStepsTestIds } from '../../../../src/components/journey/detail/s
 import { journeyTestIds } from '../../../../src/components/journey/journeyTestIds';
 import { myJourneysTestIds } from '../../../../src/components/journey/myJourneysTestIds';
 import { testIds } from '../../../../src/constants/testIds';
-import { signIn } from '../../helpers/signIn';
-import type { TestPerson } from './testPeople';
+import { signIn } from '../../support/signIn';
+import type { TestPerson } from '../../support/testPeople';
 
 /** Opens the tab from inside the app, so what the app has in memory stays. */
 export const openMyJourneysTab = async (page: Page): Promise<void> => {

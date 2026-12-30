@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { testIds } from '../../src/constants/testIds';
-import { collectConsoleErrors } from './helpers/consoleErrors';
+import { collectConsoleErrors } from './support/consoleErrors';
 
 const COLOR_SCHEMES = ['light', 'dark'] as const;
 

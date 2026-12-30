@@ -2,21 +2,20 @@ import { expect, test, type Page } from '@playwright/test';
 import { feedTestIds } from '../../../src/components/feed/feedTestIds';
 import { profileViewTestIds } from '../../../src/components/profile/view/profileViewTestIds';
 import { testIds } from '../../../src/constants/testIds';
-import { signIn } from '../helpers/signIn';
-import {
-  createStepOfSofia,
-  openOwnProfile,
-  readCount,
-  readDocument,
-  SOFIA,
-} from './profileViewData';
+import { refuseFirestoreWrites } from '../support/firestoreConnection';
+import { seededPeople } from '../support/seededPeople';
+import { signIn } from '../support/signIn';
+import { readDocument } from '../support/storedDocuments';
+import { openOwnProfile } from './helpers/profilePages';
+import { readCount } from './helpers/storedCounts';
+import { createStepOfSofia } from './helpers/testSteps';
 
 // All of these change data, and only as Sofia.
 test.describe.configure({ mode: 'serial' });
 
 const THEO_STEP = 'demoseed-sketch-hundred-days';
-const LIKE_DOCUMENT = `posts/${THEO_STEP}/likes/${SOFIA.userId}`;
-const SAVE_DOCUMENT = `users/${SOFIA.userId}/savedSteps/${THEO_STEP}`;
+const LIKE_DOCUMENT = `posts/${THEO_STEP}/likes/${seededPeople.sofia.userId}`;
+const SAVE_DOCUMENT = `users/${seededPeople.sofia.userId}/savedSteps/${THEO_STEP}`;
 
 const openTheoStep = async (page: Page) => {
   await page.goto('/user/demoseed-theo');
@@ -46,20 +45,20 @@ const setPressed = async (
   await expect(button).toHaveAttribute('aria-pressed', String(isPressed));
 };
 
-test('a like and a save survive a reload', async ({ page, request }) => {
-  await signIn(page, SOFIA.credentials);
+test('a like and a save survive a reload', async ({ page }) => {
+  await signIn(page, seededPeople.sofia);
   const step = await openTheoStep(page);
 
   // A run that stopped halfway may have left them on.
   await setPressed(step.likeButton, false);
   await setPressed(step.saveButton, false);
-  await expect.poll(() => readDocument(request, LIKE_DOCUMENT)).toBeNull();
-  await expect.poll(() => readDocument(request, SAVE_DOCUMENT)).toBeNull();
+  await expect.poll(() => readDocument(LIKE_DOCUMENT)).toBeNull();
+  await expect.poll(() => readDocument(SAVE_DOCUMENT)).toBeNull();
 
   await setPressed(step.likeButton, true);
   await setPressed(step.saveButton, true);
-  await expect.poll(() => readDocument(request, LIKE_DOCUMENT)).not.toBeNull();
-  await expect.poll(() => readDocument(request, SAVE_DOCUMENT)).not.toBeNull();
+  await expect.poll(() => readDocument(LIKE_DOCUMENT)).not.toBeNull();
+  await expect.poll(() => readDocument(SAVE_DOCUMENT)).not.toBeNull();
 
   const reloadedStep = await openTheoStep(page);
   await expect(reloadedStep.likeButton).toHaveAttribute('aria-pressed', 'true');
@@ -67,36 +66,32 @@ test('a like and a save survive a reload', async ({ page, request }) => {
 
   await setPressed(reloadedStep.likeButton, false);
   await setPressed(reloadedStep.saveButton, false);
-  await expect.poll(() => readDocument(request, LIKE_DOCUMENT)).toBeNull();
-  await expect.poll(() => readDocument(request, SAVE_DOCUMENT)).toBeNull();
+  await expect.poll(() => readDocument(LIKE_DOCUMENT)).toBeNull();
+  await expect.poll(() => readDocument(SAVE_DOCUMENT)).toBeNull();
 });
 
 test('a refused like changes back and says so', async ({ page }) => {
-  await signIn(page, SOFIA.credentials);
+  await signIn(page, seededPeople.sofia);
   const { likeButton } = await openTheoStep(page);
   await setPressed(likeButton, false);
   const likesBefore = await likeButton.textContent();
 
-  await page.route('**/documents:commit*', (route) =>
-    route.fulfill({
-      status: 403,
-      headers: { 'access-control-allow-origin': '*' },
-      json: { error: { code: 403, message: 'Refused by the test', status: 'PERMISSION_DENIED' } },
-    }),
-  );
+  await refuseFirestoreWrites(page);
   await likeButton.click();
 
-  await expect(page.getByTestId(testIds.common.toast)).toContainText('Couldn’t send “I’m With You”');
+  await expect(page.getByTestId(testIds.common.toast)).toContainText(
+    'Couldn’t send “I’m With You”',
+  );
   await expect(likeButton).toHaveAttribute('aria-pressed', 'false');
   await expect(likeButton).toHaveText(likesBefore ?? '');
 });
 
-test('I can delete my own step, after confirming', async ({ page, request }) => {
+test('I can delete my own step, after confirming', async ({ page }) => {
   const stepId = `profile-view-test-${Date.now()}`;
-  const stepsCountBefore = await readCount(request, `users/${SOFIA.userId}`, 'stepsCount');
-  await createStepOfSofia(request, { stepId, content: 'A step that is about to be deleted.' });
+  const stepsCountBefore = await readCount(`users/${seededPeople.sofia.userId}`, 'stepsCount');
+  await createStepOfSofia({ stepId, content: 'A step that is about to be deleted.' });
 
-  await signIn(page, SOFIA.credentials);
+  await signIn(page, seededPeople.sofia);
   await openOwnProfile(page);
 
   const row = page.getByTestId(profileViewTestIds.stepRow(stepId));
@@ -105,7 +100,7 @@ test('I can delete my own step, after confirming', async ({ page, request }) => 
   await page.getByTestId(feedTestIds.stepMenu.deleteButton).click();
   await page.getByTestId(testIds.common.cancelButton).click();
   await expect(page.getByTestId(feedTestIds.deleteStepDialog)).toHaveCount(0);
-  expect(await readDocument(request, `posts/${stepId}`)).not.toBeNull();
+  expect(await readDocument(`posts/${stepId}`)).not.toBeNull();
 
   await row.getByTestId(testIds.timeline.moreButton(stepId)).click();
   await page.getByTestId(feedTestIds.stepMenu.deleteButton).click();
@@ -113,11 +108,11 @@ test('I can delete my own step, after confirming', async ({ page, request }) => 
 
   await expect(row).toHaveCount(0);
   await expect(page.getByTestId(feedTestIds.deleteStepDialog)).toHaveCount(0);
-  await expect(page.getByTestId(testIds.profile.postsCount)).toHaveText(
-    `${stepsCountBefore}Steps`,
+  await expect(page.getByTestId(testIds.profile.postsCount)).toHaveText(`${stepsCountBefore}Steps`);
+  expect(await readDocument(`posts/${stepId}`)).toBeNull();
+  expect(await readCount(`users/${seededPeople.sofia.userId}`, 'stepsCount')).toBe(
+    stepsCountBefore,
   );
-  expect(await readDocument(request, `posts/${stepId}`)).toBeNull();
-  expect(await readCount(request, `users/${SOFIA.userId}`, 'stepsCount')).toBe(stepsCountBefore);
 });
 
 test('sharing copies the text in a browser without a share sheet', async ({ page, context }) => {
@@ -125,7 +120,7 @@ test('sharing copies the text in a browser without a share sheet', async ({ page
   await page.addInitScript(() => {
     Object.defineProperty(Navigator.prototype, 'share', { value: undefined });
   });
-  await signIn(page, SOFIA.credentials);
+  await signIn(page, seededPeople.sofia);
   await openOwnProfile(page);
 
   await page.getByTestId(testIds.timeline.shareButton('demoseed-run-river-path')).click();
