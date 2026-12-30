@@ -4170,7 +4170,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@react-navigation/elements@npm:^2.3.8, @react-navigation/elements@npm:^2.6.3":
+"@react-navigation/elements@npm:^2.6.3":
   version: 2.6.3
   resolution: "@react-navigation/elements@npm:2.6.3"
   dependencies:
@@ -8799,17 +8799,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"expo-blur@npm:~14.1.5":
-  version: 14.1.5
-  resolution: "expo-blur@npm:14.1.5"
-  peerDependencies:
-    expo: "*"
-    react: "*"
-    react-native: "*"
-  checksum: 10c0/4ffe9014219f23d53f66bc61ea5d00b74a012d120f94a810c71cbdd34901900282a40f7d0636877cd261bc7ff8a3db20da2e0be9393b1a950b8fc677e285bf65
-  languageName: node
-  linkType: hard
-
 "expo-constants@npm:~17.1.7":
   version: 17.1.7
   resolution: "expo-constants@npm:17.1.7"
@@ -8883,17 +8872,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"expo-device@npm:~7.1.4":
-  version: 7.1.4
-  resolution: "expo-device@npm:7.1.4"
-  dependencies:
-    ua-parser-js: "npm:^0.7.33"
-  peerDependencies:
-    expo: "*"
-  checksum: 10c0/e31c952251b36d698185d1b2c1799d4626a863896e650d31232d9a47aacc1387e01b5f33b5b2b4fe388e81a9287e2c486157644479d1bbf580e8050818aaff81
-  languageName: node
-  linkType: hard
-
 "expo-file-system@npm:~18.1.11":
   version: 18.1.11
   resolution: "expo-file-system@npm:18.1.11"
@@ -8913,15 +8891,6 @@ __metadata:
     expo: "*"
     react: "*"
   checksum: 10c0/00711fbdb380f076594b43caddf06ad6f70a5261caaccce564dabf01a02054f89987ac0367c96ad8cb38b4edbf904e99839ab2a446d7b57e7e84b29145da4ccd
-  languageName: node
-  linkType: hard
-
-"expo-haptics@npm:~14.1.4":
-  version: 14.1.4
-  resolution: "expo-haptics@npm:14.1.4"
-  peerDependencies:
-    expo: "*"
-  checksum: 10c0/c8d4dd80fec8949b39af27b718383526b268b56cae4465af57ea7c5d470b34933c03574dc9c0baca06cf81018cc1eb63671a84a273abca685efb02cfd1604e3e
   languageName: node
   linkType: hard
 
@@ -9117,18 +9086,6 @@ __metadata:
     react: "*"
     react-native: "*"
   checksum: 10c0/8deee621bd94336c9f9bab500f199f6ec5320eaf448c3e4b26e762cf0d0ad34d08ccae9753124c7e966c92cb370eb7440a0a8afba33e904f4a9964e5da1346d0
-  languageName: node
-  linkType: hard
-
-"expo-symbols@npm:~0.4.5":
-  version: 0.4.5
-  resolution: "expo-symbols@npm:0.4.5"
-  dependencies:
-    sf-symbols-typescript: "npm:^2.0.0"
-  peerDependencies:
-    expo: "*"
-    react-native: "*"
-  checksum: 10c0/9a66e0b7b8a1a50df38adc83d1b19b9dce13abde90692ceabcdc11efba716648c6eb37ea9bf11e5d76f2aaf89b80f40679aafca339877457747984e77317ed4d
   languageName: node
   linkType: hard
 
@@ -10777,7 +10734,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"invariant@npm:2.2.4, invariant@npm:^2.2.4":
+"invariant@npm:^2.2.4":
   version: 2.2.4
   resolution: "invariant@npm:2.2.4"
   dependencies:
@@ -13138,7 +13095,6 @@ __metadata:
     "@react-native-async-storage/async-storage": "npm:~2.1.0"
     "@react-native-google-signin/google-signin": "npm:^15.0.0"
     "@react-navigation/bottom-tabs": "npm:^7.3.10"
-    "@react-navigation/elements": "npm:^2.3.8"
     "@react-navigation/native": "npm:^7.1.6"
     "@types/react": "npm:~19.0.10"
     detox: "npm:^20.40.2"
@@ -13146,13 +13102,10 @@ __metadata:
     eslint-config-expo: "npm:~9.2.0"
     expo: "npm:~53.0.20"
     expo-apple-authentication: "npm:~7.2.4"
-    expo-blur: "npm:~14.1.5"
     expo-constants: "npm:~17.1.7"
     expo-crypto: "npm:~14.1.5"
     expo-dev-client: "npm:~5.2.4"
-    expo-device: "npm:~7.1.4"
     expo-font: "npm:~13.3.2"
-    expo-haptics: "npm:~14.1.4"
     expo-image: "npm:~2.4.0"
     expo-image-manipulator: "npm:~13.1.7"
     expo-image-picker: "npm:~16.1.4"
@@ -13162,7 +13115,6 @@ __metadata:
     expo-secure-store: "npm:~14.2.3"
     expo-splash-screen: "npm:~0.30.10"
     expo-status-bar: "npm:~2.2.3"
-    expo-symbols: "npm:~0.4.5"
     expo-system-ui: "npm:~5.0.10"
     firebase: "npm:^11.1.0"
     i18next: "npm:^27.2.17"
@@ -13178,7 +13130,6 @@ __metadata:
     react-native-safe-area-context: "npm:5.4.0"
     react-native-screens: "npm:~4.11.1"
     react-native-web: "npm:~0.20.0"
-    react-native-webview: "npm:13.13.5"
     typescript: "npm:~5.8.3"
   languageName: unknown
   linkType: soft
@@ -14967,19 +14918,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-native-webview@npm:13.13.5":
-  version: 13.13.5
-  resolution: "react-native-webview@npm:13.13.5"
-  dependencies:
-    escape-string-regexp: "npm:^4.0.0"
-    invariant: "npm:2.2.4"
-  peerDependencies:
-    react: "*"
-    react-native: "*"
-  checksum: 10c0/187441eac5a747acb58ae388b07611fcb13c6c8c801b7e3fc5175ea46e20cbc28db38ce777459fa4f405a3b4703e3011cd04c9218ac4a088a8a06031a8a2629c
-  languageName: node
-  linkType: hard
-
 "react-native@npm:0.79.5":
   version: 0.79.5
   resolution: "react-native@npm:0.79.5"
@@ -15893,13 +15831,6 @@ __metadata:
   version: 1.2.0
   resolution: "setprototypeof@npm:1.2.0"
   checksum: 10c0/68733173026766fa0d9ecaeb07f0483f4c2dc70ca376b3b7c40b7cda909f94b0918f6c5ad5ce27a9160bdfb475efaa9d5e705a11d8eaae18f9835d20976028bc
-  languageName: node
-  linkType: hard
-
-"sf-symbols-typescript@npm:^2.0.0":
-  version: 2.1.0
-  resolution: "sf-symbols-typescript@npm:2.1.0"
-  checksum: 10c0/b6e2482c2b3ba785aa00770013e343a2175475b9cb7c8703c30a2ec1da8b41acd982db2d953877afb35af32a3dfba337d0b29e703c399cd2138c3cf68685c9c2
   languageName: node
   linkType: hard
 
@@ -17365,15 +17296,6 @@ __metadata:
     tsc: bin/tsc
     tsserver: bin/tsserver
   checksum: 10c0/39117e346ff8ebd87ae1510b3a77d5d92dae5a89bde588c747d25da5c146603a99c8ee588c7ef80faaf123d89ed46f6dbd918d534d641083177d5fac38b8a1cb
-  languageName: node
-  linkType: hard
-
-"ua-parser-js@npm:^0.7.33":
-  version: 0.7.40
-  resolution: "ua-parser-js@npm:0.7.40"
-  bin:
-    ua-parser-js: script/cli.js
-  checksum: 10c0/d114f0b71b5b0106dcc0cb7cc26a44690073e886fa1444f8c03131d4f57b3f6645f9fb7b308b0aaaa5a2774461f9e8fe1a2a1c3ff69aa531316fcf14cd44dbe3
   languageName: node
   linkType: hard
 

@@ -1,50 +1,52 @@
-# Welcome to your Expo app 👋
+# HeroJourney mobile app
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+The Expo (React Native) app, for iOS, Android and the web. It talks to Firebase directly
+through `packages/shared-api-controllers`.
 
-## Get started
+## Start it
 
-1. Install dependencies
+Run these from the repo root. `yarn install` comes first, once.
 
-   ```bash
-   npm install
-   ```
-
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+In the browser, against the local Firebase emulators (no keys needed):
 
 ```bash
-npm run reset-project
+firebase emulators:start --project demo-ziririt --only auth,firestore,storage
+node scripts/firestore/seed.mjs            # after every emulator start: data is not kept
+yarn workspace mobile_client web:emulator  # http://localhost:8090
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+Sign in as `jamie@example.com` with `password123`.
 
-## Learn more
+On a phone or simulator the app needs a development build, because Expo Go lacks its native modules:
 
-To learn more about developing your project with Expo, look at the following resources:
+```bash
+yarn workspace mobile_client ios      # or: android
+yarn workspace mobile_client start    # later, with the build installed
+```
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+After a change to the native packages, run `pod install` in `ios/` and make a new build.
+Keep `query-string` 7 in `package.json`, although no file here imports it: Expo Router uses it without
+declaring it, and links break when it finds the newer version that `shared-utils` brings.
+If Metro serves old code, start it with `yarn workspace mobile_client start --clear`.
 
-## Join the community
+`.env.emulator.example` shows how to use the emulators with every start command. Without them,
+the Firebase project comes from the `EXPO_PUBLIC_*` values that `src/config/environment.ts` reads.
 
-Join our community of developers creating universal apps.
+## Check it
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+```bash
+yarn workspace mobile_client typecheck
+yarn workspace mobile_client lint
+cd frontend/mobile_client && npx vitest run    # unit tests
+yarn workspace mobile_client e2e:web           # browser tests, needs the emulators
+yarn workspace mobile_client e2e:test:ios      # Detox, after e2e:build:ios
+```
+
+## Where things are
+
+- `app/`: the routes, one small file per screen
+- `src/screens`, `src/components`: what the routes show
+- `src/hooks`: the state and behaviour of the screens
+- `src/services`: signing in, and access to the data
+- `src/i18n`: every text of the app
+- `e2e_test`: browser tests (`web`) and phone tests (`detox`)

@@ -136,7 +136,7 @@ Backend services use a single `BASE_ENV_JSON` in `/deploy/local/local.env`:
 ### Mobile Development
 
 1. All API calls through `@base/shared-api-controllers`
-2. Firebase configuration in `src/config/firebase.config.ts`
+2. Firebase configuration in `src/config/environment.ts`
 3. Auth context manages user state
 4. E2E tests required for new features
 
