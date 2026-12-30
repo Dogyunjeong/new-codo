@@ -1,8 +1,9 @@
 import { useMemo } from 'react'
+import { useWindowDimensions } from 'react-native'
 import { MAX_TEXT_GROWTH } from '../constants/textGrowth'
 import { Theme } from '../constants/theme'
 import { limitTextGrowth } from './limitTextGrowth'
-import { useDrawnFontScale } from './useDrawnFontScale'
+import { renewTextMeasurements } from './renewTextMeasurements'
 import { useTheme } from './useTheme'
 
 /**
@@ -15,10 +16,14 @@ export const useThemedStyles = <Styles extends object>(
   maxTextGrowth: number = MAX_TEXT_GROWTH,
 ): Styles => {
   const theme = useTheme()
-  const fontScale = useDrawnFontScale()
+  const { fontScale } = useWindowDimensions()
 
   return useMemo(
-    () => limitTextGrowth(createStyles(theme), { fontScale, maxTextGrowth }),
+    () =>
+      renewTextMeasurements(
+        limitTextGrowth(createStyles(theme), { fontScale, maxTextGrowth }),
+        fontScale,
+      ),
     [createStyles, theme, fontScale, maxTextGrowth],
   )
 }
