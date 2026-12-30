@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { suggestUsername } from './suggestUsername'
+import { ProfileService } from '../../services/ProfileService'
 
 export const useUsernameSuggestion = (firstSuggestion: string | undefined) => {
   const [suggestedUsername, setSuggestedUsername] = useState(firstSuggestion)
@@ -10,7 +10,7 @@ export const useUsernameSuggestion = (firstSuggestion: string | undefined) => {
     setIsMakingSuggestion(true)
 
     try {
-      setSuggestedUsername(await suggestUsername())
+      setSuggestedUsername(await ProfileService.getInstance().suggestUsername())
       return true
     } catch {
       return false

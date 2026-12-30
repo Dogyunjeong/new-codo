@@ -8,7 +8,7 @@ type FailedSaveResult =
   | { status: 'refused'; usernameErrorKey: FieldErrorKey }
   | { status: 'failed' }
 
-export type SaveUsernameResult = { status: 'saved' } | FailedSaveResult
+type SaveUsernameResult = { status: 'saved' } | FailedSaveResult
 
 /** What to show for a username that could not be saved. */
 export const getFailedSaveResult = (errorCode: SignInErrorCode): FailedSaveResult => {

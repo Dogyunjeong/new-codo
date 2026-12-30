@@ -5,10 +5,9 @@ import {
   sendEmailVerification,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
-  unlink,
   User as FirebaseUser,
 } from 'firebase/auth';
-import { VALIDATION_RULES } from '../../config/app.config';
+import { ACCOUNT_FIELD_RULES } from '../../config/accountFieldRules';
 import { getFirebaseAuth } from '../firebase/firebase.init';
 import { SignInError } from './SignInError';
 import { readErrorCode } from './toSignInError';
@@ -26,13 +25,13 @@ const getEmailLinkSettings = (url: string) => {
 };
 
 const assertEmailFormat = (email: string): void => {
-  if (!VALIDATION_RULES.EMAIL_REGEX.test(email)) {
+  if (!ACCOUNT_FIELD_RULES.EMAIL_REGEX.test(email)) {
     throw new SignInError('invalidEmail');
   }
 };
 
 const assertPasswordLength = (password: string): void => {
-  if (password.length < VALIDATION_RULES.PASSWORD_MIN_LENGTH) {
+  if (password.length < ACCOUNT_FIELD_RULES.PASSWORD_MIN_LENGTH) {
     throw new SignInError('weakPassword');
   }
 };
@@ -94,9 +93,5 @@ export class EmailAuthService {
       firebaseUser,
       getEmailLinkSettings('https://ziririt.com/auth/verify-success'),
     );
-  }
-
-  static async unlinkAccount(firebaseUser: FirebaseUser): Promise<void> {
-    await unlink(firebaseUser, EmailAuthProvider.PROVIDER_ID);
   }
 }

@@ -4,7 +4,7 @@ import { SignInError, SignInErrorCode } from '../../services/auth/SignInError'
 
 export type AuthMessageKey = Extract<ParseKeys, `auth.messages.${string}`>
 
-export type AuthRequestName = 'email' | 'google' | 'apple'
+type AuthRequestName = 'email' | 'google' | 'apple'
 
 interface AuthRequest {
   name: AuthRequestName

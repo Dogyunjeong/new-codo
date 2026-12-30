@@ -1,8 +1,8 @@
-import type { Session } from '../AuthService';
 import { ProfileService } from '../ProfileService';
 import { clearPendingProfile, readPendingProfile } from './pendingProfile';
 import { SignInError } from './SignInError';
 import { toSignInError, withSignInErrors } from './toSignInError';
+import type { Session } from './types';
 
 /** Asked before an account is made, so a refused username leaves nothing behind. */
 export const assertUsernameAvailable = (typedUsername: string): Promise<void> =>

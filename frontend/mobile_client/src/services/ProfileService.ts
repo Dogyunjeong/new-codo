@@ -1,12 +1,3 @@
-/**
- * ProfileService - Service for profile and journey-related operations
- *
- * Uses ApiClientManager's shared ProfileController to ensure
- * auth handlers are properly configured.
- */
-
-import { ApiClientManager } from './api/ApiClientManager';
-import { journeyChangeChannel } from './journeyChanges';
 import type {
   CreateJourneyRequest,
   Journey,
@@ -18,6 +9,8 @@ import type {
   UserSummary,
   UsernameCheck,
 } from '@base/shared-types';
+import { ApiClientManager } from './api/ApiClientManager';
+import { journeyChangeChannel } from './journeyChanges';
 
 export interface UpdateOwnProfileInput {
   /** Leave out when it did not change: people without a name are shown by their username. */
@@ -28,6 +21,7 @@ export interface UpdateOwnProfileInput {
   localAvatarUri?: string;
 }
 
+/** Profiles, usernames, journeys and following. */
 export class ProfileService {
   private static instance: ProfileService;
   private apiClientManager: ApiClientManager;
@@ -40,6 +34,7 @@ export class ProfileService {
     if (!ProfileService.instance) {
       ProfileService.instance = new ProfileService();
     }
+
     return ProfileService.instance;
   }
 

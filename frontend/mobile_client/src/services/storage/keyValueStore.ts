@@ -1,7 +1,7 @@
 import * as SecureStore from 'expo-secure-store'
 import { Platform } from 'react-native'
 
-export interface KeyValueStore {
+interface KeyValueStore {
   setItemAsync: (key: string, value: string) => Promise<void>
   getItemAsync: (key: string) => Promise<string | null>
   deleteItemAsync: (key: string) => Promise<void>

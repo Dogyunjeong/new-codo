@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import type { Session } from '../AuthService';
 import {
   getSessionStatus,
   shouldLoadProfileAgain,
   withFailedDeletion,
   withoutSessionOf,
 } from './sessionStatus';
+import type { Session } from './types';
 
 const createSession = (changes: Partial<Session> = {}): Session =>
   ({

@@ -8,7 +8,7 @@ interface ProviderSignInParams {
   offlineMessageKey: AuthMessageKey
 }
 
-export interface ProviderSignIn {
+interface ProviderSignIn {
   continueWithGoogle: () => void
   continueWithApple: () => void
 }

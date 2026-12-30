@@ -1,9 +1,11 @@
-import { deleteUser, signOut, User as FirebaseUser } from 'firebase/auth';
+import { deleteUser, User as FirebaseUser } from 'firebase/auth';
 import { ApiClientManager } from '../api/ApiClientManager';
 import { getFirebaseAuth } from '../firebase/firebase.init';
 import { AccountDeletionError, FailedDeletionStep } from './AccountDeletionError';
+import { isSignedIn, signOutAccount } from './currentAccount';
 import { hasSessionEnded } from './endedSession';
-import { ConfirmedIdentity, isLinkedToApple } from './identityConfirmation';
+import type { ConfirmedIdentity } from './identityConfirmation';
+import { isLinkedToApple } from './linkedProviders';
 import { revokeAppleAccess } from './revokeAppleAccess';
 import { SignInError } from './SignInError';
 import { readStartedDeletion, rememberStartedDeletion } from './startedDeletion';
@@ -14,8 +16,6 @@ export interface DeletedAccount {
 }
 
 const getDeletionController = () => ApiClientManager.getInstance().accountDeletionController;
-
-const isSignedIn = (userId: string): boolean => getFirebaseAuth().currentUser?.uid === userId;
 
 /** Another browser tab can switch to another account at any time, which must never be deleted instead. */
 const getConfirmedAccount = (userId: string): FirebaseUser => {
@@ -95,13 +95,6 @@ const keepDeletionUnfinished = async (userId: string): Promise<void> => {
   }
 };
 
-/** Firebase signs out by itself for most reasons, but not for all. */
-const signOutEndedSession = async (userId: string): Promise<void> => {
-  if (isSignedIn(userId)) {
-    await signOut(getFirebaseAuth());
-  }
-};
-
 /** Nobody could remove the mark once the login is gone. */
 const removeDeletionMark = async (userId: string): Promise<void> => {
   try {
@@ -123,7 +116,8 @@ const deleteLogin = async (firebaseUser: FirebaseUser): Promise<void> => {
     await keepDeletionUnfinished(userId);
 
     if (await hasSessionEnded(firebaseUser)) {
-      await signOutEndedSession(userId);
+      // Firebase signs out by itself for most reasons, but not for all.
+      await signOutAccount(userId);
       throw new AccountDeletionError('login', new SignInError('sessionEnded', error));
     }
 
@@ -165,7 +159,7 @@ export const leaveEndedSession = async (firebaseUser: FirebaseUser): Promise<boo
     return false;
   }
 
-  await signOutEndedSession(uid);
+  await signOutAccount(uid);
 
   return true;
 };

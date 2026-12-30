@@ -1,17 +1,15 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as Crypto from 'expo-crypto';
 import {
-  linkWithCredential,
   OAuthCredential,
   OAuthProvider,
   reauthenticateWithCredential,
   signInWithCredential,
-  unlink,
   User as FirebaseUser,
 } from 'firebase/auth';
 import { getFirebaseAuth } from '../firebase/firebase.init';
+import { APPLE_PROVIDER_ID } from './linkedProviders';
 
-export const APPLE_PROVIDER_ID = 'apple.com';
 const NONCE_LENGTH = 32;
 const NONCE_CHARACTERS = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-._';
 
@@ -23,7 +21,7 @@ interface AppleCredential {
   authorizationCode: string | null;
 }
 
-export interface AppleSignInResult {
+interface AppleSignInResult {
   firebaseUser: FirebaseUser;
   displayName?: string;
 }
@@ -89,15 +87,5 @@ export class AppleAuthService {
     await reauthenticateWithCredential(firebaseUser, oauthCredential);
 
     return authorizationCode;
-  }
-
-  static async linkAccount(firebaseUser: FirebaseUser): Promise<void> {
-    const { oauthCredential } = await requestAppleCredential();
-
-    await linkWithCredential(firebaseUser, oauthCredential);
-  }
-
-  static async unlinkAccount(firebaseUser: FirebaseUser): Promise<void> {
-    await unlink(firebaseUser, APPLE_PROVIDER_ID);
   }
 }

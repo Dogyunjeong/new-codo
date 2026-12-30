@@ -31,10 +31,6 @@ vi.mock('../firebase/firebase.init', () => ({ getFirebaseAuth: () => mocks.auth 
 vi.mock('../api/ApiClientManager', () => ({
   ApiClientManager: { getInstance: () => ({ accountDeletionController: mocks }) },
 }));
-vi.mock('./identityConfirmation', () => ({
-  isLinkedToApple: ({ providerData }: FirebaseUser) =>
-    providerData.some(({ providerId }) => providerId === 'apple.com'),
-}));
 vi.mock('./revokeAppleAccess', () => ({ revokeAppleAccess: mocks.revokeAppleAccess }));
 vi.mock('./startedDeletion', () => ({
   rememberStartedDeletion: mocks.rememberStartedDeletion,

@@ -1,6 +1,6 @@
 import * as LocalAuthentication from 'expo-local-authentication';
 import { Platform } from 'react-native';
-import { getFeatureFlags } from '../../config/firebase.config';
+import { getFeatureFlags } from '../../config/environment';
 import { i18next } from '../../i18n';
 import { SecureStorage } from '../storage/SecureStorage';
 import { SignInErrorCode } from './SignInError';
@@ -8,7 +8,7 @@ import { SignInErrorCode } from './SignInError';
 /** expo-secure-store allows only letters, digits, ".", "-" and "_" in a key. */
 const BIOMETRIC_ENABLED_KEY = 'biometric_enabled';
 
-export interface BiometricAuthResult {
+interface BiometricAuthResult {
   success: boolean;
   /** Set when `success` is false. */
   errorCode?: SignInErrorCode;

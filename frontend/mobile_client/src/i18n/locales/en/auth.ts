@@ -48,7 +48,6 @@ export const auth = {
   /** Shown by the phone when it asks for a face or fingerprint */
   biometricPrompts: {
     signIn: 'Confirm it is you to log in',
-    access: 'Confirm it is you to open your account',
     enable: 'Confirm it is you to turn this on',
   },
   terms: {

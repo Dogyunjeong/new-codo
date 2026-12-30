@@ -8,7 +8,7 @@ import { SecureStorage } from '../storage/SecureStorage';
  * The server keeps a mark of its own. This one also works without a connection,
  * and in the moment between removing the server's mark and deleting the login.
  */
-export type StartedDeletion = 'started' | 'contentDeleted';
+type StartedDeletion = 'started' | 'contentDeleted';
 
 const getStorageKey = (uid: string): string => `started_deletion_${uid}`;
 

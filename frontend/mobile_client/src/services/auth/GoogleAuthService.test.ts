@@ -22,14 +22,11 @@ vi.mock('firebase/auth', () => ({
   },
   reauthenticateWithPopup: mocks.reauthenticateWithPopup,
   reauthenticateWithCredential: mocks.reauthenticateWithCredential,
-  linkWithCredential: vi.fn(),
-  linkWithPopup: vi.fn(),
   signInWithCredential: vi.fn(),
   signInWithPopup: vi.fn(),
-  unlink: vi.fn(),
 }));
 vi.mock('@react-native-google-signin/google-signin', () => ({ GoogleSignin: mocks.googleSignin }));
-vi.mock('../../config/firebase.config', () => ({
+vi.mock('../../config/environment', () => ({
   getOAuthConfig: () => ({ googleWebClientId: 'web', googleIosClientId: 'ios' }),
 }));
 vi.mock('../firebase/firebase.init', () => ({ getFirebaseAuth: vi.fn() }));

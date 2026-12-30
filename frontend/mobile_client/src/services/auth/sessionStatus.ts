@@ -1,5 +1,5 @@
-import type { Session } from '../AuthService';
 import type { FailedDeletionStep } from './AccountDeletionError';
+import type { Session } from './types';
 
 interface SessionStatus {
   /** The person may use the app. */

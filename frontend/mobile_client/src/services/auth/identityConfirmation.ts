@@ -1,7 +1,8 @@
-import { EmailAuthProvider, GoogleAuthProvider, User as FirebaseUser } from 'firebase/auth';
-import { APPLE_PROVIDER_ID, AppleAuthService } from './AppleAuthService';
+import type { User as FirebaseUser } from 'firebase/auth';
+import { AppleAuthService } from './AppleAuthService';
 import { EmailAuthService } from './EmailAuthService';
 import { GoogleAuthService } from './GoogleAuthService';
+import { isLinkedToApple, isLinkedToGoogle, isLinkedToPassword } from './linkedProviders';
 import { getAvailableSignInProviders } from './signInProviders';
 import { withSignInErrors } from './toSignInError';
 
@@ -19,22 +20,16 @@ export interface ConfirmedIdentity {
   appleAuthorizationCode: string | null;
 }
 
-const isLinkedTo = (firebaseUser: FirebaseUser, wantedProviderId: string): boolean =>
-  firebaseUser.providerData.some(({ providerId }) => providerId === wantedProviderId);
-
-export const isLinkedToApple = (firebaseUser: FirebaseUser): boolean =>
-  isLinkedTo(firebaseUser, APPLE_PROVIDER_ID);
-
 /** How this person can prove here who they are. Empty when none of their logins works on this device. */
 export const getIdentityMethods = (firebaseUser: FirebaseUser): IdentityMethod[] => {
-  if (isLinkedTo(firebaseUser, EmailAuthProvider.PROVIDER_ID)) {
+  if (isLinkedToPassword(firebaseUser)) {
     return ['password'];
   }
 
   const { isGoogleAvailable, isAppleAvailable } = getAvailableSignInProviders();
   const methods: IdentityMethod[] = [];
 
-  if (isGoogleAvailable && isLinkedTo(firebaseUser, GoogleAuthProvider.PROVIDER_ID)) {
+  if (isGoogleAvailable && isLinkedToGoogle(firebaseUser)) {
     methods.push('google');
   }
 

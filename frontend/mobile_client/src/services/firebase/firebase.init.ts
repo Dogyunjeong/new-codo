@@ -2,7 +2,7 @@ import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
 import { getAuth, Auth, initializeAuth } from 'firebase/auth';
 import { getFirestore, initializeFirestore, Firestore } from 'firebase/firestore';
 import { getStorage, FirebaseStorage } from 'firebase/storage';
-import { getFirebaseConfig } from '../../config/firebase.config';
+import { getFirebaseConfig } from '../../config/environment';
 import { getAuthPersistence } from './authPersistence';
 import {
   connectAuthToEmulator,
@@ -20,14 +20,12 @@ const isFirebaseInitialized = (): boolean => getApps().length > 0;
 const initializeFirebase = (): FirebaseApp => {
   try {
     if (isFirebaseInitialized()) {
-      console.log('Firebase already initialized, using existing app');
       firebaseApp = getApp();
       firebaseAuth = getAuth(firebaseApp);
 
       return firebaseApp;
     }
 
-    console.log('Initializing Firebase app...');
     firebaseApp = initializeApp(getFirebaseConfig());
     firebaseAuth = initializeAuth(firebaseApp, { persistence: getAuthPersistence() });
     connectAuthToEmulator(firebaseAuth);

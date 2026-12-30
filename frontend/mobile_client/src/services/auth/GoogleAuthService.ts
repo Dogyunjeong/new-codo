@@ -1,18 +1,15 @@
 import {
   browserPopupRedirectResolver,
   GoogleAuthProvider,
-  linkWithCredential,
-  linkWithPopup,
   OAuthCredential,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
   signInWithCredential,
   signInWithPopup,
-  unlink,
   User as FirebaseUser,
 } from 'firebase/auth';
 import { Platform } from 'react-native';
-import { getOAuthConfig } from '../../config/firebase.config';
+import { getOAuthConfig } from '../../config/environment';
 import { getFirebaseAuth } from '../firebase/firebase.init';
 import { SignInError } from './SignInError';
 
@@ -61,16 +58,6 @@ const signInOnWeb = async (): Promise<FirebaseUser> => {
   return user;
 };
 
-const linkOnPhone = async (firebaseUser: FirebaseUser): Promise<void> => {
-  const credential = await requestGoogleCredentialOnPhone();
-
-  await linkWithCredential(firebaseUser, credential);
-};
-
-const linkOnWeb = async (firebaseUser: FirebaseUser): Promise<void> => {
-  await linkWithPopup(firebaseUser, new GoogleAuthProvider(), browserPopupRedirectResolver);
-};
-
 const signOutOnPhone = async (): Promise<void> => {
   const GoogleSignin = await loadConfiguredGoogleSignin();
 
@@ -115,19 +102,6 @@ export class GoogleAuthService {
     }
 
     return reauthenticateOnPhone(firebaseUser);
-  }
-
-  static linkAccount(firebaseUser: FirebaseUser): Promise<void> {
-    if (Platform.OS === 'web') {
-      return linkOnWeb(firebaseUser);
-    }
-
-    return linkOnPhone(firebaseUser);
-  }
-
-  static async unlinkAccount(firebaseUser: FirebaseUser): Promise<void> {
-    await unlink(firebaseUser, GoogleAuthProvider.PROVIDER_ID);
-    await GoogleAuthService.forgetChosenAccount();
   }
 
   /**

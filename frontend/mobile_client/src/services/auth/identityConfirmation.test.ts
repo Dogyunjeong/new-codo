@@ -1,6 +1,6 @@
 import type { User as FirebaseUser } from 'firebase/auth';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { confirmIdentity, getIdentityMethods, isLinkedToApple } from './identityConfirmation';
+import { confirmIdentity, getIdentityMethods } from './identityConfirmation';
 
 const mocks = vi.hoisted(() => ({
   platform: { OS: 'web' },
@@ -20,7 +20,7 @@ vi.mock('firebase/auth', () => ({
   EmailAuthProvider: { PROVIDER_ID: 'password' },
   GoogleAuthProvider: { PROVIDER_ID: 'google.com' },
 }));
-vi.mock('../../config/firebase.config', () => ({
+vi.mock('../../config/environment', () => ({
   getFeatureFlags: mocks.getFeatureFlags,
   getOAuthConfig: mocks.getOAuthConfig,
 }));
@@ -31,7 +31,6 @@ vi.mock('./GoogleAuthService', () => ({
   GoogleAuthService: { reauthenticate: mocks.reauthenticateWithGoogle },
 }));
 vi.mock('./AppleAuthService', () => ({
-  APPLE_PROVIDER_ID: 'apple.com',
   AppleAuthService: { reauthenticate: mocks.reauthenticateWithApple },
 }));
 
@@ -89,13 +88,6 @@ describe('getIdentityMethods', () => {
     mocks.getNativeModule.mockReturnValue(null);
 
     expect(getIdentityMethods(googleUser)).toEqual([]);
-  });
-});
-
-describe('isLinkedToApple', () => {
-  it('looks at every linked provider', () => {
-    expect(isLinkedToApple(googleAndAppleUser)).toBe(true);
-    expect(isLinkedToApple(googleUser)).toBe(false);
   });
 });
 

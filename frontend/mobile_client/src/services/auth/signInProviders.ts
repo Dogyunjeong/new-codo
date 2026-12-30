@@ -1,7 +1,7 @@
 import { Platform, TurboModuleRegistry } from 'react-native';
-import { getFeatureFlags, getOAuthConfig } from '../../config/firebase.config';
+import { getFeatureFlags, getOAuthConfig } from '../../config/environment';
 
-export interface AvailableSignInProviders {
+interface AvailableSignInProviders {
   isGoogleAvailable: boolean;
   isAppleAvailable: boolean;
 }

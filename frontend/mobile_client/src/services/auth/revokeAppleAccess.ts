@@ -1,11 +1,12 @@
 import Constants from 'expo-constants';
 import { User as FirebaseUser } from 'firebase/auth';
-import { isUsingFirebaseEmulators } from '../../config/firebase.config';
+import { isUsingFirebaseEmulators } from '../../config/environment';
 import { getFirebaseApp } from '../firebase/firebase.init';
+import { APPLE_PROVIDER_ID } from './linkedProviders';
 
 const REVOKE_TOKEN_URL = 'https://identitytoolkit.googleapis.com/v2/accounts:revokeToken';
 
-export class AppleAccessRevocationError extends Error {
+class AppleAccessRevocationError extends Error {
   constructor(reason: string) {
     super(`Apple access was not revoked: ${reason}`);
     this.name = 'AppleAccessRevocationError';
@@ -51,7 +52,7 @@ export const revokeAppleAccess = async (
     method: 'POST',
     headers: createRequestHeaders(),
     body: JSON.stringify({
-      providerId: 'apple.com',
+      providerId: APPLE_PROVIDER_ID,
       tokenType: 'CODE',
       token: authorizationCode,
       idToken,

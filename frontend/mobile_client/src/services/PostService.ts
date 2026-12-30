@@ -1,18 +1,11 @@
-/**
- * PostService - Service for steps, the reactions to them and their comments
- *
- * Uses ApiClientManager's shared controllers to ensure
- * auth handlers are properly configured.
- */
-
 import type {
   CommentDetails,
   FileTypes,
-  JourneyLineStep,
   StepDetails,
   StepMoment,
   StepNeighbors,
-  StepOnLine,
+  StepWithNeighbors,
+  StepWithOutcome,
 } from '@base/shared-types';
 import { isStepSaveRefused } from '@base/shared-api-controllers/firestore';
 import { ApiClientManager } from './api/ApiClientManager';
@@ -35,6 +28,7 @@ export interface CreateStepInput {
   inspiredFromStepId?: string;
 }
 
+/** Steps, the reactions to them and their comments. */
 export class PostService {
   private static instance: PostService;
   private apiClientManager: ApiClientManager;
@@ -47,6 +41,7 @@ export class PostService {
     if (!PostService.instance) {
       PostService.instance = new PostService();
     }
+
     return PostService.instance;
   }
 
@@ -65,18 +60,14 @@ export class PostService {
     return this.postController.getStepsByUser(userId);
   }
 
-  async getStepsByJourney(journeyId: string): Promise<StepDetails[]> {
-    return this.postController.getStepsByJourney(journeyId);
-  }
-
   /** For the Step screen. Null when the step no longer exists; throws when it is private. */
-  async getStepOnLine(stepId: string): Promise<StepOnLine | null> {
-    return this.postController.getStepOnLine(stepId);
+  async getStepWithNeighbors(stepId: string): Promise<StepWithNeighbors | null> {
+    return this.postController.getStepWithNeighbors(stepId);
   }
 
   /** For the Journey screen: every step the reader may see, the first one first. */
-  async getJourneyLine(journeyId: string): Promise<JourneyLineStep[]> {
-    return this.postController.getJourneyLine(journeyId);
+  async getJourneySteps(journeyId: string): Promise<StepWithOutcome[]> {
+    return this.postController.getJourneySteps(journeyId);
   }
 
   /**

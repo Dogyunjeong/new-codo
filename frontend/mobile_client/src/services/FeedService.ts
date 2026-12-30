@@ -1,10 +1,3 @@
-/**
- * FeedService - Service for feed-related operations
- *
- * Uses ApiClientManager's shared FeedController to ensure
- * auth handlers are properly configured.
- */
-
 import type {
   JourneyCategory,
   JourneySummary,
@@ -15,6 +8,7 @@ import type {
 } from '@base/shared-types';
 import { ApiClientManager } from './api/ApiClientManager';
 
+/** The feeds of Home and Discover, and the search. */
 export class FeedService {
   private static instance: FeedService;
   private apiClientManager: ApiClientManager;
@@ -27,6 +21,7 @@ export class FeedService {
     if (!FeedService.instance) {
       FeedService.instance = new FeedService();
     }
+
     return FeedService.instance;
   }
 
@@ -51,14 +46,6 @@ export class FeedService {
   /** For Home's category filters: also the newest step of each journey. */
   async getCategoryStories(category: JourneyCategory, cursor?: string): Promise<StepStoryPage> {
     return this.feedController.getCategoryStories(category, cursor);
-  }
-
-  async getForYouFeed(cursor?: string): Promise<StepPage> {
-    return this.feedController.getForYouFeed(cursor);
-  }
-
-  async getFollowingFeed(cursor?: string): Promise<StepPage> {
-    return this.feedController.getFollowingFeed(cursor);
   }
 
   async getCategoryFeed(category: JourneyCategory, cursor?: string): Promise<StepPage> {

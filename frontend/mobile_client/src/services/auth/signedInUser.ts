@@ -2,7 +2,7 @@ import { updateProfile, User as FirebaseUser } from 'firebase/auth';
 import { ApiClientManager } from '../api/ApiClientManager';
 import { assertLoginExists } from './endedSession';
 import { clearPendingProfile, readPendingProfile } from './pendingProfile';
-import { AuthProvider, AuthUser, SignedInUser } from './types';
+import type { SignedInUser } from './types';
 
 interface LoadedProfile {
   user: SignedInUser;
@@ -10,29 +10,12 @@ interface LoadedProfile {
   isUsernameChosen: boolean;
 }
 
-const getAuthProvider = (firebaseUser: FirebaseUser): AuthProvider => {
-  const providerIds = firebaseUser.providerData.map(({ providerId }) => providerId);
-
-  if (providerIds.includes('google.com')) {
-    return AuthProvider.GOOGLE;
-  }
-
-  if (providerIds.includes('apple.com')) {
-    return AuthProvider.APPLE;
-  }
-
-  return AuthProvider.EMAIL;
-};
-
 /** The person as Firebase Auth knows them, without the Firestore profile. */
-export const toAuthUser = (firebaseUser: FirebaseUser): AuthUser => ({
+export const toUserWithoutProfile = (firebaseUser: FirebaseUser): SignedInUser => ({
   userId: firebaseUser.uid,
   email: firebaseUser.email,
   displayName: firebaseUser.displayName,
   photoURL: firebaseUser.photoURL,
-  isVerified: firebaseUser.emailVerified,
-  provider: getAuthProvider(firebaseUser),
-  firebaseUid: firebaseUser.uid,
 });
 
 /**
@@ -66,7 +49,7 @@ export const loadSignedInUser = async (firebaseUser: FirebaseUser): Promise<Load
 
   return {
     user: {
-      ...toAuthUser(firebaseUser),
+      ...toUserWithoutProfile(firebaseUser),
       displayName: profile.displayName ?? firebaseUser.displayName,
       photoURL: profile.avatarUrl ?? firebaseUser.photoURL,
       username: profile.username,

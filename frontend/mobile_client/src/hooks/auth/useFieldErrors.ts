@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TextInput } from 'react-native'
 import type { FieldErrorKey } from './authFieldChecks'
 
-export type FieldErrorKeys<FieldName extends string> = Partial<
+type FieldErrorKeys<FieldName extends string> = Partial<
   Record<FieldName, FieldErrorKey | undefined>
 >
 

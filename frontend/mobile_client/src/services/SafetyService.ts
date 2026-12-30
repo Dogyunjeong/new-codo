@@ -1,13 +1,7 @@
-/**
- * SafetyService - Service for reporting steps and blocking people
- *
- * Uses ApiClientManager's shared SafetyController to ensure
- * auth handlers are properly configured.
- */
-
 import type { ReportReason, UserSummary } from '@base/shared-types';
 import { ApiClientManager } from './api/ApiClientManager';
 
+/** Reporting steps and blocking people. */
 export class SafetyService {
   private static instance: SafetyService;
   private apiClientManager: ApiClientManager;
@@ -20,6 +14,7 @@ export class SafetyService {
     if (!SafetyService.instance) {
       SafetyService.instance = new SafetyService();
     }
+
     return SafetyService.instance;
   }
 

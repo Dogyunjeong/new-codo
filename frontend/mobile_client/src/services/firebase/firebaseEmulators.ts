@@ -2,7 +2,7 @@ import { Platform } from 'react-native';
 import { Auth, connectAuthEmulator } from 'firebase/auth';
 import { connectFirestoreEmulator, Firestore } from 'firebase/firestore';
 import { connectStorageEmulator, FirebaseStorage } from 'firebase/storage';
-import { isUsingFirebaseEmulators } from '../../config/firebase.config';
+import { isUsingFirebaseEmulators } from '../../config/environment';
 
 // These match the ports in firebase.json.
 const AUTH_EMULATOR_PORT = 9099;

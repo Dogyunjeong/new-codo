@@ -9,7 +9,7 @@ import { useProviderSignIn } from './useProviderSignIn'
 
 const SIGN_UP_FIELD_NAMES = ['name', 'username', 'email', 'password'] as const
 
-export type SignUpFieldName = (typeof SIGN_UP_FIELD_NAMES)[number]
+type SignUpFieldName = (typeof SIGN_UP_FIELD_NAMES)[number]
 
 const SIGN_UP_FIELD_CHECKS = {
   name: checkName,
