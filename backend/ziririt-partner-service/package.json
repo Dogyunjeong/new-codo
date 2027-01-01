@@ -8,6 +8,7 @@
   "scripts": {
     "build": "tsup-node",
     "start": "node dist/index.js",
+    "finish-deletions": "node dist/finishDeletions.js",
     "dev": "tsx watch src/index.mts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
