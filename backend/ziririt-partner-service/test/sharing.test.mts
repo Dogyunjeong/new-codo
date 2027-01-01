@@ -82,9 +82,11 @@ describe('the first share', () => {
     });
     expect(stored[postPath].createdAt.getTime()).toBeGreaterThanOrEqual(startedAt.getTime());
     expect(post).toEqual({
+      type: 'ziririt',
       id: postPath.replace('posts/', ''),
       author: { userId: mina.userId, displayName: 'Mina Kim' },
       content: 'I can read Hangul now!',
+      photoUrls: [],
       learningLanguage: 'ko',
       journeyTitle: 'Learning Korean',
       isMilestone: false,

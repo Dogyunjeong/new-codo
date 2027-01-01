@@ -57,7 +57,9 @@ describe('a post that the learner may see', () => {
       'isReactedByMe',
       'journeyTitle',
       'learningLanguage',
+      'photoUrls',
       'reactionsCount',
+      'type',
     ]);
     // Only looking makes no profile.
     expect(await readEverythingOf(jun.userId)).toEqual({});

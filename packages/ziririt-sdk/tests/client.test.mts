@@ -15,9 +15,11 @@ const NEW_TOKEN = 'fresh-secret-token.def_456';
 const API = '/api/partner/v1';
 
 const post: PartnerPost = {
+  type: 'ziririt',
   id: 'post-1',
   author: { userId: 'user-1', displayName: 'Mina' },
   content: '100 words learned 🎉',
+  photoUrls: [],
   learningLanguage: 'ko',
   journeyTitle: 'Learning Korean',
   kind: 'words',

@@ -10,14 +10,14 @@ The package is not on npm. Make a tarball in this repo, after `yarn install`:
 
 ```sh
 cd packages/ziririt-sdk
-npm pack            # builds and writes ziririt-sdk-0.2.0.tgz
+npm pack            # builds and writes ziririt-sdk-0.3.0.tgz
 ```
 
 Copy it into your app's repo, for example to `vendor/`, and install it there:
 
 ```sh
-npm install ./vendor/ziririt-sdk-0.2.0.tgz
-# or: yarn add @ziririt/sdk@file:./vendor/ziririt-sdk-0.2.0.tgz
+npm install ./vendor/ziririt-sdk-0.3.0.tgz
+# or: yarn add @ziririt/sdk@file:./vendor/ziririt-sdk-0.3.0.tgz
 ```
 
 Commit the tarball, so that your build servers find it too.
@@ -155,6 +155,21 @@ If one action of yours saves a post in your own list and also shares it in Zirir
 would see it twice. Put your own id in `data` when you share, and take such posts out with
 `remove`, or keep the two buttons apart.
 
+A list that your app loads in one go, also a shuffled one, works too. Its order stays:
+
+```ts
+createMixedFeed({
+  loadOwnPage: async () => ({ items: shuffledPosts, nextCursor: null }),
+  getOwnKey: (post) => post.id,
+  loadZiriritPage: (cursor) => ziririt.listPosts({ cursor }),
+  placement: { type: 'every', ownPosts: 3 },
+  afterOwnEnds: 'nothing', // Or the rest of Ziririt's posts would follow.
+});
+```
+
+You can also mix by yourself: every post from `listPosts` and `getPost` has all that a card
+needs, `type: 'ziririt'` included, and every action takes its `id`, wherever you show it.
+
 ### Placement
 
 | `placement`                                                                |                                                                                                                                                                                                                       |
@@ -215,6 +230,8 @@ const ZiriritCard = ({ post }: { post: PartnerPost }) => {
   return <TextCard author={post.author} text={post.content} />;
 };
 ```
+
+`photoUrls` is always there, but empty for now: posts cannot be shared with photos yet.
 
 Always keep the card with `content`: older versions of your app meet kinds they do not
 know, and `data` can have other fields than you expect.

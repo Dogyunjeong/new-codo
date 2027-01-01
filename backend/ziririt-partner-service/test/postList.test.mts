@@ -1,4 +1,4 @@
-import { PARTNER_PAGE_DEFAULT_LIMIT, type PartnerPost } from '@base/shared-types';
+import { FileTypes, PARTNER_PAGE_DEFAULT_LIMIT, type PartnerPost } from '@base/shared-types';
 import { Timestamp } from 'firebase-admin/firestore';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createPost, createZiriritUser, getTestDb } from './support/emulator.mts';
@@ -46,6 +46,10 @@ describe('the posts', () => {
     await postAt(1, {
       userId: author.id,
       content: 'By Jun',
+      mediaFiles: [
+        { type: FileTypes.MediaType.IMAGE, originalUrl: 'https://a.b/step.png' },
+        { type: FileTypes.MediaType.VIDEO, originalUrl: 'https://a.b/step.mp4' },
+      ],
       learningLanguage: undefined,
       journeyTitle: 'My streaks',
       partnerKind: 'streak',
@@ -64,9 +68,11 @@ describe('the posts', () => {
         posts: [
           { ...own, reactionsCount: 1, isReactedByMe: false, isMine: true },
           {
+            type: 'ziririt',
             id: 'post-1',
             author: { userId: author.id, displayName: 'Jun', avatarUrl: 'https://a.b/c.png' },
             content: 'By Jun',
+            photoUrls: ['https://a.b/step.png'],
             journeyTitle: 'My streaks',
             kind: 'streak',
             data: { days: 7 },

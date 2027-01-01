@@ -17,9 +17,11 @@ interface OwnPost {
 }
 
 const toPost = (id: string, time: number): PartnerPost => ({
+  type: 'ziririt',
   id,
   author: { userId: `author-of-${id}`, displayName: 'Mina' },
   content: id,
+  photoUrls: [],
   journeyTitle: 'Learning Korean',
   isMilestone: false,
   createdAt: new Date(time).toISOString(),
@@ -152,6 +154,26 @@ describe('placement', () => {
       const options = { loadOwnPage, loadZiriritPage, placement, pageSize };
       expect(await loadAll(createFeed({ ...options, afterOwnEnds: 'nothing' }))).toBe(expected);
     }
+  });
+
+  it('mixes a list that was loaded and shuffled before, and keeps its order', async () => {
+    const loadOwnPage = async () => ({
+      items: ['a4', 'a1', 'a5', 'a2', 'a3', 'a7', 'a6'].map((id) => ({ id, time: 0 })),
+      nextCursor: null,
+    });
+    const options = { loadOwnPage, placement: every(3), afterOwnEnds: 'nothing' as const };
+    const expected = {
+      many: 'a4 a1 a5 z1 a2 a3 a7 z2 a6',
+      one: 'a4 a1 a5 z1 a2 a3 a7 a6',
+      none: 'a4 a1 a5 a2 a3 a7 a6',
+    };
+
+    const many = createFeed({ ...options, loadZiriritPage: pageZiririt([5, 4, 3, 2, 1], 1) });
+    expect(await loadAll(many)).toBe(expected.many);
+    const one = createFeed({ ...options, loadZiriritPage: pageZiririt([5]) });
+    expect(await loadAll(one)).toBe(expected.one);
+    const none = createFeed({ ...options, loadZiriritPage: pageZiririt([]) });
+    expect(await loadAll(none)).toBe(expected.none);
   });
 
   it.each([undefined, null])('shows only own posts with Ziririt switched off', async (off) => {

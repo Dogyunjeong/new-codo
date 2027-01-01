@@ -94,9 +94,13 @@ export interface PartnerPostAuthor {
 
 /** A public post that was shared from the partner app the learner is logged in to. */
 export interface PartnerPost {
+  /** Tells it apart from the app's own posts in a mixed list. */
+  type: 'ziririt';
   id: string;
   author: PartnerPostAuthor;
   content: string;
+  /** Empty for now: the SDK cannot share photos yet. */
+  photoUrls: string[];
   learningLanguage?: string;
   journeyTitle: string;
   kind?: string;

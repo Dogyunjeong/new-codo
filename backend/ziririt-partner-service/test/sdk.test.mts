@@ -60,9 +60,11 @@ it.each<[string, ZiriritFetch | undefined]>([
 
   const post = await mina.ziririt.sharePost(request);
   expect(post).toEqual({
+    type: 'ziririt',
     id: expect.any(String),
     author: { userId: mina.userId, displayName: 'Mina' },
     content: '100 words learned 🎉',
+    photoUrls: [],
     learningLanguage: 'ko',
     journeyTitle: 'My words',
     kind: 'word-count',

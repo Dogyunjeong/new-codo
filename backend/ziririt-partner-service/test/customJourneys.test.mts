@@ -93,9 +93,11 @@ describe('the first share in a journey of the app’s own', () => {
       updatedAt: now,
     });
     expect(post).toStrictEqual({
+      type: 'ziririt',
       id: postPath.replace('posts/', ''),
       author: { userId: mina.userId, displayName: 'Mina' },
       content: 'Seven days in a row!',
+      photoUrls: [],
       journeyTitle: 'My Streaks 🔥',
       kind: 'streak',
       data: { days: 7, isBest: true },

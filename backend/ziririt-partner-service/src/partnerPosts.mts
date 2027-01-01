@@ -1,5 +1,8 @@
 import type { PartnerPost } from '@base/shared-types';
 import { Timestamp, type DocumentData } from 'firebase-admin/firestore';
+// By path: the index of that package loads the Firestore SDK for apps.
+import { getPhotoUrls } from '../../../packages/shared-api-controllers/src/firestore/postPhotos.mts';
+import type { SharedPost } from './sharedDocuments.mts';
 import { toPartnerAuthor, type PartnerContext } from './partnerContext.mts';
 
 /** A post that was saved a moment ago still has the date it was made with. */
@@ -28,9 +31,11 @@ export const toPartnerPosts = async (
   const authorsById = new Map(authors.map((author) => [author.id, author.data()]));
 
   return posts.map((post, index) => ({
+    type: 'ziririt' as const,
     id: post.id,
     author: toPartnerAuthor(post.userId, authorsById.get(post.userId)),
     content: post.content,
+    photoUrls: getPhotoUrls(post as SharedPost),
     learningLanguage: post.learningLanguage,
     journeyTitle: post.journeyTitle,
     kind: post.partnerKind,
