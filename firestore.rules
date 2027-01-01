@@ -423,7 +423,8 @@ service cloud.firestore {
 
       // What only the partner server writes. In `isOwnPostEditValid` too.
       function hasNoPartnerFields() {
-        return !request.resource.data.keys().hasAny(['source', 'learningLanguage']);
+        return !request.resource.data.keys().hasAny(
+          ['source', 'learningLanguage', 'partnerKind', 'partnerData']);
       }
 
       function isNewPostValid() {
@@ -456,7 +457,8 @@ service cloud.firestore {
         let changed = changedKeys();
         return isOwnedByCaller(resource.data)
           && !changed.hasAny(
-            ['id', 'userId', 'likesCount', 'commentsCount', 'source', 'learningLanguage'])
+            ['id', 'userId', 'likesCount', 'commentsCount', 'source', 'learningLanguage',
+              'partnerKind', 'partnerData'])
           && (!('content' in changed) || isContentValid())
           && (!('moment' in changed) || isMomentValid())
           && (!('linkUrl' in changed) || isLinkUrlValid())

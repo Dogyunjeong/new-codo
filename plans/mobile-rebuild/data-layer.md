@@ -91,7 +91,8 @@ The partner server shares steps of Woojoolearn learners in Ziririt. It writes pa
 | Field | Meaning |
 | --- | --- |
 | `source` | The partner app, such as `woojoolearn`. Missing on steps shared in Ziririt. `StepDetails.source` has it too, but leaves out an app that this version does not know. |
-| `learningLanguage` | The language the author is learning there, such as `ko`. Only the partner app shows it. |
+| `learningLanguage` | The language the author is learning there, such as `ko`. Only the partner app shows it. Missing when a post is not about one language. |
+| `partnerKind`, `partnerData` | The partner app's own sort of post and facts for its card. Ziririt does not show them, but anyone can read them. |
 
 - The rules refuse a new post with one of these fields, and every change to them, also by the owner of the post.
 - The authors have ids that start with `wjl_`. Nobody can log in to Ziririt with such an id, so no app can write their
@@ -100,7 +101,8 @@ The partner server shares steps of Woojoolearn learners in Ziririt. It writes pa
 - Liking, commenting, following, reporting and blocking work as for everyone else.
 - `partnerDeletions/` holds the server's notes on deletions that are not finished. It is closed to apps.
 - The app shows "from Woojoolearn" beside the time of such a step: `StepSourceMark`.
-- The index on `source`, `isPrivate` and `createdAt` is for the partner server's list of its own public steps.
+- The index on `source`, `isPrivate` and `createdAt` is for the partner server's list of its own public steps. The three
+  with one more field are for its filters. Firestore joins them when several filters are used at once.
 - **The rules must be live before the partner server starts.** Until then, anyone could put the mark on their own steps.
   The index must be built by then too, or that list fails.
 

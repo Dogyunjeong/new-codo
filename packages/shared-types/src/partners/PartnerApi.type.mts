@@ -1,3 +1,4 @@
+import type { JourneyCategory } from '../journeys/JourneyCategory.type.mts';
 import type { ReportReason } from '../safety/StepReport.type.mts';
 
 /**
@@ -9,8 +10,9 @@ import type { ReportReason } from '../safety/StepReport.type.mts';
  *
  * | Call | Body | Answer |
  * | --- | --- | --- |
- * | `POST /posts` | `ShareMilestoneRequest` | 200 `PartnerPost`, also when it was shared before |
- * | `GET /posts?limit=&cursor=` | | 200 `PartnerPostPage`, newest first |
+ * | `POST /posts` | `SharePostRequest` | 200 `PartnerPost`, also when it was shared before |
+ * | `GET /posts?limit=&cursor=` and the fields of `PartnerPostFilter` | | 200 `PartnerPostPage`, newest first |
+ * | `GET /posts/:postId` | | 200 `PartnerPost` |
  * | `DELETE /posts/:postId` | | 204, also when it is gone already |
  * | `PUT /posts/:postId/reaction` | | 200 `PartnerReactionState` |
  * | `DELETE /posts/:postId/reaction` | | 200 `PartnerReactionState` |
@@ -28,7 +30,31 @@ export const PARTNER_PAGE_DEFAULT_LIMIT = 20;
 export const PARTNER_PAGE_MAX_LIMIT = 50;
 export const PARTNER_DISPLAY_NAME_MAX_LENGTH = 50;
 
-export interface ShareMilestoneRequest {
+/** As many fields as `data` may have, and as long as its JSON may be, in characters. */
+export const PARTNER_DATA_MAX_FIELDS = 20;
+export const PARTNER_DATA_MAX_LENGTH = 2000;
+export const PARTNER_JOURNEY_TITLE_MAX_LENGTH = 80;
+
+/**
+ * Facts for the partner app's own card, such as `{ lessons: 10, course: 'ko-basics' }`, so
+ * that it can show a post its own way and in the reader's language. Ziririt shows only
+ * `content`, but anyone can read these too: nothing private belongs here. Field names
+ * have 1 to 40 letters, digits or '_', and do not start with a digit or '__'.
+ */
+export type PartnerPostData = Record<string, string | number | boolean>;
+
+/** A journey of the app's own making, for posts that are not just about one language. */
+export interface PartnerJourney {
+  /** The app's name for it: 1 to 40 lowercase letters, digits or '-'. One journey for each. */
+  key: string;
+  /** What people in Ziririt read, 1 to 80 characters. The one of the first share stays. */
+  title: string;
+  /** 'learning' when left out. The one of the first share stays. */
+  category?: JourneyCategory;
+}
+
+/** Needs `learningLanguage` or `journey`, or both: then `journey` decides where it goes. */
+export interface SharePostRequest {
   /**
    * Chosen by the app before the first try and kept for every next one, so that trying
    * again never shares twice. 1 to 64 letters, digits, '-' or '_'. Unique per learner.
@@ -36,13 +62,27 @@ export interface ShareMilestoneRequest {
   shareId: string;
   /** What everyone in Ziririt and the partner app reads. 1 to 500 characters, trimmed. */
   content: string;
-  /** The language being learned, such as 'ko' or 'pt-BR'. Each one gets its own journey. */
-  learningLanguage: string;
+  /** Such as 'ko' or 'pt-BR'. Without `journey`, each language gets its own: "Learning Korean". */
+  learningLanguage?: string;
+  journey?: PartnerJourney;
+  /** The app's own sort of post, such as 'streak': 1 to 40 lowercase letters, digits or '-'. */
+  kind?: string;
+  data?: PartnerPostData;
+  /** Ziririt marks it as a milestone. False when left out. */
+  isMilestone?: boolean;
   /**
    * The public name, at most 50 characters. Leave it out to keep the one from before;
    * without any, people see a made-up username.
    */
   displayName?: string;
+}
+
+/** Each one narrows the list further. Without any, it holds all posts of the partner app. */
+export interface PartnerPostFilter {
+  learningLanguage?: string;
+  kind?: string;
+  /** A `userId`, or 'me' for the learner's own posts. */
+  author?: string;
 }
 
 export interface PartnerPostAuthor {
@@ -57,7 +97,11 @@ export interface PartnerPost {
   id: string;
   author: PartnerPostAuthor;
   content: string;
-  learningLanguage: string;
+  learningLanguage?: string;
+  journeyTitle: string;
+  kind?: string;
+  data?: PartnerPostData;
+  isMilestone: boolean;
   /** ISO 8601. */
   createdAt: string;
   /** Everyone's, from the partner app and from Ziririt. */

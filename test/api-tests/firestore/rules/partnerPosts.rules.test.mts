@@ -69,6 +69,8 @@ describe.concurrent('the mark of a partner app on a post', () => {
       { source: 'another-app' },
       { source: null },
       { learningLanguage: 'ko' },
+      { partnerKind: 'streak' },
+      { partnerData: { days: 7 } },
       partnerFields,
     ];
 
@@ -106,6 +108,8 @@ describe.concurrent('the mark of a partner app on a post', () => {
 
     await expectRefused(updateDoc(ownPost, { source: 'woojoolearn' }));
     await expectRefused(updateDoc(ownPost, { learningLanguage: 'ko' }));
+    await expectRefused(updateDoc(ownPost, { partnerKind: 'streak' }));
+    await expectRefused(updateDoc(ownPost, { partnerData: { days: 7 } }));
     await expectRefused(updateDoc(ownPost, { content: 'Edited', ...partnerFields }));
     await expectRefused(setDoc(ownPost, { ...post, ...partnerFields }));
     await expectAllowed(updateDoc(ownPost, { content: 'Edited' }));
