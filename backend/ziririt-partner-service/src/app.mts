@@ -4,8 +4,8 @@ import { answerWithError } from './errorAnswers.mts';
 import { PartnerError } from './partnerContext.mts';
 import { partnerRoutes, type PartnerRouteOptions } from './routes.mts';
 
-/** Room for the longest text and name, also when every character is escaped. */
-const MAX_BODY_BYTES = 8 * 1024;
+/** Room for the longest texts and data, also when every character is escaped. */
+const MAX_BODY_BYTES = 20 * 1024;
 
 /**
  * To send a request in, checked every half a minute. How long the answer takes does not count.

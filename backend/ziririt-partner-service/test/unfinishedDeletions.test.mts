@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { deleteLearner } from '../src/deletion.mts';
 import { getDeletionRef, type PartnerContext } from '../src/partnerContext.mts';
-import { shareMilestone } from '../src/sharing.mts';
+import { sharePost } from '../src/sharing.mts';
 import { finishOldDeletions } from '../src/unfinishedDeletions.mts';
 import { createBusyLearner } from './support/busyLearner.mts';
 import { createLearner, createPost, createZiriritUser, getTestDb } from './support/emulator.mts';
@@ -12,7 +12,7 @@ import { readDocument, readDocumentsWith } from './support/storedDocuments.mts';
 const MINUTE = 60_000;
 
 const share = (ctx: PartnerContext) =>
-  shareMilestone(ctx, { shareId: randomUUID(), content: 'Hangul!', learningLanguage: 'ko' });
+  sharePost(ctx, { shareId: randomUUID(), content: 'Hangul!', learningLanguage: 'ko' });
 
 /** Only the mark is stored, and everything else is still there. */
 const breakOffDeletion = async (ctx: PartnerContext, minutesAgo: number): Promise<void> => {

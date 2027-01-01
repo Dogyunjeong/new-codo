@@ -3,6 +3,7 @@ import { addReaction } from '../../src/reactions.mts';
 import { blockPerson } from '../../src/blocks.mts';
 import type { PartnerContext } from '../../src/partnerContext.mts';
 import { reportPost } from '../../src/reports.mts';
+import { sharePost } from '../../src/sharing.mts';
 import {
   commentInApp,
   createZiriritPost,
@@ -64,6 +65,13 @@ export const createBusyLearner = async (): Promise<BusyLearner> => {
   const otherPost = await createPost({ userId, id: otherPostId, journeyId: post.journeyId });
   await createPost({ userId, journeyId: post.journeyId, isPrivate: true, isStepPrivate: true });
   await createPost({ userId });
+  await sharePost(ctx, {
+    shareId: 'seven-days',
+    content: 'Seven days in a row',
+    journey: { key: 'streaks', title: 'My streaks' },
+    kind: 'streak',
+    data: { days: 7 },
+  });
 
   await addReaction(ctx, post.id);
   await addReaction(ctx, classmatePost.id);

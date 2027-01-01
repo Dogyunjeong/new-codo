@@ -5,17 +5,31 @@ import {
   type Query,
   type QueryDocumentSnapshot,
 } from 'firebase-admin/firestore';
+import type { ListRequest } from './listRequest.mts';
 import { getHiddenUserIds, type PartnerContext } from './partnerContext.mts';
 import { toPartnerPosts } from './partnerPosts.mts';
 import { toCursor, type PostPosition } from './postCursor.mts';
-import type { PageRequest } from './requests.mts';
 
-/** firestore.indexes.json has an index for it. The id settles the order of equal times. */
-const queryPublicPosts = ({ db, learner }: PartnerContext): Query =>
-  db
-    .collection('posts')
-    .where('source', '==', learner.source)
-    .where('isPrivate', '==', false)
+/**
+ * firestore.indexes.json has an index for the whole list and one for each filter, which
+ * Firestore joins for several. The id settles the order of equal times.
+ */
+const queryPublicPosts = (
+  { db, learner }: PartnerContext,
+  { learningLanguage, kind, authorId }: ListRequest,
+): Query =>
+  Object.entries({
+    source: learner.source,
+    isPrivate: false,
+    learningLanguage,
+    partnerKind: kind,
+    userId: authorId,
+  })
+    .filter(([, value]) => value !== undefined)
+    .reduce<Query>(
+      (query, [field, value]) => query.where(field, '==', value),
+      db.collection('posts'),
+    )
     .orderBy('createdAt', 'desc')
     .orderBy(FieldPath.documentId(), 'desc');
 
@@ -52,12 +66,19 @@ const startAfter = (query: Query, position: PostPosition | null): Query =>
 /** The public posts from the learner's app, newest first, without those of hidden people. */
 export const listPosts = async (
   ctx: PartnerContext,
-  { limit, after }: PageRequest,
+  request: ListRequest,
 ): Promise<PartnerPostPage> => {
+  const { limit, after, authorId } = request;
   const hiddenUserIds = await getHiddenUserIds(ctx);
+
+  // Otherwise it would load every post of that person, only to leave them all out.
+  if (authorId !== undefined && hiddenUserIds.has(authorId)) {
+    return { posts: [], nextCursor: null };
+  }
+
   // One more than the page holds tells whether there is a next one.
   const posts = await loadVisiblePosts(
-    startAfter(queryPublicPosts(ctx), after),
+    startAfter(queryPublicPosts(ctx, request), after),
     hiddenUserIds,
     limit + 1,
   );

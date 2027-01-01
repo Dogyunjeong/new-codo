@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { deleteLearner } from '../src/deletion.mts';
 import { getDeletionRef, type PartnerContext } from '../src/partnerContext.mts';
-import { shareMilestone } from '../src/sharing.mts';
+import { sharePost } from '../src/sharing.mts';
 import {
   commentInApp,
   createZiriritPost,
@@ -21,7 +21,7 @@ import {
 import { readDocument, readDocumentsWith, storeDocuments } from './support/storedDocuments.mts';
 
 const share = (ctx: PartnerContext) =>
-  shareMilestone(ctx, {
+  sharePost(ctx, {
     shareId: randomUUID(),
     content: 'I can read Hangul now!',
     learningLanguage: 'ko',

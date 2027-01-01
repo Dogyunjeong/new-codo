@@ -46,7 +46,10 @@ describe('the posts', () => {
     await postAt(1, {
       userId: author.id,
       content: 'By Jun',
-      learningLanguage: 'ja',
+      learningLanguage: undefined,
+      journeyTitle: 'My streaks',
+      partnerKind: 'streak',
+      partnerData: { days: 7 },
       likesCount: 2,
     });
     await getTestDb().doc(`posts/post-1/likes/${mina.userId}`).set({ userId: mina.userId });
@@ -64,7 +67,10 @@ describe('the posts', () => {
             id: 'post-1',
             author: { userId: author.id, displayName: 'Jun', avatarUrl: 'https://a.b/c.png' },
             content: 'By Jun',
-            learningLanguage: 'ja',
+            journeyTitle: 'My streaks',
+            kind: 'streak',
+            data: { days: 7 },
+            isMilestone: true,
             createdAt: '2026-01-01T00:01:00.000Z',
             reactionsCount: 2,
             isReactedByMe: true,

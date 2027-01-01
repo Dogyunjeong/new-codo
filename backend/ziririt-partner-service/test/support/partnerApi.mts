@@ -27,15 +27,19 @@ interface ApiAnswer {
   body: any;
 }
 
+/** A body that is text is sent as it is, for JSON that no object turns into. */
 export const callApi = async (
   app: FastifyInstance,
   token: string | null,
-  [method, path, body]: [method: Method, path: string, body?: object],
+  [method, path, body]: [method: Method, path: string, body?: object | string],
 ): Promise<ApiAnswer> => {
   const response = await app.inject({
     method,
     url: `${PARTNER_API_PREFIX}${path}`,
-    headers: token === null ? {} : { authorization: `Bearer ${token}` },
+    headers: {
+      ...(token !== null && { authorization: `Bearer ${token}` }),
+      ...(typeof body === 'string' && { 'content-type': 'application/json' }),
+    },
     payload: body,
   });
 
@@ -46,7 +50,7 @@ export interface SignedInLearner extends PartnerContext {
   userId: string;
   partnerUserId: string;
   token: string;
-  call: (method: Method, path: string, body?: object) => Promise<ApiAnswer>;
+  call: (method: Method, path: string, body?: object | string) => Promise<ApiAnswer>;
 }
 
 /** Somebody who signed in to Woojoolearn, and calls the service with the token they got. */

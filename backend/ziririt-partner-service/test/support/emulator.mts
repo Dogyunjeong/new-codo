@@ -1,12 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
-import type {
-  ProgressPost,
-  StoredUser,
-} from '../../../../packages/shared-api-controllers/src/firestore/types.mts';
+import type { StoredUser } from '../../../../packages/shared-api-controllers/src/firestore/types.mts';
 import { connectToFirestore } from '../../src/firestoreAccess.mts';
 import { toUserId } from '../../src/ids.mts';
 import type { PartnerContext } from '../../src/partnerContext.mts';
+import type { SharedPost } from '../../src/sharedDocuments.mts';
 
 let testDb: Firestore | undefined;
 
@@ -63,10 +61,10 @@ export const createZiriritUser = (overrides: Partial<StoredUser> = {}): Promise<
  * A public post from Woojoolearn, in a journey of its own unless one is given. Its journey and
  * its author count it. The author gets a profile when there is none yet.
  */
-export const createPost = async (overrides: Partial<ProgressPost> = {}): Promise<ProgressPost> => {
+export const createPost = async (overrides: Partial<SharedPost> = {}): Promise<SharedPost> => {
   const db = getTestDb();
   const now = new Date();
-  const post: ProgressPost = {
+  const post: SharedPost = {
     id: randomUUID(),
     userId: createLearner().learner.userId,
     journeyId: randomUUID(),

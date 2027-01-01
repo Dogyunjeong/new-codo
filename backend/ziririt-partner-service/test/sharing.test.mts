@@ -71,7 +71,7 @@ describe('the first share', () => {
       mediaFiles: [],
       hashtags: [],
       moment: null,
-      isMilestone: true,
+      isMilestone: false,
       isPrivate: false,
       isStepPrivate: false,
       likesCount: 0,
@@ -86,6 +86,8 @@ describe('the first share', () => {
       author: { userId: mina.userId, displayName: 'Mina Kim' },
       content: 'I can read Hangul now!',
       learningLanguage: 'ko',
+      journeyTitle: 'Learning Korean',
+      isMilestone: false,
       createdAt: stored[postPath].createdAt.toISOString(),
       reactionsCount: 0,
       isReactedByMe: false,
@@ -116,6 +118,40 @@ describe('the first share', () => {
     expect(author.displayName).toBe(user?.username);
     expect(user).not.toHaveProperty('displayName');
     expect(user?.displayNameLower).toBe(user?.username);
+  });
+});
+
+describe('what the app says about a post', () => {
+  const said = { kind: 'level', data: { level: 3, course: 'ko-basics' }, isMilestone: true };
+
+  it('is stored and given back', async () => {
+    const post = await share(mina, said);
+
+    expect(post).toMatchObject({ ...said, learningLanguage: 'ko' });
+    expect(await readStored(`posts/${post.id}`)).toMatchObject({
+      learningLanguage: 'ko',
+      partnerKind: 'level',
+      partnerData: { level: 3, course: 'ko-basics' },
+      isMilestone: true,
+    });
+  });
+
+  it('is left out where nothing was said, and is then no milestone', async () => {
+    const post = await share(mina);
+    const stored = await readStored(`posts/${post.id}`);
+
+    ['kind', 'data'].forEach((field) => expect(post).not.toHaveProperty(field));
+    ['partnerKind', 'partnerData'].forEach((field) => expect(stored).not.toHaveProperty(field));
+    expect([post.isMilestone, stored?.isMilestone]).toEqual([false, false]);
+    expect(await share(mina, { isMilestone: false })).toMatchObject({ isMilestone: false });
+  });
+
+  it('belongs to that post alone', async () => {
+    await share(mina, said);
+    const next = await share(mina, { kind: 'streak' });
+
+    expect(next).toMatchObject({ kind: 'streak', isMilestone: false });
+    expect(next).not.toHaveProperty('data');
   });
 });
 

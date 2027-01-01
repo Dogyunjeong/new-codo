@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { deletePost } from '../src/deletion.mts';
 import { getBlockId, getDeletionRef } from '../src/partnerContext.mts';
 import { reportPost } from '../src/reports.mts';
-import { shareMilestone } from '../src/sharing.mts';
+import { sharePost } from '../src/sharing.mts';
 import { createZiriritPost } from './support/appActions.mts';
 import { createLearner, createPost, getTestDb } from './support/emulator.mts';
 import { readDocument, readDocumentsWith } from './support/storedDocuments.mts';
@@ -50,13 +50,13 @@ describe('reporting a post', () => {
 
   it('takes a new report of a post that was deleted and shared again', async () => {
     const [author, reporter] = [createLearner(), createLearner()];
-    const milestone = { shareId: 'again', content: 'Hangul!', learningLanguage: 'ko' };
-    const { id } = await shareMilestone(author, milestone);
+    const request = { shareId: 'again', content: 'Hangul!', learningLanguage: 'ko' };
+    const { id } = await sharePost(author, request);
     await reportPost(reporter, id, 'spam');
     const readReport = () => readDocument(`reports/${reporter.learner.userId}_${id}`);
     const firstReport = await readReport();
     await deletePost(author, id);
-    await shareMilestone(author, milestone);
+    await sharePost(author, request);
 
     await reportPost(reporter, id, 'violence');
     await reportPost(reporter, id, 'other');

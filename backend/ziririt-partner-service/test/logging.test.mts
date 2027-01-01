@@ -22,16 +22,24 @@ it('has one line for a request, which tells nothing about the person', async () 
     shareId: 'my-share',
     content: 'My words',
     displayName: 'My name',
+    journey: { key: 'my-journey', title: 'My journey' },
+    kind: 'my-kind',
+    data: { course: 'My course' },
   });
+  await mina.call('GET', `/posts?author=${mina.userId}&kind=my-kind`);
+  await mina.call('GET', `/posts/${post.id}`);
   await mina.call('DELETE', `/posts/${post.id}`);
 
+  const route = '/api/partner/v1/posts';
   expect(readLog()).toMatchObject([
-    { msg: 'Request answered', method: 'POST', route: '/api/partner/v1/posts', status: 200 },
-    { msg: 'Request answered', route: '/api/partner/v1/posts/:postId', status: 204 },
+    { msg: 'Request answered', method: 'POST', route, status: 200 },
+    { msg: 'Request answered', method: 'GET', route, status: 200 },
+    { msg: 'Request answered', method: 'GET', route: `${route}/:postId`, status: 200 },
+    { msg: 'Request answered', method: 'DELETE', route: `${route}/:postId`, status: 204 },
   ]);
-  [mina.token, mina.partnerUserId, mina.userId, post.id, 'my-share', 'My words', 'My name'].forEach(
-    (secret) => expect(lines.join()).not.toContain(secret),
-  );
+  const ids = [mina.token, mina.partnerUserId, mina.userId, post.id, 'my-share'];
+  const words = ['My words', 'My name', 'my-journey', 'My journey', 'my-kind', 'My course'];
+  [...ids, ...words].forEach((secret) => expect(lines.join()).not.toContain(secret));
   // Its own address and the one of the phone.
   expect(lines.join()).not.toContain('127.0.0.1');
 });

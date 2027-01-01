@@ -1,8 +1,8 @@
 # Ziririt partner service
 
-Lets people who use another app, so far Woojoolearn, share a milestone in Ziririt without a
-Ziririt account. That app calls it through [`@ziririt/sdk`](../../packages/ziririt-sdk). The
-calls are described in
+Lets people who use another app, so far Woojoolearn, share posts in Ziririt without a Ziririt
+account, and see and react to what others shared from there. That app calls it through
+[`@ziririt/sdk`](../../packages/ziririt-sdk). The calls are described in
 [`PartnerApi.type.mts`](../../packages/shared-types/src/partners/PartnerApi.type.mts).
 
 - **Login:** each request brings the login token of the other app. The service checks it
@@ -10,6 +10,11 @@ calls are described in
   `src/login.mts`
 - **Ids:** those of profiles, journeys and posts are worked out from that login, so trying again
   never shares twice. They start with `wjl_`. `src/ids.mts`
+- **Journeys:** each language has its own, such as "Learning Korean". A post that names a journey
+  of the app's goes there instead. The first post in a journey sets its title and category, and
+  all later ones get the same. `src/sharedDocuments.mts`
+- **Checks:** a field or filter that the contract does not have is refused. Otherwise a misspelled
+  filter would give everything. `src/requestFields.mts`
 - **Data:** it writes to the Firestore of Ziririt past `firestore.rules`, so what people may see
   and do is decided here. What it stores is described in
   [the data layer](../../plans/mobile-rebuild/data-layer.md#steps-from-partner-apps).
@@ -56,7 +61,9 @@ yarn test    # needs the Firestore emulator; FIRESTORE_EMULATOR_PORT when it is 
 
 1. `firestore.rules` and `firestore.indexes.json` must be live first, in the order of
    [the data layer](../../plans/mobile-rebuild/data-layer.md#before-a-live-deploy). Without the
-   rules, apps could fake posts of Woojoolearn. Without the index, the list fails.
+   rules, apps could fake posts of Woojoolearn. Without the indexes, the list or its filters fail.
+   The emulator needs none, so try each filter, and all of them at once, when the indexes are
+   built.
 2. Make a service account in Ziririt's project with the role Cloud Datastore User, and nothing
    else. Woojoolearn's project needs no access.
 3. Build the image from the root of the repo:

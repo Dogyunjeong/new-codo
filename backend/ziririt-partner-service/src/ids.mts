@@ -27,8 +27,14 @@ const toId = (source: PostSource, ...parts: string[]): string => {
 export const toUserId = (source: PostSource, partnerUserId: string): string =>
   toId(source, source, partnerUserId);
 
-export const toJourneyId = ({ source, userId }: Learner, learningLanguage: string): string =>
-  toId(source, 'journey', userId, learningLanguage);
+export const toLanguageJourneyId = (
+  { source, userId }: Learner,
+  learningLanguage: string,
+): string => toId(source, 'journey', userId, learningLanguage);
+
+/** Never the one of a language, also when the app takes 'ko' as the key. */
+export const toCustomJourneyId = ({ source, userId }: Learner, key: string): string =>
+  toId(source, 'custom-journey', userId, key);
 
 export const toPostId = ({ source, userId }: Learner, shareId: string): string =>
   toId(source, 'post', userId, shareId);

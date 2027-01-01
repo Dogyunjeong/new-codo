@@ -1,4 +1,10 @@
-import { PARTNER_API_PREFIX } from '@base/shared-types';
+import {
+  PARTNER_API_PREFIX,
+  PARTNER_DATA_MAX_LENGTH,
+  PARTNER_DISPLAY_NAME_MAX_LENGTH,
+  PARTNER_JOURNEY_TITLE_MAX_LENGTH,
+  STEP_CONTENT_MAX_LENGTH,
+} from '@base/shared-types';
 import type { InjectOptions } from 'fastify';
 import type { Firestore } from 'firebase-admin/firestore';
 import { describe, expect, it } from 'vitest';
@@ -54,10 +60,54 @@ describe('a phone that sends something where there is no body', () => {
   });
 });
 
+/** JSON in which every character of every text takes six bytes. */
+const toEscapedJson = (value: unknown): string => {
+  if (typeof value === 'string') {
+    const escaped = value.split('').map((character) => {
+      const code = character.charCodeAt(0).toString(16).padStart(4, '0');
+      return `\\u${code}`;
+    });
+    return `"${escaped.join('')}"`;
+  }
+
+  const fields = Object.entries(value as object).map(
+    ([name, field]) => `${toEscapedJson(name)}:${toEscapedJson(field)}`,
+  );
+  return `{${fields.join(',')}}`;
+};
+
+it('has room for the longest share, also when every character is escaped', async () => {
+  const { call } = await signIn(app);
+  const note = 'a'.repeat(PARTNER_DATA_MAX_LENGTH - JSON.stringify({ note: '' }).length);
+  const request = shareRequest({
+    shareId: 'a'.repeat(64),
+    content: '가'.repeat(STEP_CONTENT_MAX_LENGTH),
+    learningLanguage: 'zh-Hant-TW',
+    journey: {
+      key: 'a'.repeat(40),
+      title: '나'.repeat(PARTNER_JOURNEY_TITLE_MAX_LENGTH),
+      category: 'mindfulness',
+    },
+    kind: 'a'.repeat(40),
+    data: { note },
+    displayName: '다'.repeat(PARTNER_DISPLAY_NAME_MAX_LENGTH),
+  });
+  const body = toEscapedJson(request);
+
+  expect(body.length).toBeGreaterThan(17_000);
+  expect(await call('POST', '/posts', body)).toMatchObject({
+    status: 200,
+    body: { content: request.content, data: { note } },
+  });
+});
+
 describe('a request that cannot be read', () => {
+  // The spaces around a text do not count, so only its length is wrong.
+  const longShare = shareRequest({ content: 'Hello'.padEnd(21_000) });
+
   it.each([
     ['broken JSON', '{"shareId":', 'application/json'],
-    ['a body that is too long', JSON.stringify({ content: 'a'.repeat(9000) }), 'application/json'],
+    ['a body that is too long', JSON.stringify(longShare), 'application/json'],
     ['a dangerous key', '{"__proto__":{"shareId":"a"}}', 'application/json'],
     ['another type', JSON.stringify(shareRequest()), 'text/plain'],
     ['no type', JSON.stringify(shareRequest()), undefined],

@@ -2,14 +2,17 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { Firestore } from 'firebase-admin/firestore';
 import { blockPerson, listBlocks, unblockPerson } from './blocks.mts';
 import { deleteLearner, deletePost } from './deletion.mts';
+import { readListRequest } from './listRequest.mts';
 import { logAnswer } from './logging.mts';
 import type { IdentifyLearner } from './login.mts';
 import type { PartnerContext } from './partnerContext.mts';
 import { listPosts } from './postList.mts';
 import { addReaction, removeReaction } from './reactions.mts';
 import { reportPost } from './reports.mts';
-import { readId, readPageRequest, readReportReason, readShareRequest } from './requests.mts';
-import { shareMilestone } from './sharing.mts';
+import { readId, readReportReason } from './requests.mts';
+import { readShareRequest } from './shareRequest.mts';
+import { sharePost } from './sharing.mts';
+import { getPost } from './singlePost.mts';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -37,9 +40,15 @@ export const partnerRoutes = async (
   });
   app.addHook('onResponse', logAnswer);
 
-  app.post('/posts', async ({ partner, body }) => shareMilestone(partner, readShareRequest(body)));
+  app.post('/posts', async ({ partner, body }) => sharePost(partner, readShareRequest(body)));
 
-  app.get('/posts', async ({ partner, query }) => listPosts(partner, readPageRequest(query)));
+  app.get('/posts', async ({ partner, query }) =>
+    listPosts(partner, readListRequest(query, partner.learner)),
+  );
+
+  app.get('/posts/:postId', async ({ partner, params }) =>
+    getPost(partner, readId(params, 'postId')),
+  );
 
   app.delete('/posts/:postId', async ({ partner, params }, reply) => {
     await deletePost(partner, readId(params, 'postId'));

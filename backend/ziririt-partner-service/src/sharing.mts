@@ -1,19 +1,21 @@
-import type { PartnerPost, ShareMilestoneRequest } from '@base/shared-types';
+import type { PartnerPost } from '@base/shared-types';
 import type { DocumentData, Transaction } from 'firebase-admin/firestore';
 // By path: the index of that package loads the Firestore SDK for apps.
 import { moveCount } from '../../../packages/shared-api-controllers/src/firestore/counts.mts';
 import { deletePost } from './deletion.mts';
-import { toJourneyId, toPostId } from './ids.mts';
+import { toPostId } from './ids.mts';
 import { assertOwnJourney, assertOwnPost } from './ownership.mts';
 import { assertNotDeleting, PartnerError, type PartnerContext } from './partnerContext.mts';
 import { toPartnerPosts } from './partnerPosts.mts';
 import {
+  planJourney,
   toLastStepAt,
   toNameChanges,
   toNewJourney,
   toNewPost,
   toNewProfile,
 } from './sharedDocuments.mts';
+import type { ShareRequest } from './shareRequest.mts';
 import { reserveNewUsername } from './usernames.mts';
 
 /**
@@ -23,12 +25,13 @@ import { reserveNewUsername } from './usernames.mts';
 const savePost = async (
   ctx: PartnerContext,
   transaction: Transaction,
-  request: ShareMilestoneRequest,
+  request: ShareRequest,
 ): Promise<DocumentData | null> => {
   const { db, learner } = ctx;
-  const { shareId, learningLanguage, displayName } = request;
+  const { shareId, displayName } = request;
+  const journeyPlan = planJourney(learner, request);
   const postRef = db.collection('posts').doc(toPostId(learner, shareId));
-  const journeyRef = db.collection('journeys').doc(toJourneyId(learner, learningLanguage));
+  const journeyRef = db.collection('journeys').doc(journeyPlan.id);
   const userRef = db.collection('users').doc(learner.userId);
 
   await assertNotDeleting(ctx, transaction);
@@ -54,8 +57,7 @@ const savePost = async (
       now,
     });
   const journey: DocumentData =
-    savedJourney.data() ??
-    toNewJourney({ id: journeyRef.id, userId: learner.userId, learningLanguage, now });
+    savedJourney.data() ?? toNewJourney({ ...journeyPlan, userId: learner.userId, now });
   const post = toNewPost({ id: postRef.id, learner, journey, request, now });
 
   transaction.set(userRef, {
@@ -76,12 +78,12 @@ const savePost = async (
 };
 
 /**
- * Shares a milestone, once for each share id however often it is asked for. The first one of
- * a learner also makes their profile, and the first one in a language its journey.
+ * Shares a post, once for each share id however often it is asked for. The first one of a
+ * learner also makes their profile, and the first one in a journey makes that journey.
  */
-export const shareMilestone = async (
+export const sharePost = async (
   ctx: PartnerContext,
-  request: ShareMilestoneRequest,
+  request: ShareRequest,
 ): Promise<PartnerPost> => {
   const save = () => ctx.db.runTransaction((transaction) => savePost(ctx, transaction, request));
   let post = await save();

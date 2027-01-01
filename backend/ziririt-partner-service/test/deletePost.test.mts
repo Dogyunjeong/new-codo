@@ -7,7 +7,7 @@ import { toPostId } from '../src/ids.mts';
 import type { PartnerContext } from '../src/partnerContext.mts';
 import { addReaction } from '../src/reactions.mts';
 import { reportPost } from '../src/reports.mts';
-import { shareMilestone } from '../src/sharing.mts';
+import { sharePost } from '../src/sharing.mts';
 import { commentInApp, createZiriritPost, likeInApp, quoteInApp } from './support/appActions.mts';
 import { createLearner, createPost, createZiriritUser } from './support/emulator.mts';
 import {
@@ -329,8 +329,8 @@ describe('a deletion of a post that does not go smoothly', () => {
   });
 });
 
-describe('a milestone that is shared again', () => {
-  const request = () => ({
+describe('a post that is shared again', () => {
+  const createRequest = () => ({
     shareId: randomUUID(),
     content: 'I can read Hangul now!',
     learningLanguage: 'ko',
@@ -338,13 +338,13 @@ describe('a milestone that is shared again', () => {
 
   it('starts anew after a deletion that broke off', async () => {
     const author = createLearner();
-    const milestone = request();
-    const { id } = await shareMilestone(author, milestone);
+    const request = createRequest();
+    const { id } = await sharePost(author, request);
     await likeInApp((await createZiriritUser()).id, id);
     const db = breakAfterNextChange(author.db);
     await expect(deletePost({ ...author, db }, id)).rejects.toThrow('connection lost');
 
-    expect(await shareMilestone(author, milestone)).toMatchObject({ id, reactionsCount: 0 });
+    expect(await sharePost(author, request)).toMatchObject({ id, reactionsCount: 0 });
     expect(await readTotals((await readDocument(`posts/${id}`)) as ProgressPost)).toMatchObject({
       userSteps: 1,
       journeySteps: 1,
@@ -354,10 +354,10 @@ describe('a milestone that is shared again', () => {
 
   it('is left alone by an older deletion that is still running', async () => {
     const author = createLearner();
-    const milestone = request();
-    const postId = toPostId(author.learner, milestone.shareId);
+    const request = createRequest();
+    const postId = toPostId(author.learner, request.shareId);
     const reader = await createZiriritUser();
-    await shareMilestone(author, milestone);
+    await sharePost(author, request);
     await likeInApp(reader.id, postId);
 
     // Another call finishes the deletion right after this one hid the post.
@@ -367,7 +367,7 @@ describe('a milestone that is shared again', () => {
 
       if (transactionsCount === 2) {
         await deletePost(author, postId);
-        await shareMilestone(author, milestone);
+        await sharePost(author, request);
         await likeInApp(reader.id, postId);
       }
     };

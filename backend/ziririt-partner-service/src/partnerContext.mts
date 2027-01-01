@@ -40,10 +40,14 @@ export class PartnerError extends Error {
   }
 }
 
+/** The same for every reason, so that nobody can tell a hidden post from none at all. */
+export const createNoPostError = (): PartnerError =>
+  new PartnerError('not-found', 'There is no such post');
+
 /** Throws 'not-found' for what cannot be an id. */
 export const getPostRef = ({ db }: PartnerContext, postId: string): DocumentReference => {
   if (!isPossibleDocumentId(postId)) {
-    throw new PartnerError('not-found', 'There is no such post');
+    throw createNoPostError();
   }
 
   return db.collection('posts').doc(postId);
@@ -53,13 +57,10 @@ export const getPostRef = ({ db }: PartnerContext, postId: string): DocumentRefe
 export const isVisiblePost = ({ source }: Learner, post: DocumentSnapshot): boolean =>
   post.get('isPrivate') === false && post.get('source') === source;
 
-/**
- * Throws 'not-found' for every post that the learner cannot see, so that nobody can tell a
- * private one, or one from Ziririt itself, from none at all.
- */
+/** Throws 'not-found' for a private post, for one from Ziririt itself, and for none at all. */
 export const assertVisiblePost = (learner: Learner, post: DocumentSnapshot): void => {
   if (!isVisiblePost(learner, post)) {
-    throw new PartnerError('not-found', 'There is no such post');
+    throw createNoPostError();
   }
 };
 
