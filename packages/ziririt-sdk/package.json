@@ -26,7 +26,8 @@
   ],
   "scripts": {
     "build": "tsup",
-    "typecheck": "tsc --noEmit",
+    "prepack": "tsup",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
     "test": "vitest run"
   },
   "devDependencies": {
