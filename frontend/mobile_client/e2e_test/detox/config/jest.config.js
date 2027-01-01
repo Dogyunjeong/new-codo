@@ -1,7 +1,9 @@
 /** @type {import('jest').Config} */
 module.exports = {
-  rootDir: '..',
-  testMatch: ['<rootDir>/tests/**/*.test.js'],
+  // The app's folder: its babel.config.js lets the tests load ids and texts from src.
+  rootDir: '../../..',
+  roots: ['<rootDir>/e2e_test/detox', '<rootDir>/src'],
+  testMatch: ['<rootDir>/e2e_test/detox/tests/**/*.test.js'],
   testTimeout: 120000,
   maxWorkers: 1,
   globalSetup: 'detox/runners/jest/globalSetup',

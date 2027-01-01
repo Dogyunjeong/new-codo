@@ -2,13 +2,14 @@ import { FastifyInstance, FastifyRequest, FastifyReply, FastifyPluginCallback } 
 import { PostHandler } from './post.handler.mts';
 import { PostManagementService } from './PostManagement.service.mts';
 import { MongoConnectionService } from '@base/server-services';
+import { createFirebaseAuthMiddleware } from '@base/server-base';
 import { getAppConfig } from '../../configs/app.config.mts';
 
 const createPostSchema = {
   type: 'object',
-  required: ['goalId', 'content'],
+  required: ['journeyId', 'content'],
   properties: {
-    goalId: { type: 'string' },
+    journeyId: { type: 'string' },
     content: { type: 'string', minLength: 1, maxLength: 2000 },
     mediaFiles: {
       type: 'array',
@@ -39,22 +40,11 @@ const updatePostSchema = {
   }
 };
 
-async function authenticateUser(request: FastifyRequest, reply: FastifyReply) {
-  const authHeader = request.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return reply.code(401).send({ error: 'Missing or invalid authorization header' });
-  }
-  
-  const token = authHeader.substring(7);
-  if (!token) {
-    return reply.code(401).send({ error: 'Invalid token' });
-  }
-  
-  (request as any).user = { userId: 'mock-user-id' };
-}
+// Get auth middleware instance
+const config = getAppConfig();
+const authenticateUser = createFirebaseAuthMiddleware(config.authServiceUrl) as any;
 
 export const postRoutes: FastifyPluginCallback = (fastify: FastifyInstance, options, done) => {
-  const config = getAppConfig();
   const mongoConnection = MongoConnectionService.getInstance({ uri: config.databaseUrl });
   const postService = new PostManagementService(mongoConnection);
   const postHandler = new PostHandler(postService);
@@ -64,7 +54,29 @@ export const postRoutes: FastifyPluginCallback = (fastify: FastifyInstance, opti
     schema: { body: createPostSchema },
     handler: postHandler.createPost.bind(postHandler),
   });
+  // Static and prefixed routes before dynamic :postId
+  fastify.get('/user/:userId', {
+    handler: postHandler.getUserPosts.bind(postHandler),
+  });
 
+  fastify.get('/journey/:journeyId', {
+    handler: postHandler.getJourneyPosts.bind(postHandler),
+  });
+
+  fastify.get('/recent', {
+    handler: postHandler.getRecentPosts.bind(postHandler),
+  });
+
+  // v0.1 alias: GET /api/posts -> recent posts
+  fastify.get('/', {
+    handler: postHandler.getRecentPosts.bind(postHandler),
+  });
+
+  fastify.get('/hashtag/:hashtag', {
+    handler: postHandler.searchByHashtag.bind(postHandler),
+  });
+
+  // Dynamic postId routes after statics
   fastify.get('/:postId', {
     handler: postHandler.getPost.bind(postHandler),
   });
@@ -78,22 +90,6 @@ export const postRoutes: FastifyPluginCallback = (fastify: FastifyInstance, opti
   fastify.delete('/:postId', {
     preHandler: authenticateUser,
     handler: postHandler.deletePost.bind(postHandler),
-  });
-
-  fastify.get('/user/:userId', {
-    handler: postHandler.getUserPosts.bind(postHandler),
-  });
-
-  fastify.get('/goal/:goalId', {
-    handler: postHandler.getGoalPosts.bind(postHandler),
-  });
-
-  fastify.get('/recent', {
-    handler: postHandler.getRecentPosts.bind(postHandler),
-  });
-
-  fastify.get('/hashtag/:hashtag', {
-    handler: postHandler.searchByHashtag.bind(postHandler),
   });
 
   done();

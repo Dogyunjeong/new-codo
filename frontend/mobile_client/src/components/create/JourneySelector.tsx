@@ -1,80 +1,90 @@
+import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
-import { View, Text, TouchableOpacity, Image, StyleSheet } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import { theme } from '../../constants/theme'
+import { useTranslation } from 'react-i18next'
+import type { JourneySummary } from '@base/shared-types'
+import { useAuth } from '../../contexts/AuthContext'
+import { useTheme } from '../../hooks/useTheme'
+import { Avatar } from '../common/Avatar'
+import { createTestIds } from './createTestIds'
+import { FadingPressable } from './FadingPressable'
+import { JourneySelectorRow } from './JourneySelectorRow'
+import { JourneysLoadStatus } from './JourneysLoadStatus'
+import { JourneyTile } from './JourneyTile'
+import type { JourneysForNewStep } from '../../hooks/create/useJourneysForNewStep'
 
 interface JourneySelectorProps {
-  journeyTitle: string
-  journeySubtitle: string
-  journeyAvatar?: string
+  journey: JourneySummary | null
+  journeysState: JourneysForNewStep
   onPress: () => void
+  onCreateJourney: () => void
+  isDisabled: boolean
 }
 
+/** Names the journey the step goes to, and opens the sheet to pick another one. */
 export const JourneySelector: React.FC<JourneySelectorProps> = ({
-  journeyTitle,
-  journeySubtitle,
-  journeyAvatar,
+  journey,
+  journeysState,
   onPress,
+  onCreateJourney,
+  isDisabled,
 }) => {
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const { user } = useAuth()
+  const { journeys, isLoading, hasFailed, reload } = journeysState
+
+  if (!journey && (isLoading || hasFailed)) {
+    return (
+      <JourneysLoadStatus isLoading={isLoading} onRetry={reload} isRetryDisabled={isDisabled} />
+    )
+  }
+
+  if (!journey && journeys.length === 0) {
+    return (
+      <FadingPressable
+        testID={createTestIds.createFirstJourneyButton}
+        accessibilityRole="button"
+        accessibilityLabel={t('create.journey.createFirst')}
+        accessibilityHint={t('create.journey.createFirstHint')}
+        isDisabled={isDisabled}
+        onPress={() => onCreateJourney()}
+      >
+        <JourneySelectorRow
+          leading={<JourneyTile />}
+          title={t('create.journey.createFirst')}
+          subtitle={t('create.journey.createFirstHint')}
+          trailing={
+            <FontAwesome6 name="chevron-right" size={14} color={theme.colors.primaryText} solid />
+          }
+        />
+      </FadingPressable>
+    )
+  }
+
+  const category = journey && t(`common.categories.${journey.category}`)
+
   return (
-    <TouchableOpacity style={styles.container} onPress={onPress} activeOpacity={0.7}>
-      <View style={styles.avatarContainer}>
-        {journeyAvatar ? (
-          <Image source={{ uri: journeyAvatar }} style={styles.avatar} />
-        ) : (
-          <View style={styles.avatarPlaceholder}>
-            <Ionicons name="person" size={20} color={theme.colors.white} />
-          </View>
-        )}
-      </View>
-      
-      <View style={styles.textContainer}>
-        <Text style={styles.title}>{journeyTitle}</Text>
-        <Text style={styles.subtitle}>{journeySubtitle}</Text>
-      </View>
-      
-      <Ionicons name="chevron-down" size={20} color={theme.colors.secondaryText} />
-    </TouchableOpacity>
+    <FadingPressable
+      testID={createTestIds.journeySelector}
+      accessibilityRole="button"
+      accessibilityLabel={
+        journey
+          ? t('create.journey.selectorLabel', { title: journey.title })
+          : t('create.journey.choose')
+      }
+      isDisabled={isDisabled}
+      onPress={() => onPress()}
+    >
+      <JourneySelectorRow
+        leading={
+          <Avatar size="large" src={user?.photoURL ?? undefined} name={user?.displayName ?? ''} />
+        }
+        title={journey ? journey.title : t('create.journey.choose')}
+        subtitle={category ? t('create.journey.category', { category }) : undefined}
+        trailing={
+          <FontAwesome6 name="chevron-down" size={14} color={theme.colors.primaryText} solid />
+        }
+      />
+    </FadingPressable>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: theme.spacing.lg,
-    paddingHorizontal: theme.spacing.lg,
-    backgroundColor: theme.colors.background,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.colors.border,
-  },
-  avatarContainer: {
-    marginRight: theme.spacing.md,
-  },
-  avatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-  },
-  avatarPlaceholder: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: theme.colors.secondaryText,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  textContainer: {
-    flex: 1,
-  },
-  title: {
-    ...theme.typography.body,
-    color: theme.colors.primaryText,
-    fontWeight: '500',
-  },
-  subtitle: {
-    ...theme.typography.caption,
-    color: theme.colors.secondaryText,
-    marginTop: 2,
-  },
-})

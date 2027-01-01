@@ -1,6 +1,7 @@
 package com.codo.codo
 import expo.modules.splashscreen.SplashScreenManager
 
+import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 
@@ -21,6 +22,13 @@ class MainActivity : ReactActivity() {
     SplashScreenManager.registerOnActivity(this)
     // @generated end expo-splashscreen
     super.onCreate(null)
+  }
+
+  /** Called instead of a restart of the activity, for the changes in `configChanges` in the manifest. */
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    applyNewTextSize(this, reactHost?.currentReactContext)
+    matchStatusBarIconsToColorScheme(newConfig)
   }
 
   /**

@@ -1,0 +1,96 @@
+export const feed = {
+  stepMenu: {
+    title: 'Step options',
+    save: 'Save',
+    removeFromSaved: 'Remove from Saved',
+    share: 'Share',
+    report: 'Report Step',
+    block: 'Block {{name}}',
+    delete: 'Delete',
+    cancel: 'Cancel',
+  },
+  reportStep: {
+    title: 'Report this step',
+    message: 'What is wrong with it? {{firstName}} won’t know it was you.',
+    reasons: {
+      spam: 'Spam or scam',
+      bullying: 'Bullying or hate',
+      nudity: 'Nudity or sexual content',
+      violence: 'Violence or dangerous acts',
+      selfHarm: 'Self-harm or suicide',
+      other: 'Something else',
+    },
+    send: 'Send Report',
+    cancel: 'Cancel',
+    reported: {
+      title: 'Thanks for telling us',
+      message:
+        'We will look at this step. You can also block {{firstName}}, so you won’t see each other here.',
+      done: 'Done',
+      block: 'Block {{name}}',
+    },
+  },
+  blockPerson: {
+    title: 'Block {{name}}?',
+    message:
+      'You won’t see each other’s profile, journeys, steps or comments, and you will no longer follow each other. {{firstName}} won’t be told. You can unblock people in Settings.',
+    confirm: 'Block',
+  },
+  deleteStep: {
+    title: 'Delete this step?',
+    message: 'The step, its photos and its comments will be gone for good.',
+    confirm: 'Delete',
+  },
+  toasts: {
+    likeFailed: 'Couldn’t update “I’m With You”',
+    saveFailed: 'Couldn’t update your saved steps',
+    shareFailed: 'Couldn’t share this step',
+    shareCopied: 'Copied to share',
+    openLinkFailed: 'Couldn’t open this link',
+    deleteStepFailed: 'Couldn’t delete this step',
+    changeStepVisibilityFailed: 'Couldn’t change who can see this step',
+    reportFailed: 'Couldn’t send your report',
+    blockFailed: 'Couldn’t block {{name}}',
+    blocked: 'You blocked {{name}}',
+    sendCommentFailed: 'Couldn’t send your comment',
+    deleteCommentFailed: 'Couldn’t delete your comment',
+  },
+  stepDetail: {
+    title: 'Step',
+    options: 'Step options',
+    error: {
+      title: 'Couldn’t load this step',
+    },
+    notFound: {
+      title: 'This step isn’t available',
+      message: 'It was deleted or is private.',
+      action: 'Go to Home',
+    },
+  },
+  comments: {
+    title: 'Comments',
+    reply: 'Reply',
+    replyTo: 'Reply to {{name}}',
+    replyingTo: 'Replying to @{{username}}',
+    cancelReply: 'Cancel reply',
+    delete: 'Delete',
+    deleteYourComment: 'Delete your comment',
+    showMore: 'Show More Comments',
+    placeholder: 'Add a comment...',
+    send: 'Send',
+    sent: 'Comment sent',
+    deleted: 'Comment deleted',
+    empty: {
+      title: 'No comments yet',
+      message: 'Be the first to say something kind.',
+    },
+    error: {
+      title: 'Couldn’t load comments',
+    },
+    deleteDialog: {
+      title: 'Delete this comment?',
+      message: 'Your comment will be gone for good.',
+      confirm: 'Delete',
+    },
+  },
+} as const

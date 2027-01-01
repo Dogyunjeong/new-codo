@@ -1,8 +1,10 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vitest/config';
-import tsconfigPaths from 'vite-tsconfig-paths';
+
+const packageSource = (packageName: string): string =>
+  fileURLToPath(new URL(`../../packages/${packageName}/src`, import.meta.url));
 
 export default defineConfig({
-  plugins: [tsconfigPaths()],
   test: {
     environment: 'node',
     globals: true,
@@ -10,9 +12,10 @@ export default defineConfig({
     hookTimeout: 10000,
     setupFiles: ['./setup.mts'],
     include: ['**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
-    exclude: ['node_modules', 'dist', '.git'],
+    // The Firestore tests need the Firebase emulators: see vitest.firestore.config.mts
+    exclude: ['node_modules', 'dist', '.git', 'firestore/**'],
     coverage: {
-      provider: 'c8',
+      provider: 'v8',
       reporter: ['text', 'json', 'html'],
       exclude: [
         'node_modules/**',
@@ -24,9 +27,8 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@base/shared-api-controllers': '/Users/dogyun/projects/ziririt-1/packages/shared-api-controllers/src',
-      '@base/server-services': '/Users/dogyun/projects/ziririt-1/packages/server-services/src',
-      '@base/shared-types': '/Users/dogyun/projects/ziririt-1/packages/shared-types/src'
+      '@base/shared-api-controllers': packageSource('shared-api-controllers'),
+      '@base/shared-types': packageSource('shared-types')
     }
   }
 });

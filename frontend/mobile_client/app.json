@@ -14,7 +14,11 @@
       "bundleIdentifier": "com.ziririt.app",
       "googleServicesFile": "./GoogleService-Info.plist",
       "infoPlist": {
+        "CFBundleDisplayName": "HeroJourney",
         "CFBundleURLTypes": [
+          {
+            "CFBundleURLSchemes": ["mobileclient", "com.ziririt.app"]
+          },
           {
             "CFBundleURLSchemes": ["com.googleusercontent.apps.1016462448367-ios"]
           }
@@ -24,15 +28,17 @@
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
-        "backgroundColor": "#ffffff"
+        "monochromeImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#111827"
       },
       "edgeToEdgeEnabled": true,
+      "blockedPermissions": ["android.permission.USE_BIOMETRIC", "android.permission.USE_FINGERPRINT"],
       "package": "com.codo.codo",
       "googleServicesFile": "./google-services.json"
     },
     "web": {
       "bundler": "metro",
-      "output": "static",
+      "output": "single",
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
@@ -52,9 +58,22 @@
           "launchMode": "most-recent"
         }
       ],
-      "expo-secure-store",
+      [
+        "expo-secure-store",
+        {
+          "faceIDPermission": false
+        }
+      ],
       "expo-apple-authentication",
-      "@react-native-google-signin/google-signin"
+      "@react-native-google-signin/google-signin",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "HeroJourney uses your photos so you can add them to your steps, journeys and profile.",
+          "cameraPermission": "HeroJourney uses the camera so you can take photos for your steps, journeys and profile.",
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

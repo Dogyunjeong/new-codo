@@ -1,28 +1,26 @@
-import { HttpRequest, IRequest } from '@base/shared-utils';
+import RestController from './RestController.mts';
 
-class AuthController {
-  private _httpRequest: IRequest;
-  private _isCached: boolean;
+interface ClientDetails {
+  deviceId?: string;
+  userAgent?: string;
+  ipAddress?: string;
+}
 
-  constructor({
-    baseURL,
-    httpRequest,
-    isCached,
-  }: { baseURL?: string; httpRequest?: IRequest; isCached?: boolean } = {}) {
-    const url = isCached ? `${baseURL}/cached-api` : `${baseURL}`;
-    httpRequest?.setBaseUrl(url);
-    this._httpRequest = httpRequest || new HttpRequest({ baseURL: url });
-    this._isCached = isCached || false;
-  }
+interface EmailCredentials extends ClientDetails {
+  email: string;
+  password: string;
+}
 
-  public setBaseUrl = (baseUrl: string): void => {
-    this._httpRequest.setBaseUrl(baseUrl);
-  };
+interface SignupData extends EmailCredentials {
+  name: string;
+  username?: string;
+}
 
-  public setAccessToken = (accessToken: string): void => {
-    this._httpRequest.setAccessToken(accessToken);
-  };
+interface OAuthData extends ClientDetails {
+  idToken: string;
+}
 
+class AuthController extends RestController {
   // Health Check
   public healthCheck = async (): Promise<unknown> => {
     const response = await this._httpRequest.get<unknown>('/api/auth/health');
@@ -30,49 +28,35 @@ class AuthController {
   };
 
   // Email/Password Authentication
-  public emailLogin = async (credentials: {
-    email: string;
-    password: string;
-    deviceId?: string;
-    userAgent?: string;
-    ipAddress?: string;
-  }): Promise<unknown> => {
+  public emailLogin = async (credentials: EmailCredentials): Promise<unknown> => {
     const response = await this._httpRequest.post<unknown>('/api/auth/login', credentials);
     return response.data;
   };
 
+  // v0.1-compatible alias
+  public login = async (credentials: EmailCredentials): Promise<unknown> => {
+    return this.emailLogin(credentials);
+  };
+
   // Email/Password Signup
-  public emailSignup = async (signupData: {
-    email: string;
-    password: string;
-    name: string;
-    username?: string;
-    deviceId?: string;
-    userAgent?: string;
-    ipAddress?: string;
-  }): Promise<unknown> => {
+  public emailSignup = async (signupData: SignupData): Promise<unknown> => {
     const response = await this._httpRequest.post<unknown>('/api/auth/signup', signupData);
     return response.data;
   };
 
+  // v0.1-compatible alias
+  public signup = async (signupData: SignupData): Promise<unknown> => {
+    return this.emailSignup(signupData);
+  };
+
   // OAuth Domain - Google Authentication
-  public googleAuth = async (authData: {
-    idToken: string;
-    deviceId?: string;
-    userAgent?: string;
-    ipAddress?: string;
-  }): Promise<unknown> => {
+  public googleAuth = async (authData: OAuthData): Promise<unknown> => {
     const response = await this._httpRequest.post<unknown>('/api/auth/google', authData);
     return response.data;
   };
 
   // OAuth Domain - Apple Authentication
-  public appleAuth = async (authData: {
-    idToken: string;
-    deviceId?: string;
-    userAgent?: string;
-    ipAddress?: string;
-  }): Promise<unknown> => {
+  public appleAuth = async (authData: OAuthData): Promise<unknown> => {
     const response = await this._httpRequest.post<unknown>('/api/auth/apple', authData);
     return response.data;
   };

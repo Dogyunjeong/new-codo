@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" fill="none" stroke="#FFFFFF" stroke-width="72" stroke-linecap="round">
+  <!-- A journey: from a first small step, up, down and up again, to a big one -->
+  <circle cx="254" cy="752" r="54" stroke-width="48"/>
+  <path d="M288 678 C330 560 372 446 452 446 C548 446 516 630 612 630 C690 630 706 480 738 372"/>
+  <circle cx="762" cy="280" r="104" fill="#FFFFFF" stroke="none"/>
+</svg>

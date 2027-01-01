@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HeroJourney: Purpose Mockups</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+body { background: var(--feedBackground); }
+.top { position: sticky; top: 0; z-index: 1; padding: 12px 24px; display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; background: var(--background); border-bottom: 1px solid var(--border); }
+.top h1 { font-size: 20px; line-height: 28px; }
+.top div { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.top .btn[aria-pressed='true'] { background: var(--primary); color: var(--onPrimary); }
+.intro { max-width: 720px; padding: 32px 24px 0; font-size: 16px; line-height: 24px; }
+.intro p + p { margin-top: 12px; }
+.intro a { text-decoration: underline; }
+section { padding: 40px 24px 0; }
+section:last-of-type { padding-bottom: 40px; }
+h2 { margin-bottom: 16px; font-size: 18px; line-height: 24px; font-weight: 500; }
+.frames { display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end; }
+article { max-width: 100%; }
+.bar { display: flex; align-items: center; justify-content: space-between; }
+.bar h3 { font-size: 16px; font-weight: 500; }
+.bar a { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; text-decoration: underline; }
+.why { max-width: 390px; min-height: 60px; }
+label { max-width: 390px; display: flex; align-items: center; gap: 8px; margin: 12px 0; }
+select { flex: 1; min-width: 0; height: 44px; padding: 0 12px; font: inherit; color: inherit; background: var(--background); border: 1px solid var(--border); border-radius: var(--radiusCard); }
+.pair { display: flex; flex-wrap: wrap; gap: 16px; }
+figure { max-width: 100%; }
+figcaption { display: none; margin-bottom: 4px; }
+.compare figcaption { display: block; }
+iframe, .none { display: block; max-width: 100%; border: 1px solid var(--border); border-radius: 16px; background: var(--background); }
+.none { width: 392px; height: 846px; padding-top: 400px; text-align: center; }
+</style>
+</head>
+<body>
+<header class="top">
+<h1>HeroJourney: Purpose Mockups</h1>
+<div><a class="btn text" href="NOTES.md">Notes</a><button class="btn secondary" id="compare" aria-pressed="false">Compare with Today</button><button class="btn secondary" id="theme" aria-pressed="false">Dark Mode</button></div>
+</header>
+<main>
+<div class="intro"><p>A step alone is an update. Two steps and the time between them are progress. So every screen here shows a step with what came before it and what it led to.</p>
+<p>One line carries that: down is time, right is an up moment, left is a down moment, and a curve that leaves the line leads to another person. The line never closes, because a journey goes on.</p></div>
+<section>
+<h2>Start, on any kind of day</h2>
+<div class="frames">
+<article data-screen="start" data-today="journey-form">
+<div class="bar"><h3>Start a Journey</h3><a href="start.html">Open</a></div>
+<p class="why">One question instead of a form. Category can wait.</p>
+<label>State <select><option value="default">Default</option><option value="filled">Filled</option><option value="existing">Existing</option><option value="error">Error</option></select></label>
+<div class="pair"><figure><figcaption>Proposal</figcaption><iframe class="new" title="Start a Journey, proposal" width="390" height="844" loading="lazy"></iframe></figure><figure class="today" hidden><figcaption>Today</figcaption><iframe class="old" title="Start a Journey, today" width="390" height="844" loading="lazy"></iframe></figure></div>
+</article>
+<article data-screen="new-step" data-today="new-step">
+<div class="bar"><h3>Next Step</h3><a href="new-step.html">Open</a></div>
+<p class="why">You write below your own last step. It says who will see it, and a hard day is as welcome as a good one.</p>
+<label>State <select><option value="default">Default</option><option value="first">First</option><option value="inspired">Inspired</option><option value="inspired-emma">Inspired emma</option><option value="inspired-taylor">Inspired taylor</option><option value="down">Down</option><option value="private">Private</option><option value="date">Date</option><option value="sharing">Sharing</option><option value="error">Error</option><option value="discard">Discard</option></select></label>
+<div class="pair"><figure><figcaption>Proposal</figcaption><iframe class="new" title="Next Step, proposal" width="390" height="844" loading="lazy"></iframe></figure><figure class="today" hidden><figcaption>Today</figcaption><iframe class="old" title="Next Step, today" width="390" height="844" loading="lazy"></iframe></figure></div>
+</article>
+</div>
+</section>
+<section>
+<h2>Come back</h2>
+<div class="frames">
+<article data-screen="home" data-today="home">
+<div class="bar"><h3>Home</h3><a href="home.html">Open</a></div>
+<p class="why">Opens with your own journey. Every story shows what came before the step and who it came from.</p>
+<label>State <select><option value="default">Default</option><option value="long-gap">Long gap</option><option value="new">New</option><option value="following">Following</option><option value="empty-following">Empty following</option><option value="loading">Loading</option><option value="error">Error</option><option value="menu">Menu</option></select></label>
+<div class="pair"><figure><figcaption>Proposal</figcaption><iframe class="new" title="Home, proposal" width="390" height="844" loading="lazy"></iframe></figure><figure class="today" hidden><figcaption>Today</figcaption><iframe class="old" title="Home, today" width="390" height="844" loading="lazy"></iframe></figure></div>
+</article>
+<article data-screen="my-journeys" data-today="my-journeys">
+<div class="bar"><h3>My Journeys</h3><a href="my-journeys.html">Open</a></div>
+<p class="why">The whole journey in one line. A long break is a calm stretch of the line.</p>
+<label>State <select><option value="default">Default</option><option value="empty">Empty</option><option value="loading">Loading</option><option value="error">Error</option></select></label>
+<div class="pair"><figure><figcaption>Proposal</figcaption><iframe class="new" title="My Journeys, proposal" width="390" height="844" loading="lazy"></iframe></figure><figure class="today" hidden><figcaption>Today</figcaption><iframe class="old" title="My Journeys, today" width="390" height="844" loading="lazy"></iframe></figure></div>
+</article>
+</div>
+</section>
+<section>
+<h2>Read a journey, follow a chain</h2>
+<div class="frames">
+<article data-screen="journey" data-today="journey-detail">
+<div class="bar"><h3>Journey</h3><a href="journey.html">Open</a></div>
+<p class="why">Reads from the first step on, so growth shows.</p>
+<label>State <select><option value="default">Default</option><option value="other">Other</option><option value="unfolded">Unfolded</option><option value="just-added">Just added</option><option value="private-added">Private added</option><option value="first-added">First added</option><option value="no-steps">No steps</option><option value="private">Private</option><option value="menu">Menu</option><option value="loading">Loading</option><option value="error">Error</option></select></label>
+<div class="pair"><figure><figcaption>Proposal</figcaption><iframe class="new" title="Journey, proposal" width="390" height="844" loading="lazy"></iframe></figure><figure class="today" hidden><figcaption>Today</figcaption><iframe class="old" title="Journey, today" width="390" height="844" loading="lazy"></iframe></figure></div>
+</article>
+<article data-screen="step" data-today="step-detail">
+<div class="bar"><h3>Step</h3><a href="step.html">Open</a></div>
+<p class="why">What came before, what it came from, and what it led to.</p>
+<label>State <select><option value="default">Default</option><option value="newest">Newest</option><option value="first">First</option><option value="own">Own</option><option value="nobody-yet">Nobody yet</option><option value="menu">Menu</option><option value="loading">Loading</option><option value="not-found">Not found</option></select></label>
+<div class="pair"><figure><figcaption>Proposal</figcaption><iframe class="new" title="Step, proposal" width="390" height="844" loading="lazy"></iframe></figure><figure class="today" hidden><figcaption>Today</figcaption><iframe class="old" title="Step, today" width="390" height="844" loading="lazy"></iframe></figure></div>
+</article>
+<article data-screen="chain">
+<div class="bar"><h3>Inspiration Chain</h3><a href="chain.html">Open</a></div>
+<p class="why">New. How one step inspired six people, one after another.</p>
+<label>State <select><option value="default">Default</option><option value="branch">Branch</option><option value="unavailable">Unavailable</option><option value="loading">Loading</option><option value="error">Error</option></select></label>
+<div class="pair"><figure><figcaption>Proposal</figcaption><iframe class="new" title="Inspiration Chain, proposal" width="390" height="844" loading="lazy"></iframe></figure><figure class="today" hidden><figcaption>Today</figcaption><p class="none">Does not exist today</p></figure></div>
+</article>
+</div>
+</section>
+<section>
+<h2>Look back and pass it on</h2>
+<div class="frames">
+<article data-screen="choose-steps">
+<div class="bar"><h3>Choose Steps</h3><a href="choose-steps.html">Open</a></div>
+<p class="why">New. Pick 3 to 7 steps that show how you got here.</p>
+<label>State <select><option value="default">Default</option><option value="too-few">Too few</option><option value="reason">Reason</option><option value="name">Name</option><option value="published">Published</option></select></label>
+<div class="pair"><figure><figcaption>Proposal</figcaption><iframe class="new" title="Choose Steps, proposal" width="390" height="844" loading="lazy"></iframe></figure><figure class="today" hidden><figcaption>Today</figcaption><p class="none">Does not exist today</p></figure></div>
+</article>
+<article data-screen="hero-journey">
+<div class="bar"><h3>Hero Journey</h3><a href="hero-journey.html">Open</a></div>
+<p class="why">New. The chosen steps as a story to read and share.</p>
+<label>State <select><option value="default">Default</option><option value="step">Step</option><option value="last">Last</option><option value="menu">Menu</option><option value="own-menu">Own menu</option><option value="not-found">Not found</option></select></label>
+<div class="pair"><figure><figcaption>Proposal</figcaption><iframe class="new" title="Hero Journey, proposal" width="390" height="844" loading="lazy"></iframe></figure><figure class="today" hidden><figcaption>Today</figcaption><p class="none">Does not exist today</p></figure></div>
+</article>
+<article data-screen="discover" data-today="discover">
+<div class="bar"><h3>Discover</h3><a href="discover.html">Open</a></div>
+<p class="why">Hero Journeys and chains first. You meet people through their journeys.</p>
+<label>State <select><option value="default">Default</option><option value="category">Category</option><option value="empty">Empty</option><option value="loading">Loading</option><option value="error">Error</option></select></label>
+<div class="pair"><figure><figcaption>Proposal</figcaption><iframe class="new" title="Discover, proposal" width="390" height="844" loading="lazy"></iframe></figure><figure class="today" hidden><figcaption>Today</figcaption><iframe class="old" title="Discover, today" width="390" height="844" loading="lazy"></iframe></figure></div>
+</article>
+<article data-screen="profile" data-today="profile-own">
+<div class="bar"><h3>Profile</h3><a href="profile.html">Open</a></div>
+<p class="why">Says what your steps led to, not only how many followers you have.</p>
+<label>State <select><option value="default">Default</option><option value="other">Other</option><option value="carried">Carried</option><option value="empty">Empty</option><option value="loading">Loading</option></select></label>
+<div class="pair"><figure><figcaption>Proposal</figcaption><iframe class="new" title="Profile, proposal" width="390" height="844" loading="lazy"></iframe></figure><figure class="today" hidden><figcaption>Today</figcaption><iframe class="old" title="Profile, today" width="390" height="844" loading="lazy"></iframe></figure></div>
+</article>
+</div>
+</section>
+</main>
+<script>
+const root = document.documentElement
+const themeButton = document.getElementById('theme')
+const compareButton = document.getElementById('compare')
+const articles = [...document.querySelectorAll('article')]
+
+function showScreen(article) {
+  const theme = 'theme=' + root.dataset.theme
+  const url = article.dataset.screen + '.html?state=' + article.querySelector('select').value + '&' + theme
+  article.querySelector('iframe.new').src = url
+  article.querySelector('.bar a').href = url
+  const today = article.querySelector('iframe.old')
+  if (today && document.body.classList.contains('compare')) {
+    today.src = '../rebuild/' + article.dataset.today + '.html?' + theme
+  }
+}
+
+function setTheme(theme) {
+  root.dataset.theme = theme
+  themeButton.setAttribute('aria-pressed', String(theme === 'dark'))
+  articles.forEach(showScreen)
+}
+
+compareButton.addEventListener('click', () => {
+  const isComparing = document.body.classList.toggle('compare')
+  compareButton.setAttribute('aria-pressed', String(isComparing))
+  document.querySelectorAll('.today').forEach((figure) => { figure.hidden = !isComparing })
+  articles.forEach(showScreen)
+})
+themeButton.addEventListener('click', () => setTheme(root.dataset.theme === 'dark' ? 'light' : 'dark'))
+articles.forEach((article) => article.querySelector('select').addEventListener('change', () => showScreen(article)))
+setTheme(new URLSearchParams(location.search).get('theme') || 'light')
+</script>
+</body>
+</html>

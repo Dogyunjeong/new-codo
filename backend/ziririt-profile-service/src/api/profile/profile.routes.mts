@@ -1,7 +1,7 @@
 import { FastifyInstance, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
 import { ProfileHandler } from './profile.handler.mts';
 import { ProfileManagementService } from './ProfileManagement.service.mts';
-import { PostgresConnectionService } from '@base/server-services';
+import { createFirebaseAuthMiddleware } from '@base/server-base';
 import { getAppConfig } from '../../configs/app.config.mts';
 
 // Request schemas
@@ -13,27 +13,13 @@ const updateProfileSchema = {
   },
 };
 
-// Auth middleware - simplified for now
-async function authenticateUser(request: FastifyRequest, reply: FastifyReply) {
-  const authHeader = request.headers.authorization;
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
-    return reply.code(401).send({ error: 'Missing or invalid authorization header' });
-  }
-  
-  const token = authHeader.substring(7);
-  if (!token) {
-    return reply.code(401).send({ error: 'Invalid token' });
-  }
-  
-  // Mock implementation - replace with real JWT verification
-  (request as any).user = { userId: 'mock-user-id' };
-}
+// Get auth middleware instance
+const config = getAppConfig();
+const authenticateUser = createFirebaseAuthMiddleware(config.authServiceUrl) as any;
 
 export const profileRoutes: FastifyPluginCallback = (fastify: FastifyInstance, options, done) => {
-  // Initialize services
-  const config = getAppConfig();
-  const dbConnection = PostgresConnectionService.getInstance({ connectionString: config.databaseUrl });
-  const profileService = new ProfileManagementService(dbConnection.getPool());
+  // Initialize services (Mongoose models connect via the global connection)
+  const profileService = new ProfileManagementService();
   const profileHandler = new ProfileHandler(profileService);
 
   // Health check

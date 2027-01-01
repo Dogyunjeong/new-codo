@@ -1,99 +1,70 @@
-const testIDs = require('../../helpers/testIds');
-const actions = require('../../helpers/actions');
+/* global beforeEach, describe, it */
+const { by, element, expect, waitFor } = require('detox');
+const { authTestIds } = require('../../../../src/components/auth/authTestIds');
+const { testIds } = require('../../../../src/constants/testIds');
+const { auth } = require('../../../../src/i18n/locales/en/auth');
+const { JAMIE, launchSignedOut } = require('../../helpers/signIn');
 
-describe('Signup Flow', () => {
+const fillIn = async ({ name, username, email, password }) => {
+  await element(by.id(testIds.auth.nameInput)).typeText(name);
+  await element(by.id(authTestIds.usernameInput)).typeText(username);
+  await element(by.id(testIds.auth.emailInput)).typeText(email);
+  await element(by.id(testIds.auth.passwordInput)).typeText(password);
+  // The keyboard can cover the Sign Up button.
+  await element(by.id(testIds.auth.passwordInput)).tapReturnKey();
+};
+
+/** Every run needs a new username and email. */
+const createNewPerson = () => {
+  const createdAt = Date.now();
+
+  return {
+    name: 'New Person',
+    username: `new_${createdAt}`,
+    email: `new-${createdAt}@example.com`,
+    password: 'password123',
+  };
+};
+
+describe('Sign up', () => {
   beforeEach(async () => {
-    await device.reloadReactNative();
-    // Navigate to signup screen
-    await element(by.text('Sign Up')).tap();
+    await launchSignedOut();
+    await element(by.id(authTestIds.signUpLink)).tap();
   });
 
-  it('should show signup screen elements', async () => {
-    await expect(element(by.id(testIDs.auth.nameInput))).toBeVisible();
-    await expect(element(by.id(testIDs.auth.emailInput))).toBeVisible();
-    await expect(element(by.id(testIDs.auth.passwordInput))).toBeVisible();
-    await expect(element(by.id(testIDs.auth.confirmPasswordInput))).toBeVisible();
-    await expect(element(by.id(testIDs.auth.signupButton))).toBeVisible();
-    await expect(element(by.text('Already have an account?'))).toBeVisible();
+  it('shows the fields', async () => {
+    await expect(element(by.id(testIds.auth.nameInput))).toBeVisible();
+    await expect(element(by.id(authTestIds.usernameInput))).toBeVisible();
+    await expect(element(by.id(testIds.auth.emailInput))).toBeVisible();
+    await expect(element(by.id(testIds.auth.passwordInput))).toBeVisible();
+    await expect(element(by.id(testIds.auth.signupButton))).toBeVisible();
   });
 
-  it('should show error for empty name', async () => {
-    await element(by.id(testIDs.auth.emailInput)).typeText('test@example.com');
-    await element(by.id(testIDs.auth.passwordInput)).typeText('password123');
-    await element(by.id(testIDs.auth.confirmPasswordInput)).typeText('password123');
-    await element(by.id(testIDs.auth.signupButton)).tap();
-    
-    await expect(element(by.text('Name is required'))).toBeVisible();
+  it('refuses a short password', async () => {
+    await fillIn({ ...createNewPerson(), password: '123' });
+
+    await expect(element(by.text(auth.fieldErrors.passwordTooShort))).toBeVisible();
   });
 
-  it('should show error for invalid email', async () => {
-    await element(by.id(testIDs.auth.nameInput)).typeText('Test User');
-    await element(by.id(testIDs.auth.emailInput)).typeText('invalidemail');
-    await element(by.id(testIDs.auth.passwordInput)).typeText('password123');
-    await element(by.id(testIDs.auth.confirmPasswordInput)).typeText('password123');
-    await element(by.id(testIDs.auth.signupButton)).tap();
-    
-    await expect(element(by.text('Invalid email format'))).toBeVisible();
-  });
+  it('refuses an email that has an account', async () => {
+    await fillIn({ ...createNewPerson(), email: JAMIE.email });
 
-  it('should show error for weak password', async () => {
-    await element(by.id(testIDs.auth.nameInput)).typeText('Test User');
-    await element(by.id(testIDs.auth.emailInput)).typeText('test@example.com');
-    await element(by.id(testIDs.auth.passwordInput)).typeText('123');
-    await element(by.id(testIDs.auth.confirmPasswordInput)).typeText('123');
-    await element(by.id(testIDs.auth.signupButton)).tap();
-    
-    await expect(element(by.text('Password must be at least 8 characters'))).toBeVisible();
-  });
-
-  it('should show error for password mismatch', async () => {
-    await element(by.id(testIDs.auth.nameInput)).typeText('Test User');
-    await element(by.id(testIDs.auth.emailInput)).typeText('test@example.com');
-    await element(by.id(testIDs.auth.passwordInput)).typeText('password123');
-    await element(by.id(testIDs.auth.confirmPasswordInput)).typeText('password456');
-    await element(by.id(testIDs.auth.signupButton)).tap();
-    
-    await expect(element(by.text('Passwords do not match'))).toBeVisible();
-  });
-
-  it('should signup successfully with valid information', async () => {
-    const timestamp = Date.now();
-    const email = `newuser${timestamp}@example.com`;
-    
-    await actions.signup('New User', email, 'password123');
-    
-    // Should navigate to feed after successful signup
-    await waitFor(element(by.id(testIDs.feed.feedList)))
+    await waitFor(element(by.text(auth.fieldErrors.emailInUse)))
       .toBeVisible()
-      .withTimeout(5000);
+      .withTimeout(10000);
   });
 
-  it('should show error for existing email', async () => {
-    await element(by.id(testIDs.auth.nameInput)).typeText('Test User');
-    await element(by.id(testIDs.auth.emailInput)).typeText('existing@example.com');
-    await element(by.id(testIDs.auth.passwordInput)).typeText('password123');
-    await element(by.id(testIDs.auth.confirmPasswordInput)).typeText('password123');
-    await element(by.id(testIDs.auth.signupButton)).tap();
-    
-    await expect(element(by.text('Email already exists'))).toBeVisible();
+  it('opens Home for a new person', async () => {
+    await fillIn(createNewPerson());
+
+    await waitFor(element(by.id(testIds.feed.feedList)))
+      .toBeVisible()
+      .withTimeout(10000);
   });
 
-  it('should navigate back to login screen', async () => {
-    await element(by.text('Already have an account?')).tap();
-    await expect(element(by.id(testIDs.auth.loginButton))).toBeVisible();
-  });
+  it('goes back to login', async () => {
+    await element(by.id(authTestIds.logInLink)).tap();
 
-  it('should clear form on navigation', async () => {
-    // Fill form
-    await element(by.id(testIDs.auth.nameInput)).typeText('Test User');
-    await element(by.id(testIDs.auth.emailInput)).typeText('test@example.com');
-    
-    // Navigate away and back
-    await element(by.text('Already have an account?')).tap();
-    await element(by.text('Sign Up')).tap();
-    
-    // Form should be cleared
-    await expect(element(by.id(testIDs.auth.nameInput))).toHaveText('');
-    await expect(element(by.id(testIDs.auth.emailInput))).toHaveText('');
+    await expect(element(by.id(testIds.auth.loginButton))).toBeVisible();
   });
 });

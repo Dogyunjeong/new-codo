@@ -5,7 +5,7 @@ import { TEST_CONFIG } from '../../setup.mts';
 describe('Profile Service Controller', () => {
   let profileController: ProfileController;
   const testUserId = '3cc3bab8-66fa-47b2-8d93-b2d45a05ee4f'; // alice_goals
-  const testGoalId = 'f679548c-09c9-468c-a02d-44ab598e35bc'; // Strength Training Journey (public)
+  const testJourneyId = 'f679548c-09c9-468c-a02d-44ab598e35bc'; // Strength Training Journey (public)
 
   beforeEach(() => {
     profileController = new ProfileController({
@@ -22,7 +22,7 @@ describe('Profile Service Controller', () => {
 
   describe('Profile Domain', () => {
     it('should handle getting user profile', async () => {
-      const response = await profileController.getUserProfile(testUserId);
+      const response: any = await profileController.getUserProfile(testUserId);
       expect(response).toBeDefined();
     });
 
@@ -39,42 +39,41 @@ describe('Profile Service Controller', () => {
     });
   });
 
-  describe('Goal Domain', () => {
-    it('should get user goals', async () => {
-      const response = await profileController.getUserGoals(testUserId);
-      expect(response.goals).toBeDefined();
-      expect(Array.isArray(response.goals)).toBe(true);
+  describe('Journey Domain', () => {
+    it('should get user journeys', async () => {
+      const response: any = await profileController.getUserJourneys(testUserId);
+      expect(Array.isArray(response.journeys)).toBe(true);
     });
 
-    it('should get specific goal', async () => {
-      const response = await profileController.getGoal(testGoalId);
-      expect(response.goal).toBeDefined();
-      expect(response.goal.id).toBe(testGoalId);
+    it('should get specific journey', async () => {
+      const response: any = await profileController.getJourney(testJourneyId);
+      // The service still answers under the name journeys had before.
+      expect(response.goal.id).toBe(testJourneyId);
     });
 
-    it('should handle non-existent goal', async () => {
+    it('should handle non-existent journey', async () => {
       await expect(
-        profileController.getGoal('non-existent-goal-id')
+        profileController.getJourney('non-existent-journey-id')
       ).rejects.toThrow();
     });
 
-    it('should validate goal creation data', async () => {
-      const invalidGoalData = {};
+    it('should validate journey creation data', async () => {
+      const invalidJourneyData = {};
       await expect(
-        profileController.createGoal(invalidGoalData)
+        profileController.createJourney(invalidJourneyData)
       ).rejects.toThrow();
     });
   });
 
   describe('Social Domain', () => {
     it('should get user followers', async () => {
-      const response = await profileController.getFollowers(testUserId);
+      const response: any = await profileController.getFollowers(testUserId);
       expect(response.followers).toBeDefined();
       expect(Array.isArray(response.followers)).toBe(true);
     });
 
     it('should get user following', async () => {
-      const response = await profileController.getFollowing(testUserId);
+      const response: any = await profileController.getFollowing(testUserId);
       expect(response.following).toBeDefined();
       expect(Array.isArray(response.following)).toBe(true);
     });

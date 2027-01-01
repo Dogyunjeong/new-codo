@@ -1,100 +1,123 @@
-import React from 'react'
-import { View, Image, Text, StyleSheet } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import { theme } from '../../constants/theme'
+import { FontAwesome6 } from '@expo/vector-icons'
+import { Image } from 'expo-image'
+import React, { useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { StyleProp, StyleSheet, Text, View, ViewStyle } from 'react-native'
+import { Theme } from '../../constants/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { useThemedStyles } from '../../hooks/useThemedStyles'
+
+export type AvatarSize = 'small' | 'medium' | 'large' | 'xlarge'
 
 interface AvatarProps {
-  size?: 'small' | 'medium' | 'large' | 'xlarge'
+  size: AvatarSize
   src?: string
   name?: string
-  border?: boolean
-  style?: any
+  style?: StyleProp<ViewStyle>
+  testID?: string
 }
 
-const SIZES = {
+const AVATAR_DIMENSIONS: Record<AvatarSize, number> = {
   small: 24,
   medium: 32,
   large: 40,
-  xlarge: 64,
+  xlarge: 80,
 }
 
-export const Avatar: React.FC<AvatarProps> = ({
-  size = 'large',
-  src,
-  name,
-  border = false,
-  style,
-}) => {
-  const dimension = SIZES[size]
-  
-  const getInitials = (name: string) => {
-    const parts = name.split(' ')
-    return parts
-      .map(part => part[0])
-      .slice(0, 2)
-      .join('')
-      .toUpperCase()
-  }
+/** Drawn avatars are black lines on a transparent picture, so they need white in dark mode too. */
+const PICTURE_BACKGROUND_COLOR = '#FFFFFF'
 
-  const containerStyle = [
-    styles.container,
-    {
-      width: dimension,
-      height: dimension,
-      borderRadius: dimension / 2,
-    },
-    border && styles.border,
-    style,
-  ]
+// Array.from keeps an emoji or other two-unit character whole.
+const getFirstCharacter = (word: string) => Array.from(word)[0]
 
-  if (src) {
+const getInitials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word.length > 0)
+    .slice(0, 2)
+    .map(getFirstCharacter)
+    .join('')
+    .toUpperCase()
+
+export const Avatar: React.FC<AvatarProps> = ({ size, src, name = '', style, testID }) => {
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const styles = useThemedStyles(createStyles)
+  // Remembering which address failed lets a new `src` load without a reset.
+  const [failedSrc, setFailedSrc] = useState<string>()
+
+  const dimension = AVATAR_DIMENSIONS[size]
+  const initials = getInitials(name)
+  const hasPicture = Boolean(src) && src !== failedSrc
+
+  const renderContent = () => {
+    if (hasPicture) {
+      return (
+        <Image
+          source={{ uri: src }}
+          style={styles.picture}
+          contentFit="cover"
+          recyclingKey={src}
+          onError={() => setFailedSrc(src)}
+        />
+      )
+    }
+
+    if (initials) {
+      return (
+        <Text
+          style={[styles.initials, { fontSize: dimension * 0.4, lineHeight: dimension * 0.5 }]}
+          allowFontScaling={false}
+        >
+          {initials}
+        </Text>
+      )
+    }
+
     return (
-      <View style={containerStyle}>
-        <Image source={{ uri: src }} style={styles.image} />
-      </View>
-    )
-  }
-
-  if (name) {
-    const fontSize = dimension * 0.4
-    return (
-      <View style={[containerStyle, styles.initialsContainer]}>
-        <Text style={[styles.initials, { fontSize }]}>{getInitials(name)}</Text>
-      </View>
+      <FontAwesome6 name="user" size={dimension * 0.5} color={theme.colors.secondaryText} solid />
     )
   }
 
   return (
-    <View style={[containerStyle, styles.iconContainer]}>
-      <Ionicons name="person" size={dimension * 0.6} color={theme.colors.tertiaryText} />
+    <View
+      testID={testID}
+      accessible={initials.length > 0}
+      accessibilityRole="image"
+      accessibilityLabel={initials ? t('common.avatarLabel', { name: name.trim() }) : undefined}
+      aria-hidden={initials.length === 0}
+      style={[
+        styles.container,
+        { width: dimension, height: dimension, borderRadius: dimension / 2 },
+        !hasPicture && initials.length > 0 && styles.initialsBackground,
+        style,
+      ]}
+    >
+      {renderContent()}
     </View>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    overflow: 'hidden',
-    backgroundColor: theme.colors.surfaceLight,
-  },
-  border: {
-    borderWidth: 2,
-    borderColor: theme.colors.white,
-  },
-  image: {
-    width: '100%',
-    height: '100%',
-  },
-  initialsContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: theme.colors.primary,
-  },
-  initials: {
-    color: theme.colors.white,
-    fontWeight: '600',
-  },
-  iconContainer: {
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-})
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    container: {
+      flexShrink: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
+      overflow: 'hidden',
+      backgroundColor: theme.colors.surfaceMuted,
+    },
+    picture: {
+      width: '100%',
+      height: '100%',
+      backgroundColor: PICTURE_BACKGROUND_COLOR,
+    },
+    initialsBackground: {
+      backgroundColor: theme.colors.primary,
+    },
+    initials: {
+      ...theme.typography.avatarInitials,
+      color: theme.colors.onPrimary,
+    },
+  })

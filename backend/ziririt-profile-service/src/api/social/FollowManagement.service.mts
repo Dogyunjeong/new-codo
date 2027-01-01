@@ -1,11 +1,17 @@
-import { Pool } from 'pg';
-import { User } from '@base/server-services';
+import { Types } from 'mongoose';
+import { type UserDoc } from '@base/server-services';
+import { FollowModel } from '../../models/Follow.model.mts';
+import { ProfileModel } from '../../models/Profile.model.mts';
 
-export interface Follow {
+// Preserves the public user shape returned by the old SQL queries, which
+// selected raw columns (id, email, display_name, avatar_url, is_verified, created_at).
+export interface FollowUser {
   id: string;
-  followerId: string;
-  followingId: string;
-  createdAt: Date;
+  email: string;
+  display_name: string;
+  avatar_url?: string;
+  is_verified: boolean;
+  created_at: Date;
 }
 
 export interface FollowResponse {
@@ -18,30 +24,30 @@ export interface RelationshipResponse {
   isFollowedBy: boolean;
 }
 
+const toFollowUser = (user: UserDoc): FollowUser => ({
+  id: user._id!.toString(),
+  email: user.email,
+  display_name: user.displayName ?? '',
+  avatar_url: user.photoUrl,
+  is_verified: user.emailVerified,
+  created_at: user.createdAt,
+});
+
 export class FollowManagementService {
-  private pool: Pool;
-
-  constructor(pool: Pool) {
-    this.pool = pool;
-  }
-
   async followUser(followerId: string, followingId: string): Promise<FollowResponse> {
     if (followerId === followingId) {
       throw new Error('Cannot follow yourself');
     }
 
     try {
-      // Use transaction to ensure data consistency
-      const result = await this.pool.query(
-        `INSERT INTO follows (follower_id, following_id, created_at)
-         VALUES ($1, $2, NOW())
-         ON CONFLICT (follower_id, following_id) DO NOTHING
-         RETURNING *`,
-        [followerId, followingId]
-      );
+      const result = await FollowModel.updateOne(
+        { followerId, followingId },
+        { $setOnInsert: { followerId, followingId } },
+        { upsert: true }
+      ).exec();
 
-      if (result.rows.length > 0) {
-        // Update follower counts
+      // upsertedCount > 0 means a new follow relationship was created.
+      if (result.upsertedCount > 0) {
         await this.updateFollowCounts(followingId, followerId);
       }
 
@@ -58,14 +64,9 @@ export class FollowManagementService {
     }
 
     try {
-      const result = await this.pool.query(
-        `DELETE FROM follows 
-         WHERE follower_id = $1 AND following_id = $2`,
-        [followerId, followingId]
-      );
+      const result = await FollowModel.deleteOne({ followerId, followingId }).exec();
 
-      if (result.rowCount > 0) {
-        // Update follower counts
+      if (result.deletedCount > 0) {
         await this.updateFollowCounts(followingId, followerId);
       }
 
@@ -76,85 +77,83 @@ export class FollowManagementService {
     }
   }
 
-  async getFollowers(userId: string, page: number = 1, limit: number = 20): Promise<User[]> {
+  async getFollowers(
+    userId: string,
+    page: number = 1,
+    limit: number = 20
+  ): Promise<FollowUser[]> {
+    if (!Types.ObjectId.isValid(userId)) {
+      return [];
+    }
+
     const offset = (page - 1) * limit;
 
-    const result = await this.pool.query<User>(
-      `SELECT u.id, u.email, u.display_name, u.avatar_url, u.is_verified, u.created_at
-       FROM follows f
-       JOIN users u ON f.follower_id = u.id
-       WHERE f.following_id = $1
-       ORDER BY f.created_at DESC
-       LIMIT $2 OFFSET $3`,
-      [userId, limit, offset]
-    );
+    const follows = await FollowModel.find({ followingId: userId })
+      .sort({ createdAt: -1 })
+      .skip(offset)
+      .limit(limit)
+      .populate<{ followerId: UserDoc }>('followerId')
+      .exec();
 
-    return result.rows;
+    return follows
+      .map((follow) => follow.followerId)
+      .filter((user): user is UserDoc => Boolean(user))
+      .map(toFollowUser);
   }
 
-  async getFollowing(userId: string, page: number = 1, limit: number = 20): Promise<User[]> {
+  async getFollowing(
+    userId: string,
+    page: number = 1,
+    limit: number = 20
+  ): Promise<FollowUser[]> {
+    if (!Types.ObjectId.isValid(userId)) {
+      return [];
+    }
+
     const offset = (page - 1) * limit;
 
-    const result = await this.pool.query<User>(
-      `SELECT u.id, u.email, u.display_name, u.avatar_url, u.is_verified, u.created_at
-       FROM follows f
-       JOIN users u ON f.following_id = u.id
-       WHERE f.follower_id = $1
-       ORDER BY f.created_at DESC
-       LIMIT $2 OFFSET $3`,
-      [userId, limit, offset]
-    );
+    const follows = await FollowModel.find({ followerId: userId })
+      .sort({ createdAt: -1 })
+      .skip(offset)
+      .limit(limit)
+      .populate<{ followingId: UserDoc }>('followingId')
+      .exec();
 
-    return result.rows;
+    return follows
+      .map((follow) => follow.followingId)
+      .filter((user): user is UserDoc => Boolean(user))
+      .map(toFollowUser);
   }
 
   async isFollowing(followerId: string, followingId: string): Promise<boolean> {
-    const result = await this.pool.query(
-      `SELECT 1 FROM follows 
-       WHERE follower_id = $1 AND following_id = $2`,
-      [followerId, followingId]
-    );
+    const exists = await FollowModel.exists({ followerId, followingId }).exec();
 
-    return result.rows.length > 0;
+    return Boolean(exists);
   }
 
   async getRelationship(userId: string, targetUserId: string): Promise<RelationshipResponse> {
-    const result = await this.pool.query<{ following: boolean; followed_by: boolean }>(
-      `SELECT 
-         EXISTS(SELECT 1 FROM follows WHERE follower_id = $1 AND following_id = $2) as following,
-         EXISTS(SELECT 1 FROM follows WHERE follower_id = $2 AND following_id = $1) as followed_by`,
-      [userId, targetUserId]
-    );
+    const [following, followedBy] = await Promise.all([
+      FollowModel.exists({ followerId: userId, followingId: targetUserId }).exec(),
+      FollowModel.exists({ followerId: targetUserId, followingId: userId }).exec(),
+    ]);
 
-    const row = result.rows[0];
-    
     return {
-      isFollowing: row.following,
-      isFollowedBy: row.followed_by,
+      isFollowing: Boolean(following),
+      isFollowedBy: Boolean(followedBy),
     };
   }
 
   private async updateFollowCounts(followingId: string, followerId: string): Promise<void> {
-    // Update followers count for the followed user
-    await this.pool.query(
-      `UPDATE profiles 
-       SET followers_count = (
-         SELECT COUNT(*) FROM follows WHERE following_id = $1
-       ),
-       updated_at = NOW()
-       WHERE user_id = $1`,
-      [followingId]
-    );
+    const [followersCount, followingCount] = await Promise.all([
+      FollowModel.countDocuments({ followingId }).exec(),
+      FollowModel.countDocuments({ followerId }).exec(),
+    ]);
 
-    // Update following count for the follower
-    await this.pool.query(
-      `UPDATE profiles 
-       SET following_count = (
-         SELECT COUNT(*) FROM follows WHERE follower_id = $1
-       ),
-       updated_at = NOW()
-       WHERE user_id = $1`,
-      [followerId]
-    );
+    await Promise.all([
+      // Update followers count for the followed user
+      ProfileModel.updateOne({ userId: followingId }, { $set: { followersCount } }).exec(),
+      // Update following count for the follower
+      ProfileModel.updateOne({ userId: followerId }, { $set: { followingCount } }).exec(),
+    ]);
   }
 }

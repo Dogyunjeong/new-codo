@@ -1,18 +1,50 @@
+import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
-import { TouchableOpacity, Text, StyleSheet, ActivityIndicator, ViewStyle, TextStyle } from 'react-native'
-import { theme } from '../../constants/theme'
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  TextStyle,
+  View,
+  ViewStyle,
+} from 'react-native'
+import { Theme, ThemeColors } from '../../constants/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { ShortenedText } from './ShortenedText'
+
+type ButtonVariant = 'primary' | 'outline' | 'ghost' | 'danger'
+type ButtonSize = 'small' | 'medium' | 'large'
 
 interface ButtonProps {
   title: string
-  onPress?: () => void
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost'
-  size?: 'small' | 'medium' | 'large'
+  onPress: () => void
+  variant?: ButtonVariant
+  size?: ButtonSize
   disabled?: boolean
+  /** Shows a spinner in place of the title and ignores presses. */
   loading?: boolean
-  style?: ViewStyle
-  textStyle?: TextStyle
   fullWidth?: boolean
+  /** How many times its normal size the title may reach, such as less in a bar */
+  maxTextGrowth?: number
+  /** A FontAwesome6 icon name, brand icons included */
+  iconName?: string
+  style?: StyleProp<ViewStyle>
+  textStyle?: StyleProp<TextStyle>
+  testID?: string
+  accessibilityLabel?: string
 }
+
+const CONTENT_COLORS: Record<ButtonVariant, keyof ThemeColors> = {
+  primary: 'onPrimary',
+  outline: 'primaryText',
+  ghost: 'primaryText',
+  danger: 'onPrimary',
+}
+
+/** Extends the touch area of the 32pt small button to 44pt. */
+const SMALL_BUTTON_TOUCH_AREA = { top: 6, bottom: 6 }
 
 export const Button: React.FC<ButtonProps> = ({
   title,
@@ -21,112 +53,109 @@ export const Button: React.FC<ButtonProps> = ({
   size = 'medium',
   disabled = false,
   loading = false,
+  fullWidth = false,
+  maxTextGrowth,
+  iconName,
   style,
   textStyle,
-  fullWidth = false,
+  testID,
+  accessibilityLabel = title,
 }) => {
-  const buttonStyles = [
-    styles.base,
-    styles[variant],
-    styles[size],
-    fullWidth && styles.fullWidth,
-    disabled && styles.disabled,
-    style,
-  ]
-
-  const textStyles = [
-    styles.text,
-    styles[`${variant}Text`],
-    styles[`${size}Text`],
-    disabled && styles.disabledText,
-    textStyle,
-  ]
+  const theme = useTheme()
+  const styles = useThemedStyles(createStyles, maxTextGrowth)
+  const contentColor = theme.colors[disabled ? 'primaryText' : CONTENT_COLORS[variant]]
+  const isInactive = disabled || loading
 
   return (
-    <TouchableOpacity
-      style={buttonStyles}
-      onPress={onPress}
-      disabled={disabled || loading}
-      activeOpacity={0.7}
+    <Pressable
+      testID={testID}
+      onPress={() => onPress()}
+      disabled={isInactive}
+      hitSlop={size === 'small' ? SMALL_BUTTON_TOUCH_AREA : undefined}
+      accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
+      aria-disabled={isInactive}
+      aria-busy={loading}
+      style={({ pressed }) => [
+        styles.button,
+        styles[variant],
+        styles[size],
+        fullWidth && styles.fullWidth,
+        pressed && styles.pressed,
+        disabled && styles.disabled,
+        style,
+      ]}
     >
-      {loading ? (
-        <ActivityIndicator
-          color={variant === 'primary' ? '#FFFFFF' : theme.colors.primary}
-          size={size === 'small' ? 'small' : 'small'}
-        />
-      ) : (
-        <Text style={textStyles}>{title}</Text>
+      {/* The hidden title keeps the button's width while it loads. */}
+      <View style={[styles.content, loading && styles.hiddenContent]}>
+        {iconName && <FontAwesome6 name={iconName} size={16} color={contentColor} solid />}
+        <ShortenedText style={[styles.title, { color: contentColor }, textStyle]} maxLines={1}>
+          {title}
+        </ShortenedText>
+      </View>
+      {loading && (
+        <ActivityIndicator style={StyleSheet.absoluteFill} color={contentColor} size="small" />
       )}
-    </TouchableOpacity>
+    </Pressable>
   )
 }
 
-const styles = StyleSheet.create({
-  base: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: theme.borderRadius.md,
-  },
-  primary: {
-    backgroundColor: theme.colors.primary,
-  },
-  secondary: {
-    backgroundColor: theme.colors.secondary,
-  },
-  outline: {
-    backgroundColor: 'transparent',
-    borderWidth: 1,
-    borderColor: theme.colors.primary,
-  },
-  ghost: {
-    backgroundColor: 'transparent',
-  },
-  small: {
-    paddingHorizontal: theme.spacing.md,
-    paddingVertical: theme.spacing.sm,
-    minHeight: 32,
-  },
-  medium: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    minHeight: 44,
-  },
-  large: {
-    paddingHorizontal: theme.spacing.xl,
-    paddingVertical: theme.spacing.lg,
-    minHeight: 56,
-  },
-  fullWidth: {
-    width: '100%',
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  text: {
-    fontWeight: '600',
-  },
-  primaryText: {
-    color: '#FFFFFF',
-  },
-  secondaryText: {
-    color: '#FFFFFF',
-  },
-  outlineText: {
-    color: theme.colors.primary,
-  },
-  ghostText: {
-    color: theme.colors.primary,
-  },
-  smallText: {
-    fontSize: 14,
-  },
-  mediumText: {
-    fontSize: 16,
-  },
-  largeText: {
-    fontSize: 18,
-  },
-  disabledText: {
-    color: theme.colors.textTertiary,
-  },
-})
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    button: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingVertical: theme.spacing.xs,
+      borderWidth: 1,
+      borderColor: 'transparent',
+      borderRadius: theme.borderRadius.lg,
+    },
+    primary: {
+      backgroundColor: theme.colors.primary,
+    },
+    outline: {
+      borderColor: theme.colors.border,
+      backgroundColor: theme.colors.background,
+    },
+    ghost: {
+      backgroundColor: 'transparent',
+    },
+    danger: {
+      backgroundColor: theme.colors.danger,
+    },
+    small: {
+      minHeight: 32,
+      paddingHorizontal: theme.spacing.md,
+    },
+    medium: {
+      minHeight: 44,
+      paddingHorizontal: theme.spacing.lg,
+    },
+    large: {
+      minHeight: 48,
+      paddingHorizontal: theme.spacing.xl,
+    },
+    fullWidth: {
+      alignSelf: 'stretch',
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    disabled: {
+      backgroundColor: theme.colors.surfaceMuted,
+      opacity: 0.6,
+    },
+    content: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: theme.spacing.sm,
+    },
+    hiddenContent: {
+      opacity: 0,
+    },
+    title: {
+      ...theme.typography.button,
+      textAlign: 'center',
+      flexShrink: 1,
+    },
+  })

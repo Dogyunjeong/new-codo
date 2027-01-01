@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<meta name="states" content="default,appearance,password-sent,logout,delete">
+<title>Settings</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+.group { padding: 8px 0; }
+.group-title { padding: 8px 16px 4px; }
+.end { display: flex; align-items: center; gap: 8px; }
+.end .icon { font-size: 12px; }
+.sub { display: block; font-size: 12px; line-height: 16px; color: var(--secondaryText); }
+.sheet-title { padding: 8px 16px; }
+.mark { width: 16px; font-size: 16px; }
+.toast.low { bottom: 24px; }
+.dialog p { margin-top: 8px; }
+</style>
+</head>
+<body>
+<div class="screen">
+<div class="statusbar" aria-hidden="true">9:41<span><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M488 56c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 400c0 13.3 10.7 24 24 24s24-10.7 24-24l0-400zM360 128c-13.3 0-24 10.7-24 24l0 304c0 13.3 10.7 24 24 24s24-10.7 24-24l0-304c0-13.3-10.7-24-24-24zM280 248c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 208c0 13.3 10.7 24 24 24s24-10.7 24-24l0-208zM152 320c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24s24-10.7 24-24l0-112c0-13.3-10.7-24-24-24zM48 384c-13.3 0-24 10.7-24 24l0 48c0 13.3 10.7 24 24 24s24-10.7 24-24l0-48c0-13.3-10.7-24-24-24z"/></svg><svg class="icon" aria-hidden="true" viewBox="0 0 576 512"><path d="M288 96c-90.9 0-173.2 36-233.7 94.6-12.7 12.3-33 12-45.2-.7s-12-33 .7-45.2C81.7 74.9 179.9 32 288 32S494.3 74.9 566.3 144.7c12.7 12.3 13 32.6 .7 45.2s-32.6 13-45.2 .7C461.2 132 378.9 96 288 96zM240 432a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM168 326.2c-11.7 13.3-31.9 14.5-45.2 2.8s-14.5-31.9-2.8-45.2C161 237.4 221.1 208 288 208s127 29.4 168 75.8c11.7 13.3 10.4 33.5-2.8 45.2s-33.5 10.4-45.2-2.8C378.6 292.9 335.8 272 288 272s-90.6 20.9-120 54.2z"/></svg><svg class="icon" aria-hidden="true" viewBox="0 0 640 512"><path d="M528 128c8.8 0 16 7.2 16 16l0 224c0 8.8-7.2 16-16 16l-416 0c-8.8 0-16-7.2-16-16l0-224c0-8.8 7.2-16 16-16l416 0zM112 64c-44.2 0-80 35.8-80 80l0 224c0 44.2 35.8 80 80 80l416 0c44.2 0 80-35.8 80-80l0-48c17.7 0 32-14.3 32-32l0-64c0-17.7-14.3-32-32-32l0-48c0-44.2-35.8-80-80-80L112 64zm56 112c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24l224 0c13.3 0 24-10.7 24-24l0-112c0-13.3-10.7-24-24-24l-224 0z"/></svg></span></div>
+<header class="header"><a class="iconbtn" href="profile-own.html" aria-label="Back"><svg class="icon" aria-hidden="true" viewBox="0 0 320 512"><path d="M9.4 233.4c-12.5 12.5-12.5 32.8 0 45.3l192 192c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L77.3 256 246.6 86.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0l-192 192z"/></svg></a><h1>Settings</h1></header>
+<main class="scroll">
+<section class="group"><a class="row" href="edit-profile.html"><span class="grow">Edit Profile</span><span class="end muted"><svg class="icon" aria-hidden="true" viewBox="0 0 320 512"><path d="M311.1 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L243.2 256 73.9 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"/></svg></span></a>
+<a class="row" role="button" href="settings.html?state=appearance"><span class="grow">Appearance</span><span class="end muted">System<svg class="icon" aria-hidden="true" viewBox="0 0 320 512"><path d="M311.1 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L243.2 256 73.9 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"/></svg></span></a></section>
+<div class="band"></div>
+<section class="group" aria-labelledby="account"><h2 id="account" class="group-title t-caption muted">Account</h2>
+<div class="row"><span class="grow">Email</span><span class="muted">jamie@example.com</span></div>
+<a class="row" role="button" href="settings.html?state=password-sent"><span class="grow">Change Password<span class="sub">We'll email you a link to set a new one</span></span></a>
+<a class="row" href="blocked-people.html"><span class="grow">Blocked People</span><span class="end muted"><svg class="icon" aria-hidden="true" viewBox="0 0 320 512"><path d="M311.1 233.4c12.5 12.5 12.5 32.8 0 45.3l-192 192c-12.5 12.5-32.8 12.5-45.3 0s-12.5-32.8 0-45.3L243.2 256 73.9 86.6c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l192 192z"/></svg></span></a></section>
+<div class="band"></div>
+<section class="group"><a class="row" role="button" href="settings.html?state=logout">Log Out</a>
+<a class="row danger" role="button" href="settings.html?state=delete">Delete Account</a></section>
+</main>
+<div class="scrim" data-state="appearance"><div class="sheet" role="dialog" aria-modal="true" aria-labelledby="appearance-title"><h2 id="appearance-title" class="t-section medium sheet-title">Appearance</h2><div role="radiogroup" aria-labelledby="appearance-title"><button class="row" role="radio" aria-checked="true"><span class="grow">System<span class="sub">Matches your phone</span></span><span class="mark"><svg class="icon" aria-hidden="true" viewBox="0 0 448 512"><path d="M434.8 70.1c14.3 10.4 17.5 30.4 7.1 44.7l-256 352c-5.5 7.6-14 12.3-23.4 13.1s-18.5-2.7-25.1-9.3l-128-128c-12.5-12.5-12.5-32.8 0-45.3s32.8-12.5 45.3 0l101.5 101.5 234-321.7c10.4-14.3 30.4-17.5 44.7-7.1z"/></svg></span></button><button class="row" role="radio" aria-checked="false"><span class="grow">Light</span><span class="mark"></span></button><button class="row" role="radio" aria-checked="false"><span class="grow">Dark</span><span class="mark"></span></button></div></div></div>
+<div class="toast low" role="status" data-state="password-sent"><span>We sent a reset link to jamie@example.com</span></div>
+<div class="scrim center" data-state="logout"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="logout-title" aria-describedby="logout-text"><h2 id="logout-title" class="t-section medium">Log out?</h2><p id="logout-text" class="muted">You can log back in at any time. Your journeys and steps stay as they are.</p><div class="actions"><a class="btn secondary" role="button" href="settings.html">Cancel</a><a class="btn primary" role="button" href="login.html">Log Out</a></div></div></div>
+<div class="scrim center" data-state="delete"><div class="dialog" role="alertdialog" aria-modal="true" aria-labelledby="delete-title" aria-describedby="delete-text"><h2 id="delete-title" class="t-section medium">Delete your account?</h2><p id="delete-text" class="muted">Your profile, 3 journeys, 24 steps, photos, comments and saved steps will be deleted for good. This can't be undone.</p><div class="actions"><a class="btn secondary" role="button" href="settings.html">Cancel</a><a class="btn secondary danger" role="button" href="login.html">Delete</a></div></div></div>
+</div>
+<script>
+// Mockup controls: ?theme=dark, ?state=<name>, ?full=1 (whole scroll length)
+const query = new URLSearchParams(location.search)
+const root = document.documentElement
+const state = query.get('state') || 'default'
+root.dataset.theme = query.get('theme') || 'light'
+if (query.has('full')) root.dataset.full = ''
+document.querySelectorAll('[data-state]').forEach((el) => { el.hidden = !el.dataset.state.split(' ').includes(state) })
+document.querySelectorAll('a[href*=".html"]').forEach((link) => {
+  const url = new URL(link.getAttribute('href'), location.href)
+  url.searchParams.set('theme', root.dataset.theme)
+  link.href = url.href
+})
+</script>
+</body>
+</html>

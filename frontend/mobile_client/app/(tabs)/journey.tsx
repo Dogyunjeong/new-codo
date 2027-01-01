@@ -1,36 +1,37 @@
+import { useRouter } from 'expo-router'
 import React from 'react'
-import { View, Text, StyleSheet } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { theme } from '../../src/constants/theme'
+import { ScreenFrame } from '../../src/components/common/ScreenFrame'
+import { MyJourneysContent } from '../../src/components/journey/MyJourneysContent'
+import { MyJourneysHeader } from '../../src/components/journey/MyJourneysHeader'
+import { myJourneysTestIds } from '../../src/components/journey/myJourneysTestIds'
+import { useAddStepModal } from '../../src/contexts/AddStepModalContext'
+import { useMyJourneys } from '../../src/hooks/journey/useMyJourneys'
 
-export default function JourneyScreen() {
+export default function MyJourneysScreen() {
+  const router = useRouter()
+  const { showModal } = useAddStepModal()
+  const myJourneys = useMyJourneys()
+  // The empty state has a New Journey button of its own.
+  const isEmpty = myJourneys.journeys?.length === 0
+
+  const openNewJourneyForm = () => router.push('/journey-form')
+
+  const openJourney = (journeyId: string) =>
+    router.push({ pathname: '/journey/[journeyId]', params: { journeyId } })
+
+  const openStep = (stepId: string) =>
+    router.push({ pathname: '/step/[stepId]', params: { stepId } })
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>My Journey</Text>
-        <Text style={styles.subtitle}>Coming Soon</Text>
-      </View>
-    </SafeAreaView>
+    <ScreenFrame testID={myJourneysTestIds.screen} edges={['top']}>
+      <MyJourneysHeader onNewJourneyPress={isEmpty ? undefined : openNewJourneyForm} />
+      <MyJourneysContent
+        myJourneys={myJourneys}
+        onNewJourneyPress={openNewJourneyForm}
+        onJourneyPress={openJourney}
+        onAddStepPress={(journeyId) => showModal({ journeyId })}
+        onStepPress={openStep}
+      />
+    </ScreenFrame>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  title: {
-    ...theme.typography.logo,
-    color: theme.colors.primaryText,
-    marginBottom: theme.spacing.sm,
-  },
-  subtitle: {
-    ...theme.typography.body,
-    color: theme.colors.secondaryText,
-  },
-})

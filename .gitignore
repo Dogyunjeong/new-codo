@@ -39,6 +39,7 @@ redis_data/
 media/
 uploads/
 storage/
+!frontend/mobile_client/src/services/storage/
 
 # IDE & Editor files
 .vscode/

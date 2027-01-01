@@ -19,13 +19,7 @@ export interface BaseEnv {
   POST_SERVICE_URL: string;
   FEED_SERVICE_URL: string;
   
-  // PostgreSQL Configuration
-  DATABASE_URL: string;
-  POSTGRES_DB: string;
-  POSTGRES_USER: string;
-  POSTGRES_PASSWORD: string;
-  
-  // MongoDB Configuration
+  // MongoDB Configuration (single datastore for all services)
   MONGODB_URL: string;
   MONGODB_DB: string;
   MONGODB_USER: string;
@@ -90,7 +84,6 @@ export interface AuthServiceEnv extends BaseEnv {
   PASSWORD_SALT_ROUNDS?: number;
   EMAIL_VERIFICATION_ENABLED?: boolean;
   TWO_FACTOR_AUTH_ENABLED?: boolean;
-  MOCK_AUTH_ENABLED?: boolean;
 }
 
 /**
@@ -134,7 +127,7 @@ export interface FeedServiceEnv extends BaseEnv {
 /**
  * API Gateway specific environment
  */
-export interface ApiGatewayEnv extends BaseEnv {
+interface ApiGatewayEnv extends BaseEnv {
   SERVICE_NAME: 'ziririt-api-gateway';
   HTTP_PORT: 4100;
   // Gateway-specific configurations
@@ -154,24 +147,3 @@ export type ServiceEnvMap = {
   'ziririt-feed-service': FeedServiceEnv;
   'ziririt-api-gateway': ApiGatewayEnv;
 };
-
-/**
- * Helper type to get environment by service name
- */
-export type ServiceEnv<T extends keyof ServiceEnvMap> = ServiceEnvMap[T];
-
-/**
- * Type guard to check if environment is for a specific service
- */
-export function isServiceEnv<T extends keyof ServiceEnvMap>(
-  env: BaseEnv,
-  serviceName: T
-): env is ServiceEnvMap[T] {
-  return env.SERVICE_NAME === serviceName;
-}
-
-/**
- * Legacy BaseEnv export for backward compatibility
- * @deprecated Use BaseEnv instead
- */
-export type BaseEnvironment = BaseEnv;

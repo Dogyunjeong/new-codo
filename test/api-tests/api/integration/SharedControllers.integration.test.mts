@@ -84,25 +84,25 @@ describe('Shared Controllers Integration', () => {
 
   describe('Profile Service Integration', () => {
     const testUserId = '3cc3bab8-66fa-47b2-8d93-b2d45a05ee4f'; // alice_goals
-    const testGoalId = 'f679548c-09c9-468c-a02d-44ab598e35bc'; // Strength Training Journey (public)
+    const testJourneyId = 'f679548c-09c9-468c-a02d-44ab598e35bc'; // Strength Training Journey (public)
 
     it('should attempt to get user profile', async () => {
-      const response = await profileController.getUserProfile(testUserId);
+      const response: any = await profileController.getUserProfile(testUserId);
       expect(response).toBeDefined();
     });
 
-    it('should attempt to get user goals', async () => {
-      const response = await profileController.getUserGoals(testUserId);
+    it('should attempt to get user journeys', async () => {
+      const response: any = await profileController.getUserJourneys(testUserId);
       expect(response).toBeDefined();
-      expect(response.goals).toBeDefined();
-      expect(Array.isArray(response.goals)).toBe(true);
+      expect(Array.isArray(response.journeys)).toBe(true);
     });
 
-    it('should attempt to get specific goal', async () => {
-      const response = await profileController.getGoal(testGoalId);
+    it('should attempt to get specific journey', async () => {
+      const response: any = await profileController.getJourney(testJourneyId);
       expect(response).toBeDefined();
+      // The service still answers under the name journeys had before.
       expect(response.goal).toBeDefined();
-      expect(response.goal.id).toBe(testGoalId);
+      expect(response.goal.id).toBe(testJourneyId);
     });
 
     it('should handle social relationship queries', async () => {
@@ -121,33 +121,32 @@ describe('Shared Controllers Integration', () => {
   });
 
   describe('Post Service Integration', () => {
-    const testUserId = 'alice_goals_user_id';
-    const testGoalId = 'goal_meditation_id'; // Keep MongoDB test data ID
+    const testJourneyId = 'journey_meditation_id'; // MongoDB test data ID
     const testPostId = 'post_001';
 
     it('should get recent posts', async () => {
-      const response = await postController.getRecentPosts();
+      const response: any = await postController.getRecentPosts();
       expect(response).toBeDefined();
       expect(response.items).toBeDefined();
       expect(Array.isArray(response.items)).toBe(true);
     });
 
     it('should get user posts', async () => {
-      const response = await postController.getUserPosts('alice_goals_user_id'); // Use string ID from test data
+      const response: any = await postController.getUserPosts('alice_goals_user_id'); // Use string ID from test data
       expect(response).toBeDefined();
       expect(response.items).toBeDefined();
       expect(Array.isArray(response.items)).toBe(true);
     });
 
-    it('should get goal posts', async () => {
-      const response = await postController.getGoalPosts('goal_meditation_id'); // Use string ID from test data
+    it('should get journey posts', async () => {
+      const response: any = await postController.getJourneyPosts(testJourneyId);
       expect(response).toBeDefined();
       expect(response.items).toBeDefined();
       expect(Array.isArray(response.items)).toBe(true);
     });
 
     it('should get specific post', async () => {
-      const response = await postController.getPost(testPostId);
+      const response: any = await postController.getPost(testPostId);
       expect(response).toBeDefined();
       expect(response.post).toBeDefined();
       expect(response.post.id).toBe(testPostId);
@@ -181,32 +180,31 @@ describe('Shared Controllers Integration', () => {
       expect(profile).toBeDefined();
 
       // Step 3: Get user's posts
-      const posts = await postController.getUserPosts('alice_goals_user_id');
+      const posts: any = await postController.getUserPosts('alice_goals_user_id');
       expect(posts).toBeDefined();
       expect(posts.items).toBeDefined();
       expect(Array.isArray(posts.items)).toBe(true);
     });
 
-    it('should simulate goal-post relationship workflow', async () => {
-      const testGoalId = 'f679548c-09c9-468c-a02d-44ab598e35bc'; // Strength Training Journey (public)
+    it('should simulate journey-post relationship workflow', async () => {
+      const testJourneyId = 'f679548c-09c9-468c-a02d-44ab598e35bc'; // Strength Training Journey (public)
 
-      // Step 1: Get goal information
-      const goal = await profileController.getGoal(testGoalId);
-      expect(goal).toBeDefined();
-      expect(goal.goal).toBeDefined();
-      expect(goal.goal.id).toBe(testGoalId);
+      // Step 1: Get journey information
+      const { goal: journey }: any = await profileController.getJourney(testJourneyId);
+      expect(journey).toBeDefined();
+      expect(journey.id).toBe(testJourneyId);
 
-      // Step 2: Get posts for a MongoDB test goal (different ID system)
-      const mongoGoalId = 'goal_meditation_id';
-      const goalPosts = await postController.getGoalPosts(mongoGoalId);
-      expect(goalPosts).toBeDefined();
-      expect(goalPosts.items).toBeDefined();
-      expect(Array.isArray(goalPosts.items)).toBe(true);
+      // Step 2: Get posts for a MongoDB test journey (different ID system)
+      const mongoJourneyId = 'journey_meditation_id';
+      const journeyPosts: any = await postController.getJourneyPosts(mongoJourneyId);
+      expect(journeyPosts).toBeDefined();
+      expect(journeyPosts.items).toBeDefined();
+      expect(Array.isArray(journeyPosts.items)).toBe(true);
 
       // Verify relationship consistency
-      if (goalPosts.items.length > 0) {
-        const firstPost = goalPosts.items[0];
-        expect(firstPost.goalId).toBe(mongoGoalId);
+      if (journeyPosts.items.length > 0) {
+        const firstPost = journeyPosts.items[0];
+        expect(firstPost.journeyId).toBe(mongoJourneyId);
       }
     });
 
@@ -259,9 +257,6 @@ describe('Shared Controllers Integration', () => {
   });
 
   describe('Feed Service Integration', () => {
-    const testGoalId = 'f679548c-09c9-468c-a02d-44ab598e35bc'; // Public goal from test data
-    const testUserId = '3cc3bab8-66fa-47b2-8d93-b2d45a05ee4f'; // Alice's user ID
-
     it('should get home feed successfully', async () => {
       const response = await feedController.getHomeFeed(1, 10);
       expect(response).toBeDefined();
@@ -271,10 +266,10 @@ describe('Shared Controllers Integration', () => {
       expect(typeof (response as any).hasMore).toBe('boolean');
     });
 
-    it('should get goal timeline successfully', async () => {
-      // Use MongoDB goal ID since feed service reads from MongoDB
-      const mongoGoalId = 'goal_meditation_id';
-      const response = await feedController.getGoalTimeline(mongoGoalId, 1, 10);
+    it('should get journey timeline successfully', async () => {
+      // Use a MongoDB journey ID since feed service reads from MongoDB
+      const mongoJourneyId = 'journey_meditation_id';
+      const response = await feedController.getJourneyTimeline(mongoJourneyId, 1, 10);
       expect(response).toBeDefined();
       expect((response as any).items).toBeDefined();
       expect(Array.isArray((response as any).items)).toBe(true);
@@ -322,25 +317,25 @@ describe('Shared Controllers Integration', () => {
     });
 
     it('should maintain data consistency between services', async () => {
-      const mongoGoalId = 'goal_meditation_id';
+      const mongoJourneyId = 'journey_meditation_id';
       
-      // Get posts for a goal from post service
-      const goalPosts = await postController.getGoalPosts(mongoGoalId);
+      // Get posts for a journey from post service
+      const journeyPosts: any = await postController.getJourneyPosts(mongoJourneyId);
       
-      // Get timeline for same goal from feed service
-      const goalTimeline = await feedController.getGoalTimeline(mongoGoalId);
+      // Get timeline for same journey from feed service
+      const journeyTimeline = await feedController.getJourneyTimeline(mongoJourneyId);
       
-      expect(goalPosts).toBeDefined();
-      expect(goalTimeline).toBeDefined();
+      expect(journeyPosts).toBeDefined();
+      expect(journeyTimeline).toBeDefined();
       
-      // Both should return data for the same goal
-      const postItems = (goalPosts as any).items;
-      const timelineItems = (goalTimeline as any).items;
+      // Both should return data for the same journey
+      const postItems = (journeyPosts as any).items;
+      const timelineItems = (journeyTimeline as any).items;
       
       if (postItems.length > 0 && timelineItems.length > 0) {
-        // Should have posts for the same goal
-        expect(postItems[0].goalId).toBe(mongoGoalId);
-        expect(timelineItems[0].content.goalId).toBe(mongoGoalId);
+        // Should have posts for the same journey
+        expect(postItems[0].journeyId).toBe(mongoJourneyId);
+        expect(timelineItems[0].content.journeyId).toBe(mongoJourneyId);
       }
     });
   });

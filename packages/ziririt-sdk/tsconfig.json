@@ -1,0 +1,11 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "lib": ["ES2020", "DOM"],
+    /* No Node types here, so that a Node-only API in the SDK fails the type check. */
+    "types": []
+  },
+  "include": ["./src/**/*"]
+}

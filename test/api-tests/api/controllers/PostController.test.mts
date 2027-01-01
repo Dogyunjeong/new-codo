@@ -5,7 +5,7 @@ import { TEST_CONFIG } from '../../setup.mts';
 describe('Post Service Controller', () => {
   let postController: PostController;
   const testUserId = 'alice_goals_user_id';
-  const testGoalId = 'goal_meditation_id'; // Keep MongoDB test data ID
+  const testJourneyId = 'journey_meditation_id'; // MongoDB test data ID
   const testPostId = 'post_001'; // Keep MongoDB test data ID
 
   beforeEach(() => {
@@ -23,35 +23,35 @@ describe('Post Service Controller', () => {
 
   describe('Post Domain', () => {
     it('should get recent posts', async () => {
-      const response = await postController.getRecentPosts();
+      const response: any = await postController.getRecentPosts();
       expect(response).toBeDefined();
       expect(response.items).toBeDefined();
       expect(Array.isArray(response.items)).toBe(true);
     });
 
     it('should get user posts', async () => {
-      const response = await postController.getUserPosts('alice_goals_user_id'); // Use actual user ID from test data
+      const response: any = await postController.getUserPosts('alice_goals_user_id'); // Use actual user ID from test data
       expect(response).toBeDefined();
       expect(response.items).toBeDefined();
       expect(Array.isArray(response.items)).toBe(true);
     });
 
-    it('should get goal posts', async () => {
-      const response = await postController.getGoalPosts('goal_meditation_id'); // Use actual goal ID from test data
+    it('should get journey posts', async () => {
+      const response: any = await postController.getJourneyPosts(testJourneyId);
       expect(response).toBeDefined();
       expect(response.items).toBeDefined();
       expect(Array.isArray(response.items)).toBe(true);
     });
 
     it('should get specific post', async () => {
-      const response = await postController.getPost(testPostId);
+      const response: any = await postController.getPost(testPostId);
       expect(response).toBeDefined();
       expect(response.post).toBeDefined();
       expect(response.post.id).toBe(testPostId);
     });
 
     it('should search posts by hashtag', async () => {
-      const response = await postController.searchPostsByHashtag('meditation');
+      const response: any = await postController.searchPostsByHashtag('meditation');
       expect(response).toBeDefined();
       expect(response.items).toBeDefined();
       expect(Array.isArray(response.items)).toBe(true);
@@ -66,7 +66,7 @@ describe('Post Service Controller', () => {
     it('should validate post creation data', async () => {
       const invalidPostData = {};
       // API currently returns empty string for invalid data instead of throwing
-      const response = await postController.createPost(invalidPostData);
+      const response: any = await postController.createPost(invalidPostData);
       expect(response).toBeDefined();
     });
   });
@@ -94,21 +94,21 @@ describe('Post Service Controller', () => {
 
   describe('Interaction Domain', () => {
     it('should get post comments', async () => {
-      const response = await postController.getPostComments(testPostId);
+      const response: any = await postController.getPostComments(testPostId);
       expect(response).toBeDefined();
       expect(response.items).toBeDefined();
       expect(Array.isArray(response.items)).toBe(true);
     });
 
     it('should get post likes', async () => {
-      const response = await postController.getPostLikes(testPostId);
+      const response: any = await postController.getPostLikes(testPostId);
       expect(response).toBeDefined();
       expect(response.items).toBeDefined();
       expect(Array.isArray(response.items)).toBe(true);
     });
 
     it('should get user likes', async () => {
-      const response = await postController.getUserLikes('alice_goals_user_id'); // Use actual user ID
+      const response: any = await postController.getUserLikes('alice_goals_user_id'); // Use actual user ID
       expect(response).toBeDefined();
       expect(response.items).toBeDefined();
       expect(Array.isArray(response.items)).toBe(true);
@@ -136,7 +136,7 @@ describe('Post Service Controller', () => {
 
     it('should handle interactions for non-existent post', async () => {
       // API currently returns empty results for non-existent posts instead of throwing
-      const response = await postController.getPostComments('non-existent-post-id');
+      const response: any = await postController.getPostComments('non-existent-post-id');
       expect(response).toBeDefined();
       expect(response.items).toBeDefined();
       expect(Array.isArray(response.items)).toBe(true);

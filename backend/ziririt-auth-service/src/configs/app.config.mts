@@ -39,9 +39,6 @@ export interface AppConfig {
   
   // Logging
   logLevel: string;
-  
-  // Mock mode
-  mockAuthEnabled: boolean;
 }
 
 export const getAppConfig = (): AppConfig => {
@@ -54,7 +51,7 @@ export const getAppConfig = (): AppConfig => {
     nodeEnv: env.NODE_ENV || 'development',
     
     // Database
-    databaseUrl: env.DATABASE_URL || 'postgresql://ziririt_user:ziririt_password@localhost:5432/ziririt_db',
+    databaseUrl: env.MONGODB_URL || 'mongodb://ziririt_user:ziririt_password@localhost:27017/ziririt?authSource=admin',
     
     // JWT Configuration
     jwtSecret: env.JWT_SECRET || 'dev-super-secret-jwt-key-for-local-development-only-32-chars-minimum',
@@ -88,8 +85,5 @@ export const getAppConfig = (): AppConfig => {
     
     // Logging
     logLevel: env.LOG_LEVEL || 'info',
-    
-    // Mock mode
-    mockAuthEnabled: env.MOCK_AUTH_ENABLED === true || env.MOCK_AUTH_ENABLED === 'true',
   };
 };

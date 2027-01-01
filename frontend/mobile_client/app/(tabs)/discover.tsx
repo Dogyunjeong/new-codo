@@ -1,36 +1,45 @@
-import React from 'react'
-import { View, Text, StyleSheet } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
-import { theme } from '../../src/constants/theme'
+import { useRouter } from 'expo-router'
+import { useCallback } from 'react'
+import { useTranslation } from 'react-i18next'
+import { ScreenFrame } from '../../src/components/common/ScreenFrame'
+import { useToast } from '../../src/components/common/Toast'
+import { CategoryPillRow } from '../../src/components/discover/CategoryPillRow'
+import { DiscoverAnnouncement } from '../../src/components/discover/DiscoverAnnouncement'
+import { DiscoverContentView } from '../../src/components/discover/DiscoverContentView'
+import { OpenSearchButton } from '../../src/components/discover/OpenSearchButton'
+import { TabHeader } from '../../src/components/navigation/TabHeader'
+import { useCategoryParam } from '../../src/hooks/discover/useCategoryParam'
+import { useDiscoverContent } from '../../src/hooks/discover/useDiscoverContent'
 
 export default function DiscoverScreen() {
+  const { t } = useTranslation()
+  const router = useRouter()
+  const { showToast } = useToast()
+  const { category, setCategory } = useCategoryParam()
+
+  const handleRefreshFailed = useCallback(
+    () => showToast({ message: t('discover.refreshFailed'), variant: 'error' }),
+    [showToast, t],
+  )
+
+  const { state, isRefreshing, refresh, retry } = useDiscoverContent({
+    category,
+    onRefreshFailed: handleRefreshFailed,
+  })
+
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <Text style={styles.title}>Discover</Text>
-        <Text style={styles.subtitle}>Coming Soon</Text>
-      </View>
-    </SafeAreaView>
+    <ScreenFrame edges={['top', 'left', 'right']}>
+      <TabHeader title={t('discover.screenTitle')} />
+      <OpenSearchButton onPress={() => router.push('/search')} />
+      <CategoryPillRow selectedCategory={category} onCategoryPress={setCategory} />
+      <DiscoverContentView
+        category={category}
+        state={state}
+        isRefreshing={isRefreshing}
+        onRefresh={refresh}
+        onRetry={retry}
+      />
+      <DiscoverAnnouncement category={category} state={state} />
+    </ScreenFrame>
   )
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  content: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  title: {
-    ...theme.typography.logo,
-    color: theme.colors.primaryText,
-    marginBottom: theme.spacing.sm,
-  },
-  subtitle: {
-    ...theme.typography.body,
-    color: theme.colors.secondaryText,
-  },
-})

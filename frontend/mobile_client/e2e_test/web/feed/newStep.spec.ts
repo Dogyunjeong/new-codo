@@ -1,0 +1,39 @@
+import { createTestIds } from '../../../src/components/create/createTestIds';
+import { testIds } from '../../../src/constants/testIds';
+import { signIn } from '../support/signIn';
+import { openFollowingTab } from './helpers/feedScreen';
+import { expect, test } from './helpers/feedTest';
+
+test('Relate opens New Step with that step as the inspiration', async ({
+  page,
+  feedData,
+  follower,
+  author,
+  authorStep,
+}) => {
+  await feedData.createJourney(follower);
+  await signIn(page, follower);
+  await openFollowingTab(page);
+
+  await page.getByTestId(testIds.feed.relateButton(authorStep.stepId)).click();
+
+  await expect(page.getByTestId(createTestIds.modal)).toBeVisible();
+  const quote = page.getByTestId(createTestIds.inspirationQuote);
+  await expect(quote).toContainText(`Inspired by @${author.username}`);
+  await expect(quote).toContainText(authorStep.content);
+});
+
+test('the + button on Home opens New Step without an inspiration', async ({
+  page,
+  feedData,
+  follower,
+}) => {
+  await feedData.createJourney(follower);
+  await signIn(page, follower);
+
+  await page.getByTestId(testIds.feed.addStepButton).click();
+
+  await expect(page.getByTestId(createTestIds.modal)).toBeVisible();
+  await expect(page.getByTestId(createTestIds.addInspirationButton)).toBeVisible();
+  await expect(page.getByTestId(createTestIds.inspirationQuote)).toHaveCount(0);
+});

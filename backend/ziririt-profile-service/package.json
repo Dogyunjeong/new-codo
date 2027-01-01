@@ -1,9 +1,18 @@
 {
   "name": "ziririt-profile-service",
   "version": "1.0.0",
-  "description": "Profile service for Ziririt Goal Sharing App - Handles user profiles, goals, and social relationships",
+  "description": "Profile service for Ziririt Journey Sharing App - Handles user profiles, journeys, and social relationships",
   "packageManager": "yarn@4.0.2",
   "type": "module",
+  "main": "dist/index.js",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js"
+    },
+    "./routes": {
+      "import": "./dist/routes/index.js"
+    }
+  },
   "scripts": {
     "build": "tsup-node",
     "start": "pm2 start ecosystem.config.cjs",
@@ -26,12 +35,11 @@
     "@fastify/cors": "^9.0.1",
     "dotenv": "^16.5.0",
     "fastify": "^4.28.1",
-    "pg": "^8.11.3",
+    "mongoose": "^8.13.2",
     "pm2": "^6.0.5"
   },
   "devDependencies": {
     "@types/node": "^22.14.1",
-    "@types/pg": "^8.10.9",
     "concurrently": "^9.1.2",
     "eslint": "^9.24.0",
     "eslint-config-prettier": "^10.1.2",

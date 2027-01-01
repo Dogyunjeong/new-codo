@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=390, initial-scale=1">
+<meta name="states" content="default">
+<title>My Journeys, card style</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+.feedlist { padding: 16px 16px 24px; display: flex; flex-direction: column; gap: 24px; }
+.sharebar { display: flex; align-items: center; gap: 8px; }
+.sharebar .sharefield { flex: 1; height: 44px; padding: 0 16px; display: flex; align-items: center; border: 1px solid var(--border); border-radius: var(--radiusPill); background: var(--card); font-size: 16px; color: var(--secondaryText); }
+.sharebar .add { width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--primary); color: var(--onPrimary); font-size: 16px; }
+.step-head { min-height: 61px; padding: 0 0 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--surfaceMuted); }
+.step-head .badge { margin-right: 12px; }
+.author { min-height: 44px; min-width: 0; display: flex; align-items: center; gap: 8px; }
+.name, .meta { display: block; }
+.iconbtn.more { font-size: 16px; }
+.step-body { padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.photo { height: 192px; }
+.tag .icon { margin-right: 4px; font-size: 10px; }
+.actions { height: 44px; padding: 0 12px; display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--surfaceMuted); }
+.act { min-width: 44px; height: 44px; display: inline-flex; align-items: center; gap: 4px; font-size: 12px; white-space: nowrap; }
+.act .icon { font-size: 16px; }
+.relate { margin-left: auto; height: 24px; padding: 0 12px; display: inline-flex; align-items: center; gap: 4px; border-radius: var(--radiusPill); background: var(--surfaceMuted); font-size: 12px; white-space: nowrap; }
+.relate .icon { font-size: 14px; }
+.insp { display: flex; flex-direction: column; gap: 8px; margin: 0 12px 12px; }
+.by { display: flex; align-items: center; gap: 8px; }
+[data-theme='dark'] .by { color: var(--primaryText); }
+.faces { display: flex; }
+.faces > * + * { margin-left: -8px; }
+.faces .avatar { box-shadow: 0 0 0 2px var(--inset); }
+.initials { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--primary); color: var(--onPrimary); box-shadow: 0 0 0 2px var(--inset); font-size: 9.6px; font-weight: 500; }
+.name .icon { display: inline-block; vertical-align: 0; margin-left: 4px; font-size: 12px; color: var(--secondaryText); }
+.new { min-height: 32px; margin-right: 12px; padding: 0 12px; }
+</style>
+</head>
+<body>
+<div class="screen feed">
+<div class="statusbar" aria-hidden="true">9:41<span><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M488 56c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 400c0 13.3 10.7 24 24 24s24-10.7 24-24l0-400zM360 128c-13.3 0-24 10.7-24 24l0 304c0 13.3 10.7 24 24 24s24-10.7 24-24l0-304c0-13.3-10.7-24-24-24zM280 248c0-13.3-10.7-24-24-24s-24 10.7-24 24l0 208c0 13.3 10.7 24 24 24s24-10.7 24-24l0-208zM152 320c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24s24-10.7 24-24l0-112c0-13.3-10.7-24-24-24zM48 384c-13.3 0-24 10.7-24 24l0 48c0 13.3 10.7 24 24 24s24-10.7 24-24l0-48c0-13.3-10.7-24-24-24z"/></svg><svg class="icon" aria-hidden="true" viewBox="0 0 576 512"><path d="M288 96c-90.9 0-173.2 36-233.7 94.6-12.7 12.3-33 12-45.2-.7s-12-33 .7-45.2C81.7 74.9 179.9 32 288 32S494.3 74.9 566.3 144.7c12.7 12.3 13 32.6 .7 45.2s-32.6 13-45.2 .7C461.2 132 378.9 96 288 96zM240 432a48 48 0 1 1 96 0 48 48 0 1 1 -96 0zM168 326.2c-11.7 13.3-31.9 14.5-45.2 2.8s-14.5-31.9-2.8-45.2C161 237.4 221.1 208 288 208s127 29.4 168 75.8c11.7 13.3 10.4 33.5-2.8 45.2s-33.5 10.4-45.2-2.8C378.6 292.9 335.8 272 288 272s-90.6 20.9-120 54.2z"/></svg><svg class="icon" aria-hidden="true" viewBox="0 0 640 512"><path d="M528 128c8.8 0 16 7.2 16 16l0 224c0 8.8-7.2 16-16 16l-416 0c-8.8 0-16-7.2-16-16l0-224c0-8.8 7.2-16 16-16l416 0zM112 64c-44.2 0-80 35.8-80 80l0 224c0 44.2 35.8 80 80 80l416 0c44.2 0 80-35.8 80-80l0-48c17.7 0 32-14.3 32-32l0-64c0-17.7-14.3-32-32-32l0-48c0-44.2-35.8-80-80-80L112 64zm56 112c-13.3 0-24 10.7-24 24l0 112c0 13.3 10.7 24 24 24l224 0c13.3 0 24-10.7 24-24l0-112c0-13.3-10.7-24-24-24l-224 0z"/></svg></span></div>
+<header class="header-root"><h1>My Journeys</h1><button class="btn secondary new hit"><svg class="icon" aria-hidden="true" viewBox="0 0 448 512"><path d="M256 64c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 160-160 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l160 0 0 160c0 17.7 14.3 32 32 32s32-14.3 32-32l0-160 160 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-160 0 0-160z"/></svg>New Journey</button></header>
+<main class="scroll"><div class="feedlist">
+<section class="card">
+<div class="step-head"><a class="author" href="#"><span><span class="name t-section">From Burnout to Balance</span><span class="t-caption muted meta">Last step 2 days ago</span></span></a><span class="badge active">Active</span></div>
+<div class="step-body"><p>First paid design project, finished. The client wrote back one word: yes.</p><div class="media photo">Finished logo on a shop window</div><div class="tags"><span class="tag">Up Moment</span><span class="tag">Milestone</span></div></div>
+<div class="actions"><a class="act" href="#" aria-label="22 people are with you"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M378.9 80c-27.3 0-53 13.1-69 35.2l-34.4 47.6c-4.5 6.2-11.7 9.9-19.4 9.9s-14.9-3.7-19.4-9.9l-34.4-47.6c-16-22.1-41.7-35.2-69-35.2-47 0-85.1 38.1-85.1 85.1 0 49.9 32 98.4 68.1 142.3 41.1 50 91.4 94 125.9 120.3 3.2 2.4 7.9 4.2 14 4.2s10.8-1.8 14-4.2c34.5-26.3 84.8-70.4 125.9-120.3 36.2-43.9 68.1-92.4 68.1-142.3 0-47-38.1-85.1-85.1-85.1zM271 87.1c25-34.6 65.2-55.1 107.9-55.1 73.5 0 133.1 59.6 133.1 133.1 0 68.6-42.9 128.9-79.1 172.8-44.1 53.6-97.3 100.1-133.8 127.9-12.3 9.4-27.5 14.1-43.1 14.1s-30.8-4.7-43.1-14.1C176.4 438 123.2 391.5 79.1 338 42.9 294.1 0 233.7 0 165.1 0 91.6 59.6 32 133.1 32 175.8 32 216 52.5 241 87.1l15 20.7 15-20.7z"/></svg>22</a><a class="act" href="#" aria-label="6 comments"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M51.9 384.9C19.3 344.6 0 294.4 0 240 0 107.5 114.6 0 256 0S512 107.5 512 240 397.4 480 256 480c-36.5 0-71.2-7.2-102.6-20L37 509.9c-3.7 1.6-7.5 2.1-11.5 2.1-14.1 0-25.5-11.4-25.5-25.5 0-4.3 1.1-8.5 3.1-12.2l48.8-89.4zm37.3-30.2c12.2 15.1 14.1 36.1 4.8 53.2l-18 33.1 58.5-25.1c11.8-5.1 25.2-5.2 37.1-.3 25.7 10.5 54.2 16.4 84.3 16.4 117.8 0 208-88.8 208-192S373.8 48 256 48 48 136.8 48 240c0 42.8 15.1 82.4 41.2 114.7z"/></svg>6</a><a class="relate hit" href="#" aria-label="Add a step to From Burnout to Balance"><svg class="icon" aria-hidden="true" viewBox="0 0 448 512"><path d="M256 64c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 160-160 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l160 0 0 160c0 17.7 14.3 32 32 32s32-14.3 32-32l0-160 160 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-160 0 0-160z"/></svg>Add Step</a></div>
+<a class="quote insp" href="#"><span class="by muted"><img class="avatar" alt="" width="24" height="24" src="data:image/png;base64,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">Taylor Morgan related to your May 12 step</span><span>"Seven years of saying we were fine. Today I told the school what my son needs."</span></a></section>
+<section class="card">
+<div class="step-head"><a class="author" href="#"><span><span class="name t-section">Mindful Living</span><span class="t-caption muted meta">Last step May 18, 2025</span></span></a><span class="badge">Ongoing</span></div>
+<div class="step-body"><p>Ten minutes by the window. Nothing happened, and that was the point.</p><div class="tags"><span class="tag">Up Moment</span></div></div>
+<div class="actions"><a class="act" href="#" aria-label="1 people are with you"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M378.9 80c-27.3 0-53 13.1-69 35.2l-34.4 47.6c-4.5 6.2-11.7 9.9-19.4 9.9s-14.9-3.7-19.4-9.9l-34.4-47.6c-16-22.1-41.7-35.2-69-35.2-47 0-85.1 38.1-85.1 85.1 0 49.9 32 98.4 68.1 142.3 41.1 50 91.4 94 125.9 120.3 3.2 2.4 7.9 4.2 14 4.2s10.8-1.8 14-4.2c34.5-26.3 84.8-70.4 125.9-120.3 36.2-43.9 68.1-92.4 68.1-142.3 0-47-38.1-85.1-85.1-85.1zM271 87.1c25-34.6 65.2-55.1 107.9-55.1 73.5 0 133.1 59.6 133.1 133.1 0 68.6-42.9 128.9-79.1 172.8-44.1 53.6-97.3 100.1-133.8 127.9-12.3 9.4-27.5 14.1-43.1 14.1s-30.8-4.7-43.1-14.1C176.4 438 123.2 391.5 79.1 338 42.9 294.1 0 233.7 0 165.1 0 91.6 59.6 32 133.1 32 175.8 32 216 52.5 241 87.1l15 20.7 15-20.7z"/></svg>1</a><a class="act" href="#" aria-label="0 comments"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M51.9 384.9C19.3 344.6 0 294.4 0 240 0 107.5 114.6 0 256 0S512 107.5 512 240 397.4 480 256 480c-36.5 0-71.2-7.2-102.6-20L37 509.9c-3.7 1.6-7.5 2.1-11.5 2.1-14.1 0-25.5-11.4-25.5-25.5 0-4.3 1.1-8.5 3.1-12.2l48.8-89.4zm37.3-30.2c12.2 15.1 14.1 36.1 4.8 53.2l-18 33.1 58.5-25.1c11.8-5.1 25.2-5.2 37.1-.3 25.7 10.5 54.2 16.4 84.3 16.4 117.8 0 208-88.8 208-192S373.8 48 256 48 48 136.8 48 240c0 42.8 15.1 82.4 41.2 114.7z"/></svg></a><a class="relate hit" href="#" aria-label="Add a step to Mindful Living"><svg class="icon" aria-hidden="true" viewBox="0 0 448 512"><path d="M256 64c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 160-160 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l160 0 0 160c0 17.7 14.3 32 32 32s32-14.3 32-32l0-160 160 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-160 0 0-160z"/></svg>Add Step</a></div>
+</section>
+<section class="card">
+<div class="step-head"><a class="author" href="#"><span><span class="name t-section">Learning to Paint Again <span role="img" aria-label="Only you can see it"><svg class="icon" aria-hidden="true" viewBox="0 0 384 512"><path d="M128 96l0 64 128 0 0-64c0-35.3-28.7-64-64-64s-64 28.7-64 64zM64 160l0-64C64 25.3 121.3-32 192-32S320 25.3 320 96l0 64c35.3 0 64 28.7 64 64l0 224c0 35.3-28.7 64-64 64L64 512c-35.3 0-64-28.7-64-64L0 224c0-35.3 28.7-64 64-64z"/></svg></span></span><span class="t-caption muted meta">No steps yet</span></span></a></div>
+<div class="step-body"><p>Where are you starting from?</p></div>
+<div class="actions"><a class="relate hit" href="#" aria-label="Add a step to Learning to Paint Again"><svg class="icon" aria-hidden="true" viewBox="0 0 448 512"><path d="M256 64c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 160-160 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l160 0 0 160c0 17.7 14.3 32 32 32s32-14.3 32-32l0-160 160 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-160 0 0-160z"/></svg>Add Step</a></div>
+</section>
+</div></main>
+<nav class="tabbar" aria-label="Main">
+<a href="home.html"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M277.8 8.6c-12.3-11.4-31.3-11.4-43.5 0l-224 208c-9.6 9-12.8 22.9-8 35.1S18.8 272 32 272l16 0 0 176c0 35.3 28.7 64 64 64l288 0c35.3 0 64-28.7 64-64l0-176 16 0c13.2 0 25-8.1 29.8-20.3s1.6-26.2-8-35.1l-224-208zM240 320l32 0c26.5 0 48 21.5 48 48l0 96-128 0 0-96c0-26.5 21.5-48 48-48z"/></svg>Home</a>
+<a href="discover.html"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M256 512a256 256 0 1 0 0-512 256 256 0 1 0 0 512zm50.7-186.9L162.4 380.6c-19.4 7.5-38.5-11.6-31-31l55.5-144.3c3.3-8.5 9.9-15.1 18.4-18.4l144.3-55.5c19.4-7.5 38.5 11.6 31 31L325.1 306.7c-3.2 8.5-9.9 15.1-18.4 18.4zM288 256a32 32 0 1 0 -64 0 32 32 0 1 0 64 0z"/></svg>Discover</a>
+<a class="fab" href="new-step.html" aria-label="Add a step"><svg class="icon" aria-hidden="true" viewBox="0 0 448 512"><path d="M256 64c0-17.7-14.3-32-32-32s-32 14.3-32 32l0 160-160 0c-17.7 0-32 14.3-32 32s14.3 32 32 32l160 0 0 160c0 17.7 14.3 32 32 32s32-14.3 32-32l0-160 160 0c17.7 0 32-14.3 32-32s-14.3-32-32-32l-160 0 0-160z"/></svg></a>
+<a href="my-journeys.html" aria-current="page"><svg class="icon" aria-hidden="true" viewBox="0 0 512 512"><path d="M512 48c0-11.1-5.7-21.4-15.2-27.2s-21.2-6.4-31.1-1.4L349.5 77.5 170.1 17.6c-8.1-2.7-16.8-2.1-24.4 1.7l-128 64C6.8 88.8 0 99.9 0 112L0 464c0 11.1 5.7 21.4 15.2 27.2s21.2 6.4 31.1 1.4l116.1-58.1 179.4 59.8c8.1 2.7 16.8 2.1 24.4-1.7l128-64c10.8-5.4 17.7-16.5 17.7-28.6l0-352zM192 376.9l0-284.5 128 42.7 0 284.5-128-42.7z"/></svg>My Journeys</a>
+<a href="profile.html"><svg class="icon" aria-hidden="true" viewBox="0 0 448 512"><path d="M144 128a80 80 0 1 1 160 0 80 80 0 1 1 -160 0zm208 0a128 128 0 1 0 -256 0 128 128 0 1 0 256 0zM48 480c0-70.7 57.3-128 128-128l96 0c70.7 0 128 57.3 128 128l0 8c0 13.3 10.7 24 24 24s24-10.7 24-24l0-8c0-97.2-78.8-176-176-176l-96 0C78.8 304 0 382.8 0 480l0 8c0 13.3 10.7 24 24 24s24-10.7 24-24l0-8z"/></svg>Profile</a>
+</nav>
+</div>
+<script>
+// Mockup controls: ?theme=dark, ?state=<name>, ?full=1 (whole scroll length)
+const query = new URLSearchParams(location.search)
+const root = document.documentElement
+const state = query.get('state') || 'default'
+root.dataset.theme = query.get('theme') || 'light'
+if (query.has('full')) root.dataset.full = ''
+document.querySelectorAll('[data-state]').forEach((el) => { el.hidden = !el.dataset.state.split(' ').includes(state) })
+// Only links within this screen work, such as "Show 7 More Steps"
+const page = location.pathname.split('/').pop()
+document.addEventListener('click', (event) => {
+  const link = event.target.closest('a[href]')
+  if (link && !link.getAttribute('href').startsWith(page)) event.preventDefault()
+})
+</script>
+</body>
+</html>

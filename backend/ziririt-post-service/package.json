@@ -1,9 +1,18 @@
 {
   "name": "ziririt-post-service",
   "version": "1.0.0",
-  "description": "Post service for Ziririt Goal Sharing App - Handles progress posts, media uploads, likes, and comments",
+  "description": "Post service for Ziririt Journey Sharing App - Handles progress posts, media uploads, likes, and comments",
   "packageManager": "yarn@4.0.2",
   "type": "module",
+  "main": "dist/index.js",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js"
+    },
+    "./routes": {
+      "import": "./dist/routes/index.js"
+    }
+  },
   "scripts": {
     "build": "tsup-node",
     "start": "pm2 start ecosystem.config.cjs",

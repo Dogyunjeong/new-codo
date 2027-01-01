@@ -1,57 +1,32 @@
-import type { GoalBase } from '../goals/Goal.type.mts';
-import type { Inspiration } from '../inspirations/Inspiration.type.mts';
-import type { Post, User, UploadedMediaFile } from './PostBasic.type.mts';
+import type { JourneyCategory } from '../journeys/JourneyCategory.type.mts';
+import type { StepInspiration, StepMoment } from '../steps/StepDetails.type.mts';
+import type { Post } from './PostBasic.type.mts';
 
 export interface ProgressPost extends Post {
-  goalId: string;
+  journeyId: string;
   isMilestone: boolean;
-  // Inspiration chain tracking
-  rootInspirationId?: string;  // ID of the root inspiration if this is inspired
-  inspirationChainDepth?: number;  // Depth in inspiration chain (0 for original)
-}
-
-export interface ProgressPostWithDetails extends ProgressPost {
-  user: User;
-  goal: GoalBase;
-  // Inspiration chain details
-  rootInspiration?: Inspiration;
-  inspiredFromPost?: ProgressPost;
-  inspirations?: Inspiration[];
-}
-
-export interface CreateProgressPostRequest {
-  goalId: string;
-  content: string;
-  mediaFiles?: UploadedMediaFile[];
-  hashtags?: string[];
-  isMilestone?: boolean;
-  // For inspired posts
+  /**
+   * Who can read it, as firestore.rules and every query see it: true when the journey
+   * is private or `isStepPrivate` is.
+   */
+  isPrivate: boolean;
+  /** The author's own choice for this one step. Missing on old posts, which means false. */
+  isStepPrivate?: boolean;
+  /**
+   * The try to open this step to others that did it, or the last one since. Undoing a try
+   * leaves the step alone when it names another one. Missing while the step is private, and
+   * on a step that was public from the start.
+   */
+  sharingId?: string;
+  /** Missing on old posts until the backfill has run. */
+  happenedAt?: Date;
+  // Copied from the journey, so a post can be filtered and shown on its own
+  journeyTitle: string;
+  journeyCategory: JourneyCategory;
+  moment: StepMoment;
+  linkUrl?: string;
   inspiredFromPostId?: string;
-  rootInspirationId?: string;
+  inspiredBy?: StepInspiration;
+  likesCount: number;
+  commentsCount: number;
 }
-
-export interface UpdateProgressPostRequest {
-  content?: string;
-  mediaFiles?: UploadedMediaFile[];
-  hashtags?: string[];
-  isMilestone?: boolean;
-}
-
-export interface MediaFile {
-  id: string;
-  url: string;
-  type: MediaType;
-  size: number;
-  filename: string;
-  createdAt: Date;
-}
-
-export enum MediaType {
-  IMAGE = 'image',
-  VIDEO = 'video'
-}
-
-// Re-export for backward compatibility
-export interface PostWithDetails extends ProgressPostWithDetails {}
-export interface CreatePostRequest extends CreateProgressPostRequest {}
-export interface UpdatePostRequest extends UpdateProgressPostRequest {}

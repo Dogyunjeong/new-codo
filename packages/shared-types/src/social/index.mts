@@ -1,1 +1,1 @@
-export * from './Interaction.type.mts';
+export * from './UserRelationship.type.mts';

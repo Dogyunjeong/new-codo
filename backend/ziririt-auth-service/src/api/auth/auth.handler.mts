@@ -6,31 +6,18 @@ import { EmailPasswordAuthData, EmailPasswordSignupData } from './EmailPasswordA
 import { FirebaseAdminService } from './FirebaseAdmin.service.mts';
 import { getAppConfig } from '../../configs/app.config.mts';
 import { SessionManagementService } from './SessionManagement.service.mts';
-import { PostgresConnectionService } from '@base/server-services';
-import { MockAuthService } from './MockAuth.service.mts';
+import { AuthProvider } from '@base/server-services';
 
 export class AuthHandler {
   private authService: UserAuthenticationService;
   private firebaseAdmin: FirebaseAdminService;
   private sessionService: SessionManagementService;
-  private mockAuthService: MockAuthService;
   private config = getAppConfig();
-  private isMockMode: boolean;
 
   constructor(authService: UserAuthenticationService) {
     this.authService = authService;
     this.firebaseAdmin = FirebaseAdminService.getInstance(this.config);
-    const dbConnection = PostgresConnectionService.getInstance({ connectionString: this.config.databaseUrl });
-    this.sessionService = new SessionManagementService(dbConnection.getPool());
-    this.mockAuthService = new MockAuthService();
-    this.isMockMode = MockAuthService.isMockAuthEnabled(this.config);
-    
-    console.log('[AuthHandler] Config mockAuthEnabled:', this.config.mockAuthEnabled);
-    console.log('[AuthHandler] isMockMode:', this.isMockMode);
-    
-    if (this.isMockMode) {
-      MockAuthService.logMockAuth('Mock authentication mode is ENABLED in AuthHandler');
-    }
+    this.sessionService = new SessionManagementService();
   }
 
   async googleAuth(request: FastifyRequest<{ Body: GoogleAuthData }>, reply: FastifyReply) {
@@ -83,11 +70,17 @@ export class AuthHandler {
     try {
       const { refreshToken } = request.body;
       const tokenResponse = await this.authService.refreshAccessToken(refreshToken);
-      
-      return reply.code(200).send(tokenResponse);
+
+      // Map accessToken to token for frontend compatibility
+      return reply.code(200).send({
+        token: tokenResponse.accessToken,
+        refreshToken: tokenResponse.refreshToken,
+        expiresIn: tokenResponse.expiresIn,
+        user: tokenResponse.user,
+      });
     } catch (error) {
       request.log.error('Token refresh error:', error);
-      return reply.code(401).send({ 
+      return reply.code(401).send({
         error: 'Token refresh failed',
         message: error instanceof Error ? error.message : 'Invalid refresh token'
       });
@@ -160,8 +153,8 @@ export class AuthHandler {
           id: user.id,
           email: user.email,
           displayName: user.displayName,
-          avatarUrl: user.avatarUrl,
-          isVerified: user.isVerified,
+          avatarUrl: user.photoUrl,
+          isVerified: user.emailVerified,
           createdAt: user.createdAt,
           lastLoginAt: user.lastLoginAt,
         }
@@ -182,71 +175,16 @@ export class AuthHandler {
       const clientIp = ipAddress || request.ip;
       const clientAgent = userAgent || request.headers['user-agent'] || '';
 
-      let decodedToken: any;
-      let user: any;
-      
-      // Use mock authentication if enabled
-      if (this.isMockMode) {
-        MockAuthService.logMockAuth('Processing mock token exchange');
-        
-        // Verify mock token
-        decodedToken = await this.mockAuthService.verifyMockIdToken(idToken);
-        
-        // Get or create mock user
-        const mockUser = await this.mockAuthService.findOrCreateMockUser({
-          firebaseUid: decodedToken.uid,
-          email: decodedToken.email || null,
-          displayName: decodedToken.name || null,
-          photoUrl: decodedToken.picture || null,
-          provider: decodedToken.firebase?.sign_in_provider || 'password',
-          emailVerified: decodedToken.email_verified || false,
-        });
-        
-        // Convert mock user to expected format
-        user = {
-          id: mockUser.id,
-          email: mockUser.email,
-          displayName: mockUser.displayName,
-          photoUrl: mockUser.photoUrl,
-          emailVerified: mockUser.emailVerified,
-          firebaseUid: mockUser.firebaseUid,
-        };
-        
-        // Generate mock tokens
-        const accessToken = this.mockAuthService.generateMockAccessToken(mockUser);
-        const refreshToken = this.mockAuthService.generateMockRefreshToken(mockUser);
-        
-        MockAuthService.logMockAuth('Mock authentication successful', { 
-          userId: user.id, 
-          email: user.email 
-        });
-        
-        // Return mock response (skip session creation for mock)
-        return reply.code(200).send({
-          accessToken,
-          refreshToken,
-          expiresIn: 900, // 15 minutes
-          user: {
-            id: user.id,
-            email: user.email,
-            displayName: user.displayName,
-            photoUrl: user.photoUrl,
-            isVerified: user.emailVerified,
-            firebaseUid: user.firebaseUid,
-          },
-        });
-      }
-      
-      // Normal Firebase authentication flow
-      decodedToken = await this.firebaseAdmin.verifyIdToken(idToken);
-      
+      // Firebase authentication flow
+      const decodedToken = await this.firebaseAdmin.verifyIdToken(idToken);
+
       // Get or create user in local database
-      user = await this.authService.findOrCreateByFirebaseUid({
+      const user = await this.authService.findOrCreateByFirebaseUid({
         firebaseUid: decodedToken.uid,
         email: decodedToken.email || null,
         displayName: decodedToken.name || null,
         photoUrl: decodedToken.picture || null,
-        provider: this.firebaseAdmin.getProviderFromToken(decodedToken),
+        provider: this.normalizeProvider(this.firebaseAdmin.getProviderFromToken(decodedToken)),
         emailVerified: decodedToken.email_verified || false,
       });
       
@@ -268,6 +206,7 @@ export class AuthHandler {
       await this.authService.updateLastLogin(user.id);
       
       return reply.code(200).send({
+        token: accessToken,
         accessToken,
         refreshToken,
         expiresIn: 900, // 15 minutes
@@ -312,6 +251,18 @@ export class AuthHandler {
       request.log.error('Get session error:', error);
       return reply.code(500).send({ error: 'Failed to get session information' });
     }
+  }
+
+  private normalizeProvider(provider: string): AuthProvider {
+    if (provider === 'google') {
+      return 'google';
+    }
+
+    if (provider === 'apple') {
+      return 'apple';
+    }
+
+    return 'email';
   }
 
   private detectDeviceType(userAgent: string): string {

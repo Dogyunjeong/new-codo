@@ -1,211 +1,157 @@
-import React, { useState } from 'react'
-import {
-  View,
-  Text,
-  FlatList,
-  RefreshControl,
-  StyleSheet,
-  TouchableOpacity,
-  StatusBar,
-  SafeAreaView,
-} from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import { StoryBar } from '../../src/components/feed/StoryBar'
-import { TabBar } from '../../src/components/common/TabBar'
-import { PostCard, PostData } from '../../src/components/feed/PostCard'
+import type { StepDetails, StepStory } from '@base/shared-types'
+import { useScrollToTop } from '@react-navigation/native'
+import { useRouter } from 'expo-router'
+import React, { useCallback, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+import { FlatList, ListRenderItem, RefreshControl, StyleSheet, View } from 'react-native'
+import { getCardListBackgroundColor } from '../../src/components/cards/cardColors'
+import { renderPullToRefreshScroll } from '../../src/components/common/renderPullToRefreshScroll'
+import { ScreenFrame } from '../../src/components/common/ScreenFrame'
+import { StepMenu } from '../../src/components/feed/StepMenu'
+import { HomeFeedFooter } from '../../src/components/home/HomeFeedFooter'
+import { HomeFeedPlaceholder } from '../../src/components/home/HomeFeedPlaceholder'
+import { HomeFeedTabs } from '../../src/components/home/HomeFeedTabs'
+import { HomeStepCard } from '../../src/components/home/HomeStepCard'
+import { ShareBar } from '../../src/components/home/ShareBar'
+import { TabHeader } from '../../src/components/navigation/TabHeader'
+import { testIds } from '../../src/constants/testIds'
+import { Theme } from '../../src/constants/theme'
 import { useAddStepModal } from '../../src/contexts/AddStepModalContext'
-import { theme } from '../../src/constants/theme'
+import { useAuth } from '../../src/contexts/AuthContext'
+import { HomeFeedId } from '../../src/hooks/feed/homeFeeds'
+import { useFocusAfterBlock } from '../../src/hooks/feed/useFocusAfterBlock'
+import { useHomeFeed } from '../../src/hooks/feed/useHomeFeed'
+import { useStepActions } from '../../src/hooks/feed/useStepActions'
+import { useStepCreated } from '../../src/hooks/feed/useStepCreated'
+import { useTheme } from '../../src/hooks/useTheme'
+import { useThemedStyles } from '../../src/hooks/useThemedStyles'
 
-// Mock data matching the design exactly
-const mockPosts: PostData[] = [
-  {
-    id: '1',
-    user: {
-      name: 'Emma Chen',
-      avatar: 'https://i.pravatar.cc/150?img=1',
-      meta: 'Career • 2h ago',
-    },
-    categories: [
-      { label: 'Call to Adventure', color: '#E5F4FF' },
-      { label: 'Threshold', color: '#FFE5F0' },
-      { label: 'Breakthrough', color: '#F0FFE5' },
-    ],
-    title: 'From Corporate to Creative: My Year of Change',
-    content: '24 steps',
-    engagement: {
-      likes: 243,
-      comments: 42,
-      relates: 0,
-      isLiked: false,
-    },
-    inspiredBy: {
-      user: 'career_coach_mike',
-      avatar: 'https://i.pravatar.cc/150?img=8',
-    },
-  },
-  {
-    id: '2',
-    user: {
-      name: 'Alex Chen',
-      avatar: 'https://i.pravatar.cc/150?img=2',
-      meta: 'Healing • 4h ago',
-    },
-    title: 'Finding Strength in Vulnerability Journey',
-    content: 'Today I finally opened up to my support group about my struggles. The weight that lifted from my shoulders was incredible.',
-    steps: '8 steps',
-    media: {
-      image: 'https://picsum.photos/400/300?random=1',
-      caption: 'Photo from support group meeting',
-    },
-    tags: [
-      { label: 'Mental Health', type: 'category' },
-      { label: 'Community', type: 'category' },
-    ],
-    engagement: {
-      likes: 128,
-      comments: 36,
-      relates: 0,
-      isLiked: true,
-    },
-    inspiredBy: {
-      user: 'mental_health_warrior',
-      avatar: 'https://i.pravatar.cc/150?img=9',
-    },
-  },
-  {
-    id: '3',
-    user: {
-      name: 'Taylor Morgan',
-      avatar: 'https://i.pravatar.cc/150?img=3',
-      meta: 'Parenting • 1d ago',
-    },
-    title: 'Navigating Special Needs Education Journey',
-    content: 'After months of anxiety, my son with autism had a smooth first day at his new school. The preparation and advocacy paid off!',
-    steps: '15 steps',
-    media: {
-      image: 'https://picsum.photos/400/300?random=2',
-      caption: 'Video of backpack preparation',
-    },
-    tags: [
-      { label: 'Special Needs', type: 'category' },
-      { label: 'Milestone', type: 'category' },
-    ],
-    engagement: {
-      likes: 89,
-      comments: 24,
-      relates: 0,
-      isLiked: false,
-    },
-    inspiredBy: {
-      user: 'autism_parent_support',
-      avatar: 'https://i.pravatar.cc/150?img=10',
-    },
-  },
-]
-
-const tabs = [
-  { id: 'for-you', label: 'For You' },
-  { id: 'following', label: 'Following' },
-  { id: 'career', label: 'Career' },
-  { id: 'healing', label: 'Healing' },
-]
+const getStoryId = (story: StepStory) => story.id
 
 export default function HomeScreen() {
-  const [activeTab, setActiveTab] = useState('for-you')
-  const [refreshing, setRefreshing] = useState(false)
-  const [posts, setPosts] = useState(mockPosts)
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const styles = useThemedStyles(createStyles)
+  const router = useRouter()
+  const { user } = useAuth()
   const { showModal } = useAddStepModal()
+  const stepActions = useStepActions()
+  const { feed, selectFeed, reloadFeed, refreshFeed, loadNextPage } = useHomeFeed()
+  const [menuStep, setMenuStep] = useState<StepDetails | null>(null)
+  const { feedTabsRef, setStepView, moveFocusToNextStep } = useFocusAfterBlock(feed, menuStep)
+  const readerId = user?.userId
+  const listRef = useRef<FlatList<StepStory>>(null)
 
-  const handleRefresh = () => {
-    setRefreshing(true)
-    setTimeout(() => {
-      setRefreshing(false)
-    }, 1500)
+  // Pressing the Home tab again
+  useScrollToTop(listRef)
+
+  const scrollToTop = useCallback(() => {
+    listRef.current?.scrollToOffset({ offset: 0, animated: false })
+  }, [])
+
+  const handleStepCreated = useCallback(() => {
+    scrollToTop()
+    refreshFeed()
+  }, [refreshFeed, scrollToTop])
+
+  useStepCreated(handleStepCreated)
+
+  const handleFeedPress = (feedId: HomeFeedId) => {
+    scrollToTop()
+
+    if (feedId !== feed.feedId) {
+      selectFeed(feedId)
+    }
   }
 
-  const renderHeader = () => (
-    <>
-      <View style={styles.header}>
-        <Text style={styles.logo}>HeroJourney</Text>
-        <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.headerButton}>
-            <Ionicons name="notifications-outline" size={24} color={theme.colors.primaryText} />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.headerButton}>
-            <Ionicons name="mail-outline" size={24} color={theme.colors.primaryText} />
-          </TouchableOpacity>
-        </View>
-      </View>
-      
-      <StoryBar
-        userAvatar="https://i.pravatar.cc/150?img=5"
-        onAddStep={showModal}
-      />
-      
-      <TabBar
-        tabs={tabs}
-        activeTab={activeTab}
-        onTabPress={setActiveTab}
-        scrollable={true}
-      />
-    </>
-  )
+  const handleEndReached = () => {
+    // After a failure only the Try Again button loads more, or the list would keep trying.
+    if (feed.nextPageStatus === 'idle') {
+      loadNextPage()
+    }
+  }
 
-  const renderPost = ({ item }: { item: PostData }) => (
-    <PostCard
-      post={item}
-      onLike={() => console.log('Like', item.id)}
-      onComment={() => console.log('Comment', item.id)}
-      onRelate={() => console.log('Relate', item.id)}
-      onUserPress={() => console.log('User press', item.user.name)}
-      onMorePress={() => console.log('More', item.id)}
-    />
+  const renderStory = useCallback<ListRenderItem<StepStory>>(
+    ({ item: story }) => (
+      <View ref={(view) => setStepView(story.id, view)} collapsable={false} style={styles.card}>
+        <HomeStepCard
+          story={story}
+          isOwnStep={story.author.userId === readerId}
+          stepActions={stepActions}
+          onMorePress={setMenuStep}
+        />
+      </View>
+    ),
+    [readerId, setStepView, stepActions, styles],
   )
 
   return (
-    <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={theme.colors.background} />
-      
+    <ScreenFrame edges={['top']}>
+      <TabHeader title={t('common.appName')} />
       <FlatList
-        data={posts}
-        keyExtractor={(item) => item.id}
-        renderItem={renderPost}
-        ListHeaderComponent={renderHeader}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={handleRefresh}
-            tintColor={theme.colors.primary}
+        ref={listRef}
+        testID={testIds.feed.feedList}
+        style={styles.list}
+        data={feed.stories}
+        keyExtractor={getStoryId}
+        renderItem={renderStory}
+        ListHeaderComponent={
+          <View style={styles.listHeader}>
+            <ShareBar
+              avatarUrl={user?.photoURL ?? undefined}
+              userName={user?.displayName ?? user?.username}
+              onAvatarPress={() => router.navigate('/profile')}
+              onAddStepPress={() => showModal()}
+            />
+            <View ref={feedTabsRef} collapsable={false}>
+              <HomeFeedTabs selectedFeedId={feed.feedId} onFeedPress={handleFeedPress} />
+            </View>
+          </View>
+        }
+        ListEmptyComponent={
+          <HomeFeedPlaceholder
+            feed={feed}
+            onRetry={reloadFeed}
+            onDiscoverPress={() => router.navigate('/discover')}
+            onAddStepPress={() => showModal()}
           />
         }
+        ListFooterComponent={
+          <HomeFeedFooter nextPageStatus={feed.nextPageStatus} onLoadMore={loadNextPage} />
+        }
+        renderScrollComponent={renderPullToRefreshScroll}
+        refreshControl={
+          <RefreshControl
+            testID={testIds.feed.refreshControl}
+            refreshing={feed.isRefreshing}
+            onRefresh={refreshFeed}
+            tintColor={theme.colors.primaryText}
+          />
+        }
+        onEndReached={handleEndReached}
+        onEndReachedThreshold={1}
         showsVerticalScrollIndicator={false}
       />
-    </SafeAreaView>
+      <StepMenu
+        step={menuStep}
+        onClose={() => setMenuStep(null)}
+        onAuthorBlocked={moveFocusToNextStep}
+      />
+    </ScreenFrame>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.md,
-    backgroundColor: theme.colors.background,
-  },
-  logo: {
-    ...theme.typography.logo,
-    color: theme.colors.primaryText,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    gap: theme.spacing.lg,
-  },
-  headerButton: {
-    padding: theme.spacing.xs,
-  },
-})
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    list: {
+      flex: 1,
+      backgroundColor: getCardListBackgroundColor(theme),
+    },
+    listHeader: {
+      paddingBottom: theme.spacing.md,
+    },
+    card: {
+      paddingHorizontal: theme.spacing.lg,
+      paddingBottom: theme.spacing.xxl,
+    },
+  })

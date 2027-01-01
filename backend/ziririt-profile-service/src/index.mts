@@ -2,9 +2,9 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import { getAppConfig } from './configs/app.config.mts';
 import { profileRoutes } from './api/profile/profile.routes.mts';
-import { goalRoutes } from './api/goal/goal.routes.mts';
+import { journeyRoutes } from './api/journey/journey.routes.mts';
 import { socialRoutes } from './api/social/social.routes.mts';
-import { PostgresConnectionService } from '@base/server-services';
+import { connectMongoose, mongooseHealthCheck, disconnectMongoose } from '@base/server-services';
 import { HealthController } from '@base/server-base';
 
 const appConfig = getAppConfig();
@@ -15,18 +15,25 @@ const server = Fastify({
 
 // Register CORS
 await server.register(cors, {
-  origin: true,
+  origin: [
+    'http://localhost:8081',     // Expo web
+    'http://localhost:19000',    // Expo classic
+    'http://localhost:19006',    // Expo web classic
+    'http://10.0.2.2:8081',     // Android emulator
+    'http://192.168.*.*:*',     // Local network
+    'exp://*',                   // Expo client
+    /^http:\/\/192\.168\.\d{1,3}\.\d{1,3}:\d+$/, // Local network IPs
+    /^http:\/\/10\.\d{1,3}\.\d{1,3}\.\d{1,3}:\d+$/, // Private network IPs
+    true                         // Allow all origins in development
+  ],
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS']
 });
 
-// Initialize database
-const db = PostgresConnectionService.getInstance({ connectionString: appConfig.databaseUrl });
-
 // Register simple health route first to test
 server.get('/health', async (request, reply) => {
   try {
-    const dbHealthy = await db.healthCheck();
+    const dbHealthy = await mongooseHealthCheck();
     return reply.code(200).send({
       status: dbHealthy ? 'healthy' : 'unhealthy',
       service: appConfig.serviceName,
@@ -51,7 +58,7 @@ server.get('/health', async (request, reply) => {
 const healthController = new HealthController(appConfig.serviceName, [
   {
     name: 'database',
-    check: () => db.healthCheck()
+    check: () => mongooseHealthCheck()
   }
 ]);
 
@@ -61,17 +68,18 @@ server.get('/health/live', healthController.liveness.bind(healthController));
 
 // Register routes with /api prefix
 server.register(profileRoutes, { prefix: '/api/profiles' });
-server.register(goalRoutes, { prefix: '/api/goals' });
+server.register(journeyRoutes, { prefix: '/api/journeys' });
 server.register(socialRoutes, { prefix: '/api/social' });
 
 // Start server
 const start = async (): Promise<void> => {
   try {
-    // Skip schema initialization - database is already set up by init script
-    console.log('Skipping database schema initialization - using existing schema');
+    // Connect to MongoDB via the shared global Mongoose connection
+    await connectMongoose({ uri: appConfig.databaseUrl });
 
     // Check database health
-    const isHealthy = await db.healthCheck();
+    const isHealthy = await mongooseHealthCheck();
+
     if (!isHealthy) {
       throw new Error('Database health check failed');
     }
@@ -90,13 +98,13 @@ const start = async (): Promise<void> => {
 // Graceful shutdown
 process.on('SIGINT', async () => {
   console.log('Received SIGINT, shutting down gracefully');
-  await db.close();
+  await disconnectMongoose();
   process.exit(0);
 });
 
 process.on('SIGTERM', async () => {
   console.log('Received SIGTERM, shutting down gracefully');
-  await db.close();
+  await disconnectMongoose();
   process.exit(0);
 });
 

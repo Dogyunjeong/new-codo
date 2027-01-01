@@ -24,7 +24,7 @@ FAILED_TESTS=0
 
 # Test data
 TEST_USER_ID="ff249605-088b-4595-9061-1a0108b73823"
-TEST_GOAL_ID="0d1d202d-f87d-43c0-95f4-7c6972289944"
+TEST_JOURNEY_ID="0d1d202d-f87d-43c0-95f4-7c6972289944"
 TEST_POST_ID="post_001"
 
 echo -e "${BLUE}🚀 Starting Ziririt API Testing Suite${NC}"
@@ -90,82 +90,82 @@ test_service_health() {
 test_auth_service() {
     echo -e "\n${BLUE}=== Testing Auth Service - OAuth & Authentication Domains ===${NC}"
     
-    run_test "Auth Health Check" "$AUTH_SERVICE/health"
+    run_test "Auth Health Check" "$AUTH_SERVICE/api/auth/health"
     
     run_test "Google OAuth (Invalid Token)" \
-        "$AUTH_SERVICE/google" \
+        "$AUTH_SERVICE/api/auth/google" \
         "POST" \
         '{"idToken": "fake-token-for-testing"}' \
         "400"
     
     run_test "Apple OAuth (Schema Validation)" \
-        "$AUTH_SERVICE/apple" \
+        "$AUTH_SERVICE/api/auth/apple" \
         "POST" \
         '{"identityToken": "fake-apple-token", "authorizationCode": "fake-code"}' \
         "400"
     
     run_test "Apple OAuth (Correct Schema)" \
-        "$AUTH_SERVICE/apple" \
+        "$AUTH_SERVICE/api/auth/apple" \
         "POST" \
         '{"idToken": "fake-apple-token"}' \
         "400"
 }
 
 test_profile_service() {
-    echo -e "\n${BLUE}=== Testing Profile Service - Profile, Goal & Social Domains ===${NC}"
+    echo -e "\n${BLUE}=== Testing Profile Service - Profile, Journey & Social Domains ===${NC}"
     
     # Profile Domain
-    run_test "Profile Health Check" "$PROFILE_SERVICE/profiles/health"
-    run_test "Get User Profile" "$PROFILE_SERVICE/profiles/$TEST_USER_ID"
+    run_test "Profile Health Check" "$PROFILE_SERVICE/api/profiles/health"
+    run_test "Get User Profile" "$PROFILE_SERVICE/api/profiles/$TEST_USER_ID"
     
-    # Goal Domain  
-    run_test "Get User Goals" "$PROFILE_SERVICE/goals/user/$TEST_USER_ID"
-    run_test "Get Specific Goal" "$PROFILE_SERVICE/goals/$TEST_GOAL_ID"
+    # Journey Domain
+    run_test "Get User Journeys" "$PROFILE_SERVICE/api/journeys/user/$TEST_USER_ID"
+    run_test "Get Specific Journey" "$PROFILE_SERVICE/api/journeys/$TEST_JOURNEY_ID"
     
     # Social Domain
-    run_test "Get User Followers" "$PROFILE_SERVICE/social/followers/$TEST_USER_ID"
-    run_test "Get User Following" "$PROFILE_SERVICE/social/following/$TEST_USER_ID"
-    run_test "Get User Relationship" "$PROFILE_SERVICE/social/relationship/$TEST_USER_ID"
+    run_test "Get User Followers" "$PROFILE_SERVICE/api/social/followers/$TEST_USER_ID"
+    run_test "Get User Following" "$PROFILE_SERVICE/api/social/following/$TEST_USER_ID"
+    run_test "Get User Relationship" "$PROFILE_SERVICE/api/social/relationship/$TEST_USER_ID"
 }
 
 test_post_service() {
     echo -e "\n${BLUE}=== Testing Post Service - Post, Media & Interaction Domains ===${NC}"
     
     # Post Domain
-    run_test "Get Recent Posts" "$POST_SERVICE/posts/recent"
-    run_test "Get User Posts" "$POST_SERVICE/posts/user/alice_goals_user_id"
-    run_test "Get Goal Posts" "$POST_SERVICE/posts/goal/$TEST_GOAL_ID"
-    run_test "Get Specific Post" "$POST_SERVICE/posts/$TEST_POST_ID"
-    run_test "Search Posts by Hashtag" "$POST_SERVICE/posts/hashtag/meditation"
+    run_test "Get Recent Posts" "$POST_SERVICE/api/posts/recent"
+    run_test "Get User Posts" "$POST_SERVICE/api/posts/user/alice_goals_user_id"
+    run_test "Get Journey Posts" "$POST_SERVICE/api/posts/journey/$TEST_JOURNEY_ID"
+    run_test "Get Specific Post" "$POST_SERVICE/api/posts/$TEST_POST_ID"
+    run_test "Search Posts by Hashtag" "$POST_SERVICE/api/posts/hashtag/meditation"
     
     # Interaction Domain
-    run_test "Get Post Comments" "$POST_SERVICE/interactions/posts/$TEST_POST_ID/comments"
-    run_test "Get Post Likes" "$POST_SERVICE/interactions/posts/$TEST_POST_ID/likes"
-    run_test "Get User Likes" "$POST_SERVICE/interactions/users/alice_goals_user_id/likes"
+    run_test "Get Post Comments" "$POST_SERVICE/api/interactions/posts/$TEST_POST_ID/comments"
+    run_test "Get Post Likes" "$POST_SERVICE/api/interactions/posts/$TEST_POST_ID/likes"
+    run_test "Get User Likes" "$POST_SERVICE/api/interactions/users/alice_goals_user_id/likes"
 }
 
 test_cross_service_integration() {
     echo -e "\n${BLUE}=== Testing Cross-Service Data Integration ===${NC}"
     
-    # Test that goal exists in both Profile and Post services
-    echo -e "\n${YELLOW}Testing Goal-Post Relationship:${NC}"
-    echo "Goal ID: $TEST_GOAL_ID"
+    # Test that the journey exists in both Profile and Post services
+    echo -e "\n${YELLOW}Testing Journey-Post Relationship:${NC}"
+    echo "Journey ID: $TEST_JOURNEY_ID"
     
-    run_test "Goal exists in Profile Service" "$PROFILE_SERVICE/goals/$TEST_GOAL_ID"
-    run_test "Posts exist for Goal in Post Service" "$POST_SERVICE/posts/goal/$TEST_GOAL_ID"
+    run_test "Journey exists in Profile Service" "$PROFILE_SERVICE/api/journeys/$TEST_JOURNEY_ID"
+    run_test "Posts exist for Journey in Post Service" "$POST_SERVICE/api/posts/journey/$TEST_JOURNEY_ID"
     
     # Test user consistency across services
     echo -e "\n${YELLOW}Testing User Consistency:${NC}"
-    run_test "User Profile exists" "$PROFILE_SERVICE/profiles/$TEST_USER_ID"
-    run_test "User has Goals" "$PROFILE_SERVICE/goals/user/$TEST_USER_ID"
+    run_test "User Profile exists" "$PROFILE_SERVICE/api/profiles/$TEST_USER_ID"
+    run_test "User has Journeys" "$PROFILE_SERVICE/api/journeys/user/$TEST_USER_ID"
 }
 
 test_error_handling() {
     echo -e "\n${BLUE}=== Testing Error Handling ===${NC}"
     
-    run_test "Non-existent Profile" "$PROFILE_SERVICE/profiles/non-existent-id" "GET" "" "404"
-    run_test "Non-existent Goal" "$PROFILE_SERVICE/goals/non-existent-id" "GET" "" "404"
-    run_test "Non-existent Post" "$POST_SERVICE/posts/non-existent-id" "GET" "" "404"
+    run_test "Non-existent Profile" "$PROFILE_SERVICE/api/profiles/non-existent-id" "GET" "" "404"
+    run_test "Non-existent Journey" "$PROFILE_SERVICE/api/journeys/non-existent-id" "GET" "" "404"
+    run_test "Non-existent Post" "$POST_SERVICE/api/posts/non-existent-id" "GET" "" "404"
     run_test "Invalid Route" "$POST_SERVICE/invalid/route" "GET" "" "404"
 }
 
@@ -196,7 +196,7 @@ if [ $FAILED_TESTS -eq 0 ]; then
     echo -e "\n${GREEN}🎉 ALL TESTS PASSED!${NC}"
     echo -e "${GREEN}✅ Domain-Driven Microservices Architecture is working perfectly!${NC}"
     echo -e "${GREEN}✅ Auth Service: OAuth & Authentication domains functional${NC}"
-    echo -e "${GREEN}✅ Profile Service: Profile, Goal & Social domains functional${NC}"
+    echo -e "${GREEN}✅ Profile Service: Profile, Journey & Social domains functional${NC}"
     echo -e "${GREEN}✅ Post Service: Post, Media & Interaction domains functional${NC}"
     echo -e "${GREEN}✅ Cross-service data integrity confirmed${NC}"
     echo -e "${GREEN}✅ Error handling working correctly${NC}"

@@ -1,0 +1,33 @@
+export const journeyTestIds = {
+  detail: {
+    screen: 'journey-detail-screen',
+    title: 'journey-detail-title',
+    facts: 'journey-detail-facts',
+    onlyYouCanSee: 'journey-detail-only-you-can-see',
+    menuButton: 'journey-detail-menu-button',
+    menuEdit: 'journey-detail-menu-edit',
+    menuShare: 'journey-detail-menu-share',
+    menuDelete: 'journey-detail-menu-delete',
+    whereTheyAreNow: 'journey-detail-where-they-are-now',
+    followButton: 'journey-detail-follow-button',
+    /** For your own journey, once it has a step */
+    shareBar: 'journey-detail-share-bar',
+    loading: 'journey-detail-loading',
+    error: 'journey-detail-error',
+    notAvailable: 'journey-detail-not-available',
+    stepMenuSave: 'journey-step-menu-save',
+    stepMenuShare: 'journey-step-menu-share',
+    stepMenuAudience: 'journey-step-menu-audience',
+    stepMenuDelete: 'journey-step-menu-delete',
+  },
+  form: {
+    screen: 'journey-form-screen',
+    closeButton: 'journey-form-close-button',
+    submitButton: 'journey-form-submit-button',
+    titleInput: 'journey-form-title-input',
+    descriptionInput: 'journey-form-description-input',
+    categoryOption: (category: string) => `journey-form-category-${category}`,
+    publicOption: 'journey-form-public-option',
+    privateOption: 'journey-form-private-option',
+  },
+} as const

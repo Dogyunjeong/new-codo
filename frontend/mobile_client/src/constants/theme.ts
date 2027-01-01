@@ -1,31 +1,69 @@
-export const theme = {
-  colors: {
-    // Primary colors
-    primary: '#111827', // Near black for primary actions
-    primaryText: '#1F2937', // Dark gray for main text
-    secondaryText: '#6B7280', // Medium gray for secondary text
-    tertiaryText: '#9CA3AF', // Light gray for tertiary text
-    
-    // Backgrounds
-    background: '#FFFFFF', // Pure white
-    surface: '#F9FAFB', // Light gray surface
-    surfaceLight: '#F3F4F6', // Lighter gray for inactive elements
-    
-    // Borders
-    border: '#E5E7EB', // Light gray border
-    divider: '#E5E7EB', // Same as border
-    
-    // Semantic colors
-    success: '#10B981', // Green
-    danger: '#EF4444', // Red
-    warning: '#F59E0B', // Orange
-    info: '#3B82F6', // Blue
-    
-    // Special
-    black: '#000000',
-    white: '#FFFFFF',
-  },
-  
+/**
+ * Each Inter weight is its own font file, so a weight is chosen with
+ * `fontFamily` and never with `fontWeight`: setting both makes the web draw a
+ * fake bold and makes Android fall back to the system font.
+ */
+export const fontFamilies = {
+  regular: 'Inter_400Regular',
+  medium: 'Inter_500Medium',
+  semiBold: 'Inter_600SemiBold',
+} as const
+
+export interface ThemeColors {
+  /** Main actions: filled buttons, the active pill, the round + button */
+  primary: string
+  /** Text and icons on top of `primary` */
+  onPrimary: string
+
+  primaryText: string
+  secondaryText: string
+
+  background: string
+  surface: string
+  surfaceMuted: string
+  /** Bottom sheets and dialogs */
+  sheet: string
+  /** Dims the screen behind a sheet or dialog */
+  scrim: string
+  border: string
+  /** The handle on top of a sheet */
+  insetBar: string
+
+  /** Errors, and what can't be undone */
+  danger: string
+}
+
+const lightColors: ThemeColors = {
+  primary: '#111827',
+  onPrimary: '#FFFFFF',
+  primaryText: '#1F2937',
+  secondaryText: '#6B7280',
+  background: '#FFFFFF',
+  surface: '#F9FAFB',
+  surfaceMuted: '#F3F4F6',
+  sheet: '#FFFFFF',
+  scrim: 'rgba(17, 24, 39, 0.5)',
+  border: '#E5E7EB',
+  insetBar: '#D1D5DB',
+  danger: '#B91C1C',
+}
+
+const darkColors: ThemeColors = {
+  primary: '#F9FAFB',
+  onPrimary: '#111827',
+  primaryText: '#F3F4F6',
+  secondaryText: '#9CA3AF',
+  background: '#0B0F19',
+  surface: '#111827',
+  surfaceMuted: '#1F2937',
+  sheet: '#111827',
+  scrim: 'rgba(0, 0, 0, 0.6)',
+  border: '#374151',
+  insetBar: '#4B5563',
+  danger: '#FCA5A5',
+}
+
+const sharedTokens = {
   spacing: {
     xs: 4,
     sm: 8,
@@ -35,73 +73,78 @@ export const theme = {
     xxl: 24,
     xxxl: 32,
   },
-  
+
   borderRadius: {
     sm: 4,
     md: 6,
     lg: 8,
-    xl: 12,
     xxl: 16,
     full: 999,
   },
-  
+
   typography: {
-    // App name/Logo
-    logo: {
+    // The app name on Home, and the title of every other tab
+    tabScreenTitle: {
       fontSize: 20,
-      fontWeight: '700' as const,
-      lineHeight: 24,
+      fontFamily: fontFamilies.regular,
+      lineHeight: 28,
     },
     // Screen headers
     screenHeader: {
       fontSize: 17,
-      fontWeight: '600' as const,
+      fontFamily: fontFamilies.semiBold,
       lineHeight: 22,
     },
     // Section titles
     sectionTitle: {
       fontSize: 16,
-      fontWeight: '600' as const,
+      fontFamily: fontFamilies.semiBold,
       lineHeight: 20,
     },
-    // User names
-    userName: {
+    // The initials in place of a picture; Avatar scales them to its size
+    avatarInitials: {
       fontSize: 15,
-      fontWeight: '600' as const,
+      fontFamily: fontFamilies.semiBold,
       lineHeight: 20,
+    },
+    // The name of a journey at the top of its page
+    journeyName: {
+      fontSize: 20,
+      fontFamily: fontFamilies.regular,
+      lineHeight: 28,
+    },
+    // What the app asks, such as "What happened next?", and the name on a profile
+    question: {
+      fontSize: 18,
+      fontFamily: fontFamilies.regular,
+      lineHeight: 24,
+    },
+    // The text of a new step, section titles and numbers on a profile, and options in a sheet
+    largeBody: {
+      fontSize: 16,
+      fontFamily: fontFamilies.regular,
+      lineHeight: 24,
     },
     // Body text
     body: {
       fontSize: 14,
-      fontWeight: '400' as const,
+      fontFamily: fontFamilies.regular,
       lineHeight: 20,
     },
     // Button text
     button: {
       fontSize: 14,
-      fontWeight: '500' as const,
+      fontFamily: fontFamilies.medium,
       lineHeight: 20,
-    },
-    // Small text
-    small: {
-      fontSize: 13,
-      fontWeight: '400' as const,
-      lineHeight: 18,
     },
     // Caption/meta text
     caption: {
       fontSize: 12,
-      fontWeight: '400' as const,
+      fontFamily: fontFamilies.regular,
       lineHeight: 16,
     },
-    // Tiny labels
-    label: {
-      fontSize: 11,
-      fontWeight: '500' as const,
-      lineHeight: 14,
-    },
   },
-  
+
   shadows: {
     sm: {
       shadowColor: '#000',
@@ -109,13 +152,6 @@ export const theme = {
       shadowOpacity: 0.05,
       shadowRadius: 2,
       elevation: 2,
-    },
-    md: {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.08,
-      shadowRadius: 4,
-      elevation: 4,
     },
     lg: {
       shadowColor: '#000',
@@ -126,3 +162,12 @@ export const theme = {
     },
   },
 }
+
+export type Theme = typeof sharedTokens & {
+  colorScheme: 'light' | 'dark'
+  colors: ThemeColors
+}
+
+export const lightTheme: Theme = { ...sharedTokens, colorScheme: 'light', colors: lightColors }
+
+export const darkTheme: Theme = { ...sharedTokens, colorScheme: 'dark', colors: darkColors }

@@ -2,7 +2,8 @@
   "name": "@ziririt/api-tests",
   "type": "module",
   "scripts": {
-    "test": "vitest",
+    "test": "vitest run",
+    "test:firestore": "vitest run --config vitest.firestore.config.mts",
     "test:ui": "vitest --ui",
     "test:coverage": "vitest --coverage"
   },

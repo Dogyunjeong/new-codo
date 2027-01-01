@@ -1,56 +1,82 @@
+import type { StepInspiration } from '@base/shared-types'
+import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
-import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
-import { theme } from '../../constants/theme'
+import { useTranslation } from 'react-i18next'
+import { StyleSheet, Text, View } from 'react-native'
+import { Theme } from '../../constants/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { useThemedStyles } from '../../hooks/useThemedStyles'
+import { getCardColors } from '../cards/cardColors'
+import { StepInspiredBy } from '../cards/StepInspiredBy'
+import { IconButton } from '../common/IconButton'
+import { createTestIds } from './createTestIds'
+import { GreyRowButton } from './GreyRowButton'
+import { StepQuestion } from './StepQuestion'
 
 interface InspirationSectionProps {
-  onAddInspiration: () => void
+  inspiration: StepInspiration | null
+  onAdd: () => void
+  onRemove: () => void
+  isDisabled: boolean
 }
 
 export const InspirationSection: React.FC<InspirationSectionProps> = ({
-  onAddInspiration,
+  inspiration,
+  onAdd,
+  onRemove,
+  isDisabled,
 }) => {
+  const { t } = useTranslation()
+  const theme = useTheme()
+  const styles = useThemedStyles(createStyles)
+
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>What inspired this step?</Text>
-      
-      <TouchableOpacity 
-        style={styles.addButton} 
-        onPress={onAddInspiration}
-        activeOpacity={0.7}
-      >
-        <Ionicons name="add" size={20} color={theme.colors.secondaryText} />
-        <Text style={styles.addButtonText}>Add inspiring post or journey</Text>
-      </TouchableOpacity>
-    </View>
+    <StepQuestion question={t('create.inspiration.question')}>
+      {inspiration && (
+        <View testID={createTestIds.inspirationQuote} style={styles.quote}>
+          <View style={styles.quotedStep}>
+            <StepInspiredBy inspiredBy={inspiration} />
+          </View>
+          <IconButton
+            testID={createTestIds.removeInspirationButton}
+            iconName="xmark"
+            accessibilityLabel={t('create.inspiration.remove')}
+            disabled={isDisabled}
+            onPress={onRemove}
+          />
+        </View>
+      )}
+      {!inspiration && (
+        <GreyRowButton
+          testID={createTestIds.addInspirationButton}
+          onPress={onAdd}
+          isDisabled={isDisabled}
+          accessibilityLabel={t('create.inspiration.add')}
+        >
+          <FontAwesome6 name="plus" size={16} color={theme.colors.primaryText} solid />
+          <Text style={styles.addText}>{t('create.inspiration.add')}</Text>
+        </GreyRowButton>
+      )}
+    </StepQuestion>
   )
 }
 
-const styles = StyleSheet.create({
-  container: {
-    paddingHorizontal: theme.spacing.lg,
-    paddingVertical: theme.spacing.xl,
-    backgroundColor: theme.colors.background,
-  },
-  title: {
-    ...theme.typography.body,
-    color: theme.colors.primaryText,
-    fontWeight: '500',
-    marginBottom: theme.spacing.md,
-  },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: theme.spacing.lg,
-    borderWidth: 1,
-    borderColor: theme.colors.border,
-    borderStyle: 'dashed',
-    borderRadius: theme.borderRadius.md,
-    gap: theme.spacing.sm,
-  },
-  addButtonText: {
-    ...theme.typography.body,
-    color: theme.colors.secondaryText,
-  },
-})
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    addText: {
+      ...theme.typography.body,
+      flex: 1,
+      color: theme.colors.secondaryText,
+    },
+    // The same background as the quote, so the remove button looks part of it.
+    quote: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderRadius: theme.borderRadius.sm,
+      backgroundColor: getCardColors(theme).inset,
+    },
+    quotedStep: {
+      flex: 1,
+      minWidth: 0,
+    },
+  })

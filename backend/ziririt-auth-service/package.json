@@ -2,8 +2,16 @@
   "name": "ziririt-auth-service",
   "version": "1.0.0",
   "type": "module",
-  "description": "Authentication service for Ziririt Goal Sharing App - Handles OAuth and JWT authentication",
+  "description": "Authentication service for Ziririt Journey Sharing App - Handles OAuth and JWT authentication",
   "main": "dist/index.js",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js"
+    },
+    "./routes": {
+      "import": "./src/routes/index.mts"
+    }
+  },
   "scripts": {
     "build": "tsup-node",
     "start": "pm2 start ecosystem.config.cjs",
@@ -30,7 +38,7 @@
     "firebase-admin": "^13.4.0",
     "google-auth-library": "^9.6.3",
     "jsonwebtoken": "^9.0.2",
-    "pg": "^8.11.3",
+    "mongoose": "^8.13.2",
     "pino": "^8.19.0",
     "pino-pretty": "^10.3.1",
     "uuid": "^9.0.1"
@@ -40,7 +48,6 @@
     "@types/jest": "^29.5.12",
     "@types/jsonwebtoken": "^9.0.5",
     "@types/node": "^20.11.17",
-    "@types/pg": "^8.10.9",
     "@types/uuid": "^9.0.8",
     "@typescript-eslint/eslint-plugin": "^6.21.0",
     "@typescript-eslint/parser": "^6.21.0",

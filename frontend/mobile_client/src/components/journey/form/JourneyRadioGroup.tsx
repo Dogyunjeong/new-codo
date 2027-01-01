@@ -1,0 +1,88 @@
+import React, { ReactNode } from 'react'
+import { Pressable, StyleProp, StyleSheet, View, ViewStyle } from 'react-native'
+import { getRadioGroupKeyboard } from '../../../hooks/radioGroupKeyboard'
+import { FieldLabel } from '../../common/FieldLabel'
+
+interface JourneyRadioOption<Value> {
+  value: Value
+  accessibilityLabel: string
+  testID: string
+  content: ReactNode
+}
+
+interface JourneyRadioGroupProps<Value> {
+  label: string
+  options: JourneyRadioOption<Value>[]
+  selectedValue: Value | undefined
+  onSelect: (value: Value) => void
+  isLocked: boolean
+  /** Extends the options' touch area above and below them */
+  verticalHitSlop?: number
+  optionsStyle: StyleProp<ViewStyle>
+  optionStyle: StyleProp<ViewStyle>
+  selectedOptionStyle: StyleProp<ViewStyle>
+}
+
+/** A labelled choice of exactly one option. */
+export const JourneyRadioGroup = <Value extends string>({
+  label,
+  options,
+  selectedValue,
+  onSelect,
+  isLocked,
+  verticalHitSlop = 0,
+  optionsStyle,
+  optionStyle,
+  selectedOptionStyle,
+}: JourneyRadioGroupProps<Value>) => {
+  const { groupProps, getOptionProps } = getRadioGroupKeyboard({
+    values: options.map(({ value }) => value),
+    selectedValue,
+    onSelect,
+    isLocked,
+  })
+
+  return (
+    <View>
+      <FieldLabel label={label} />
+      <View
+        {...groupProps}
+        accessibilityRole="radiogroup"
+        accessibilityLabel={label}
+        style={optionsStyle}
+      >
+        {options.map(({ value, accessibilityLabel, testID, content }) => {
+          const isSelected = value === selectedValue
+
+          return (
+            <Pressable
+              key={value}
+              {...getOptionProps(value)}
+              testID={testID}
+              onPress={() => onSelect(value)}
+              disabled={isLocked}
+              hitSlop={{ top: verticalHitSlop, bottom: verticalHitSlop }}
+              accessibilityRole="radio"
+              accessibilityLabel={accessibilityLabel}
+              aria-checked={isSelected}
+              aria-disabled={isLocked}
+              style={({ pressed }) => [
+                optionStyle,
+                isSelected && selectedOptionStyle,
+                pressed && styles.pressedOption,
+              ]}
+            >
+              {content}
+            </Pressable>
+          )
+        })}
+      </View>
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  pressedOption: {
+    opacity: 0.7,
+  },
+})

@@ -2,15 +2,18 @@
   "extends": "../../tsconfig.json",
   "compilerOptions": {
     "baseUrl": ".",
+    /* Vitest bundles the tests, so resolve modules the way a bundler does. */
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
     "paths": {
-      "@base/shared-api-controllers": ["../packages/shared-api-controllers/src"],
-      "@base/shared-api-controllers/*": ["../packages/shared-api-controllers/src/*"],
-      "@base/server-services": ["../packages/server-services/src"],
-      "@base/server-services/*": ["../packages/server-services/src/*"],
-      "@base/shared-types": ["../packages/shared-types/src"],
-      "@base/shared-types/*": ["../packages/shared-types/src/*"]
+      "@base/shared-api-controllers": ["../../packages/shared-api-controllers/src"],
+      "@base/shared-api-controllers/*": ["../../packages/shared-api-controllers/src/*"],
+      "@base/shared-types": ["../../packages/shared-types/src"],
+      "@base/shared-types/*": ["../../packages/shared-types/src/*"]
     },
     "types": ["vitest/globals", "node"]
   },
-  "include": ["**/*.ts", "**/*.mts", "**/*.tsx", "**/*.vue"]
+  "include": ["**/*.mts"]
 }

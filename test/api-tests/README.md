@@ -6,24 +6,28 @@ Comprehensive API testing for the domain-driven microservices architecture using
 
 This test suite validates the refactored domain-driven architecture with:
 - **Auth Service**: OAuth & Authentication domains
-- **Profile Service**: Profile, Goal & Social domains  
+- **Profile Service**: Profile, Journey & Social domains  
 - **Post Service**: Post, Media & Interaction domains
 
 ## Test Structure
 
 ```
-test/
-├── api/
-│   ├── controllers/          # Individual service controller tests
-│   │   ├── AuthController.test.ts
-│   │   ├── ProfileController.test.ts
-│   │   └── PostController.test.ts
-│   └── integration/          # Cross-service integration tests
-│       ├── CrossService.test.ts
-│       └── DomainArchitecture.test.ts
-├── setup.ts                  # Test configuration and setup
-├── vitest.config.ts         # Vitest configuration
-└── package.json             # Test dependencies
+test/api-tests/
+├── api/                      # The backend services, through shared-api-controllers
+│   ├── controllers/          # One file per service
+│   ├── direct/               # Plain HTTP requests to the feed service
+│   ├── integration/          # Several services together
+│   └── auth-refresh.test.mts
+├── firestore/                # The mobile app's data layer, see below
+│   ├── controllers/          # Controllers against the Firebase emulators
+│   ├── rules/                # Security rules against the Firebase emulators
+│   ├── support/              # Test users, stored documents and other helpers
+│   └── unit/                 # Needs no emulators
+├── post-creation.test.mts
+├── api-test.sh               # The same services with curl
+├── setup.mts                 # Service URLs
+├── vitest.config.mts         # For `yarn test`
+└── vitest.firestore.config.mts # For `yarn test:firestore`
 ```
 
 ## Features
@@ -49,7 +53,7 @@ test/
 ### Prerequisites
 Ensure all services are running via Docker:
 ```bash
-docker compose up -d
+cd deploy/local && docker-compose up -d
 ```
 
 ### Run Tests
@@ -57,8 +61,8 @@ docker compose up -d
 # From project root
 yarn test
 
-# Or directly in test directory
-cd test
+# Or directly in the test directory
+cd test/api-tests
 yarn test
 
 # With UI
@@ -98,7 +102,7 @@ The test suite validates:
 
 Tests use predefined test data:
 - Test User ID: `ff249605-088b-4595-9061-1a0108b73823`
-- Test Goal ID: `0d1d202d-f87d-43c0-95f4-7c6972289944`
+- Test Journey ID: `0d1d202d-f87d-43c0-95f4-7c6972289944`
 - Test Post ID: `post_001`
 
 ## Expected Behavior
@@ -111,7 +115,7 @@ Tests use predefined test data:
 
 ### Profile Service Tests  
 - ✅ Profile domain CRUD operations
-- ✅ Goal domain management
+- ✅ Journey domain management
 - ✅ Social domain relationships
 - ❌ Non-existent resource errors
 

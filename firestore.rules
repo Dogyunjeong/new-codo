@@ -1,0 +1,664 @@
+rules_version = '2';
+
+// Ziririt — serverless Firestore security rules.
+// The app talks to Firestore directly, so all authorization lives here.
+//
+// Privacy: a journey or post is public only when it says `isPrivate: false`.
+// Documents from before that field existed count as private.
+// A post is private when its journey is, or when its author keeps this one step to
+// themselves (`isStepPrivate`). Everyone else is let in by `isPrivate` alone, so the
+// rules for writing posts keep it true whenever `isStepPrivate` is.
+// A journey and a user document show how many steps there are and when the last one
+// was. Rules cannot tell which post such a change belongs to, so leaving private steps
+// out of them is up to the app.
+//
+// Counts are kept by the client, so these rules decide which changes are real.
+// Rules cannot search a collection, but they can look up a document whose path
+// they know, before and after the write (get/exists, getAfter/existsAfter):
+//  - likesCount and followersCount move only together with the caller's own like
+//    or follow document, and that document moves only together with the count.
+//  - commentsCount, followingCount, stepsCount and journeysCount have no such
+//    path (nothing in the write names the comment, follow, post or journey), so
+//    they are only limited in size: one up at a time and never below 0.
+//    In a post the caller cannot read, commentsCount goes down only together with
+//    their own comment, which their private account names.
+//
+// Usernames are unique because usernames/{username} can exist only once. It is
+// written and deleted together with the username in the user document.
+//
+// Blocks: rules stop two people from following, liking and commenting across a
+// block. They cannot filter a list by another document, so hiding what the two
+// people wrote from each other is up to the app.
+//
+// Deleting an account is up to the app too, so everything a person stored must be
+// deletable by them. The exceptions are the blocks against them and all reports.
+// Their other devices stay signed in for up to an hour after the login is deleted, so
+// without a user document nobody can create anything, only delete. The private account
+// is the exception: it marks a deletion that is not finished.
+//
+// Partner apps: a server of ours writes what their users share, past these rules. Such a
+// post says so in `source`, and its author has an id that no login has (`wjl_…`). So
+// everyone can trust the mark, as long as no app can write it here.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ----- Caller -----
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isCaller(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    // Always the same document, so it takes one lookup however much a batch creates.
+    function callerHasProfile() {
+      return existsAfter(userPath(request.auth.uid));
+    }
+
+    // ----- Changes -----
+
+    function changedKeys() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    function isUnchanged(field) {
+      return !changedKeys().hasAny([field]);
+    }
+
+    // ----- Counts -----
+
+    function countIn(data, field) {
+      return data.get(field, 0);
+    }
+
+    function oneUp(count) {
+      return count + 1;
+    }
+
+    // One down, stopping at 0: old counts can be lower than the real number.
+    function oneDown(count) {
+      return count > 0 ? count - 1 : 0;
+    }
+
+    function startsAtZero(field) {
+      return countIn(request.resource.data, field) == 0;
+    }
+
+    function countGoesOneUp(field) {
+      return countIn(request.resource.data, field) == oneUp(countIn(resource.data, field));
+    }
+
+    function countGoesOneDown(field) {
+      return countIn(request.resource.data, field) == oneDown(countIn(resource.data, field));
+    }
+
+    // For counts of the caller's own things: any decrease, at most one up.
+    function countStaysWithinOneUp(field) {
+      return isUnchanged(field)
+        || (request.resource.data[field] is int
+          && request.resource.data[field] >= 0
+          && request.resource.data[field] <= oneUp(countIn(resource.data, field)));
+    }
+
+    function docCountGoesOneUp(docPath, field) {
+      return countIn(getAfter(docPath).data, field) == oneUp(countIn(get(docPath).data, field));
+    }
+
+    // Also true when the counted document is gone: there is no count left to move.
+    function docCountGoesOneDown(docPath, field) {
+      return !existsAfter(docPath)
+        || countIn(getAfter(docPath).data, field) == oneDown(countIn(get(docPath).data, field));
+    }
+
+    function docIsCreatedNow(docPath) {
+      return !exists(docPath) && existsAfter(docPath);
+    }
+
+    function docIsDeletedNow(docPath) {
+      return exists(docPath) && !existsAfter(docPath);
+    }
+
+    // ----- Partner apps -----
+
+    // The partner server makes ids from a user's public id, so they can be guessed. Nobody
+    // may take one first.
+    function isPartnerId(id) {
+      return id.matches('^wjl_.*');
+    }
+
+    // ----- Paths -----
+
+    function userPath(uid) {
+      return /databases/$(database)/documents/users/$(uid);
+    }
+
+    function journeyPath(journeyId) {
+      return /databases/$(database)/documents/journeys/$(journeyId);
+    }
+
+    function postPath(postId) {
+      return /databases/$(database)/documents/posts/$(postId);
+    }
+
+    function likePath(postId, uid) {
+      return /databases/$(database)/documents/posts/$(postId)/likes/$(uid);
+    }
+
+    function commentPath(postId, commentId) {
+      return /databases/$(database)/documents/posts/$(postId)/comments/$(commentId);
+    }
+
+    function accountPath(uid) {
+      return /databases/$(database)/documents/users/$(uid)/private/account;
+    }
+
+    function followPath(followerId, followingId) {
+      return /databases/$(database)/documents/follows/$(followerId + '_' + followingId);
+    }
+
+    function blockPath(blockerId, blockedId) {
+      return /databases/$(database)/documents/blocks/$(blockerId + '_' + blockedId);
+    }
+
+    function usernamePath(username) {
+      return /databases/$(database)/documents/usernames/$(username);
+    }
+
+    // ----- Blocks and usernames -----
+
+    function isBlockedFromCaller(uid) {
+      return exists(blockPath(request.auth.uid, uid)) || exists(blockPath(uid, request.auth.uid));
+    }
+
+    function holdsUsernameAfterWrite(uid, username) {
+      return getAfter(usernamePath(username)).data.userId == uid;
+    }
+
+    // Old profiles can have no username, or one that was never reserved.
+    function givesUpUsername(uid, userData) {
+      return !('username' in userData)
+        || userData.username == ''
+        || !existsAfter(usernamePath(userData.username))
+        || !holdsUsernameAfterWrite(uid, userData.username);
+    }
+
+    // ----- Reading journeys and posts -----
+
+    function isOwnedByCaller(data) {
+      return isCaller(data.userId);
+    }
+
+    // A missing isPrivate fails here, so old documents are not public.
+    function isPublic(data) {
+      return data.isPrivate == false;
+    }
+
+    function canRead(data) {
+      return isOwnedByCaller(data) || isPublic(data);
+    }
+
+    function canReadPost(postId) {
+      return canRead(get(postPath(postId)).data);
+    }
+
+    function canReactToPost(postId) {
+      return canReadPost(postId) && !isBlockedFromCaller(get(postPath(postId)).data.userId);
+    }
+
+    // ----- Users -----
+
+    match /users/{uid} {
+      allow read: if true;
+      allow create: if isCaller(uid) && isNewUserValid();
+      allow update: if (isCaller(uid) && isOwnUserUpdateValid()) || isOtherSideOfFollowValid();
+      allow delete: if isCaller(uid) && givesUpUsername(uid, resource.data);
+
+      function isNewUserValid() {
+        return request.resource.data.id == uid
+          && !('email' in request.resource.data)
+          && holdsUsernameAfterWrite(uid, request.resource.data.username)
+          && startsAtZero('followersCount')
+          && startsAtZero('followingCount')
+          && startsAtZero('journeysCount')
+          && startsAtZero('stepsCount');
+      }
+
+      // Old profiles still hold an email until the backfill moves it. It may stay
+      // or go, but this public document never gets a new one.
+      function hasNoNewEmail() {
+        return !('email' in request.resource.data) || isUnchanged('email');
+      }
+
+      function isFollowingCountValid() {
+        return isUnchanged('followingCount')
+          || countGoesOneUp('followingCount')
+          || countGoesOneDown('followingCount');
+      }
+
+      function isUsernameUpdateValid() {
+        return isUnchanged('username')
+          || (holdsUsernameAfterWrite(uid, request.resource.data.username)
+            && givesUpUsername(uid, resource.data));
+      }
+
+      // Goes down when the user removes a follower. Nothing in this write names that
+      // follower, so it is not checked; people can only lower their own count.
+      function isOwnFollowersCountValid() {
+        return isUnchanged('followersCount') || countGoesOneDown('followersCount');
+      }
+
+      function isOwnUserUpdateValid() {
+        return isUnchanged('id')
+          && isUsernameUpdateValid()
+          && isOwnFollowersCountValid()
+          && hasNoNewEmail()
+          && isFollowingCountValid()
+          && countStaysWithinOneUp('journeysCount')
+          && countStaysWithinOneUp('stepsCount');
+      }
+
+      // The other person when the caller follows, unfollows or removes a follower.
+      // Blocking someone can end the follows of both sides in one write.
+      function isOtherSideOfFollowValid() {
+        return isSignedIn()
+          && changedKeys().hasOnly(['followersCount', 'followingCount'])
+          && (isUnchanged('followersCount')
+            || isFollowersCountTiedToFollow(followPath(request.auth.uid, uid)))
+          && (isUnchanged('followingCount')
+            || (countGoesOneDown('followingCount')
+              && docIsDeletedNow(followPath(uid, request.auth.uid))));
+      }
+
+      function isFollowersCountTiedToFollow(callerFollowPath) {
+        return (countGoesOneUp('followersCount') && docIsCreatedNow(callerFollowPath))
+          || (countGoesOneDown('followersCount') && docIsDeletedNow(callerFollowPath));
+      }
+
+      match /private/account {
+        allow read, write: if isCaller(uid);
+      }
+
+      match /savedSteps/{stepId} {
+        allow read, delete: if isCaller(uid);
+        allow create, update: if isCaller(uid) && callerHasProfile();
+      }
+    }
+
+    // ----- Usernames -----
+
+    match /usernames/{username} {
+      // Open to everyone, so a name can be checked before signing up.
+      allow get: if true;
+      allow create: if isCaller(request.resource.data.userId)
+        && isUsernameValid()
+        && request.resource.data.keys().hasOnly(['userId', 'createdAt'])
+        && request.resource.data.createdAt is timestamp
+        && getAfter(userPath(request.auth.uid)).data.username == username;
+      allow delete: if isCaller(resource.data.userId) && isNoLongerUsed();
+
+      function isUsernameValid() {
+        return username.matches('^[a-z0-9_]{3,30}$')
+          && !(username in ['admin', 'administrator', 'herojourney', 'moderator', 'official',
+            'support', 'ziririt']);
+      }
+
+      function isNoLongerUsed() {
+        return !existsAfter(userPath(request.auth.uid))
+          || getAfter(userPath(request.auth.uid)).data.username != username;
+      }
+    }
+
+    // ----- Journeys -----
+
+    match /journeys/{journeyId} {
+      // A missing journey reads as "not found" instead of "permission denied".
+      allow get: if resource == null || canRead(resource.data);
+      allow list: if canRead(resource.data);
+      allow create: if isOwnedByCaller(request.resource.data)
+        && isNewJourneyValid()
+        && callerHasProfile();
+      allow update: if isOwnedByCaller(resource.data) && isJourneyUpdateValid();
+      allow delete: if isOwnedByCaller(resource.data);
+
+      function isNewJourneyValid() {
+        return request.resource.data.id == journeyId
+          && !isPartnerId(journeyId)
+          && request.resource.data.isPrivate is bool
+          && startsAtZero('stepsCount');
+      }
+
+      function isJourneyUpdateValid() {
+        return isUnchanged('id')
+          && isUnchanged('userId')
+          && countStaysWithinOneUp('stepsCount');
+      }
+    }
+
+    // ----- Posts -----
+
+    match /posts/{postId} {
+      // A missing post reads as "not found" instead of "permission denied".
+      allow get: if resource == null || canRead(resource.data);
+      allow list: if canRead(resource.data);
+      allow create: if isOwnedByCaller(request.resource.data)
+        && isNewPostValid()
+        && callerHasProfile();
+      allow update: if isOwnPostEditValid()
+        || isLikesCountUpdateValid()
+        || isCommentsCountUpdateValid()
+        || isOwnQuoteRemovalValid();
+      allow delete: if isOwnedByCaller(resource.data);
+
+      function isContentValid() {
+        return request.resource.data.content is string
+          && request.resource.data.content.size() <= 500;
+      }
+
+      function isMomentValid() {
+        return request.resource.data.get('moment', null) in ['up', 'down', null];
+      }
+
+      function isLinkUrlValid() {
+        return !('linkUrl' in request.resource.data)
+          || request.resource.data.linkUrl.matches('(?i)https?://\\S+');
+      }
+
+      // The post's journey as it is once the whole write is done.
+      function journeyAfterWrite() {
+        return getAfter(journeyPath(request.resource.data.journeyId)).data;
+      }
+
+      function copiesJourneyDetails(journey) {
+        return request.resource.data.journeyTitle == journey.title
+          && request.resource.data.get('journeyCategory', 'other') == journey.get('category', 'other');
+      }
+
+      // The author's own choice for this step. Posts from before it existed lack it.
+      function isStepPrivateAfterWrite() {
+        return request.resource.data.get('isStepPrivate', false);
+      }
+
+      // A random id, only ever compared, so there is nothing more to check.
+      function isSharingIdValid() {
+        return !('sharingId' in request.resource.data)
+          || (request.resource.data.sharingId is string
+            && request.resource.data.sharingId.size() <= 64);
+      }
+
+      // Lists are sorted by these times, so another kind of value could break them, and a
+      // time far ahead would stay on top. The day is for phones whose clock is ahead.
+      function isTimeValid(time) {
+        return time is timestamp && time <= request.time + duration.value(1, 'd');
+      }
+
+      function quotedPostPath() {
+        return postPath(request.resource.data.inspiredBy.stepId);
+      }
+
+      // A quoted post that is gone cannot be checked: the app hides such a quote, and
+      // drops it when the quoting post opens.
+      function quotesNoStoredPost() {
+        return !('inspiredBy' in request.resource.data) || !existsAfter(quotedPostPath());
+      }
+
+      // A quote copies words, so everyone who can read this post must be able to read
+      // the quoted one too.
+      function isAsOpenAsThisPost(quotedPost) {
+        return isPublic(quotedPost)
+          || (isOwnedByCaller(quotedPost) && request.resource.data.isPrivate == true);
+      }
+
+      function hasNoQuoteOfHiddenPost() {
+        return quotesNoStoredPost() || isAsOpenAsThisPost(getAfter(quotedPostPath()).data);
+      }
+
+      // Only the author that a quote names can take it out of someone else's post.
+      function isNewQuoteValid() {
+        return quotesNoStoredPost()
+          || (isAsOpenAsThisPost(getAfter(quotedPostPath()).data)
+            && getAfter(quotedPostPath()).data.userId == request.resource.data.inspiredBy.authorId);
+      }
+
+      // What only the partner server writes. In `isOwnPostEditValid` too.
+      function hasNoPartnerFields() {
+        return !request.resource.data.keys().hasAny(
+          ['source', 'learningLanguage', 'partnerKind', 'partnerData']);
+      }
+
+      function isNewPostValid() {
+        return request.resource.data.id == postId
+          && !isPartnerId(postId)
+          && hasNoPartnerFields()
+          && startsAtZero('likesCount')
+          && startsAtZero('commentsCount')
+          && isContentValid()
+          && isMomentValid()
+          && isLinkUrlValid()
+          && isStepPrivateAfterWrite() is bool
+          && isSharingIdValid()
+          && isTimeValid(request.resource.data.happenedAt)
+          && isTimeValid(request.resource.data.createdAt)
+          && matchesOwnJourney(journeyAfterWrite())
+          && isNewQuoteValid();
+      }
+
+      function matchesOwnJourney(journey) {
+        return isOwnedByCaller(journey)
+          && request.resource.data.isPrivate == (journey.isPrivate || isStepPrivateAfterWrite())
+          && copiesJourneyDetails(journey);
+      }
+
+      // Checks only what changed, so a post from before a limit can still be edited. The
+      // changed keys are looked up once and passed on: Firestore refuses a write that
+      // needs more than 1000 expressions.
+      function isOwnPostEditValid() {
+        let changed = changedKeys();
+        return isOwnedByCaller(resource.data)
+          && !changed.hasAny(
+            ['id', 'userId', 'likesCount', 'commentsCount', 'source', 'learningLanguage',
+              'partnerKind', 'partnerData'])
+          && (!('content' in changed) || isContentValid())
+          && (!('moment' in changed) || isMomentValid())
+          && (!('linkUrl' in changed) || isLinkUrlValid())
+          && (!('isStepPrivate' in changed) || isStepPrivateAfterWrite() is bool)
+          && (!('sharingId' in changed) || isSharingIdValid())
+          && (!('happenedAt' in changed) || isTimeValid(request.resource.data.happenedAt))
+          && (!('createdAt' in changed) || isTimeValid(request.resource.data.createdAt))
+          && (!('inspiredBy' in changed) || isNewQuoteValid())
+          && (!('journeyId' in changed) || isOwnedByCaller(journeyAfterWrite()))
+          && isPrivacyValid(changed);
+      }
+
+      // A post may be hidden at any time. When a journey goes private its posts are
+      // hidden first, so a hidden post may also differ from its journey for a while.
+      //
+      // When its author opens this one step, the quoted post is looked up once more: it
+      // may have become private at the same moment. Only who can read it counts then,
+      // because old quotes name no author. When a journey opens, `isStepPrivate` stays as
+      // it is and nothing is looked up: all its posts open in one batch, and that many
+      // lookups are refused. The app removes quotes of private posts itself.
+      function isPrivacyValid(changed) {
+        return request.resource.data.get('isPrivate', true) == true
+          || (isStepPrivateAfterWrite() == false
+            && matchesOwnPublicJourney(journeyAfterWrite(), changed)
+            && (!('isStepPrivate' in changed) || hasNoQuoteOfHiddenPost()));
+      }
+
+      function matchesOwnPublicJourney(journey, changed) {
+        return isOwnedByCaller(journey)
+          && isPublic(journey)
+          && (!changed.hasAny(['journeyId', 'journeyTitle', 'journeyCategory'])
+            || copiesJourneyDetails(journey));
+      }
+
+      // Everyone, the post owner included, moves likesCount only with their own like.
+      function isLikesCountUpdateValid() {
+        return isSignedIn()
+          && changedKeys().hasOnly(['likesCount'])
+          && isLikesCountTiedToLike(likePath(postId, request.auth.uid));
+      }
+
+      // Taking a like back also works after the post became private.
+      function isLikesCountTiedToLike(callerLikePath) {
+        return (canRead(resource.data) && countGoesOneUp('likesCount') && docIsCreatedNow(callerLikePath))
+          || (countGoesOneDown('likesCount') && docIsDeletedNow(callerLikePath));
+      }
+
+      function isCommentsCountUpdateValid() {
+        return isSignedIn()
+          && changedKeys().hasOnly(['commentsCount'])
+          && (isCommentsCountMovedByReader() || isCommentsCountTiedToDeletedComment());
+      }
+
+      function isCommentsCountMovedByReader() {
+        return canRead(resource.data)
+          && (countGoesOneUp('commentsCount') || countGoesOneDown('commentsCount'));
+      }
+
+      // For a comment on a post that became private since, taken back when its author
+      // deletes their account. The comment rules make sure that it is their own.
+      function isCommentsCountTiedToDeletedComment() {
+        return docIsDeletedNow(commentPath(postId, commentNamedByCaller()))
+          && docCountGoesOneDown(postPath(postId), 'commentsCount');
+      }
+
+      function commentNamedByCaller() {
+        return getAfter(accountPath(request.auth.uid)).data.deletedCommentId;
+      }
+
+      // Someone quoted in another person's public post can take their words out of it.
+      function isOwnQuoteRemovalValid() {
+        return isCaller(resource.data.inspiredBy.authorId)
+          && canRead(resource.data)
+          && changedKeys().hasOnly(['inspiredBy'])
+          && !('inspiredBy' in request.resource.data);
+      }
+
+      // Comments and likes are readable exactly when their post is. Without the post
+      // the lookup fails, so what is left of a deleted post stays unreadable.
+      match /comments/{commentId} {
+        allow read: if canReadPost(postId);
+        allow create: if isOwnedByCaller(request.resource.data)
+          && isNewCommentValid()
+          && callerHasProfile()
+          && canReactToPost(postId);
+        allow update: if isOwnedByCaller(resource.data)
+          && isCommentEditValid()
+          && canReadPost(postId);
+        allow delete: if isOwnedByCaller(resource.data)
+          || isOwnedByCaller(get(postPath(postId)).data);
+
+        function isNewCommentValid() {
+          return request.resource.data.id == commentId
+            && request.resource.data.postId == postId
+            && isContentValid();
+        }
+
+        function isCommentEditValid() {
+          return changedKeys().hasOnly(['content', 'updatedAt']) && isContentValid();
+        }
+      }
+
+      match /likes/{likerId} {
+        allow read: if canReadPost(postId);
+        allow create: if isCaller(likerId)
+          && isNewLikeValid()
+          && callerHasProfile()
+          && canReactToPost(postId)
+          && docCountGoesOneUp(postPath(postId), 'likesCount');
+        // The post owner clears all likes, uncounted, right before deleting the post.
+        allow delete: if (isCaller(likerId) && docCountGoesOneDown(postPath(postId), 'likesCount'))
+          || isOwnedByCaller(get(postPath(postId)).data);
+
+        function isNewLikeValid() {
+          return request.resource.data.userId == likerId
+            && request.resource.data.postId == postId;
+        }
+      }
+    }
+
+    // The caller's own likes and comments across all posts (collection group queries).
+    match /{postDocument=**}/likes/{likerId} {
+      allow list: if isOwnedByCaller(resource.data);
+    }
+
+    match /{postDocument=**}/comments/{commentId} {
+      allow list: if isOwnedByCaller(resource.data);
+    }
+
+    // ----- Follows -----
+
+    match /follows/{followId} {
+      allow read: if true;
+      allow create: if isNewFollowValid(request.resource.data.followerId, request.resource.data.followingId)
+        && docCountGoesOneUp(userPath(request.auth.uid), 'followingCount')
+        && docCountGoesOneUp(userPath(request.resource.data.followingId), 'followersCount');
+      // Either side can end a follow.
+      allow delete: if (isCaller(resource.data.followerId) || isCaller(resource.data.followingId))
+        && docCountGoesOneDown(userPath(resource.data.followerId), 'followingCount')
+        && docCountGoesOneDown(userPath(resource.data.followingId), 'followersCount');
+
+      function isNewFollowValid(followerId, followingId) {
+        return isCaller(followerId)
+          && followingId != followerId
+          && followId == followerId + '_' + followingId
+          && !isBlockedFromCaller(followingId);
+      }
+    }
+
+    // ----- Blocks -----
+
+    match /blocks/{blockId} {
+      // Both sides read it, because the app hides them from each other.
+      allow get: if isSignedIn() && (resource == null || isOneOfTheTwo());
+      allow list: if isOneOfTheTwo();
+      allow create: if isNewBlockValid(request.resource.data.blockerId, request.resource.data.blockedId)
+        && callerHasProfile();
+      // Never the blocked person, not even to delete their account: that would let
+      // anybody get around a block.
+      allow delete: if isCaller(resource.data.blockerId);
+
+      function isOneOfTheTwo() {
+        return isCaller(resource.data.blockerId) || isCaller(resource.data.blockedId);
+      }
+
+      function isNewBlockValid(blockerId, blockedId) {
+        return isCaller(blockerId)
+          && blockedId != blockerId
+          && blockId == blockerId + '_' + blockedId
+          && request.resource.data.keys().hasOnly(['blockerId', 'blockedId', 'createdAt'])
+          && request.resource.data.createdAt is timestamp;
+      }
+    }
+
+    // ----- Reports -----
+
+    // Read by the people who run the app, in the Firebase console. One per person and step.
+    // Nobody can delete one, so reports outlive the accounts of both people.
+    match /reports/{reportId} {
+      allow get: if isSignedIn() && (resource == null || isCaller(resource.data.reporterId));
+      allow create: if isCaller(request.resource.data.reporterId)
+        && callerHasProfile()
+        && isNewReportValid(get(postPath(request.resource.data.stepId)).data);
+
+      function isNewReportValid(post) {
+        return reportId == request.auth.uid + '_' + request.resource.data.stepId
+          && request.resource.data.id == reportId
+          && canRead(post)
+          && !isOwnedByCaller(post)
+          && request.resource.data.reportedUserId == post.userId
+          && request.resource.data.reason in ['spam', 'bullying', 'nudity', 'violence', 'selfHarm', 'other']
+          && request.resource.data.createdAt is timestamp
+          && request.resource.data.keys().hasOnly(
+            ['id', 'reporterId', 'stepId', 'reportedUserId', 'reason', 'createdAt']);
+      }
+    }
+
+    // The partner server's own notes on deletions that are not finished.
+    match /partnerDeletions/{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

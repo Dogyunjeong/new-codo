@@ -1,0 +1,55 @@
+export const SEED_PASSWORD = 'password123';
+
+/** `key` is how the other seed files refer to a person. The first one is Jamie. */
+export const people = [
+  {
+    key: 'jamie',
+    email: 'jamie@example.com',
+    username: 'jamiepark',
+    displayName: 'Jamie Park',
+    bio: 'Learning to go slower. Clay under my nails most Saturdays.',
+    interests: ['healing', 'creativity', 'mindfulness'],
+    joinedDaysAgo: 210,
+    avatar: { background: ['#F6C9A8', '#E58F6B'], figure: '#7A3B2E' },
+  },
+  {
+    key: 'priya',
+    email: 'priya@example.com',
+    username: 'priya_nair',
+    displayName: 'Priya Nair',
+    bio: "Mira's mum. Trying to sit still for ten minutes a day.",
+    interests: ['parenting', 'mindfulness', 'health'],
+    joinedDaysAgo: 320,
+    avatar: { background: ['#CFE3D4', '#7FB69A'], figure: '#24543F' },
+  },
+  {
+    key: 'marcus',
+    email: 'marcus@example.com',
+    username: 'marcusbell',
+    displayName: 'Marcus Bell',
+    bio: 'Eleven years in retail, now writing code. Late starters welcome.',
+    interests: ['career', 'learning'],
+    joinedDaysAgo: 260,
+    avatar: { background: ['#C9D6F2', '#7E97D6'], figure: '#27376B' },
+  },
+  {
+    key: 'sofia',
+    email: 'sofia@example.com',
+    username: 'sofiareyes',
+    displayName: 'Sofia Reyes',
+    bio: 'New knee, same stubborn runner.',
+    interests: ['health', 'healing'],
+    joinedDaysAgo: 150,
+    avatar: { background: ['#F4C6CF', '#D9778D'], figure: '#6B2136' },
+  },
+  {
+    key: 'theo',
+    email: 'theo@example.com',
+    username: 'theo_lindqvist',
+    displayName: 'Theo Lindqvist',
+    bio: 'One small drawing a day, plus far too many courgettes.',
+    interests: ['creativity', 'learning', 'other'],
+    joinedDaysAgo: 400,
+    avatar: { background: ['#F3E2A9', '#D9AE4A'], figure: '#5E4513' },
+  },
+];

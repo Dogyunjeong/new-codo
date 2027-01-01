@@ -1,28 +1,6 @@
-import { HttpRequest, IRequest } from '@base/shared-utils';
+import RestController from './RestController.mts';
 
-class PostController {
-  private _httpRequest: IRequest;
-  private _isCached: boolean;
-
-  constructor({
-    baseURL,
-    httpRequest,
-    isCached,
-  }: { baseURL?: string; httpRequest?: IRequest; isCached?: boolean } = {}) {
-    const url = isCached ? `${baseURL}/cached-api` : `${baseURL}`;
-    httpRequest?.setBaseUrl(url);
-    this._httpRequest = httpRequest || new HttpRequest({ baseURL: url });
-    this._isCached = isCached || false;
-  }
-
-  public setBaseUrl = (baseUrl: string): void => {
-    this._httpRequest.setBaseUrl(baseUrl);
-  };
-
-  public setAccessToken = (accessToken: string): void => {
-    this._httpRequest.setAccessToken(accessToken);
-  };
-
+class PostController extends RestController {
   // Health Check
   public healthCheck = async (): Promise<unknown> => {
     const response = await this._httpRequest.get<unknown>('/health');
@@ -31,7 +9,10 @@ class PostController {
 
   // Post Domain
   public getRecentPosts = async (): Promise<unknown> => {
-    const response = await this._httpRequest.get<unknown>('/api/posts/recent');
+    // v0.1 preferred route, then the legacy one
+    const response = await this._httpRequest
+      .get<unknown>('/api/posts')
+      .catch(() => this._httpRequest.get<unknown>('/api/posts/recent'));
     return response.data;
   };
 
@@ -40,8 +21,8 @@ class PostController {
     return response.data;
   };
 
-  public getGoalPosts = async (goalId: string): Promise<unknown> => {
-    const response = await this._httpRequest.get<unknown>(`/api/posts/goal/${goalId}`);
+  public getJourneyPosts = async (journeyId: string): Promise<unknown> => {
+    const response = await this._httpRequest.get<unknown>(`/api/posts/journey/${journeyId}`);
     return response.data;
   };
 
@@ -86,15 +67,21 @@ class PostController {
     return response.data;
   };
 
-  // Interaction Domain
+  // Interaction Domain, each with the legacy route as a fallback
   public getPostComments = async (postId: string): Promise<unknown> => {
-    const response = await this._httpRequest.get<unknown>(`/api/interactions/posts/${postId}/comments`);
-    return response.data;
+    const { data } = await this._httpRequest
+      .get<any>(`/api/posts/${postId}/comments`)
+      .catch(() => this._httpRequest.get<any>(`/api/interactions/posts/${postId}/comments`));
+    const items = data?.items || data?.comments || [];
+    return { items, comments: items, pagination: data?.pagination };
   };
 
   public getPostLikes = async (postId: string): Promise<unknown> => {
-    const response = await this._httpRequest.get<unknown>(`/api/interactions/posts/${postId}/likes`);
-    return response.data;
+    const { data } = await this._httpRequest
+      .get<any>(`/api/posts/${postId}/likes`)
+      .catch(() => this._httpRequest.get<any>(`/api/interactions/posts/${postId}/likes`));
+    const items = (Array.isArray(data) ? data : data?.items) || [];
+    return { items, likes: items, pagination: data?.pagination };
   };
 
   public getUserLikes = async (userId: string): Promise<unknown> => {
@@ -103,24 +90,30 @@ class PostController {
   };
 
   public addComment = async (postId: string, commentData: any): Promise<unknown> => {
-    const response = await this._httpRequest.post<unknown>(
-      `/api/interactions/posts/${postId}/comments`,
-      commentData,
-    );
+    const response = await this._httpRequest
+      .post<unknown>(`/api/posts/${postId}/comments`, commentData)
+      .catch(() =>
+        this._httpRequest.post<unknown>(`/api/interactions/posts/${postId}/comments`, commentData),
+      );
     return response.data;
   };
 
   public likePost = async (postId: string, userId: string): Promise<unknown> => {
-    const response = await this._httpRequest.post<unknown>(`/api/interactions/posts/${postId}/like`, {
-      userId,
-    });
+    const response = await this._httpRequest
+      .post<unknown>(`/api/posts/${postId}/like`, { userId })
+      .catch(() =>
+        this._httpRequest.post<unknown>(`/api/interactions/posts/${postId}/like`, { userId }),
+      );
     return response.data;
   };
 
   public unlikePost = async (postId: string, userId: string): Promise<unknown> => {
-    const response = await this._httpRequest.delete<unknown>(`/api/interactions/posts/${postId}/like`, {
-      userId,
-    });
+    const config = { data: { userId } };
+    const response = await this._httpRequest
+      .delete<unknown>(`/api/posts/${postId}/like`, config)
+      .catch(() =>
+        this._httpRequest.delete<unknown>(`/api/interactions/posts/${postId}/like`, config),
+      );
     return response.data;
   };
 }

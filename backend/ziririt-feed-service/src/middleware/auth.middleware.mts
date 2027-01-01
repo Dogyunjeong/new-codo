@@ -1,31 +1,20 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
+import { createFirebaseAuthMiddleware, AuthenticatedRequest, getBaseEnvironment } from '@base/server-base';
+
+// Get auth middleware instance
+const env = getBaseEnvironment();
+const authServiceUrl = env.AUTH_SERVICE_URL || 'http://ziririt-auth-service:4101';
+const firebaseAuthMiddleware = createFirebaseAuthMiddleware(authServiceUrl) as any;
+
+console.log('Auth middleware initialized with URL:', authServiceUrl);
 
 export async function authMiddleware(request: FastifyRequest, reply: FastifyReply) {
-  try {
-    const authHeader = request.headers.authorization;
-    
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return reply.code(401).send({ error: 'Missing or invalid authorization header' });
-    }
+  // Use the Firebase auth middleware
+  await firebaseAuthMiddleware(request as AuthenticatedRequest, reply);
 
-    const token = authHeader.substring(7);
-    
-    // TODO: Verify token with Auth Service
-    // For now, we'll extract userId from a mock token or use a test user
-    
-    // In development, we'll use a mock user ID
-    if (process.env.NODE_ENV === 'development') {
-      (request as any).userId = 'alice_goals_user_id';
-      return;
-    }
-
-    // In production, verify with auth service
-    // const authController = new AuthController({ baseURL: process.env.AUTH_SERVICE_URL });
-    // const user = await authController.verifyToken(token);
-    // (request as any).userId = user.id;
-    
-  } catch (error) {
-    console.error('Auth middleware error:', error);
-    return reply.code(401).send({ error: 'Invalid token' });
+  // If authentication was successful, copy userId for backward compatibility
+  const authenticatedUser = (request as AuthenticatedRequest).user;
+  if (authenticatedUser?.userId) {
+    (request as any).userId = authenticatedUser.userId;
   }
 }

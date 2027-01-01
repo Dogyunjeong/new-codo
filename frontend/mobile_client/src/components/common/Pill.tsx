@@ -1,97 +1,163 @@
+import { FontAwesome6 } from '@expo/vector-icons'
 import React from 'react'
-import { TouchableOpacity, Text, StyleSheet, ViewStyle, TextStyle } from 'react-native'
-import { theme } from '../../constants/theme'
+import {
+  LayoutChangeEvent,
+  Pressable,
+  StyleProp,
+  StyleSheet,
+  Text,
+  View,
+  ViewStyle,
+} from 'react-native'
+import { Theme } from '../../constants/theme'
+import { useTheme } from '../../hooks/useTheme'
+import { useThemedStyles } from '../../hooks/useThemedStyles'
+
+type PillSize = 'small' | 'medium'
 
 interface PillProps {
   label: string
-  active?: boolean
+  /** Without it the pill is a plain tag; with it, a button. */
   onPress?: () => void
-  style?: ViewStyle
-  textStyle?: TextStyle
-  color?: string
+  /** Only for a pill with `onPress` */
+  active?: boolean
+  /** Only for a pill with `onPress`; the caller decides how it looks */
+  disabled?: boolean
+  size?: PillSize
+  /** A FontAwesome6 icon name, for a small pill that is not active */
+  iconName?: string
   backgroundColor?: string
-  size?: 'small' | 'medium'
+  style?: StyleProp<ViewStyle>
+  testID?: string
+  /** `tab` is for pills that switch between views, inside a `tablist`. */
+  accessibilityRole?: 'button' | 'tab'
+  onLayout?: (event: LayoutChangeEvent) => void
+}
+
+/** Extends the touch area above and below the pill to 44pt. */
+const TOUCH_AREAS = {
+  small: { top: 10, bottom: 10 },
+  medium: { top: 7, bottom: 7 },
 }
 
 export const Pill: React.FC<PillProps> = ({
   label,
-  active = false,
   onPress,
-  style,
-  textStyle,
-  color,
-  backgroundColor,
+  active = false,
+  disabled = false,
   size = 'small',
+  iconName,
+  backgroundColor,
+  style,
+  testID,
+  accessibilityRole = 'button',
+  onLayout,
 }) => {
-  const isSmall = size === 'small'
-  
-  const pillStyle = [
-    styles.pill,
-    isSmall ? styles.pillSmall : styles.pillMedium,
-    active ? styles.pillActive : styles.pillInactive,
-    backgroundColor && { backgroundColor },
-    style,
-  ]
+  const theme = useTheme()
+  const styles = useThemedStyles(createStyles)
 
-  const labelStyle = [
-    styles.label,
-    isSmall ? styles.labelSmall : styles.labelMedium,
-    active ? styles.labelActive : styles.labelInactive,
-    color && { color },
-    textStyle,
-  ]
-
-  if (onPress) {
-    return (
-      <TouchableOpacity
-        style={pillStyle}
-        onPress={onPress}
-        activeOpacity={0.7}
+  const content = (
+    <>
+      {iconName && (
+        <FontAwesome6 name={iconName} size={12} color={theme.colors.primaryText} solid />
+      )}
+      <Text
+        style={[styles.label, styles[`${size}Label`], active && styles.activeLabel]}
+        numberOfLines={1}
       >
-        <Text style={labelStyle}>{label}</Text>
-      </TouchableOpacity>
+        {label}
+      </Text>
+    </>
+  )
+
+  if (!onPress) {
+    return (
+      <View
+        testID={testID}
+        onLayout={onLayout}
+        style={[
+          styles.pill,
+          styles[size],
+          styles.tag,
+          backgroundColor !== undefined && { backgroundColor },
+          style,
+        ]}
+      >
+        {content}
+      </View>
     )
   }
 
   return (
-    <TouchableOpacity style={pillStyle} activeOpacity={1}>
-      <Text style={labelStyle}>{label}</Text>
-    </TouchableOpacity>
+    <Pressable
+      testID={testID}
+      onLayout={onLayout}
+      onPress={() => onPress()}
+      disabled={disabled}
+      hitSlop={TOUCH_AREAS[size]}
+      accessibilityRole={accessibilityRole}
+      accessibilityLabel={label}
+      aria-selected={active}
+      aria-disabled={disabled}
+      style={({ pressed }) => [
+        styles.pill,
+        styles[size],
+        styles.pressable,
+        active && styles.active,
+        backgroundColor !== undefined && { backgroundColor },
+        pressed && styles.pressed,
+        style,
+      ]}
+    >
+      {content}
+    </Pressable>
   )
 }
 
-const styles = StyleSheet.create({
-  pill: {
-    borderRadius: theme.borderRadius.full,
-    paddingHorizontal: theme.spacing.md,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  pillSmall: {
-    height: 24,
-  },
-  pillMedium: {
-    height: 28,
-  },
-  pillActive: {
-    backgroundColor: theme.colors.primary,
-  },
-  pillInactive: {
-    backgroundColor: theme.colors.surfaceLight,
-  },
-  label: {
-    fontWeight: '500',
-  },
-  labelSmall: {
-    fontSize: 11,
-  },
-  labelMedium: {
-    fontSize: 13,
-  },
-  labelActive: {
-    color: theme.colors.white,
-  },
-  labelInactive: {
-    color: theme.colors.secondaryText,
-  },
-})
+const createStyles = (theme: Theme) =>
+  StyleSheet.create({
+    pill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: theme.spacing.xs,
+      borderRadius: theme.borderRadius.full,
+      borderWidth: 1,
+    },
+    small: {
+      minHeight: 24,
+      paddingHorizontal: 11,
+    },
+    medium: {
+      minHeight: 30,
+      paddingHorizontal: 15,
+    },
+    tag: {
+      borderColor: 'transparent',
+      backgroundColor: theme.colors.surfaceMuted,
+    },
+    pressable: {
+      borderColor: theme.colors.border,
+      backgroundColor: theme.colors.background,
+    },
+    active: {
+      borderColor: theme.colors.primary,
+      backgroundColor: theme.colors.primary,
+    },
+    pressed: {
+      opacity: 0.7,
+    },
+    label: {
+      flexShrink: 1,
+      color: theme.colors.primaryText,
+    },
+    smallLabel: {
+      ...theme.typography.caption,
+    },
+    mediumLabel: {
+      ...theme.typography.body,
+    },
+    activeLabel: {
+      color: theme.colors.onPrimary,
+    },
+  })

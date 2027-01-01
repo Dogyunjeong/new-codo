@@ -1,7 +1,6 @@
 import { FastifyInstance, FastifyRequest, FastifyReply, FastifyPluginCallback } from 'fastify';
 import { AuthHandler } from './auth.handler.mts';
 import { UserAuthenticationService } from './UserAuthentication.service.mts';
-import { PostgresConnectionService } from '@base/server-services';
 import { getAppConfig } from '../../configs/app.config.mts';
 
 // Request schemas
@@ -94,9 +93,8 @@ async function authenticateToken(request: FastifyRequest, reply: FastifyReply) {
 
     const token = authHeader.substring(7);
     const config = getAppConfig();
-    const dbConnection = PostgresConnectionService.getInstance({ connectionString: config.databaseUrl });
-    const authService = new UserAuthenticationService(dbConnection.getPool(), config);
-    
+    const authService = new UserAuthenticationService(config);
+
     const verification = authService.verifyAccessToken(token);
 
     if (!verification.valid || !verification.payload) {
@@ -113,8 +111,7 @@ async function authenticateToken(request: FastifyRequest, reply: FastifyReply) {
 export const authRoutes: FastifyPluginCallback = (fastify: FastifyInstance, options, done) => {
   // Initialize services
   const config = getAppConfig();
-  const dbConnection = PostgresConnectionService.getInstance({ connectionString: config.databaseUrl });
-  const authService = new UserAuthenticationService(dbConnection.getPool(), config);
+  const authService = new UserAuthenticationService(config);
   const authHandler = new AuthHandler(authService);
 
   // Health check
@@ -173,6 +170,25 @@ export const authRoutes: FastifyPluginCallback = (fastify: FastifyInstance, opti
   fastify.get('/session', {
     preHandler: authenticateToken,
     handler: authHandler.getSession.bind(authHandler),
+  });
+
+  // Verify access token (GET)
+  fastify.get('/verify', {
+    preHandler: authenticateToken,
+    handler: async (request, reply) => {
+      const user = (request as any).user;
+      return reply.code(200).send({
+        valid: true,
+        user: {
+          id: user.userId,
+          userId: user.userId,
+          email: user.email,
+          displayName: user.displayName,
+          isVerified: user.isVerified,
+          firebaseUid: user.firebaseUid || user.userId,
+        },
+      });
+    },
   });
 
   // Get current user info

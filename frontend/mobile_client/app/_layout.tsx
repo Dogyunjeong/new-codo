@@ -1,67 +1,63 @@
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
-import { useFonts } from 'expo-font';
-import { Stack, useRouter, useSegments } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import 'react-native-reanimated';
+import {
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  useFonts,
+} from '@expo-google-fonts/inter'
+import { ThemeProvider } from '@react-navigation/native'
+import { SplashScreen } from 'expo-router'
+import { StatusBar } from 'expo-status-bar'
+import { useEffect, useMemo } from 'react'
+import { Platform } from 'react-native'
+import 'react-native-reanimated'
 
-import { useColorScheme } from '@/hooks/useColorScheme';
-import { AuthProvider, useAuth } from '../src/contexts/AuthContext';
-import { View, ActivityIndicator } from 'react-native';
-import { theme } from '../src/constants/theme';
+import '../src/i18n'
+import { ToastProvider } from '../src/components/common/Toast'
+import { createNavigationTheme } from '../src/components/navigation/createNavigationTheme'
+import { RootNavigator } from '../src/components/navigation/RootNavigator'
+import { AddStepModalProvider } from '../src/contexts/AddStepModalContext'
+import { AuthProvider } from '../src/contexts/AuthContext'
+import { listenForBrowserBack } from '../src/hooks/browserBackBlocking'
+import { useTheme } from '../src/hooks/useTheme'
 
-function InitialLayout() {
-  const { user, isLoading, isAuthenticated } = useAuth();
-  const segments = useSegments();
-  const router = useRouter();
+SplashScreen.preventAutoHideAsync()
 
-  useEffect(() => {
-    if (isLoading) return;
-
-    const inAuthGroup = segments[0] === 'auth';
-
-    if (!isAuthenticated && !inAuthGroup) {
-      // Redirect to login if not authenticated
-      router.replace('/auth/login');
-    } else if (isAuthenticated && inAuthGroup) {
-      // Redirect to home if authenticated and in auth group
-      router.replace('/(tabs)');
-    }
-  }, [isAuthenticated, segments, isLoading]);
-
-  if (isLoading) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: theme.colors.background }}>
-        <ActivityIndicator size="large" color={theme.colors.primary} />
-      </View>
-    );
-  }
-
-  return (
-    <Stack>
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="auth" options={{ headerShown: false }} />
-      <Stack.Screen name="+not-found" />
-    </Stack>
-  );
+// Phones have no browser history. Here, because it has to come before the router's own listener.
+if (Platform.OS === 'web') {
+  listenForBrowserBack()
 }
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-  const [loaded] = useFonts({
-    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
-  });
+  const theme = useTheme()
+  const navigationTheme = useMemo(() => createNavigationTheme(theme), [theme])
+  const [areFontsLoaded, fontsError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+  })
+  // Without Inter the system font is still readable, so an error must not block the app.
+  const isReadyToRender = areFontsLoaded || fontsError !== null
 
-  if (!loaded) {
-    return null;
+  useEffect(() => {
+    if (isReadyToRender) {
+      SplashScreen.hideAsync()
+    }
+  }, [isReadyToRender])
+
+  if (!isReadyToRender) {
+    return null
   }
 
   return (
     <AuthProvider>
-      <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-        <InitialLayout />
+      <ThemeProvider value={navigationTheme}>
+        <ToastProvider>
+          <AddStepModalProvider>
+            <RootNavigator />
+          </AddStepModalProvider>
+        </ToastProvider>
         <StatusBar style="auto" />
       </ThemeProvider>
     </AuthProvider>
-  );
+  )
 }
