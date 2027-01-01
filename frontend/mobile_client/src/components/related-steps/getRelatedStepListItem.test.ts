@@ -8,6 +8,7 @@ const step = {
   content: 'I ran again today.',
   happenedAt: new Date('2025-04-19'),
   createdAt: new Date('2025-05-01'),
+  source: 'woojoolearn',
 } as StepDetails
 
 describe('getRelatedStepListItem', () => {
@@ -17,6 +18,7 @@ describe('getRelatedStepListItem', () => {
       personName: 'Taylor Morgan',
       avatarUrl: undefined,
       date: new Date('2025-04-19'),
+      source: 'woojoolearn',
       excerpt: 'I ran again',
     })
   })

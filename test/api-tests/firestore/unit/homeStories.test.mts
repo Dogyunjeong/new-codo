@@ -74,6 +74,12 @@ describe('the stories on Home', () => {
     },
   );
 
+  it.each(storyFeeds)('keeps the partner app of a step in the %s feed', async (_, loadPage) => {
+    storeStep('run', { ...inRuns, createdAt: day(1), source: 'woojoolearn' });
+
+    expect((await loadPage()).stories).toMatchObject([{ id: 'run', source: 'woojoolearn' }]);
+  });
+
   it('puts the interests of the reader first', async () => {
     server.documents.set('users/reader', { username: 'reader', interests: ['career'] });
     storeStep('job', { ...inRuns, createdAt: day(1), journeyCategory: 'career' });

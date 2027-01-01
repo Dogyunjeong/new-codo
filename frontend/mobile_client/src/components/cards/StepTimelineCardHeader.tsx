@@ -12,6 +12,7 @@ import { formatLongDate } from './cardDates'
 import { CardIconButton, ICON_BUTTON_SIDE_SPACE } from './CardIconButton'
 import { isStepSeenOnlyByAuthor } from './isStepSeenOnlyByAuthor'
 import { getMainStepKind, getStepKindIcon, getStepKindLabelKey } from './stepKinds'
+import { StepSourceMark } from './StepSourceMark'
 
 interface StepTimelineCardHeaderProps {
   step: StepDetails
@@ -35,9 +36,10 @@ export const StepTimelineCardHeader: React.FC<StepTimelineCardHeaderProps> = ({
       </View>
       <View style={styles.kindAndDate}>
         <Text style={styles.kind}>{t(getStepKindLabelKey(stepKind))}</Text>
-        <View style={styles.dateAndPrivacy}>
+        <View style={styles.dateAndMarks}>
           <Text style={styles.date}>{formatLongDate(step.happenedAt, i18n.language)}</Text>
           {isStepSeenOnlyByAuthor(step) && <PrivateStepMark />}
+          <StepSourceMark source={step.source} />
         </View>
       </View>
       <CardIconButton
@@ -74,7 +76,7 @@ const createStyles = (theme: Theme) =>
       ...theme.typography.body,
       color: theme.colors.primaryText,
     },
-    dateAndPrivacy: {
+    dateAndMarks: {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',

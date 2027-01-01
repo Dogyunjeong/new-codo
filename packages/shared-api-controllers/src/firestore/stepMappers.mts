@@ -3,7 +3,9 @@ import { isJourneyPrivate } from './privacyChecks.mts';
 import { getHappenedAt } from './stepTime.mts';
 import {
   DEFAULT_JOURNEY_CATEGORY,
+  POST_SOURCES,
   type Journey,
+  type PostSource,
   type ProgressPost,
   type StepDetails,
   type StepInspiration,
@@ -39,6 +41,10 @@ const toShownQuote = (
   return { ...quote, authorDisplayName: quotedAuthor && getShownName(quotedAuthor) };
 };
 
+/** Undefined also for a partner app that this version has no name for. */
+const toPostSource = (storedSource: string | undefined): PostSource | undefined =>
+  POST_SOURCES.find((source) => source === storedSource);
+
 interface PostSurroundings {
   author: StoredUser | undefined;
   /** Unknown for old quotes, which do not name their author by id. */
@@ -58,6 +64,7 @@ export const toStepDetails = (
   author: toAuthorDetails(post.userId, author),
   journey: toStepJourney(post, journey),
   isPrivate: post.isStepPrivate ?? false,
+  source: toPostSource(post.source),
   content: post.content,
   photoUrls: getPhotoUrls(post),
   linkUrl: post.linkUrl,

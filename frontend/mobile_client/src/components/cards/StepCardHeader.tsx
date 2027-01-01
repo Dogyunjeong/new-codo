@@ -9,6 +9,8 @@ import { getCardColors } from './cardColors'
 import { CardIconButton } from './CardIconButton'
 import { CardPressable } from './CardPressable'
 import { getCategoryAndTime, type StepTimeShown } from './getCategoryAndTime'
+import { getStepSourceLabels } from './getStepSourceLabels'
+import { StepSourceMark } from './StepSourceMark'
 
 interface StepCardHeaderProps {
   step: StepDetails
@@ -27,7 +29,7 @@ export const StepCardHeader: React.FC<StepCardHeaderProps> = ({
 }) => {
   const { t, i18n } = useTranslation()
   const styles = useThemedStyles(createStyles)
-  const { author } = step
+  const { author, source } = step
   const categoryAndTime = getCategoryAndTime(step, t, i18n.language, timeShown)
 
   return (
@@ -35,12 +37,17 @@ export const StepCardHeader: React.FC<StepCardHeaderProps> = ({
       <CardPressable
         style={styles.author}
         onPress={onAuthorPress && (() => onAuthorPress(step))}
-        accessibilityLabel={[author.displayName, ...categoryAndTime].join(', ')}
+        accessibilityLabel={[
+          author.displayName,
+          ...categoryAndTime,
+          ...getStepSourceLabels(source, t),
+        ].join(', ')}
         accessibilityHint={t('common.cards.openAuthorHint')}
       >
         <AvatarWithName
           name={author.displayName}
           detail={categoryAndTime.join(' • ')}
+          detailMark={<StepSourceMark source={source} />}
           avatarUrl={author.avatarUrl}
           avatarSize="medium"
         />

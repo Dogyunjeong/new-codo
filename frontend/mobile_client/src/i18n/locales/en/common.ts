@@ -93,6 +93,10 @@ export const common = {
       downMoment: 'Down Moment',
       milestone: 'Milestone',
     },
+    /** The partner app a step was shared from, after its time */
+    source: {
+      woojoolearn: 'from Woojoolearn',
+    },
     withYou: {
       button: 'I’m With You',
       onYourStep_one: '{{count}} person is with you',

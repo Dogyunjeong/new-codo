@@ -35,6 +35,10 @@ rules_version = '2';
 // Their other devices stay signed in for up to an hour after the login is deleted, so
 // without a user document nobody can create anything, only delete. The private account
 // is the exception: it marks a deletion that is not finished.
+//
+// Partner apps: a server of ours writes what their users share, past these rules. Such a
+// post says so in `source`, and its author has an id that no login has (`wjl_…`). So
+// everyone can trust the mark, as long as no app can write it here.
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -114,6 +118,14 @@ service cloud.firestore {
 
     function docIsDeletedNow(docPath) {
       return exists(docPath) && !existsAfter(docPath);
+    }
+
+    // ----- Partner apps -----
+
+    // The partner server makes ids from a user's public id, so they can be guessed. Nobody
+    // may take one first.
+    function isPartnerId(id) {
+      return id.matches('^wjl_.*');
     }
 
     // ----- Paths -----
@@ -312,6 +324,7 @@ service cloud.firestore {
 
       function isNewJourneyValid() {
         return request.resource.data.id == journeyId
+          && !isPartnerId(journeyId)
           && request.resource.data.isPrivate is bool
           && startsAtZero('stepsCount');
       }
@@ -408,8 +421,15 @@ service cloud.firestore {
             && getAfter(quotedPostPath()).data.userId == request.resource.data.inspiredBy.authorId);
       }
 
+      // What only the partner server writes. In `isOwnPostEditValid` too.
+      function hasNoPartnerFields() {
+        return !request.resource.data.keys().hasAny(['source', 'learningLanguage']);
+      }
+
       function isNewPostValid() {
         return request.resource.data.id == postId
+          && !isPartnerId(postId)
+          && hasNoPartnerFields()
           && startsAtZero('likesCount')
           && startsAtZero('commentsCount')
           && isContentValid()
@@ -435,7 +455,8 @@ service cloud.firestore {
       function isOwnPostEditValid() {
         let changed = changedKeys();
         return isOwnedByCaller(resource.data)
-          && !changed.hasAny(['id', 'userId', 'likesCount', 'commentsCount'])
+          && !changed.hasAny(
+            ['id', 'userId', 'likesCount', 'commentsCount', 'source', 'learningLanguage'])
           && (!('content' in changed) || isContentValid())
           && (!('moment' in changed) || isMomentValid())
           && (!('linkUrl' in changed) || isLinkUrlValid())
@@ -631,6 +652,11 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(
             ['id', 'reporterId', 'stepId', 'reportedUserId', 'reason', 'createdAt']);
       }
+    }
+
+    // The partner server's own notes on deletions that are not finished.
+    match /partnerDeletions/{document=**} {
+      allow read, write: if false;
     }
   }
 }

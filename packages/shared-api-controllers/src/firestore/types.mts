@@ -1,3 +1,5 @@
+import type { ProgressPost as AppPost } from '@base/shared-types';
+
 /**
  * Type bindings for the Firestore data layer: the shared types, plus the
  * shapes that exist only as stored documents.
@@ -5,7 +7,6 @@
 
 export type {
   Journey,
-  ProgressPost,
   Comment,
   UserRelationship,
   CreateJourneyRequest,
@@ -16,6 +17,7 @@ export type {
   UserSummary,
   UserProfile,
   UpdateOwnProfileRequest,
+  PostSource,
   StepDetails,
   StepInspiration,
   StepPage,
@@ -38,6 +40,7 @@ export type {
 
 export {
   PostType,
+  POST_SOURCES,
   DEFAULT_JOURNEY_CATEGORY,
   STEP_CONTENT_MAX_LENGTH,
   ACTIVE_JOURNEY_MAX_DAYS_SINCE_LAST_STEP,
@@ -46,6 +49,17 @@ export {
   USERNAME_MIN_LENGTH,
 } from '@base/shared-types';
 export { FileTypes } from '@base/shared-types';
+
+/**
+ * Stored post document (collection `posts/{id}`). Only the partner server writes the fields
+ * that are added here; firestore.rules refuse them from every app.
+ */
+export interface ProgressPost extends AppPost {
+  /** The partner app it was shared from: a `PostSource`, or one this version does not know. */
+  source?: string;
+  /** The language its author is learning there, such as 'ko'. */
+  learningLanguage?: string;
+}
 
 /**
  * Stored user document (collection `users/{uid}`).

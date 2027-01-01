@@ -26,10 +26,10 @@ describe('withLike', () => {
   })
 
   it('keeps what a richer kind of step has', () => {
-    const story = { isLikedByMe: false, likesCount: 0, journeySteps: [] as StepExcerpt[] } as StepStory
+    const story = { isLikedByMe: false, likesCount: 0, source: 'woojoolearn', journeySteps: [] as StepExcerpt[] } as StepStory
     const likedStory: StepStory = withLike(story, true)
 
-    expect(likedStory).toEqual({ isLikedByMe: true, likesCount: 1, journeySteps: [] })
+    expect(likedStory).toEqual({ isLikedByMe: true, likesCount: 1, source: 'woojoolearn', journeySteps: [] })
   })
 })
 

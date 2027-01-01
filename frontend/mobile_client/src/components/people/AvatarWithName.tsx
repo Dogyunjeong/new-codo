@@ -9,6 +9,8 @@ interface AvatarWithNameProps {
   name: string
   /** The grey line under the name, such as "@emmachen" or "Healing • 4h ago" */
   detail: string
+  /** Stands beside the detail, or under it where the line is full */
+  detailMark?: React.ReactNode
   avatarUrl?: string
   avatarSize?: AvatarSize
 }
@@ -17,6 +19,7 @@ interface AvatarWithNameProps {
 export const AvatarWithName: React.FC<AvatarWithNameProps> = ({
   name,
   detail,
+  detailMark,
   avatarUrl,
   avatarSize = 'large',
 }) => {
@@ -29,9 +32,12 @@ export const AvatarWithName: React.FC<AvatarWithNameProps> = ({
         <ShortenedText style={styles.name} maxLines={1}>
           {name}
         </ShortenedText>
-        <ShortenedText style={styles.detail} maxLines={1}>
-          {detail}
-        </ShortenedText>
+        <View style={styles.detailLine}>
+          <ShortenedText style={styles.detail} maxLines={1}>
+            {detail}
+          </ShortenedText>
+          {detailMark}
+        </View>
       </View>
     </>
   )
@@ -46,8 +52,14 @@ const createStyles = (theme: Theme) =>
       ...theme.typography.body,
       color: theme.colors.primaryText,
     },
+    detailLine: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      columnGap: theme.spacing.sm,
+    },
     detail: {
       ...theme.typography.caption,
+      flexShrink: 1,
       color: theme.colors.secondaryText,
     },
   })

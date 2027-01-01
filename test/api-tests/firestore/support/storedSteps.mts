@@ -1,4 +1,7 @@
-import type { Journey, ProgressPost } from '@base/shared-types';
+import type {
+  Journey,
+  ProgressPost,
+} from '../../../../packages/shared-api-controllers/src/firestore/types.mts';
 import { server } from './storedDocuments.mts';
 
 const FIRST_DAY = Date.UTC(2026, 0, 1);

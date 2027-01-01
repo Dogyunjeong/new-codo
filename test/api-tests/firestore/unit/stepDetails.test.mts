@@ -70,6 +70,19 @@ describe('a step', () => {
     expect((await posts.getStep('run'))?.journey).toMatchObject({ stepsCount: 2 });
   });
 
+  it('names the partner app it was shared from, and no app it does not know', async () => {
+    const shared = { ...inRuns, createdAt: day(6), learningLanguage: 'ko' };
+    storeStep('from partner', { ...shared, source: 'woojoolearn' });
+    storeStep('from new partner', { ...shared, source: 'another-app' });
+    storeStep('from nowhere', { ...shared, source: null as unknown as string });
+
+    expect((await posts.getStep('from partner'))?.source).toBe('woojoolearn');
+    expect((await posts.getStep('from new partner'))?.source).toBeUndefined();
+    expect((await posts.getStep('from nowhere'))?.source).toBeUndefined();
+    expect((await posts.getStep('run'))?.source).toBeUndefined();
+    expect((await posts.getStepWithNeighbors('from partner'))?.source).toBe('woojoolearn');
+  });
+
   it('needs no look at private steps when all steps are by others', async () => {
     await posts.getStep('run');
 

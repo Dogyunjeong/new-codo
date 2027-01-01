@@ -84,6 +84,26 @@ Methods in `frontend/mobile_client/src/services`:
 | `PostService.createSharingId`, `undoStepSharing` | An id for one try to open a step, given to `setStepPrivate`, and the undo of that try only |
 | `ProfileService.getOwnJourneys` | My Journeys, with the private steps |
 
+## Steps from partner apps
+
+The partner server shares steps of Woojoolearn learners in Ziririt. It writes past the rules. Fields in `posts/{id}`:
+
+| Field | Meaning |
+| --- | --- |
+| `source` | The partner app, such as `woojoolearn`. Missing on steps shared in Ziririt. `StepDetails.source` has it too, but leaves out an app that this version does not know. |
+| `learningLanguage` | The language the author is learning there, such as `ko`. Only the partner app shows it. |
+
+- The rules refuse a new post with one of these fields, and every change to them, also by the owner of the post.
+- The authors have ids that start with `wjl_`. Nobody can log in to Ziririt with such an id, so no app can write their
+  profile, except their follower counts when someone follows or unfollows them.
+- Ids of journeys and posts from the server start with `wjl_` too. The rules keep apps from creating such an id.
+- Liking, commenting, following, reporting and blocking work as for everyone else.
+- `partnerDeletions/` holds the server's notes on deletions that are not finished. It is closed to apps.
+- The app shows "from Woojoolearn" beside the time of such a step: `StepSourceMark`.
+- The index on `source`, `isPrivate` and `createdAt` is for the partner server's list of its own public steps.
+- **The rules must be live before the partner server starts.** Until then, anyone could put the mark on their own steps.
+  The index must be built by then too, or that list fails.
+
 ## Report, block and usernames
 
 - `SafetyService`: `reportStep(stepId, reason)`, `blockUser`, `unblockUser` and `getBlockedUsers`.
@@ -146,6 +166,7 @@ Keep this order, and get approval for each step.
 3. Run the backfill on live data.
 4. Release the rules and the new app version together.
 5. Run the backfill once more, for steps that old app versions added after step 3.
+6. Only then start the partner server.
 
 Why the order matters:
 

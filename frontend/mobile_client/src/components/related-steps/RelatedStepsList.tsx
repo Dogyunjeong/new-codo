@@ -44,13 +44,14 @@ export const RelatedStepsList: React.FC<RelatedStepsListProps> = ({
     )
   }
 
-  return relatedSteps.map(({ stepId, personName, avatarUrl, date, excerpt }) => (
+  return relatedSteps.map(({ stepId, personName, avatarUrl, date, source, excerpt }) => (
     <PersonStepSheetRow
       key={stepId}
       testID={relatedStepsTestIds.step(stepId)}
       personName={personName}
       avatarUrl={avatarUrl}
       details={formatRelativeTime(date, t, i18n.language)}
+      source={source}
       excerpt={excerpt}
       onPress={() => onStepPress(stepId)}
       accessibilityHint={t('common.cards.openStepHint')}

@@ -11,5 +11,6 @@ export const getRelatedStepListItem = (
   personName: getPersonName(step.author),
   avatarUrl: step.author.avatarUrl,
   date: step.happenedAt,
+  source: step.source,
   excerpt,
 })

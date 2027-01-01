@@ -20,6 +20,7 @@ export const InspirationOption: React.FC<InspirationOptionProps> = ({ step, onSe
       personName={step.author.displayName}
       avatarUrl={step.author.avatarUrl}
       details={getCategoryAndTime(step, t, i18n.language).join(' • ')}
+      source={step.source}
       excerpt={step.content}
       onPress={() => onSelect(step)}
     />

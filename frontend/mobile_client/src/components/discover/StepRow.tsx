@@ -6,6 +6,8 @@ import { Theme } from '../../constants/theme'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 import { CardPressable } from '../cards/CardPressable'
 import { getCategoryAndTime } from '../cards/getCategoryAndTime'
+import { getStepSourceLabels } from '../cards/getStepSourceLabels'
+import { StepSourceMark } from '../cards/StepSourceMark'
 import { ShortenedText } from '../common/ShortenedText'
 import { AvatarWithName } from '../people/AvatarWithName'
 import { createStepRowStyle } from './discoverRowStyles'
@@ -20,7 +22,7 @@ interface StepRowProps {
 export const StepRow: React.FC<StepRowProps> = ({ step, onPress, testID }) => {
   const { t, i18n } = useTranslation()
   const styles = useThemedStyles(createStyles)
-  const { author } = step
+  const { author, source } = step
   const categoryAndTime = getCategoryAndTime(step, t, i18n.language)
   const text = step.content.trim() || t('discover.photoStep')
 
@@ -28,7 +30,12 @@ export const StepRow: React.FC<StepRowProps> = ({ step, onPress, testID }) => {
     <CardPressable
       testID={testID}
       onPress={onPress}
-      accessibilityLabel={[author.displayName, ...categoryAndTime, text].join(', ')}
+      accessibilityLabel={[
+        author.displayName,
+        ...categoryAndTime,
+        ...getStepSourceLabels(source, t),
+        text,
+      ].join(', ')}
       accessibilityHint={t('common.cards.openStepHint')}
       style={styles.row}
     >
@@ -36,6 +43,7 @@ export const StepRow: React.FC<StepRowProps> = ({ step, onPress, testID }) => {
         <AvatarWithName
           name={author.displayName}
           detail={categoryAndTime.join(' • ')}
+          detailMark={<StepSourceMark source={source} />}
           avatarUrl={author.avatarUrl}
         />
       </View>
