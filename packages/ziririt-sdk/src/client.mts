@@ -1,23 +1,23 @@
 import type {
   BlockedPersonList,
   PartnerPost,
+  PartnerPostFilter,
   PartnerPostPage,
   PartnerReactionState,
   ReportPostRequest,
   ReportReason,
-  ShareMilestoneRequest,
+  SharePostRequest,
 } from '@base/shared-types';
 import { parseBaseUrl } from './baseUrl.mts';
 import { createShareId } from './createShareId.mts';
 import { sendRequest } from './request.mts';
 import type { PartnerCall, ZiriritFetch } from './request.mts';
+import { MAX_TIMEOUT_MS } from './timeout.mts';
 import { ZiriritError } from './ZiriritError.mts';
 
 export type { ZiriritFetch } from './request.mts';
 
 const DEFAULT_TIMEOUT_MS = 15_000;
-/** The longest time setTimeout can wait. It fires at once for anything longer. */
-const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 
 export interface ZiriritClientOptions {
   /** Where Ziririt's server is, such as 'https://api.example.com'. Without '/api/...'. */
@@ -33,15 +33,21 @@ export interface ZiriritClientOptions {
   timeoutMs?: number;
 }
 
+export interface ListPostsOptions extends PartnerPostFilter {
+  limit?: number;
+  cursor?: string | null;
+}
+
 /** Every call fails with a `ZiriritError` and can be repeated without doing harm. */
 export interface ZiriritClient {
   /**
-   * Shares a milestone as a public post. Keep the same `shareId` for every try of the
-   * same milestone, so that it is shared only once.
+   * Shares a public post. Keep the same `shareId` for every try of the same post, so that
+   * it is shared only once.
    */
-  shareMilestone(request: ShareMilestoneRequest): Promise<PartnerPost>;
+  sharePost(request: SharePostRequest): Promise<PartnerPost>;
+  getPost(postId: string): Promise<PartnerPost>;
   /** The posts shared from your app, newest first. Pass `nextCursor` on as `cursor`. */
-  listPosts(options?: { limit?: number; cursor?: string | null }): Promise<PartnerPostPage>;
+  listPosts(options?: ListPostsOptions): Promise<PartnerPostPage>;
   /** Deletes a post of the person's own. */
   deletePost(postId: string): Promise<void>;
   react(postId: string): Promise<PartnerReactionState>;
@@ -53,7 +59,7 @@ export interface ZiriritClient {
   unblockPerson(userId: string): Promise<void>;
   /** Deletes all Ziririt keeps about the person. Call it before you delete their account. */
   deleteMyData(): Promise<void>;
-  /** A new id for a milestone. Save it with the milestone before the first try. */
+  /** A new id for a post. Save it before the first try. */
   createShareId(): string;
 }
 
@@ -70,14 +76,18 @@ export const createZiriritClient = (options: ZiriritClientOptions): ZiriritClien
 
   // These are async so that an id that is refused rejects the promise like any other error.
   return {
-    shareMilestone: async (request) =>
+    sharePost: async (request) =>
       send<PartnerPost>({ method: 'POST', path: '/posts', body: request, isAnswer: isPost }),
 
-    listPosts: async ({ limit, cursor } = {}) => {
-      const query = [
-        ...(limit === undefined ? [] : [`limit=${limit}`]),
-        ...(cursor ? [`cursor=${encode(cursor, 'cursor')}`] : []),
-      ].join('&');
+    getPost: async (postId) =>
+      send<PartnerPost>({ method: 'GET', path: postPath(postId), isAnswer: isPost }),
+
+    listPosts: async ({ limit, cursor, learningLanguage, kind, author } = {}) => {
+      const query = Object.entries({ limit, cursor, learningLanguage, kind, author })
+        // An empty filter is sent, so that Ziririt refuses it instead of listing everything.
+        .filter(([, value]) => value !== undefined && value !== null)
+        .map(([name, value]) => `${name}=${encode(String(value), name)}`)
+        .join('&');
 
       return send<PartnerPostPage>({
         method: 'GET',

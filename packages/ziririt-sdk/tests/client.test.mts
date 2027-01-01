@@ -1,7 +1,12 @@
 import { inspect } from 'node:util';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createZiriritClient, PARTNER_ERROR_CODES, ZiriritError } from '../src/index.mts';
-import type { PartnerPost, ZiriritClient, ZiriritClientOptions } from '../src/index.mts';
+import type {
+  PartnerPost,
+  SharePostRequest,
+  ZiriritClient,
+  ZiriritClientOptions,
+} from '../src/index.mts';
 import { startStandInServer } from './standInServer.mts';
 import type { StandInServer } from './standInServer.mts';
 
@@ -14,12 +19,25 @@ const post: PartnerPost = {
   author: { userId: 'user-1', displayName: 'Mina' },
   content: '100 words learned 🎉',
   learningLanguage: 'ko',
+  journeyTitle: 'Learning Korean',
+  kind: 'words',
+  data: { words: 100, course: 'ko-basics', isFirst: true },
+  isMilestone: true,
   createdAt: '2027-01-01T00:00:00.000Z',
   reactionsCount: 0,
   isReactedByMe: false,
   isMine: true,
 };
-const share = { shareId: 'share-1', content: post.content, learningLanguage: 'ko' };
+const share: SharePostRequest = {
+  shareId: 'share-1',
+  content: post.content,
+  learningLanguage: 'ko',
+  journey: { key: 'words', title: 'My words', category: 'learning' },
+  kind: 'words',
+  data: { words: 100, course: 'ko-basics', isFirst: true },
+  isMilestone: true,
+  displayName: 'Mina',
+};
 const errorBody = (code: string, message = 'No') => ({ error: { code, message } });
 
 let server: StandInServer;
@@ -57,7 +75,17 @@ describe('calls', () => {
   it.each<
     [string, (client: ZiriritClient) => Promise<unknown>, string, string, unknown, number, unknown]
   >([
-    ['shareMilestone', (c) => c.shareMilestone(share), 'POST', '/posts', share, 200, post],
+    ['sharePost', (c) => c.sharePost(share), 'POST', '/posts', share, 200, post],
+    ['getPost', (c) => c.getPost('p/1'), 'GET', '/posts/p%2F1', undefined, 200, post],
+    [
+      'listPosts with every filter',
+      (c) => c.listPosts({ learningLanguage: 'pt-BR', kind: 'a&b', author: 'me' }),
+      'GET',
+      '/posts?learningLanguage=pt-BR&kind=a%26b&author=me',
+      undefined,
+      200,
+      page,
+    ],
     ['listPosts', (c) => c.listPosts(), 'GET', '/posts', undefined, 200, page],
     [
       'listPosts with a page',
@@ -143,7 +171,12 @@ describe('calls', () => {
 
   it.each(['', '.', '..', '\ud83c'])('refuses the id %j without asking Ziririt', async (id) => {
     const client = createClient();
-    for (const call of [client.deletePost(id), client.react(id), client.blockPerson(id)]) {
+    for (const call of [
+      client.getPost(id),
+      client.deletePost(id),
+      client.react(id),
+      client.blockPerson(id),
+    ]) {
       expect(await catchError(call)).toMatchObject({ code: 'invalid-request', status: null });
     }
     expect(server.requests).toEqual([]);
@@ -162,7 +195,7 @@ describe('token', () => {
     server.answer(401, errorBody('not-signed-in'));
     server.answer(200, post);
 
-    expect(await createClient().shareMilestone(share)).toEqual(post);
+    expect(await createClient().sharePost(share)).toEqual(post);
     expect(getToken.mock.calls).toEqual([[false], [true]]);
     expect(server.requests.map((request) => [request.authorization, request.body])).toEqual([
       [`Bearer ${TOKEN}`, share],
@@ -255,7 +288,8 @@ describe('errors', () => {
   ])('calls the JSON of another service a server-error: %i %j', async (status, body) => {
     const client = createClient();
     const calls = [
-      () => client.shareMilestone(share),
+      () => client.sharePost(share),
+      () => client.getPost('post-1'),
       () => client.listPosts(),
       () => client.react('post-1'),
       () => client.listBlockedPeople(),
@@ -335,7 +369,7 @@ describe('timeout', () => {
     getToken.mockReturnValue(new Promise((resolve) => (giveToken = resolve)));
 
     const client = createClient({ timeoutMs: 50 });
-    expect(await catchError(client.shareMilestone(share))).toMatchObject(timedOut);
+    expect(await catchError(client.sharePost(share))).toMatchObject(timedOut);
 
     giveToken(TOKEN);
     await new Promise((resolve) => setTimeout(resolve, 50));
