@@ -1,5 +1,6 @@
 import type { JourneyCategory } from '../journeys/JourneyCategory.type.mts';
 import type { AuthorDetails } from '../users/UserSummary.type.mts';
+import type { PostSource } from '../partners/PostSource.type.mts';
 import type { UploadedMediaFile } from '../shared/File.type.mts';
 
 /** Longest text a step or a comment may hold. Also enforced in firestore.rules. */
@@ -37,6 +38,8 @@ export interface StepDetails {
   journey: StepJourney | null;
   /** The author keeps this one step to themselves, whatever the journey is. */
   isPrivate: boolean;
+  /** The partner app it was shared from. Missing on steps shared in Ziririt itself. */
+  source?: PostSource;
   content: string;
   photoUrls: string[];
   linkUrl?: string;

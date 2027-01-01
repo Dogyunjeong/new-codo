@@ -11,3 +11,4 @@ export * from './post/index.mts';
 export * from './inspirations/index.mts';
 export * from './social/index.mts';
 export * from './feed/index.mts';
+export * from './partners/index.mts';

@@ -1,0 +1,28 @@
+{
+  "name": "ziririt-partner-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lets partner apps such as Woojoolearn share steps in Ziririt, through @ziririt/sdk",
+  "type": "module",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsup-node",
+    "start": "node dist/index.js",
+    "dev": "tsx watch src/index.mts",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@base/shared-types": "workspace:*",
+    "fastify": "^5.3.0",
+    "firebase-admin": "^13.0.0",
+    "jose": "^6.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.1",
+    "tsup": "^8.5.0",
+    "tsx": "^4.19.3",
+    "typescript": "~5.8.3",
+    "vitest": "^3.1.1"
+  }
+}
