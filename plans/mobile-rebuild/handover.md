@@ -14,6 +14,13 @@ The design: post cards, after the pictures in `frontend/mobile_client_designs/` 
 Parts 1 to 9 of 10 are merged and pushed on `feat/integration`, including Delete Account. Nothing is
 deployed. Appearance and Remove Photo are not built.
 
+The server and SDK that let Woojoolearn learners share in Ziririt are merged too, and not live either. Start with
+`backend/ziririt-partner-service/README.md` (it has the steps for going live) and `packages/ziririt-sdk/README.md`. Sharing
+photos through the SDK is not built. The screens for it belong in the Woojoolearn app, not in this repo.
+
+Branches: all work is on `feat/integration`, so start new work from there. `develop` is the default branch and
+is far behind; it and `feat/phase-1` hold nothing that `feat/integration` lacks.
+
 | Part | Result | Where |
 | --- | --- | --- |
 | 1. Mockups | Clickable mockups and specs for every screen | `frontend/mobile_client_designs/rebuild/` (start with `SPECS.md` and `index.html`) |
