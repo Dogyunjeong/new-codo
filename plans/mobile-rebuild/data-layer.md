@@ -84,6 +84,26 @@ Methods in `frontend/mobile_client/src/services`:
 | `PostService.createSharingId`, `undoStepSharing` | An id for one try to open a step, given to `setStepPrivate`, and the undo of that try only |
 | `ProfileService.getOwnJourneys` | My Journeys, with the private steps |
 
+## Communities
+
+| Field | Meaning |
+| --- | --- |
+| `journeys/{id}.community` | One of `COMMUNITY_IDS`, or null for none. Missing means null. |
+| `posts/{id}.journeyCommunity` | The copy of it in every post, kept like `journeyCategory`. Missing means null. |
+
+- `updateJourney` with `community` also changes all its steps. `null` takes the journey out of its community, and a
+  field that is left out changes nothing.
+- The rules know the ids too. Add a new one to `COMMUNITY_IDS` and to `isCommunityValid` in `firestore.rules`.
+- The backfill copies the community of a journey to its posts, and never changes the one of a journey.
+- In the seed, "Learning my grandmother's Korean" is in `language-learning`.
+
+Methods of `FirestoreFeedController`, both newest first, 20 public steps per page, without people hidden by a block:
+
+| Method | For | Index on `posts` |
+| --- | --- | --- |
+| `getCommunitySteps(communityId, cursor)` | A community page, steps from partner apps included | `isPrivate`, `journeyCommunity`, `createdAt` |
+| `getPartnerAppSteps(source, { learningLanguage }, cursor)` | The page of a partner app | `source`, `isPrivate`, `createdAt`; with a language also `learningLanguage` |
+
 ## Steps from partner apps
 
 The partner server shares steps of Woojoolearn learners in Ziririt. It writes past the rules. Fields in `posts/{id}`:
@@ -92,7 +112,7 @@ The partner server shares steps of Woojoolearn learners in Ziririt. It writes pa
 | --- | --- |
 | `source` | The partner app, such as `woojoolearn`. Missing on steps shared in Ziririt. `StepDetails.source` has it too, but leaves out an app that this version does not know. |
 | `learningLanguage` | The language the author is learning there, such as `ko`. Only the partner app shows it. Missing when a post is not about one language. |
-| `partnerKind`, `partnerData` | The partner app's own sort of post and facts for its card. Ziririt does not show them, but anyone can read them. |
+| `partnerKind`, `partnerTags`, `partnerData` | The partner app's own sort of post, tags for its filters and facts for its card. Ziririt does not show them, but anyone can read them. |
 
 - The rules refuse a new post with one of these fields, and every change to them, also by the owner of the post.
 - The authors have ids that start with `wjl_`. Nobody can log in to Ziririt with such an id, so no app can write their
@@ -102,7 +122,8 @@ The partner server shares steps of Woojoolearn learners in Ziririt. It writes pa
 - `partnerDeletions/` holds the server's notes on deletions that are not finished. It is closed to apps.
 - The app shows "from Woojoolearn" beside the time of such a step: `StepSourceMark`.
 - The index on `source`, `isPrivate` and `createdAt` is for the partner server's list of its own public steps. The three
-  with one more field are for its filters. Firestore joins them when several filters are used at once.
+  with one more field are for its filters. Firestore joins them when several filters are used at once. Two more are for
+  `partnerTags`, without and with `learningLanguage`.
 - **The rules must be live before the partner server starts.** Until then, anyone could put the mark on their own steps.
   The index must be built by then too, or that list fails.
 
@@ -140,6 +161,8 @@ Rules alone cannot close these. Cloud Functions that own the counts would.
 - [ ] The rules check a quote when it is written and when its author opens that one step, but not when a whole journey
       opens. All its posts open together, and that would take too many lookups. The app removes quotes of private and
       deleted steps then. A step that becomes private at that very moment can be missed.
+- [ ] People can give their own hidden step any title, category or community, and then open it with them: opening alone
+      does not compare these copies with the journey. So a step can stand in a community that its journey is not in.
 - [ ] The rules cannot check a quote of a step that does not exist, so its author and words can be made up.
 
 Known and accepted for private steps:
@@ -153,7 +176,7 @@ Known and accepted for private steps:
 
 - [ ] Photo upload from a real phone, on iOS and Android.
 - [ ] Renaming and opening a journey with several hundred steps on real Firestore. Its rules may evaluate 1,000
-      expressions per request; the emulator counts them per document, and there one step takes about 200.
+      expressions per request; the emulator counts them per document, and there one step takes about 240.
 - [ ] The indexes against real Firestore. The emulator does not enforce them.
 - [ ] The backfill on a copy of real data.
 

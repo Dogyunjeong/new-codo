@@ -56,6 +56,7 @@ export const saveDraftPost = async (
     ...toInspirationFields(inspiringPost),
     journeyTitle: journey.title,
     journeyCategory: journey.category,
+    journeyCommunity: journey.community ?? null,
     isPrivate,
     likesCount: savedPost?.likesCount ?? 0,
     commentsCount: savedPost?.commentsCount ?? 0,

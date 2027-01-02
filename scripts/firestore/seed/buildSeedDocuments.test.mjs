@@ -5,6 +5,7 @@ import { Timestamp } from 'firebase-admin/firestore';
 import { findJourneyChanges, findPostChanges } from '../backfill/transformations.mjs';
 import { countSteps, getJourneyTotals } from '../shared/stepTotals.mjs';
 import { buildSeedDocuments } from './buildSeedDocuments.mjs';
+import { toSeedId } from './seedIds.mjs';
 
 const documents = buildSeedDocuments(new Date('2025-06-15T18:00:00Z'));
 
@@ -34,6 +35,20 @@ test('the backfill finds nothing to change in seeded posts and journeys', () => 
   journeys.forEach((journey) => {
     const totals = getJourneyTotals(findPostsOfJourney(journey.id));
     assert.deepEqual(findJourneyChanges({ ...journey, ...totals }, totals), {});
+  });
+});
+
+test('the journey about Korean is in the language community with its steps, all others in none', () => {
+  const communities = new Map(journeys.map(({ id, community }) => [id, community]));
+  const koreanJourneyId = toSeedId('grandmothers-korean');
+
+  assert.equal(communities.get(koreanJourneyId), 'language-learning');
+  communities.forEach((community, id) => {
+    assert.ok(id === koreanJourneyId || community === null);
+  });
+  assert.ok(findPostsOfJourney(koreanJourneyId).length > 0);
+  posts.forEach((post) => {
+    assert.equal(post.journeyCommunity, communities.get(post.journeyId));
   });
 });
 

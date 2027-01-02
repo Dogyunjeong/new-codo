@@ -39,6 +39,7 @@ export const journeys = [
     title: "Learning my grandmother's Korean",
     description: 'Enough words to follow her stories without my aunt translating.',
     category: 'learning',
+    community: 'language-learning',
     emoji: '📖',
     color: '#6E9BC4',
     startedDaysAgo: 200,

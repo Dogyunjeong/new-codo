@@ -326,12 +326,19 @@ service cloud.firestore {
         return request.resource.data.id == journeyId
           && !isPartnerId(journeyId)
           && request.resource.data.isPrivate is bool
+          && isCommunityValid()
           && startsAtZero('stepsCount');
+      }
+
+      // The ids in COMMUNITY_IDS of packages/shared-types. Null or missing: in none.
+      function isCommunityValid() {
+        return request.resource.data.get('community', null) in ['language-learning', 'game', null];
       }
 
       function isJourneyUpdateValid() {
         return isUnchanged('id')
           && isUnchanged('userId')
+          && (isUnchanged('community') || isCommunityValid())
           && countStaysWithinOneUp('stepsCount');
       }
     }
@@ -372,7 +379,8 @@ service cloud.firestore {
 
       function copiesJourneyDetails(journey) {
         return request.resource.data.journeyTitle == journey.title
-          && request.resource.data.get('journeyCategory', 'other') == journey.get('category', 'other');
+          && request.resource.data.get('journeyCategory', 'other') == journey.get('category', 'other')
+          && request.resource.data.get('journeyCommunity', null) == journey.get('community', null);
       }
 
       // The author's own choice for this step. Posts from before it existed lack it.
@@ -424,7 +432,7 @@ service cloud.firestore {
       // What only the partner server writes. In `isOwnPostEditValid` too.
       function hasNoPartnerFields() {
         return !request.resource.data.keys().hasAny(
-          ['source', 'learningLanguage', 'partnerKind', 'partnerData']);
+          ['source', 'learningLanguage', 'partnerKind', 'partnerTags', 'partnerData']);
       }
 
       function isNewPostValid() {
@@ -458,7 +466,7 @@ service cloud.firestore {
         return isOwnedByCaller(resource.data)
           && !changed.hasAny(
             ['id', 'userId', 'likesCount', 'commentsCount', 'source', 'learningLanguage',
-              'partnerKind', 'partnerData'])
+              'partnerKind', 'partnerTags', 'partnerData'])
           && (!('content' in changed) || isContentValid())
           && (!('moment' in changed) || isMomentValid())
           && (!('linkUrl' in changed) || isLinkUrlValid())
@@ -489,7 +497,7 @@ service cloud.firestore {
       function matchesOwnPublicJourney(journey, changed) {
         return isOwnedByCaller(journey)
           && isPublic(journey)
-          && (!changed.hasAny(['journeyId', 'journeyTitle', 'journeyCategory'])
+          && (!changed.hasAny(['journeyId', 'journeyTitle', 'journeyCategory', 'journeyCommunity'])
             || copiesJourneyDetails(journey));
       }
 

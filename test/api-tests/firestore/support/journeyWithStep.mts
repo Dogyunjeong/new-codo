@@ -1,4 +1,4 @@
-import type { CreateStepRequest, StepDetails } from '@base/shared-types';
+import type { CommunityId, CreateStepRequest, StepDetails } from '@base/shared-types';
 import { daysAgo } from './daysAgo.mts';
 import type { EmulatorUser } from './emulatorUser.mts';
 
@@ -20,14 +20,20 @@ interface JourneyWithStep {
   step: StepDetails;
 }
 
+interface JourneyWithStepRequest extends Partial<CreateStepRequest> {
+  isPrivate?: boolean;
+  community?: CommunityId;
+}
+
 export const createJourneyWithStep = async (
   user: EmulatorUser,
-  { isPrivate = false, ...stepOverrides }: Partial<CreateStepRequest> & { isPrivate?: boolean } = {},
+  { isPrivate = false, community, ...stepOverrides }: JourneyWithStepRequest = {},
 ): Promise<JourneyWithStep> => {
   const { journey } = await user.profiles.createJourney({
     title: `Morning runs ${user.uid}`,
     description: 'One run at a time',
     category: 'health',
+    community,
     isPrivate,
   });
   const step = await user.posts.createStep(stepRequest(journey.id, stepOverrides));

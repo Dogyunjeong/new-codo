@@ -168,18 +168,61 @@ describe('journey changes copied to a full batch of posts', () => {
     const { journey, postIds } = await createFullJourney(owner);
     const ownJourney = doc(owner.db, 'journeys', journey.id);
     const visiblePost = doc(visitor.db, 'posts', postIds[0]);
-    const hidden = { journeyTitle: 'Secret', journeyCategory: 'healing', isPrivate: true, updatedAt: new Date() };
-    const published = { ...hidden, journeyTitle: 'Open now', isPrivate: false };
+    const hidden = {
+      journeyTitle: 'Secret',
+      journeyCategory: 'healing',
+      journeyCommunity: 'game',
+      isPrivate: true,
+      updatedAt: new Date(),
+    };
+    const published = {
+      ...hidden,
+      journeyTitle: 'Open now',
+      journeyCommunity: 'language-learning',
+      isPrivate: false,
+    };
 
     await expectAllowed(getDoc(visiblePost));
     await expectAllowed(updatePosts(owner, postIds, hidden).commit());
-    await expectAllowed(updateDoc(ownJourney, { title: 'Secret', category: 'healing', isPrivate: true }));
+    await expectAllowed(
+      updateDoc(ownJourney, {
+        title: 'Secret',
+        category: 'healing',
+        community: 'game',
+        isPrivate: true,
+      }),
+    );
     await expectRefused(getDoc(visiblePost));
 
     await expectRefused(updatePosts(owner, postIds.slice(0, 1), published).commit());
     const publishing = updatePosts(owner, postIds, published);
-    publishing.update(ownJourney, { title: 'Open now', isPrivate: false });
+    publishing.update(ownJourney, {
+      title: 'Open now',
+      community: 'language-learning',
+      isPrivate: false,
+    });
     await expectAllowed(publishing.commit());
     await expectAllowed(getDoc(visiblePost));
+  });
+
+  it('can rename a public journey and change its community together with them', async () => {
+    const owner = await signInMember('owner');
+    const { journey, postIds } = await createFullJourney(owner);
+    const copies = {
+      journeyTitle: 'Renamed',
+      journeyCategory: 'learning',
+      journeyCommunity: 'language-learning',
+      isPrivate: false,
+      updatedAt: new Date(),
+    };
+    const renaming = updatePosts(owner, postIds, copies);
+    renaming.update(doc(owner.db, 'journeys', journey.id), {
+      title: 'Renamed',
+      category: 'learning',
+      community: 'language-learning',
+    });
+
+    await expectRefused(updatePosts(owner, postIds, copies).commit());
+    await expectAllowed(renaming.commit());
   });
 });

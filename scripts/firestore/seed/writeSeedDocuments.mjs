@@ -26,7 +26,7 @@ const writeDocumentsWithTotals = async (firestore, documents, readTotals) => {
 
 /**
  * Steps that somebody added to a seed journey in the app stay, but follow the
- * journey's restored title, category and privacy. Private ones stay private.
+ * journey's restored title, category, community and privacy. Private ones stay private.
  */
 const updateAddedSteps = async (firestore, journeys) => {
   const journeysById = new Map(journeys.map(({ data }) => [data.id, data]));
@@ -42,6 +42,7 @@ const updateAddedSteps = async (firestore, journeys) => {
     batch.update(step.ref, {
       journeyTitle: journey.title,
       journeyCategory: journey.category,
+      journeyCommunity: journey.community,
       isPrivate: journey.isPrivate || step.get('isStepPrivate') === true,
     });
   });
