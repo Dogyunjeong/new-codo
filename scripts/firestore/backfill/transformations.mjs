@@ -88,6 +88,17 @@ const copyFieldsFromJourney = (post, journey) => {
   };
 };
 
+/** Missing means the same as null, so it stays missing while the journey is in no community. */
+const copyCommunityFromJourney = (post, journey) => {
+  const journeyCommunity = journey?.community ?? null;
+
+  if ((post.journeyCommunity ?? null) === journeyCommunity) {
+    return {};
+  }
+
+  return { journeyCommunity };
+};
+
 /** A post without any date gets none: there is nothing to go by. */
 const fillHappenedAt = (post) => {
   const happenedAt = readHappenedAt(post);
@@ -103,6 +114,7 @@ const fillHappenedAt = (post) => {
 export const findPostChanges = (post, journey, realTotals) =>
   pickChangedFields(post, {
     ...copyFieldsFromJourney(post, journey),
+    ...copyCommunityFromJourney(post, journey),
     ...fillHappenedAt(post),
     moment: normalizeMoment(post.moment),
     hashtags: normalizeHashtags(post.hashtags),

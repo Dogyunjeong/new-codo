@@ -79,6 +79,7 @@ describe.concurrent('reading posts', () => {
     await runAs(visitor.db, [isPublic, ...newestFirst]);
     await runAs(visitor.db, [isPublic, ...newestFirst, startAfter(new Date(), post.id)]);
     await runAs(visitor.db, [isPublic, where('journeyCategory', '==', 'creativity'), ...newestFirst]);
+    await runAs(visitor.db, [isPublic, where('journeyCommunity', '==', 'game'), ...newestFirst]);
     await runAs(visitor.db, [isPublic, where('userId', 'in', [owner.uid, visitor.uid]), ...newestFirst]);
     await runAs(visitor.db, [isPublic, isMine, ...newestFirst]);
     await runAs(visitor.db, [isPublic, isInJourney, ...newestFirst]);

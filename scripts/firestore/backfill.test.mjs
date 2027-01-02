@@ -496,3 +496,26 @@ test('documents that already follow the contract give no changes', () => {
   assert.deepEqual(findJourneyChanges(journey, journeyTotals), {});
   assert.deepEqual(findPostChanges(post, journey, postTotals), {});
 });
+
+test('a post gets the community of its journey, and no journey loses its own', () => {
+  const totals = { likesCount: 0, commentsCount: 0 };
+  const findCommunityChange = (post, journey) => {
+    const changes = findPostChanges(post, journey, totals);
+    return 'journeyCommunity' in changes ? changes.journeyCommunity : 'no change';
+  };
+  const gameJourney = { title: 'Chess', community: 'game' };
+
+  assert.equal(findCommunityChange({}, gameJourney), 'game');
+  assert.equal(findCommunityChange({ journeyCommunity: null }, gameJourney), 'game');
+  assert.equal(findCommunityChange({ journeyCommunity: 'language-learning' }, gameJourney), 'game');
+  assert.equal(findCommunityChange({ journeyCommunity: 'game' }, gameJourney), 'no change');
+  assert.equal('community' in findJourneyChanges(gameJourney, {}), false);
+
+  // Null and missing mean the same, on both sides.
+  [{ title: 'Clay' }, { title: 'Clay', community: null }, null].forEach((journey) => {
+    assert.equal(findCommunityChange({}, journey), 'no change');
+    assert.equal(findCommunityChange({ journeyCommunity: null }, journey), 'no change');
+    assert.equal(findCommunityChange({ journeyCommunity: 'game' }, journey), null);
+  });
+  assert.equal('community' in findJourneyChanges({ title: 'Clay' }, {}), false);
+});

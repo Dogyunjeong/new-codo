@@ -27,6 +27,7 @@ export const saveNewJourney = async (
     titleLower: toSearchKey(request.title),
     description: request.description,
     category: request.category ?? DEFAULT_JOURNEY_CATEGORY,
+    community: request.community ?? null,
     emoji: request.emoji,
     color: request.color,
     isPrivate: request.isPrivate ?? false,
@@ -66,7 +67,8 @@ export const saveJourneyChanges = async (
     throw new Error('Journey not found');
   }
 
-  // Left-out fields must keep their value, so drop them before merging.
+  // Left-out fields must keep their value, so drop them before merging. Null stays: it takes
+  // the journey out of its community.
   const requestedChanges = Object.fromEntries(
     Object.entries(request).filter(([, value]) => value !== undefined),
   ) as UpdateJourneyRequest;
@@ -79,6 +81,7 @@ export const saveJourneyChanges = async (
   const isCopiedToPosts =
     'title' in requestedChanges ||
     'category' in requestedChanges ||
+    'community' in requestedChanges ||
     'isPrivate' in requestedChanges;
 
   if (isCopiedToPosts) {

@@ -40,6 +40,7 @@ const planPostUpdates = async (
     changes: {
       journeyTitle: journey.title,
       journeyCategory: journey.category,
+      journeyCommunity: journey.community ?? null,
       isPrivate: isPostPrivate(journey, post),
       ...(postsWithPrivateQuote.has(post.id) && { inspiredBy: deleteField() }),
       updatedAt,
@@ -65,7 +66,7 @@ const removeQuotesHiddenMeanwhile = async (
 
 /**
  * Save a journey together with the copies its posts hold of its title,
- * category and privacy. Every post is written each time, so saving again
+ * category, community and privacy. Every post is written each time, so saving again
  * repairs an earlier save that stopped halfway.
  */
 export const updateJourneyAndItsPosts = async (

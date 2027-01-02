@@ -24,6 +24,7 @@ export const buildJourney = (journey, dates) => {
       titleLower: toLowerForSearch(journey.title),
       description: journey.description,
       category: journey.category,
+      community: journey.community ?? null,
       emoji: journey.emoji,
       color: journey.color,
       isPrivate: journey.isPrivate ?? false,
