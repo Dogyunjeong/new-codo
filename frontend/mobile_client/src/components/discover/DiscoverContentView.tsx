@@ -4,6 +4,8 @@ import { RefreshControl, ScrollView } from 'react-native'
 import type { DiscoverState } from '../../hooks/discover/useDiscoverContent'
 import { useTheme } from '../../hooks/useTheme'
 import { ErrorState } from '../common/ErrorState'
+import { SectionBand } from '../common/SectionBand'
+import { CommunityCardRow } from '../communities/CommunityCardRow'
 import { DiscoverEmptyState } from './DiscoverEmptyState'
 import { DiscoverSections } from './DiscoverSections'
 import { DiscoverSkeleton } from './DiscoverSkeleton'
@@ -27,14 +29,23 @@ export const DiscoverContentView: React.FC<DiscoverContentViewProps> = ({
 }) => {
   const { t } = useTranslation()
   const theme = useTheme()
+  // Needs no loading, so it is there in every state.
+  const communities = category === 'all' && <CommunityCardRow />
 
   if (state.status === 'loading') {
-    return <DiscoverSkeleton />
+    return (
+      <>
+        {communities}
+        {communities && <SectionBand />}
+        <DiscoverSkeleton />
+      </>
+    )
   }
 
   if (state.status === 'failed') {
     return (
       <ScrollView>
+        {communities}
         <ErrorState title={t('discover.errorTitle')} onRetry={onRetry} />
       </ScrollView>
     )
@@ -53,6 +64,7 @@ export const DiscoverContentView: React.FC<DiscoverContentViewProps> = ({
   if (isDiscoverContentEmpty(state.content)) {
     return (
       <ScrollView refreshControl={refreshControl}>
+        {communities}
         <DiscoverEmptyState category={category} />
       </ScrollView>
     )

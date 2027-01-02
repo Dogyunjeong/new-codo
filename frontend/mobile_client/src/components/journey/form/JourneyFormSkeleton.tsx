@@ -6,11 +6,12 @@ import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { SkeletonBlock } from '../../common/SkeletonBlock'
 import { SkeletonLoadingArea } from '../../common/SkeletonLoadingArea'
 
-/** The heights of the title, description, category and visibility fields */
+/** The heights of the title, description, category, community and visibility fields */
 const FIELDS = [
   { name: 'title', height: 48 },
   { name: 'description', height: 114 },
   { name: 'category', height: 84 },
+  { name: 'community', height: 78 },
   { name: 'visibility', height: 100 },
 ]
 

@@ -35,6 +35,11 @@ export const journeyForm = {
   category: {
     label: 'Category',
   },
+  community: {
+    label: 'Community',
+    none: 'None',
+    hint: 'Optional. The public steps of this journey also show up in the community you pick.',
+  },
   visibility: {
     label: 'Who can see it',
     public: {

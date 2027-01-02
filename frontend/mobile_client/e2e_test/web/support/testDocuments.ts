@@ -1,3 +1,4 @@
+import type { CommunityId, PostSource } from '@base/shared-types';
 import type { DocumentToWrite } from './storedDocuments';
 
 // The documents as the app itself stores them. Each group of tests decides
@@ -12,6 +13,7 @@ interface JourneyOfStep {
   journeyId: string;
   title: string;
   category: string;
+  community?: CommunityId;
 }
 
 interface JourneyToStore extends JourneyOfStep {
@@ -30,6 +32,7 @@ export const toJourneyDocument = ({
   title,
   description = '',
   category,
+  community,
   isPrivate,
   stepsCount = 0,
   lastStepAt,
@@ -43,6 +46,7 @@ export const toJourneyDocument = ({
     titleLower: title.toLowerCase(),
     description,
     category,
+    ...(community && { community }),
     isPrivate,
     stepsCount,
     lastStepAt,
@@ -63,13 +67,17 @@ interface StepToStore extends TestStep {
   hashtags?: string[];
   likesCount?: number;
   inspiredBy?: InspiringStep;
+  /** The partner app the step was shared from */
+  source?: PostSource;
+  learningLanguage?: string;
   createdAt: Date;
 }
 
-const toJourneyFields = ({ journeyId, title, category }: JourneyOfStep) => ({
+const toJourneyFields = ({ journeyId, title, category, community }: JourneyOfStep) => ({
   journeyId,
   journeyTitle: title,
   journeyCategory: category,
+  ...(community && { journeyCommunity: community }),
 });
 
 /** Steps keep a copy of what they quote. */
@@ -92,6 +100,8 @@ export const toStepDocument = ({
   hashtags = [],
   likesCount = 0,
   inspiredBy,
+  source,
+  learningLanguage,
   createdAt,
 }: StepToStore): DocumentToWrite => ({
   path: `posts/${stepId}`,
@@ -106,6 +116,8 @@ export const toStepDocument = ({
     isMilestone: false,
     moment: null,
     ...(inspiredBy && toInspirationFields(inspiredBy)),
+    ...(source && { source }),
+    ...(learningLanguage && { learningLanguage }),
     likesCount,
     commentsCount: 0,
     happenedAt: createdAt,

@@ -18,8 +18,23 @@ The server and SDK that let Woojoolearn learners share in Ziririt are merged too
 `backend/ziririt-partner-service/README.md` (it has the steps for going live) and `packages/ziririt-sdk/README.md`. Sharing
 photos through the SDK is not built. The screens for it belong in the Woojoolearn app, not in this repo.
 
-Branches: all work is on `feat/integration`, so start new work from there. `develop` is the default branch and
-is far behind; it and `feat/phase-1` hold nothing that `feat/integration` lacks.
+Communities and partner apps are two levels above the journeys, built on 2027-01-02 and not live either:
+
+- **Communities** are a fixed list, `COMMUNITY_IDS` in `packages/shared-types/src/communities`: "Language learning" and
+  "Game". Discover shows them under "All", each with its own page (`app/community/[communityId].tsx`) with its apps and
+  its newest public steps. People choose one community for a journey, or none, in the journey form. The category stays
+  a separate choice.
+- **Partner apps** are in `PARTNER_APPS` beside it: Woojoolearn, in "Language learning". Its page
+  (`app/partner-app/[source].tsx`) shows only the steps shared from the app and filters them by language. "from
+  Woojoolearn" on the step page opens it.
+- To add one, extend those lists, then add its texts to `i18n/locales/en/community.ts` or `partnerApp.ts`. The type
+  check names what is missing, except a language: without a text its code is shown. The rules and the partner service
+  have to know a new one too.
+- Left out for now: groups, following an app, a language filter on the community page (steps written in Ziririt don't
+  store a language), and filters by level or challenge. The app shows a letter until there is an icon.
+
+Branches: all work is on `feat/integration`, so start new work from there. `develop` is the default branch. On
+2027-01-02 it was at the same commit as `feat/integration`, so it is no longer behind.
 
 | Part | Result | Where |
 | --- | --- | --- |

@@ -40,6 +40,24 @@ test('a journey can be created once it has a title and a category', async ({ pag
   expect((await readDocument(`journeys/${journeyId}`))?.category).toBe('health');
 });
 
+test('a journey can be created in a community', async ({ page }) => {
+  const owner = await createTestPerson('Cora Community');
+  await signInAndOpenNewJourneyForm(page, owner);
+  const gameOption = page.getByTestId(journeyTestIds.form.communityOption('game'));
+  await expect(page.getByTestId(journeyTestIds.form.communityOption('none'))).toBeChecked();
+
+  await page.getByTestId(journeyTestIds.form.titleInput).fill('Beating the last boss');
+  await page.getByTestId(journeyTestIds.form.categoryOption('other')).click();
+  await gameOption.click();
+  await expect(gameOption).toBeChecked();
+  await page.getByTestId(journeyTestIds.form.submitButton).click();
+
+  await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Beating the last boss');
+  const { pathname } = new URL(page.url());
+  const journeyId = pathname.replace('/journey/', '');
+  expect((await readDocument(`journeys/${journeyId}`))?.community).toBe('game');
+});
+
 test('two quick taps on Create make one journey', async ({ page }) => {
   const owner = await createTestPerson('Dora Double');
   await signInAndOpenNewJourneyForm(page, owner);

@@ -2,7 +2,12 @@ import type { Page } from '@playwright/test';
 import { journeyTestIds } from '../../../src/components/journey/journeyTestIds';
 import { testIds } from '../../../src/constants/testIds';
 import { holdFirestoreWrites } from '../support/firestoreConnection';
-import { deleteDocuments, readStoredDocument } from '../support/storedDocuments';
+import {
+  deleteDocuments,
+  readDocument,
+  readStoredDocument,
+  updateDocument,
+} from '../support/storedDocuments';
 import { createTestPerson, type TestPerson } from '../support/testPeople';
 import {
   discardForm,
@@ -52,6 +57,21 @@ test('the owner edits a journey and sees the changes on its page', async ({ page
 
   await page.reload();
   await expect(page.getByTestId(journeyTestIds.detail.title)).toHaveText('Second title');
+});
+
+test('a journey can be taken out of its community', async ({ page }) => {
+  const owner = await createTestPerson('Nora None');
+  const journey = await createTestJourney(owner, { title: 'No longer a game' });
+  const journeyPath = `journeys/${journey.journeyId}`;
+  await updateDocument(journeyPath, { community: 'game' });
+  await signInAndOpenEditForm(page, owner, journey.journeyId);
+  await expect(page.getByTestId(journeyTestIds.form.communityOption('game'))).toBeChecked();
+
+  await page.getByTestId(journeyTestIds.form.communityOption('none')).click();
+  await page.getByTestId(journeyTestIds.form.submitButton).click();
+
+  await expect(page.getByTestId(journeyTestIds.form.titleInput)).toBeHidden();
+  expect((await readDocument(journeyPath))?.community).toBeNull();
 });
 
 test('a failed save keeps the changes in the form', async ({ page }) => {

@@ -33,6 +33,8 @@ export const RootNavigator: React.FC = () => {
           <Stack.Screen name="user/[userId]" />
           <Stack.Screen name="follow-list/[userId]" />
           <Stack.Screen name="journey/[journeyId]" />
+          <Stack.Screen name="community/[communityId]" />
+          <Stack.Screen name="partner-app/[source]" />
           <Stack.Screen name="search" />
           <Stack.Screen name="settings" />
           <Stack.Screen name="blocked-people" />

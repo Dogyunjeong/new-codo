@@ -2,7 +2,11 @@ import type { UpdateJourneyRequest } from '@base/shared-types'
 import { ProfileService } from '../../../services/ProfileService'
 import { createWriteQueue, getWriteQueue } from '../../saving/writeQueue'
 import { findLostJourneyId, UnansweredCreate } from './findLostJourney'
-import { getChangedJourneyFields, JourneyFormValues, trimJourneyTexts } from './journeyFormValues'
+import {
+  getChangedJourneyFields,
+  JourneyFormValues,
+  toStoredJourneyValues,
+} from './journeyFormValues'
 
 export interface SavedJourney {
   journeyId: string
@@ -58,7 +62,7 @@ export const createJourneySaver = (openedJourney?: SavedJourney): JourneySaver =
   let unansweredCreate: (UnansweredCreate & { values: JourneyFormValues }) | undefined
 
   const createJourney = async (values: JourneyFormValues): Promise<string> => {
-    const journeyToCreate = trimJourneyTexts(values)
+    const journeyToCreate = toStoredJourneyValues(values)
     const startedAt = new Date()
 
     try {

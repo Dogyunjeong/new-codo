@@ -1,3 +1,4 @@
+import type { PostSource } from '@base/shared-types'
 import { useNavigation, useRouter } from 'expo-router'
 import { useCallback, useMemo } from 'react'
 import { useAddStepModal } from '../../contexts/AddStepModalContext'
@@ -7,6 +8,7 @@ export interface StepNavigation {
   openStep: (stepId: string) => void
   openAuthor: (userId: string) => void
   openJourney: (journeyId: string) => void
+  openPartnerApp: (source: PostSource) => void
   relateToStep: (stepId: string) => void
 }
 
@@ -52,13 +54,19 @@ export const useStepNavigation = (): StepNavigation => {
     [router],
   )
 
+  const openPartnerApp = useCallback(
+    (source: PostSource) =>
+      router.navigate({ pathname: '/partner-app/[source]', params: { source } }),
+    [router],
+  )
+
   const relateToStep = useCallback(
     (stepId: string) => showModal({ inspiredByStepId: stepId }),
     [showModal],
   )
 
   return useMemo(
-    () => ({ openStep, openAuthor, openJourney, relateToStep }),
-    [openStep, openAuthor, openJourney, relateToStep],
+    () => ({ openStep, openAuthor, openJourney, openPartnerApp, relateToStep }),
+    [openStep, openAuthor, openJourney, openPartnerApp, relateToStep],
   )
 }

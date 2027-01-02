@@ -52,6 +52,7 @@ export const useJourneyFormFields = (initialValues: JourneyFormValues) => {
     checkTitleOnBlur: () => setIsTitleLeftBlank(isBlank(values.title)),
     changeDescription: (description: string) => changeValues({ description }),
     changeCategory: (category: JourneyFormValues['category']) => changeValues({ category }),
+    changeCommunity: (community: JourneyFormValues['community']) => changeValues({ community }),
     changeIsPrivate: (isPrivate: boolean) => changeValues({ isPrivate }),
   }
 }
