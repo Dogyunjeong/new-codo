@@ -50,10 +50,11 @@ Branches: all work is on `feat/integration`, so start new work from there. `deve
 
 ### Tests still owed
 
-The full browser suite (`e2e:web`) ran on 2026-12-28, before the post cards. See "Check results" below. Still owed:
+Still owed:
 
-- [ ] The full browser suite with the post cards. Its helpers moved to `e2e_test/web/support` on 2026-12-30. Since then
-      79 of the 257 tests ran and passed (14 files, one to three per area); the other 178 have not run.
+- [ ] 13 browser tests with the Google popup (`googleSignIn`, `chooseUsername`, `deleteAccountGoogle`). On 2027-01-02 the
+      other 243 of the 262 passed in a cloud container, with the post cards and the communities; 6 only make screenshots.
+      These 13 need `apis.google.com`, which the container blocks, and `EXPO_PUBLIC_ENABLE_GOOGLE_LOGIN=true`.
 - [ ] The phone tests in `e2e_test/detox`: cut down on 2026-12-30 to what the app still has, but not run. No phone test
       has run since the rebuild. They are for iOS only, because `android/` was never set up for Detox.
 - [ ] An account switch between two browser tabs: start Delete Account in one tab, log in to another
