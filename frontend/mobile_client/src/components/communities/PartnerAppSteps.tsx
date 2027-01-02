@@ -16,9 +16,19 @@ interface PartnerAppStepsProps {
 /** The steps people shared from a partner app, with a filter by the language they learn. */
 export const PartnerAppSteps: React.FC<PartnerAppStepsProps> = ({ source }) => {
   const { t } = useTranslation()
-  const [language, setLanguage] = useState<string>(ALL_LANGUAGES)
+  const [chosenLanguage, setChosenLanguage] = useState<string>()
+  const language = chosenLanguage ?? ALL_LANGUAGES
   const { communityId, learningLanguages } = PARTNER_APPS[source]
   const name = t(`partnerApp.names.${source}`)
+
+  const emptyTitle = getPartnerAppEmptyTitle(source, language, t)
+  // Nothing is read out for the list the page opens with.
+  const announcements = chosenLanguage
+    ? {
+        loaded: t('partnerApp.loadedLanguage', { language: getLanguageLabel(language, t) }),
+        empty: emptyTitle,
+      }
+    : undefined
 
   // Another language gives another function, which starts the list over.
   const loadPage = useCallback(
@@ -38,7 +48,7 @@ export const PartnerAppSteps: React.FC<PartnerAppStepsProps> = ({ source }) => {
           <FilterPillRow
             filters={[ALL_LANGUAGES, ...learningLanguages]}
             selectedFilter={language}
-            onFilterPress={setLanguage}
+            onFilterPress={setChosenLanguage}
             getLabel={(filter) => getLanguageLabel(filter, t)}
             getPillTestID={partnerAppTestIds.languagePill}
             accessibilityLabel={t('partnerApp.languagesLabel')}
@@ -49,12 +59,13 @@ export const PartnerAppSteps: React.FC<PartnerAppStepsProps> = ({ source }) => {
       emptyState={
         <EmptyState
           testID={partnerAppTestIds.emptyState}
-          title={getPartnerAppEmptyTitle(source, language, t)}
+          title={emptyTitle}
           message={t('partnerApp.empty.message', { app: name })}
         />
       }
       errorTitle={t('partnerApp.errorTitle')}
       refreshFailedMessage={t('partnerApp.refreshFailed')}
+      announcements={announcements}
       getStepTestID={partnerAppTestIds.step}
       testID={partnerAppTestIds.steps}
     />

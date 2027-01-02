@@ -1,8 +1,7 @@
 import type { StepPage } from '@base/shared-types'
-import React, { ReactElement, useCallback, useMemo } from 'react'
+import React, { ReactElement, useCallback } from 'react'
 import { FlatList, RefreshControl } from 'react-native'
 import { useStepFeed } from '../../hooks/communities/useStepFeed'
-import { useBlockedUserIds } from '../../hooks/discover/useBlockedUserIds'
 import { useOpenDiscoverItem } from '../../hooks/discover/useOpenDiscoverItem'
 import { useTheme } from '../../hooks/useTheme'
 import { ErrorState } from '../common/ErrorState'
@@ -10,6 +9,7 @@ import { renderPullToRefreshScroll } from '../common/renderPullToRefreshScroll'
 import { useToast } from '../common/Toast'
 import { DiscoverSectionTitle } from '../discover/DiscoverSectionTitle'
 import { MoreStepsFooter } from '../discover/MoreStepsFooter'
+import { PoliteAnnouncement } from '../discover/PoliteAnnouncement'
 import { StepDivider } from '../discover/StepDivider'
 import { StepRow } from '../discover/StepRow'
 import { StepFeedSkeleton } from './StepFeedSkeleton'
@@ -23,6 +23,8 @@ interface StepFeedListProps {
   emptyState: ReactElement
   errorTitle: string
   refreshFailedMessage: string
+  /** What screen readers hear once the steps are there, or once there turn out to be none. */
+  announcements?: { loaded: string; empty: string }
   getStepTestID: (stepId: string) => string
   testID: string
 }
@@ -35,79 +37,96 @@ export const StepFeedList: React.FC<StepFeedListProps> = ({
   emptyState,
   errorTitle,
   refreshFailedMessage,
+  announcements,
   getStepTestID,
   testID,
 }) => {
   const theme = useTheme()
   const { showToast } = useToast()
   const { openStep } = useOpenDiscoverItem()
-  const blockedUserIds = useBlockedUserIds()
 
   const handleRefreshFailed = useCallback(
     () => showToast({ message: refreshFailedMessage, variant: 'error' }),
     [refreshFailedMessage, showToast],
   )
 
-  const { state, isRefreshing, refresh, retry, loadMoreAtListEnd, retryLoadingMore } = useStepFeed({
-    loadPage,
-    onRefreshFailed: handleRefreshFailed,
-  })
-
-  const steps = useMemo(() => {
-    if (state.status !== 'loaded') {
-      return []
-    }
-
-    return state.page.steps.filter(({ author }) => !blockedUserIds.has(author.userId))
-  }, [blockedUserIds, state])
+  const {
+    content,
+    steps,
+    moreStepsStatus,
+    isRefreshing,
+    refresh,
+    retry,
+    loadMoreAtListEnd,
+    retryLoadingMore,
+  } = useStepFeed({ loadPage, onRefreshFailed: handleRefreshFailed })
 
   const renderWithoutSteps = () => {
-    switch (state.status) {
+    switch (content) {
       case 'loading':
         return <StepFeedSkeleton />
       case 'failed':
         return <ErrorState title={errorTitle} onRetry={retry} />
-      case 'loaded':
+      case 'empty':
         return emptyState
+      case 'stopped':
+      case 'steps':
+        // The footer has the button to try again.
+        return null
+    }
+  }
+
+  const getAnnouncement = () => {
+    switch (content) {
+      case 'steps':
+        return announcements?.loaded ?? ''
+      case 'empty':
+        return announcements?.empty ?? ''
+      default:
+        return ''
     }
   }
 
   // One list for every state, always with its refresh control, so that the header never remounts.
   return (
-    <FlatList
-      testID={testID}
-      data={steps}
-      keyExtractor={(step) => step.id}
-      renderItem={({ item: step }) => (
-        <StepRow testID={getStepTestID(step.id)} step={step} onPress={() => openStep(step.id)} />
-      )}
-      ItemSeparatorComponent={StepDivider}
-      ListHeaderComponent={
-        <>
-          {header}
-          {(state.status === 'loading' || steps.length > 0) && (
-            <DiscoverSectionTitle title={stepsTitle} hasBandAbove />
-          )}
-        </>
-      }
-      ListEmptyComponent={renderWithoutSteps()}
-      ListFooterComponent={
-        <MoreStepsFooter
-          status={state.status === 'loaded' ? state.moreStepsStatus : 'idle'}
-          onRetry={retryLoadingMore}
-        />
-      }
-      onEndReached={loadMoreAtListEnd}
-      renderScrollComponent={renderPullToRefreshScroll}
-      refreshControl={
-        <RefreshControl
-          refreshing={isRefreshing}
-          onRefresh={refresh}
-          tintColor={theme.colors.secondaryText}
-          colors={[theme.colors.primaryText]}
-          progressBackgroundColor={theme.colors.surface}
-        />
-      }
-    />
+    <>
+      <FlatList
+        testID={testID}
+        data={steps}
+        keyExtractor={(step) => step.id}
+        renderItem={({ item: step }) => (
+          <StepRow testID={getStepTestID(step.id)} step={step} onPress={() => openStep(step.id)} />
+        )}
+        ItemSeparatorComponent={StepDivider}
+        ListHeaderComponent={
+          <>
+            {header}
+            {(content === 'loading' || content === 'steps') && (
+              <DiscoverSectionTitle title={stepsTitle} hasBandAbove />
+            )}
+          </>
+        }
+        ListEmptyComponent={renderWithoutSteps()}
+        ListFooterComponent={
+          <MoreStepsFooter
+            // The skeleton already shows that a list without steps is loading.
+            status={content === 'loading' ? 'idle' : moreStepsStatus}
+            onRetry={retryLoadingMore}
+          />
+        }
+        onEndReached={loadMoreAtListEnd}
+        renderScrollComponent={renderPullToRefreshScroll}
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            onRefresh={refresh}
+            tintColor={theme.colors.secondaryText}
+            colors={[theme.colors.primaryText]}
+            progressBackgroundColor={theme.colors.surface}
+          />
+        }
+      />
+      <PoliteAnnouncement message={getAnnouncement()} />
+    </>
   )
 }

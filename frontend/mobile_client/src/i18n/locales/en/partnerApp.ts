@@ -18,6 +18,8 @@ export const partnerApp = {
     hi: 'Hindi',
     vi: 'Vietnamese',
   },
+  /** Only for screen readers, after a language is chosen */
+  loadedLanguage: 'Showing {{language}}',
   stepsTitle: 'Recent Steps',
   empty: {
     title: 'No steps from {{app}} yet',

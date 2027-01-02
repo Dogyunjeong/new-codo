@@ -1,13 +1,20 @@
 import type { StepPage } from '@base/shared-types'
-import { useCallback, useEffect, useState } from 'react'
-import type { MoreStepsStatus } from '../discover/useCategorySteps'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useBlockedUserIds } from '../discover/useBlockedUserIds'
+import { createStepChangeRecord } from '../feed/stepChangeRecord'
+import { StepChange, useStepChanges } from '../feed/stepChanges'
 import { useLoadTracker } from '../loading/useLoadTracker'
-import { LoadStepPage, loadStepsAfter } from './stepFeedPages'
-
-export type StepFeedState =
-  | { status: 'loading' }
-  | { status: 'failed' }
-  | { status: 'loaded'; page: StepPage; moreStepsStatus: MoreStepsStatus }
+import { loadNewSteps, LoadStepPage } from './stepFeedPages'
+import {
+  changeListOf,
+  createLoadedFeed,
+  getStepFeedView,
+  isNextPageNeeded,
+  LoadedStepFeed,
+  StepFeedState,
+  withNextPage,
+  withStepChange,
+} from './stepFeedState'
 
 interface StepFeed {
   /** The list this state belongs to */
@@ -28,22 +35,27 @@ export const useStepFeed = ({ loadPage, onRefreshFailed }: UseStepFeedOptions) =
   const [stepFeed, setStepFeed] = useState<StepFeed>({ loadPage, state: LOADING })
   const [isRefreshing, setIsRefreshing] = useState(false)
   const loadTracker = useLoadTracker()
+  const [stepChangeRecord] = useState(createStepChangeRecord)
+  // The list and the effect below can both ask for the next page before the state says it loads.
+  const listWithPageOnItsWay = useRef<StepPage | null>(null)
+  const blockedUserIds = useBlockedUserIds()
   // Right after the list changed, the state still holds the earlier one.
   const isCurrentList = stepFeed.loadPage === loadPage
   const state = isCurrentList ? stepFeed.state : LOADING
+  const view = useMemo(() => getStepFeedView(state, blockedUserIds), [blockedUserIds, state])
 
   /** Keeps the steps on the screen until the new ones are there, also when loading fails. */
   const reload = useCallback(async () => {
     const isLatestLoad = loadTracker.startLoad()
 
     try {
-      const page = await loadStepsAfter(loadPage, [])
+      const firstPage = await loadNewSteps({ loadPage, listedSteps: [], stepChangeRecord })
 
       if (!isLatestLoad()) {
         return 'outdated'
       }
 
-      setStepFeed({ loadPage, state: { status: 'loaded', page, moreStepsStatus: 'idle' } })
+      setStepFeed({ loadPage, state: createLoadedFeed(firstPage) })
       return 'loaded'
     } catch {
       if (!isLatestLoad()) {
@@ -59,7 +71,7 @@ export const useStepFeed = ({ loadPage, onRefreshFailed }: UseStepFeedOptions) =
       })
       return 'failed'
     }
-  }, [loadPage, loadTracker])
+  }, [loadPage, loadTracker, stepChangeRecord])
 
   const loadFromStart = useCallback(() => {
     setIsRefreshing(false)
@@ -89,37 +101,65 @@ export const useStepFeed = ({ loadPage, onRefreshFailed }: UseStepFeedOptions) =
     return loadTracker.outdateLoads
   }, [loadFromStart, loadTracker])
 
-  const loadNextPage = async () => {
-    if (state.status !== 'loaded' || state.moreStepsStatus === 'loading') {
+  const loadNextPage = useCallback(async () => {
+    if (state.status !== 'loaded' || !state.nextCursor) {
       return
     }
 
-    const { page } = state
+    const { firstPage, steps: listedSteps, nextCursor } = state
 
-    if (!page.nextCursor) {
+    if (listWithPageOnItsWay.current === firstPage) {
       return
     }
 
     /** Ignores an answer that arrives after the list was refreshed or replaced. */
-    const saveAnswer = (answer: StepFeedState) =>
-      setStepFeed((previousFeed) => {
-        if (previousFeed.state.status !== 'loaded' || previousFeed.state.page !== page) {
-          return previousFeed
-        }
+    const changeThisList = (change: (feed: LoadedStepFeed) => LoadedStepFeed) =>
+      setStepFeed((previousFeed) => ({
+        ...previousFeed,
+        state: changeListOf(previousFeed.state, firstPage, change),
+      }))
 
-        return { loadPage, state: answer }
-      })
-
-    saveAnswer({ status: 'loaded', page, moreStepsStatus: 'loading' })
+    listWithPageOnItsWay.current = firstPage
+    changeThisList((feed) => ({ ...feed, moreStepsStatus: 'loading' }))
 
     try {
-      const longerPage = await loadStepsAfter(loadPage, page.steps, page.nextCursor)
+      const nextPage = await loadNewSteps({
+        loadPage,
+        listedSteps,
+        cursor: nextCursor,
+        stepChangeRecord,
+      })
 
-      saveAnswer({ status: 'loaded', page: longerPage, moreStepsStatus: 'idle' })
+      changeThisList((feed) => withNextPage(feed, nextPage))
     } catch {
-      saveAnswer({ status: 'loaded', page, moreStepsStatus: 'failed' })
+      changeThisList((feed) => ({ ...feed, moreStepsStatus: 'failed' }))
+    } finally {
+      // The list that replaced this one may be loading its own next page already.
+      if (listWithPageOnItsWay.current === firstPage) {
+        listWithPageOnItsWay.current = null
+      }
     }
-  }
+  }, [loadPage, state, stepChangeRecord])
+
+  // A list with every step hidden cannot be scrolled, so it goes on by itself.
+  useEffect(() => {
+    if (isNextPageNeeded(state, view)) {
+      void loadNextPage()
+    }
+  }, [loadNextPage, state, view])
+
+  const showStepChange = useCallback(
+    (change: StepChange) => {
+      stepChangeRecord.addChange(change)
+      setStepFeed((previousFeed) => ({
+        ...previousFeed,
+        state: withStepChange(previousFeed.state, change),
+      }))
+    },
+    [stepChangeRecord],
+  )
+
+  useStepChanges(showStepChange)
 
   const loadMoreAtListEnd = () => {
     // After a failure the person decides when to try again.
@@ -129,7 +169,8 @@ export const useStepFeed = ({ loadPage, onRefreshFailed }: UseStepFeedOptions) =
   }
 
   return {
-    state,
+    ...view,
+    moreStepsStatus: state.status === 'loaded' ? state.moreStepsStatus : 'idle',
     isRefreshing: isCurrentList && isRefreshing,
     refresh,
     retry: loadFromStart,

@@ -24,8 +24,8 @@ interface StepCardHeaderProps {
   moreButtonTestID: string
 }
 
-/** With less room than this beside the link to the partner app, the link takes its own line. */
-const AUTHOR_MIN_WIDTH = 160
+/** The picture, the category and a long date fit in it. With less room beside the link, the link takes its own line. */
+const AUTHOR_MIN_WIDTH = 212
 
 export const StepCardHeader: React.FC<StepCardHeaderProps> = ({
   step,
