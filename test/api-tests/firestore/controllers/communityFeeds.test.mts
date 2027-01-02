@@ -217,3 +217,17 @@ describe.concurrent('a journey in a community', () => {
     expect((await loadPlaces(author, reader)).game).toEqual([newStep.id, step.id]);
   });
 });
+
+describe('an old journey without a category', () => {
+  it('can still be opened, and join a community', async () => {
+    const [author] = await createUsers('author');
+    const { journeyId, step } = await createJourneyWithStep(author, { isPrivate: true });
+    await patchAsAdmin(`journeys/${journeyId}`, { category: null, community: null });
+    await patchAsAdmin(`posts/${step.id}`, { journeyCommunity: null });
+
+    await author.profiles.updateJourney(journeyId, { isPrivate: false });
+    await author.profiles.updateJourney(journeyId, { community: 'game' });
+
+    expect(await loadStepIdsOf([author], loadGameSteps(author))).toEqual([step.id]);
+  });
+});

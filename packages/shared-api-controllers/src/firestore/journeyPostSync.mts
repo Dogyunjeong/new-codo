@@ -5,7 +5,7 @@ import { fetchPosts } from './postQueries.mts';
 import { isJourneyPrivate, isPostPrivate } from './privacyChecks.mts';
 import { findPostsWithPrivateQuote } from './quotedPosts.mts';
 import { removeQuotesFrom, removeQuotesOf } from './quoteRemoval.mts';
-import type { Journey, ProgressPost } from './types.mts';
+import { DEFAULT_JOURNEY_CATEGORY, type Journey, type ProgressPost } from './types.mts';
 
 /** Posts are public only while their journey is, so going private hides posts first. */
 const orderForPrivacy = (
@@ -39,7 +39,8 @@ const planPostUpdates = async (
     ref: doc(ctx.db, 'posts', post.id),
     changes: {
       journeyTitle: journey.title,
-      journeyCategory: journey.category,
+      // Old journeys can lack one. The rules take that as the default.
+      journeyCategory: journey.category ?? DEFAULT_JOURNEY_CATEGORY,
       journeyCommunity: journey.community ?? null,
       isPrivate: isPostPrivate(journey, post),
       ...(postsWithPrivateQuote.has(post.id) && { inspiredBy: deleteField() }),
