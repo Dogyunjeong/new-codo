@@ -1,6 +1,6 @@
 import type { PartnerPost } from '@base/shared-types';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { SharedPost } from '../src/sharedDocuments.mts';
+import type { ProgressPost } from '../../../packages/shared-api-controllers/src/firestore/types.mts';
 import { createLearner, createPost, createZiriritUser, getTestDb } from './support/emulator.mts';
 import { createTestApp, share, signIn, type SignedInLearner } from './support/partnerApi.mts';
 import { storeDocuments } from './support/storedDocuments.mts';
@@ -19,7 +19,7 @@ interface People {
 
 let people: People;
 /** All that Mina may see, newest first. */
-let visiblePosts: SharedPost[];
+let visiblePosts: ProgressPost[];
 
 const block = (blockerId: string, blockedId: string) =>
   storeDocuments({
@@ -28,8 +28,9 @@ const block = (blockerId: string, blockedId: string) =>
 
 const LANGUAGES = ['ko', 'pt-BR', undefined];
 const KINDS = ['streak', 'level', undefined];
+const TAG_LISTS = [['beginner'], ['30-day-challenge', 'beginner'], undefined];
 
-// Everybody has shared with each kind and language, in turns: nobody's posts are in one piece.
+// Everybody has shared with each kind, tag and language, in turns: nobody's posts are in one piece.
 beforeAll(async () => {
   const mina = await signIn(app);
   people = {
@@ -43,13 +44,14 @@ beforeAll(async () => {
 
   const authorIds = [mina.userId, people.jun, people.blocked, people.blocker];
   const posts = [0, 1].flatMap((round) =>
-    KINDS.flatMap((partnerKind) =>
-      LANGUAGES.flatMap((learningLanguage) =>
-        authorIds.map((userId) => ({ userId, partnerKind, learningLanguage, round })),
-      ),
-    ),
+    KINDS.flatMap((partnerKind, index) => {
+      const partnerTags = TAG_LISTS[(round + index) % TAG_LISTS.length];
+      return LANGUAGES.flatMap((learningLanguage) =>
+        authorIds.map((userId) => ({ userId, partnerKind, partnerTags, learningLanguage, round })),
+      );
+    }),
   );
-  const stored: SharedPost[] = [];
+  const stored: ProgressPost[] = [];
 
   for (const [index, { round, ...fields }] of posts.entries()) {
     const common = {
@@ -59,7 +61,7 @@ beforeAll(async () => {
     };
     stored.push(await createPost({ ...common, id: `post-${index}` }));
 
-    // What nobody may find, with the same kinds and languages.
+    // What nobody may find, with the same kinds, tags and languages.
     if (round === 0) {
       await createPost({ ...common, id: `private-${index}`, isPrivate: true });
       await createPost({ ...common, id: `ziririt-${index}`, source: undefined });
@@ -96,26 +98,35 @@ const getAllPages = async (query: Query, cursor?: string): Promise<string[][]> =
 const toPages = (ids: string[], limit: number): string[][] =>
   ids.length <= limit ? [ids] : [ids.slice(0, limit), ...toPages(ids.slice(limit), limit)];
 
+interface Mix {
+  learningLanguage?: string;
+  kind?: string;
+  tag?: string;
+  author?: 'mina' | 'jun';
+}
+
 describe('every mix of filters', () => {
-  const mixes = LANGUAGES.flatMap((learningLanguage) =>
-    KINDS.flatMap((kind) =>
+  const mixes = LANGUAGES.flatMap((learningLanguage): Mix[] => [
+    ...KINDS.flatMap((kind) =>
       (['mina', 'jun', undefined] as const).map((author) => ({ learningLanguage, kind, author })),
     ),
-  );
+    ...['beginner', '30-day-challenge'].map((tag) => ({ learningLanguage, tag })),
+  ]);
 
   it.each(mixes)(
-    'language $learningLanguage, kind $kind, author $author',
-    async ({ learningLanguage, kind, author }) => {
+    'language $learningLanguage, kind $kind, tag $tag, author $author',
+    async ({ learningLanguage, kind, tag, author }) => {
       const authorId = author && { mina: people.mina.userId, jun: people.jun }[author];
       const wantedIds = visiblePosts
         .filter(
           (post) =>
             [undefined, post.learningLanguage].includes(learningLanguage) &&
             [undefined, post.partnerKind].includes(kind) &&
+            [undefined, ...(post.partnerTags ?? [])].includes(tag) &&
             [undefined, post.userId].includes(authorId),
         )
         .map(({ id }) => id);
-      const filters = { learningLanguage, kind, author: authorId };
+      const filters = { learningLanguage, kind, tag, author: authorId };
 
       expect(wantedIds.length).toBeGreaterThanOrEqual(2);
       for (const limit of [1, 3, 50]) {
@@ -173,6 +184,7 @@ it('finds a language however it is written, also in a journey of the app’s own
     await share(jun, {
       learningLanguage: 'ZH-Hant',
       kind: 'streak',
+      tags: ['seven-days'],
       journey: { key: 'streaks', title: 'My streaks' },
     }),
   ];
@@ -183,14 +195,30 @@ it('finds a language however it is written, also in a journey of the app’s own
     expect((await getPage({ learningLanguage })).ids).toEqual(wantedIds);
   }
   expect((await getPage({ learningLanguage: 'zh' })).ids).toEqual([]);
-  expect((await getPage({ learningLanguage: 'zh-hant', kind: 'streak' })).ids).toEqual([
-    posts[1].id,
-  ]);
+  for (const filter of [{ kind: 'streak' }, { tag: 'seven-days' }]) {
+    expect((await getPage({ learningLanguage: 'zh-hant', ...filter })).ids).toEqual([posts[1].id]);
+  }
 });
 
-it('gives nothing for a kind that nobody has used', async () => {
-  expect(await getPage({ kind: 'unknown' })).toEqual({ posts: [], ids: [], nextCursor: null });
+it('finds a tag wherever it is in the list, but no part of one and no kind', async () => {
+  const jun = await signIn(app);
+  const { id } = await share(jun, { tags: ['new-words', 'weekly-goal', 'reading'] });
+  await share(jun, { tags: ['weekly-goal-2'], kind: 'weekly-goal' });
+
+  for (const tag of ['new-words', 'weekly-goal', 'reading']) {
+    expect((await getPage({ tag })).ids).toEqual([id]);
+  }
+  for (const tag of ['weekly', 'goal', 'weekly-goal-']) {
+    expect((await getPage({ tag })).ids).toEqual([]);
+  }
 });
+
+it.each([{ kind: 'unknown' }, { tag: 'unknown' }, { tag: 'unknown', learningLanguage: 'ko' }])(
+  'gives nothing for %j, which nobody has used',
+  async (filters) => {
+    expect(await getPage(filters)).toEqual({ posts: [], ids: [], nextCursor: null });
+  },
+);
 
 it('goes on at the same place when the filters change between two pages', async () => {
   const { ids, nextCursor } = await getPage({ author: 'me', kind: 'streak', limit: 3 });
@@ -217,6 +245,12 @@ it.each([
   'kind=my%20streak',
   `kind=${'a'.repeat(41)}`,
   'kind=streak&kind=level',
+  'tag=',
+  'tag=Beginner',
+  'tag=30%20days',
+  `tag=${'a'.repeat(41)}`,
+  'tag=beginner&tag=30-day-challenge',
+  'tags=beginner',
   'author=',
   'author=a%2Fb',
   'author=a.b',
@@ -234,5 +268,23 @@ it.each([
   expect(await people.mina.call('GET', `/posts?${query}`)).toEqual({
     status: 400,
     body: { error: { code: 'invalid-request', message: expect.any(String) } },
+  });
+});
+
+it.each([
+  'tag=beginner&kind=streak',
+  'tag=beginner&author=me',
+  'kind=streak&author=me&tag=beginner',
+  'tag=beginner&learningLanguage=ko&kind=streak',
+  'tag=beginner&learningLanguage=ko&author=somebody',
+])('refuses %s and tells what a tag goes with', async (query) => {
+  expect(await people.mina.call('GET', `/posts?${query}`)).toEqual({
+    status: 400,
+    body: {
+      error: {
+        code: 'invalid-request',
+        message: 'tag goes together with learningLanguage, but not with kind or author',
+      },
+    },
   });
 });

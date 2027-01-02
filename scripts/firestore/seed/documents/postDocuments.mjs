@@ -28,6 +28,7 @@ export const buildPost = (step, dates) => {
       journeyId: toSeedId(journey.key),
       journeyTitle: journey.title,
       journeyCategory: journey.category,
+      journeyCommunity: journey.community ?? null,
       isPrivate: isStepPrivate || (journey.isPrivate ?? false),
       isStepPrivate,
       content: step.content,

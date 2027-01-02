@@ -8,6 +8,7 @@ import { useThemedStyles } from '../../../hooks/useThemedStyles'
 import { TextField } from '../../common/TextField'
 import { journeyTestIds } from '../journeyTestIds'
 import { JourneyCategoryField } from './JourneyCategoryField'
+import { JourneyCommunityField } from './JourneyCommunityField'
 import { JourneyCoverTip } from './JourneyCoverTip'
 import { JourneyDescriptionField } from './JourneyDescriptionField'
 import { JourneyVisibilityField } from './JourneyVisibilityField'
@@ -48,6 +49,11 @@ export const JourneyFormFields: React.FC<JourneyFormFieldsProps> = ({ fields, is
       <JourneyCategoryField
         selectedCategory={values.category}
         onSelectCategory={fields.changeCategory}
+        isLocked={isLocked}
+      />
+      <JourneyCommunityField
+        selectedCommunity={values.community}
+        onSelectCommunity={fields.changeCommunity}
         isLocked={isLocked}
       />
       <JourneyVisibilityField

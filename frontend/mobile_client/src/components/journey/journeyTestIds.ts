@@ -27,6 +27,8 @@ export const journeyTestIds = {
     titleInput: 'journey-form-title-input',
     descriptionInput: 'journey-form-description-input',
     categoryOption: (category: string) => `journey-form-category-${category}`,
+    /** 'none' or the id of a community */
+    communityOption: (community: string) => `journey-form-community-${community}`,
     publicOption: 'journey-form-public-option',
     privateOption: 'journey-form-private-option',
   },

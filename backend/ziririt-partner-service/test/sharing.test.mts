@@ -1,5 +1,9 @@
+import { FieldValue } from 'firebase-admin/firestore';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { toPostId } from '../src/ids.mts';
+import { sharePost } from '../src/sharing.mts';
 import { getTestDb } from './support/emulator.mts';
+import { breakAfterNextChange } from './support/interruptions.mts';
 import {
   createTestApp,
   share,
@@ -53,6 +57,7 @@ describe('the first share', () => {
       title: 'Learning Korean',
       titleLower: 'learning korean',
       category: 'learning',
+      community: 'language-learning',
       isPrivate: false,
       stepsCount: 1,
       lastStepAt: stored[postPath].happenedAt,
@@ -65,6 +70,7 @@ describe('the first share', () => {
       journeyId,
       journeyTitle: 'Learning Korean',
       journeyCategory: 'learning',
+      journeyCommunity: 'language-learning',
       source: 'woojoolearn',
       learningLanguage: 'ko',
       content: 'I can read Hangul now!',
@@ -89,6 +95,7 @@ describe('the first share', () => {
       photoUrls: [],
       learningLanguage: 'ko',
       journeyTitle: 'Learning Korean',
+      tags: [],
       isMilestone: false,
       createdAt: stored[postPath].createdAt.toISOString(),
       reactionsCount: 0,
@@ -124,7 +131,12 @@ describe('the first share', () => {
 });
 
 describe('what the app says about a post', () => {
-  const said = { kind: 'level', data: { level: 3, course: 'ko-basics' }, isMilestone: true };
+  const said = {
+    kind: 'level',
+    tags: ['30-day-challenge', 'beginner'],
+    data: { level: 3, course: 'ko-basics' },
+    isMilestone: true,
+  };
 
   it('is stored and given back', async () => {
     const post = await share(mina, said);
@@ -133,6 +145,7 @@ describe('what the app says about a post', () => {
     expect(await readStored(`posts/${post.id}`)).toMatchObject({
       learningLanguage: 'ko',
       partnerKind: 'level',
+      partnerTags: ['30-day-challenge', 'beginner'],
       partnerData: { level: 3, course: 'ko-basics' },
       isMilestone: true,
     });
@@ -143,16 +156,26 @@ describe('what the app says about a post', () => {
     const stored = await readStored(`posts/${post.id}`);
 
     ['kind', 'data'].forEach((field) => expect(post).not.toHaveProperty(field));
-    ['partnerKind', 'partnerData'].forEach((field) => expect(stored).not.toHaveProperty(field));
+    ['partnerKind', 'partnerTags', 'partnerData'].forEach((field) =>
+      expect(stored).not.toHaveProperty(field),
+    );
+    expect(post.tags).toEqual([]);
     expect([post.isMilestone, stored?.isMilestone]).toEqual([false, false]);
     expect(await share(mina, { isMilestone: false })).toMatchObject({ isMilestone: false });
+  });
+
+  it('is left out too when it is an empty list of tags', async () => {
+    const post = await share(mina, { tags: [] });
+
+    expect(post.tags).toEqual([]);
+    expect(await readStored(`posts/${post.id}`)).not.toHaveProperty('partnerTags');
   });
 
   it('belongs to that post alone', async () => {
     await share(mina, said);
     const next = await share(mina, { kind: 'streak' });
 
-    expect(next).toMatchObject({ kind: 'streak', isMilestone: false });
+    expect(next).toMatchObject({ kind: 'streak', tags: [], isMilestone: false });
     expect(next).not.toHaveProperty('data');
   });
 });
@@ -228,6 +251,61 @@ describe('later shares', () => {
       isPrivate: true,
       isStepPrivate: false,
     });
+  });
+});
+
+describe('the community', () => {
+  const readCommunities = async (postId: string) => {
+    const post = (await readStored(`posts/${postId}`))!;
+    const journey = (await readStored(`journeys/${post.journeyId}`))!;
+    return { ofJourney: journey.community, ofPost: post.journeyCommunity };
+  };
+
+  /** What somebody does by hand, or how a journey is from before there were communities. */
+  const shareAndChangeJourney = async (community: string | null | FieldValue) => {
+    const { id } = await share(mina);
+    const { journeyId } = (await readStored(`posts/${id}`))!;
+    await getTestDb().doc(`journeys/${journeyId}`).update({ community });
+  };
+
+  const LANGUAGE_LEARNING = { ofJourney: 'language-learning', ofPost: 'language-learning' };
+
+  it('is the one of the app, for every journey and every post', async () => {
+    for (const overrides of [
+      { learningLanguage: 'ko' },
+      { learningLanguage: 'ko' },
+      { learningLanguage: 'ja' },
+      { journey: { key: 'games', title: 'My games', category: 'other' } },
+    ]) {
+      const { id } = await share(mina, overrides);
+      expect(await readCommunities(id)).toEqual(LANGUAGE_LEARNING);
+    }
+  });
+
+  it.each([
+    ['is missing', FieldValue.delete()],
+    ['is null', null],
+  ])('comes with the next post where it %s', async (_name, community) => {
+    await shareAndChangeJourney(community);
+    const { id } = await share(mina);
+
+    expect(await readCommunities(id)).toEqual(LANGUAGE_LEARNING);
+  });
+
+  it('is saved on the journey and the post at once, or on neither', async () => {
+    await shareAndChangeJourney(FieldValue.delete());
+    const ctx = { ...mina, db: breakAfterNextChange(mina.db) };
+    const request = { shareId: 'level-1', content: 'Level 1', learningLanguage: 'ko' };
+    await expect(sharePost(ctx, request)).rejects.toThrow('connection lost');
+
+    expect(await readCommunities(toPostId(mina.learner, 'level-1'))).toEqual(LANGUAGE_LEARNING);
+  });
+
+  it('is the one that the journey is in, also when that is another one', async () => {
+    await shareAndChangeJourney('game');
+    const { id } = await share(mina);
+
+    expect(await readCommunities(id)).toEqual({ ofJourney: 'game', ofPost: 'game' });
   });
 });
 

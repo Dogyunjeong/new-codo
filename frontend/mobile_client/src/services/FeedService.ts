@@ -1,6 +1,8 @@
 import type {
+  CommunityId,
   JourneyCategory,
   JourneySummary,
+  PostSource,
   StepDetails,
   StepPage,
   StepStoryPage,
@@ -50,6 +52,20 @@ export class FeedService {
 
   async getCategoryFeed(category: JourneyCategory, cursor?: string): Promise<StepPage> {
     return this.feedController.getCategoryFeed(category, cursor);
+  }
+
+  /** Steps of the journeys in a community, newest first. */
+  async getCommunitySteps(communityId: CommunityId, cursor?: string): Promise<StepPage> {
+    return this.feedController.getCommunitySteps(communityId, cursor);
+  }
+
+  /** Steps that were shared from a partner app, newest first; all languages without a filter. */
+  async getPartnerAppSteps(
+    source: PostSource,
+    filter: { learningLanguage?: string },
+    cursor?: string,
+  ): Promise<StepPage> {
+    return this.feedController.getPartnerAppSteps(source, filter, cursor);
   }
 
   // ----- Discovering -----

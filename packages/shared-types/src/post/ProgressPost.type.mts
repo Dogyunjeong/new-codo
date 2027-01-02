@@ -1,3 +1,4 @@
+import type { CommunityId } from '../communities/Community.type.mts';
 import type { JourneyCategory } from '../journeys/JourneyCategory.type.mts';
 import type { StepInspiration, StepMoment } from '../steps/StepDetails.type.mts';
 import type { Post } from './PostBasic.type.mts';
@@ -23,6 +24,8 @@ export interface ProgressPost extends Post {
   // Copied from the journey, so a post can be filtered and shown on its own
   journeyTitle: string;
   journeyCategory: JourneyCategory;
+  /** Null or missing: the journey is in no community. */
+  journeyCommunity?: CommunityId | null;
   moment: StepMoment;
   linkUrl?: string;
   inspiredFromPostId?: string;

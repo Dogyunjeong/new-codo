@@ -11,16 +11,17 @@ import { ExploreJourneyCard } from './ExploreJourneyCard'
 
 interface JourneysToExploreProps {
   journeys: JourneyWithOwner[]
+  hasBandAbove: boolean
 }
 
-export const JourneysToExplore: React.FC<JourneysToExploreProps> = ({ journeys }) => {
+export const JourneysToExplore: React.FC<JourneysToExploreProps> = ({ journeys, hasBandAbove }) => {
   const { t } = useTranslation()
   const styles = useThemedStyles(createStyles)
   const { openJourney } = useOpenDiscoverItem()
 
   return (
     <View>
-      <DiscoverSectionTitle title={t('discover.sections.journeys')} hasBandAbove={false} />
+      <DiscoverSectionTitle title={t('discover.sections.journeys')} hasBandAbove={hasBandAbove} />
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

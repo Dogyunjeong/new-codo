@@ -30,6 +30,7 @@ describe('a post that the learner may see', () => {
       learningLanguage: 'ko',
       journey: { key: 'streaks', title: 'My streaks' },
       kind: 'streak',
+      tags: ['seven-days', 'beginner'],
       data: { days: 7 },
       isMilestone: true,
       displayName: 'Mina',
@@ -59,6 +60,7 @@ describe('a post that the learner may see', () => {
       'learningLanguage',
       'photoUrls',
       'reactionsCount',
+      'tags',
       'type',
     ]);
     // Only looking makes no profile.

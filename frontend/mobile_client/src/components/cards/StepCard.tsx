@@ -37,6 +37,8 @@ interface StepCardProps {
   /** Opens the step, from its text or a photo */
   onPress?: (step: StepDetails) => void
   onAuthorPress?: (step: StepDetails) => void
+  /** Makes "from Woojoolearn" a link of its own, beside the author */
+  onSourcePress?: (step: StepDetails) => void
   onJourneyPress?: (step: StepDetails) => void
   onJourneyStepPress?: (journeyStepId: string) => void
   onHashtagPress?: (step: StepDetails) => void
@@ -72,6 +74,7 @@ export const StepCard: React.FC<StepCardProps> = ({
   testIDs: ownTestIDs,
   onPress,
   onAuthorPress,
+  onSourcePress,
   onJourneyPress,
   onJourneyStepPress,
   onHashtagPress,
@@ -107,6 +110,7 @@ export const StepCard: React.FC<StepCardProps> = ({
           step={step}
           timeShown={timeShown}
           onAuthorPress={onAuthorPress}
+          onSourcePress={onSourcePress}
           onMorePress={onMorePress}
           moreButtonTestID={testIDs.moreButton}
         />

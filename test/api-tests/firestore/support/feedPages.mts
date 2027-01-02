@@ -31,3 +31,16 @@ export const findStepInFeed = async <Step extends { id: string }>(
 
   return findStepInFeed(loadPage, stepId, pagesLeft - 1, nextCursor);
 };
+
+export const loadAllPages = async <Step,>(
+  loadPage: LoadFeedPage<Step>,
+  cursor?: string,
+): Promise<FeedPage<Step>[]> => {
+  const page = await loadPage(cursor);
+
+  if (!page.nextCursor) {
+    return [page];
+  }
+
+  return [page, ...(await loadAllPages(loadPage, page.nextCursor))];
+};

@@ -1,4 +1,4 @@
-import type { Journey, JourneyCategory, PartnerPostData } from '@base/shared-types';
+import { PARTNER_APPS, type Journey, type JourneyCategory } from '@base/shared-types';
 import type { DocumentData, Timestamp } from 'firebase-admin/firestore';
 // By path: the index of that package loads the Firestore SDK for apps.
 import { toSearchKey } from '../../../packages/shared-api-controllers/src/firestore/searchText.mts';
@@ -91,15 +91,15 @@ export const toNewJourney = ({ id, userId, title, category, now }: NewJourney): 
   updatedAt: now,
 });
 
+/** Neither a new journey nor one from before there were communities is in one yet. */
+export const withCommunity = (journey: DocumentData, { source }: Learner): DocumentData => ({
+  ...journey,
+  community: journey.community ?? PARTNER_APPS[source].communityId,
+});
+
 /** The clocks of two servers can differ, so a step from before can be later than now. */
 export const toLastStepAt = ({ lastStepAt }: DocumentData, now: Date): Date =>
   new Date(Math.max((lastStepAt as Timestamp | null)?.toMillis() ?? 0, now.getTime()));
-
-/** Ziririt itself does not show the two fields that are added, but everybody can read them. */
-export interface SharedPost extends ProgressPost {
-  partnerKind?: string;
-  partnerData?: PartnerPostData;
-}
 
 interface NewPost {
   id: string;
@@ -110,15 +110,17 @@ interface NewPost {
   now: Date;
 }
 
-export const toNewPost = ({ id, learner, journey, request, now }: NewPost): SharedPost => ({
+export const toNewPost = ({ id, learner, journey, request, now }: NewPost): ProgressPost => ({
   id,
   userId: learner.userId,
   journeyId: journey.id,
   journeyTitle: journey.title,
   journeyCategory: journey.category,
+  journeyCommunity: journey.community,
   source: learner.source,
   learningLanguage: request.learningLanguage,
   partnerKind: request.kind,
+  partnerTags: request.tags?.length ? request.tags : undefined,
   partnerData: request.data,
   content: request.content,
   mediaFiles: [],

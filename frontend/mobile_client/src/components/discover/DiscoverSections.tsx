@@ -8,6 +8,7 @@ import { useCategorySteps } from '../../hooks/discover/useCategorySteps'
 import { useOpenDiscoverItem } from '../../hooks/discover/useOpenDiscoverItem'
 import { withoutBlockedPeople } from '../../hooks/discover/withoutBlockedPeople'
 import { renderPullToRefreshScroll } from '../common/renderPullToRefreshScroll'
+import { CommunityCardRow } from '../communities/CommunityCardRow'
 import { DiscoverEmptyState } from './DiscoverEmptyState'
 import { DiscoverSectionTitle } from './DiscoverSectionTitle'
 import { discoverTestIds } from './discoverTestIds'
@@ -24,7 +25,7 @@ interface DiscoverSectionsProps {
   refreshControl: ReactElement<RefreshControlProps>
 }
 
-/** The three sections in one list. A section with nothing in it is left out. */
+/** The sections in one list. A section with nothing in it is left out. */
 export const DiscoverSections: React.FC<DiscoverSectionsProps> = ({
   category,
   content,
@@ -44,6 +45,7 @@ export const DiscoverSections: React.FC<DiscoverSectionsProps> = ({
     () => withoutBlockedPeople({ ...content, steps: loadedSteps }, blockedUserIds),
     [blockedUserIds, content, loadedSteps],
   )
+  const hasCommunities = category === 'all'
   const hasJourneys = journeys.length > 0
   const hasPeople = people.length > 0
   // Only possible after blocking everyone who was in the loaded content.
@@ -69,10 +71,16 @@ export const DiscoverSections: React.FC<DiscoverSectionsProps> = ({
       ItemSeparatorComponent={StepDivider}
       ListHeaderComponent={
         <>
-          {hasJourneys && <JourneysToExplore journeys={journeys} />}
-          {hasPeople && <PeopleToFollow loadedPeople={people} hasBandAbove={hasJourneys} />}
+          {hasCommunities && <CommunityCardRow />}
+          {hasJourneys && <JourneysToExplore journeys={journeys} hasBandAbove={hasCommunities} />}
+          {hasPeople && (
+            <PeopleToFollow loadedPeople={people} hasBandAbove={hasCommunities || hasJourneys} />
+          )}
           {steps.length > 0 && (
-            <DiscoverSectionTitle title={stepsTitle} hasBandAbove={hasJourneys || hasPeople} />
+            <DiscoverSectionTitle
+              title={stepsTitle}
+              hasBandAbove={hasCommunities || hasJourneys || hasPeople}
+            />
           )}
         </>
       }

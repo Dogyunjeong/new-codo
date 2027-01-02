@@ -3,6 +3,7 @@ import {
   PARTNER_DATA_MAX_LENGTH,
   PARTNER_DISPLAY_NAME_MAX_LENGTH,
   PARTNER_JOURNEY_TITLE_MAX_LENGTH,
+  PARTNER_TAGS_MAX_COUNT,
   STEP_CONTENT_MAX_LENGTH,
 } from '@base/shared-types';
 import type { InjectOptions } from 'fastify';
@@ -70,6 +71,10 @@ const toEscapedJson = (value: unknown): string => {
     return `"${escaped.join('')}"`;
   }
 
+  if (Array.isArray(value)) {
+    return `[${value.map(toEscapedJson).join(',')}]`;
+  }
+
   const fields = Object.entries(value as object).map(
     ([name, field]) => `${toEscapedJson(name)}:${toEscapedJson(field)}`,
   );
@@ -79,6 +84,9 @@ const toEscapedJson = (value: unknown): string => {
 it('has room for the longest share, also when every character is escaped', async () => {
   const { call } = await signIn(app);
   const note = 'a'.repeat(PARTNER_DATA_MAX_LENGTH - JSON.stringify({ note: '' }).length);
+  const tags = Array.from({ length: PARTNER_TAGS_MAX_COUNT }, (_, index) =>
+    `${index}`.padEnd(40, 'a'),
+  );
   const request = shareRequest({
     shareId: 'a'.repeat(64),
     content: '가'.repeat(STEP_CONTENT_MAX_LENGTH),
@@ -89,15 +97,16 @@ it('has room for the longest share, also when every character is escaped', async
       category: 'mindfulness',
     },
     kind: 'a'.repeat(40),
+    tags,
     data: { note },
     displayName: '다'.repeat(PARTNER_DISPLAY_NAME_MAX_LENGTH),
   });
   const body = toEscapedJson(request);
 
-  expect(body.length).toBeGreaterThan(17_000);
+  expect(body.length).toBeGreaterThan(18_000);
   expect(await call('POST', '/posts', body)).toMatchObject({
     status: 200,
-    body: { content: request.content, data: { note } },
+    body: { content: request.content, tags, data: { note } },
   });
 });
 

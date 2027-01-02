@@ -43,7 +43,17 @@ import {
 
 type Member = Awaited<ReturnType<typeof signInMember>>;
 
-const partnerFields = { source: 'woojoolearn', learningLanguage: 'ko' };
+const partnerFields = {
+  source: 'woojoolearn',
+  learningLanguage: 'ko',
+  partnerKind: 'streak',
+  partnerTags: ['beginner'],
+  partnerData: { days: 7 },
+};
+
+const partnerFieldNames = Object.keys(partnerFields);
+
+const eachPartnerField = Object.entries(partnerFields).map(([name, value]) => ({ [name]: value }));
 
 /** A learner of the partner app with a journey and a post, as the partner server writes them. */
 const storePartnerPost = async (reader: Member): Promise<StoredDocument> => {
@@ -65,12 +75,10 @@ describe.concurrent('the mark of a partner app on a post', () => {
     const author = await signInMember('author');
     const journey = await createJourney(author);
     const fakedFields = [
-      { source: 'woojoolearn' },
+      ...eachPartnerField,
       { source: 'another-app' },
       { source: null },
-      { learningLanguage: 'ko' },
-      { partnerKind: 'streak' },
-      { partnerData: { days: 7 } },
+      { partnerTags: [] },
       partnerFields,
     ];
 
@@ -106,10 +114,7 @@ describe.concurrent('the mark of a partner app on a post', () => {
     const post = await createPost(author);
     const ownPost = doc(author.db, 'posts', post.id);
 
-    await expectRefused(updateDoc(ownPost, { source: 'woojoolearn' }));
-    await expectRefused(updateDoc(ownPost, { learningLanguage: 'ko' }));
-    await expectRefused(updateDoc(ownPost, { partnerKind: 'streak' }));
-    await expectRefused(updateDoc(ownPost, { partnerData: { days: 7 } }));
+    await Promise.all(eachPartnerField.map((fields) => expectRefused(updateDoc(ownPost, fields))));
     await expectRefused(updateDoc(ownPost, { content: 'Edited', ...partnerFields }));
     await expectRefused(setDoc(ownPost, { ...post, ...partnerFields }));
     await expectAllowed(updateDoc(ownPost, { content: 'Edited' }));
@@ -132,10 +137,13 @@ describe.concurrent('the mark of a partner app on a post', () => {
     const ownPost = doc(author.db, 'posts', post.id);
     await patchAsAdmin(`posts/${post.id}`, partnerFields);
 
-    await expectRefused(updateDoc(ownPost, { source: 'another-app' }));
-    await expectRefused(updateDoc(ownPost, { source: deleteField() }));
-    await expectRefused(updateDoc(ownPost, { learningLanguage: 'fr' }));
-    await expectRefused(updateDoc(ownPost, { learningLanguage: deleteField() }));
+    await Promise.all(
+      partnerFieldNames.flatMap((name) => [
+        expectRefused(updateDoc(ownPost, { [name]: 'changed' })),
+        expectRefused(updateDoc(ownPost, { [name]: deleteField() })),
+      ]),
+    );
+    await expectRefused(updateDoc(ownPost, { partnerTags: ['beginner', 'popular'] }));
     await expectRefused(setDoc(ownPost, post));
     await expectRefused(updateDoc(ownPost, { isPrivate: true, source: deleteField() }));
     await expectAllowed(updateDoc(ownPost, { content: 'Edited', ...partnerFields }));

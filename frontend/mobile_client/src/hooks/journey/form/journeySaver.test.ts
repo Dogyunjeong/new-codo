@@ -49,6 +49,14 @@ afterEach(() => {
 })
 
 describe('a new journey', () => {
+  it('is created in the chosen community', async () => {
+    await createJourneySaver().save({ ...values, community: 'game' })
+
+    expect(profileService.createJourney).toHaveBeenCalledWith(
+      expect.objectContaining({ community: 'game' })
+    )
+  })
+
   it('is created once, however often it is saved', async () => {
     const saver = createJourneySaver()
 
@@ -115,6 +123,20 @@ describe('a new journey whose answer got lost', () => {
     expect(profileService.updateJourney.mock.calls).toEqual([['stored', { isPrivate: false }]])
   })
 
+  it('is found with its community, which can still be cleared', async () => {
+    profileService.createJourney.mockRejectedValueOnce(connectionLost())
+    const saver = createJourneySaver()
+    const startedAt = new Date()
+    await expect(saver.save({ ...values, community: 'game' })).rejects.toThrow('offline')
+    profileService.getJourneySummaries.mockResolvedValue([
+      toSummary('stored', values.title, startedAt),
+    ])
+
+    await expect(saver.save({ ...values, community: null })).resolves.toBe('stored')
+
+    expect(profileService.updateJourney.mock.calls).toEqual([['stored', { community: null }]])
+  })
+
   it('is created when it was not stored', async () => {
     const { saver } = await failCreate()
 
@@ -172,6 +194,33 @@ describe('an edited journey', () => {
     expect(profileService.updateJourney.mock.calls).toEqual([
       ['undone', { isPrivate: false }],
       ['undone', { isPrivate: true }],
+    ])
+  })
+
+  it('leaves the community again when a save is undone', async () => {
+    const saver = createJourneySaver({ journeyId: 'joined', values })
+    await saver.save({ ...values, community: 'game' })
+    saver.undoSaves()
+    await runQueue()
+
+    expect(profileService.updateJourney.mock.calls).toEqual([
+      ['joined', { community: 'game' }],
+      ['joined', { community: null }],
+    ])
+  })
+
+  it('gets its community back when clearing it is undone', async () => {
+    const saver = createJourneySaver({
+      journeyId: 'cleared',
+      values: { ...values, community: 'game' },
+    })
+    await saver.save({ ...values, community: null })
+    saver.undoSaves()
+    await runQueue()
+
+    expect(profileService.updateJourney.mock.calls).toEqual([
+      ['cleared', { community: null }],
+      ['cleared', { community: 'game' }],
     ])
   })
 

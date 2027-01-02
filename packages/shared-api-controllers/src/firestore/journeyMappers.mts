@@ -55,6 +55,7 @@ export const toJourneySummary = (journey: Journey): JourneySummary => ({
   title: journey.title,
   description: journey.description ?? '',
   category: journey.category ?? DEFAULT_JOURNEY_CATEGORY,
+  community: journey.community ?? null,
   emoji: journey.emoji,
   color: journey.color,
   coverImageUrl: journey.coverImageUrl,

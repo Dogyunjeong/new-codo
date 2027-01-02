@@ -1,3 +1,4 @@
+import type { CommunityId } from '../communities/Community.type.mts';
 import type { JourneyCategory } from './JourneyCategory.type.mts';
 
 export interface Journey {
@@ -9,6 +10,8 @@ export interface Journey {
   updatedAt: Date;
   isPrivate: boolean;
   category: JourneyCategory;
+  /** Null or missing: in none. */
+  community?: CommunityId | null;
   emoji?: string;
   color?: string;
   // The three below are public with the journey, so they leave out private steps.
@@ -25,6 +28,8 @@ export interface CreateJourneyRequest {
   description?: string;
   isPrivate?: boolean;
   category?: JourneyCategory;
+  /** Null takes an existing journey out of its community. */
+  community?: CommunityId | null;
   emoji?: string;
   color?: string;
 }

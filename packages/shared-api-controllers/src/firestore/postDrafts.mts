@@ -6,7 +6,12 @@ import type { CreateStepRequest, ProgressPost } from './types.mts';
 /** A post with everything its author wrote and chose, before anything stored is known. */
 export type DraftPost = Omit<
   ProgressPost,
-  'journeyTitle' | 'journeyCategory' | 'isPrivate' | 'likesCount' | 'commentsCount'
+  | 'journeyTitle'
+  | 'journeyCategory'
+  | 'journeyCommunity'
+  | 'isPrivate'
+  | 'likesCount'
+  | 'commentsCount'
 > &
   Required<Pick<ProgressPost, 'isStepPrivate' | 'happenedAt'>>;
 

@@ -31,10 +31,17 @@ export const StepDetailCard: React.FC<StepDetailCardProps> = ({
   onRelatePress,
   onRelatedStepsPress,
 }) => {
-  const { openAuthor, openJourney, openLink, openStep, toggleStepLiked, toggleStepSaved } =
-    useStepActions()
+  const {
+    openAuthor,
+    openJourney,
+    openLink,
+    openPartnerApp,
+    openStep,
+    toggleStepLiked,
+    toggleStepSaved,
+  } = useStepActions()
   const { user } = useAuth()
-  const { author, journey, linkUrl, inspiredBy, outcome } = step
+  const { author, journey, source, linkUrl, inspiredBy, outcome } = step
   const hasRelatedPeople = outcome.people.length > 0
 
   // People can't be with themselves, save or relate to their own step.
@@ -53,6 +60,7 @@ export const StepDetailCard: React.FC<StepDetailCardProps> = ({
       isWithYouTextShown={!isOwnStep}
       testIDs={CARD_TEST_IDS}
       onAuthorPress={() => openAuthor(author.userId)}
+      onSourcePress={source ? () => openPartnerApp(source) : undefined}
       onJourneyPress={journey ? () => openJourney(journey.journeyId) : undefined}
       onLinkPress={linkUrl ? () => openLink(linkUrl) : undefined}
       onInspiredByPress={inspiredBy ? () => openStep(inspiredBy.stepId) : undefined}

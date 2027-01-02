@@ -1,5 +1,6 @@
 import { orderBy } from 'firebase/firestore';
 import { fetchCategoryFeed, fetchCategoryStories } from './categoryFeed.mts';
+import { fetchCommunitySteps, fetchPartnerAppSteps } from './communityFeeds.mts';
 import { FirestoreBaseController } from './FirestoreContext.mts';
 import { fetchFollowingStories } from './followingFeed.mts';
 import { fetchForYouStories } from './forYouFeed.mts';
@@ -9,8 +10,11 @@ import { fetchPublicJourneys } from './publicJourneys.mts';
 import { searchByText, type SearchMatches } from './search.mts';
 import { buildStepDetails } from './stepDetails.mts';
 import type {
+  CommunityId,
   JourneyCategory,
   JourneySummary,
+  PartnerAppStepFilter,
+  PostSource,
   StepDetails,
   StepPage,
   StepStoryPage,
@@ -45,6 +49,17 @@ export class FirestoreFeedController extends FirestoreBaseController {
   /** For Discover: every new public step of one category. */
   public getCategoryFeed = async (category: JourneyCategory, cursor?: string): Promise<StepPage> =>
     fetchCategoryFeed(this.ctx, category, cursor);
+
+  /** For a community page: every new public step of its journeys. */
+  public getCommunitySteps = async (communityId: CommunityId, cursor?: string): Promise<StepPage> =>
+    fetchCommunitySteps(this.ctx, communityId, cursor);
+
+  /** For the page of a partner app: every new public step that was shared from it. */
+  public getPartnerAppSteps = async (
+    source: PostSource,
+    filter: PartnerAppStepFilter = {},
+    cursor?: string,
+  ): Promise<StepPage> => fetchPartnerAppSteps(this.ctx, source, filter, cursor);
 
   // ----- Discovering -----
 

@@ -30,7 +30,7 @@ export const withAdminAccess = async <T,>(run: (admin: AdminAccess) => Promise<T
  */
 export const patchAsAdmin = (
   documentPath: string,
-  changes: Record<string, string | number | null>,
+  changes: Record<string, unknown>,
 ): Promise<void> =>
   withAdminAccess(async ({ db }) => {
     const storedChanges = Object.fromEntries(

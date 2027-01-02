@@ -18,8 +18,23 @@ The server and SDK that let Woojoolearn learners share in Ziririt are merged too
 `backend/ziririt-partner-service/README.md` (it has the steps for going live) and `packages/ziririt-sdk/README.md`. Sharing
 photos through the SDK is not built. The screens for it belong in the Woojoolearn app, not in this repo.
 
-Branches: all work is on `feat/integration`, so start new work from there. `develop` is the default branch and
-is far behind; it and `feat/phase-1` hold nothing that `feat/integration` lacks.
+Communities and partner apps are two levels above the journeys, built on 2027-01-02 and not live either:
+
+- **Communities** are a fixed list, `COMMUNITY_IDS` in `packages/shared-types/src/communities`: "Language learning" and
+  "Game". Discover shows them under "All", each with its own page (`app/community/[communityId].tsx`) with its apps and
+  its newest public steps. People choose one community for a journey, or none, in the journey form. The category stays
+  a separate choice.
+- **Partner apps** are in `PARTNER_APPS` beside it: Woojoolearn, in "Language learning". Its page
+  (`app/partner-app/[source].tsx`) shows only the steps shared from the app and filters them by language. "from
+  Woojoolearn" on the step page opens it.
+- To add one, extend those lists, then add its texts to `i18n/locales/en/community.ts` or `partnerApp.ts`. The type
+  check names what is missing, except a language: without a text its code is shown. The rules and the partner service
+  have to know a new one too.
+- Left out for now: groups, following an app, a language filter on the community page (steps written in Ziririt don't
+  store a language), and filters by level or challenge. The app shows a letter until there is an icon.
+
+Branches: all work is on `feat/integration`, so start new work from there. `develop` is the default branch. On
+2027-01-02 it was at the same commit as `feat/integration`, so it is no longer behind.
 
 | Part | Result | Where |
 | --- | --- | --- |
@@ -35,10 +50,11 @@ is far behind; it and `feat/phase-1` hold nothing that `feat/integration` lacks.
 
 ### Tests still owed
 
-The full browser suite (`e2e:web`) ran on 2026-12-28, before the post cards. See "Check results" below. Still owed:
+Still owed:
 
-- [ ] The full browser suite with the post cards. Its helpers moved to `e2e_test/web/support` on 2026-12-30. Since then
-      79 of the 257 tests ran and passed (14 files, one to three per area); the other 178 have not run.
+- [ ] 13 browser tests with the Google popup (`googleSignIn`, `chooseUsername`, `deleteAccountGoogle`). On 2027-01-02 the
+      other 243 of the 262 passed in a cloud container, with the post cards and the communities; 6 only make screenshots.
+      These 13 need `apis.google.com`, which the container blocks, and `EXPO_PUBLIC_ENABLE_GOOGLE_LOGIN=true`.
 - [ ] The phone tests in `e2e_test/detox`: cut down on 2026-12-30 to what the app still has, but not run. No phone test
       has run since the rebuild. They are for iOS only, because `android/` was never set up for Detox.
 - [ ] An account switch between two browser tabs: start Delete Account in one tab, log in to another

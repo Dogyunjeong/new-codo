@@ -1,4 +1,4 @@
-import type { ProgressPost as AppPost } from '@base/shared-types';
+import type { PartnerPostData, ProgressPost as AppPost } from '@base/shared-types';
 
 /**
  * Type bindings for the Firestore data layer: the shared types, plus the
@@ -12,6 +12,8 @@ export type {
   CreateJourneyRequest,
   UpdateJourneyRequest,
   JourneyCategory,
+  CommunityId,
+  PartnerAppStepFilter,
   JourneySummary,
   AuthorDetails,
   UserSummary,
@@ -59,6 +61,12 @@ export interface ProgressPost extends AppPost {
   source?: string;
   /** The language its author is learning there, such as 'ko'. */
   learningLanguage?: string;
+  /** The partner app's own sort of post, such as 'streak'. */
+  partnerKind?: string;
+  /** For the partner app's filters, such as 'beginner'. Missing when it has none. */
+  partnerTags?: string[];
+  /** Facts for the partner app's own card. */
+  partnerData?: PartnerPostData;
 }
 
 /**
