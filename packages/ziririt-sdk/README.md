@@ -10,14 +10,14 @@ The package is not on npm. Make a tarball in this repo, after `yarn install`:
 
 ```sh
 cd packages/ziririt-sdk
-npm pack            # builds and writes ziririt-sdk-0.3.0.tgz
+npm pack            # builds and writes ziririt-sdk-0.4.0.tgz
 ```
 
 Copy it into your app's repo, for example to `vendor/`, and install it there:
 
 ```sh
-npm install ./vendor/ziririt-sdk-0.3.0.tgz
-# or: yarn add @ziririt/sdk@file:./vendor/ziririt-sdk-0.3.0.tgz
+npm install ./vendor/ziririt-sdk-0.4.0.tgz
+# or: yarn add @ziririt/sdk@file:./vendor/ziririt-sdk-0.4.0.tgz
 ```
 
 Commit the tarball, so that your build servers find it too.
@@ -65,6 +65,7 @@ const share = async () => {
       content: 'I finished 10 lessons of Korean!',
       learningLanguage: 'ko',
       kind: 'lessons',
+      tags: ['beginner'],
       data: { lessons: 10, course: 'ko-basics' },
       isMilestone: true,
       displayName: 'Mina',
@@ -84,7 +85,14 @@ const share = async () => {
 - `learningLanguage` puts the post in a journey for that language, such as "Learning
   Korean". For anything else, give a `journey: { key, title, category? }` of your own. One
   of the two is needed.
-- `kind` and `data` are for your own cards, see below. They are public too.
+- Send the short code of a language: `ko`, not `ko-KR`. Filters find only the code you sent,
+  and Ziririt's page for your app offers only the ones in `PARTNER_APPS` of
+  `packages/shared-types`. For Woojoolearn these are `ko`, `en`, `de`, `ru`, `fr`, `id`,
+  `ms`, `hi` and `vi`.
+- `kind`, `tags` and `data` are for your own [cards](#your-own-cards) and
+  [filters](#filters). They are public too.
+- Ziririt puts the post in the community of your app, for Woojoolearn "language learning".
+  That is public as well, and you cannot choose another one.
 
 ## Ziririt posts in your own list
 
@@ -231,27 +239,45 @@ const ZiriritCard = ({ post }: { post: PartnerPost }) => {
 };
 ```
 
-`photoUrls` is always there, but empty for now: posts cannot be shared with photos yet.
+`tags` and `photoUrls` are always lists. `photoUrls` is empty for now: posts cannot be shared
+with photos yet.
 
 Always keep the card with `content`: older versions of your app meet kinds they do not
 know, and `data` can have other fields than you expect.
 
+## Filters
+
+`listPosts` takes filters, also in `loadZiriritPage`. Each one narrows the list further:
+
+```ts
+ziririt.listPosts({ learningLanguage: 'ko', tag: 'beginner' });
+```
+
+| Filter             | Finds posts                                        | Goes together with           |
+| ------------------ | -------------------------------------------------- | ---------------------------- |
+| `learningLanguage` | with exactly this code: `ko` does not find `ko-KR` | each of the others           |
+| `kind`             | of this kind                                       | `learningLanguage`, `author` |
+| `tag`              | that have it among their `tags`                    | only `learningLanguage`      |
+| `author`           | of this `userId`, or the person's own with `'me'`  | `learningLanguage`, `kind`   |
+
+Any other mix fails with `invalid-request`, and so does an empty filter.
+
 ## Calls
 
-| Call                                                                                                     | Gives                               |                                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------- | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sharePost({ shareId, content, learningLanguage?, journey?, kind?, data?, isMilestone?, displayName? })` | `PartnerPost`                       | Makes a public post. `content` has 1 to 500 characters, `displayName` at most 50, `data` at most 20 fields and 2000 characters as JSON.                                          |
-| `getPost(postId)`                                                                                        | `PartnerPost`                       |                                                                                                                                                                                  |
-| `listPosts({ limit?, cursor?, learningLanguage?, kind?, author? })`                                      | `{ posts, nextCursor }`             | Posts shared from your app, newest first. 20 a page, at most 50. Pass `nextCursor` as `cursor` for the next page; `null` means there is none. `author` is a `userId`, or `'me'`. |
-| `deletePost(postId)`                                                                                     |                                     | Deletes the person's own post.                                                                                                                                                   |
-| `react(postId)`                                                                                          | `{ reactionsCount, isReactedByMe }` |                                                                                                                                                                                  |
-| `undoReaction(postId)`                                                                                   | `{ reactionsCount, isReactedByMe }` |                                                                                                                                                                                  |
-| `reportPost(postId, reason)`                                                                             |                                     | `reason` is one of `REPORT_REASONS`.                                                                                                                                             |
-| `listBlockedPeople()`                                                                                    | `{ people }`                        |                                                                                                                                                                                  |
-| `blockPerson(userId)`                                                                                    |                                     | Takes the `author.userId` of a post.                                                                                                                                             |
-| `unblockPerson(userId)`                                                                                  |                                     |                                                                                                                                                                                  |
-| `deleteMyData()`                                                                                         |                                     | Deletes what Ziririt keeps about the person.                                                                                                                                     |
-| `createShareId()`                                                                                        | `string`                            | A new id for one post. Does not ask the server.                                                                                                                                  |
+| Call                                                                                                            | Gives                               |                                                                                                                                                                                                                                            |
+| --------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `sharePost({ shareId, content, learningLanguage?, journey?, kind?, tags?, data?, isMilestone?, displayName? })` | `PartnerPost`                       | Makes a public post. `content` has 1 to 500 characters, `displayName` at most 50, `data` at most 20 fields and 2000 characters as JSON. At most 5 `tags`, all different. Each tag and `kind` has 1 to 40 lowercase letters, digits or `-`. |
+| `getPost(postId)`                                                                                               | `PartnerPost`                       |                                                                                                                                                                                                                                            |
+| `listPosts({ limit?, cursor?, learningLanguage?, kind?, tag?, author? })`                                       | `{ posts, nextCursor }`             | Posts shared from your app, newest first. 20 a page, at most 50. Pass `nextCursor` as `cursor` for the next page; `null` means there is none. The rest are [filters](#filters).                                                            |
+| `deletePost(postId)`                                                                                            |                                     | Deletes the person's own post.                                                                                                                                                                                                             |
+| `react(postId)`                                                                                                 | `{ reactionsCount, isReactedByMe }` |                                                                                                                                                                                                                                            |
+| `undoReaction(postId)`                                                                                          | `{ reactionsCount, isReactedByMe }` |                                                                                                                                                                                                                                            |
+| `reportPost(postId, reason)`                                                                                    |                                     | `reason` is one of `REPORT_REASONS`.                                                                                                                                                                                                       |
+| `listBlockedPeople()`                                                                                           | `{ people }`                        |                                                                                                                                                                                                                                            |
+| `blockPerson(userId)`                                                                                           |                                     | Takes the `author.userId` of a post.                                                                                                                                                                                                       |
+| `unblockPerson(userId)`                                                                                         |                                     |                                                                                                                                                                                                                                            |
+| `deleteMyData()`                                                                                                |                                     | Deletes what Ziririt keeps about the person.                                                                                                                                                                                               |
+| `createShareId()`                                                                                               | `string`                            | A new id for one post. Does not ask the server.                                                                                                                                                                                            |
 
 **Every call is safe to repeat.** Sharing again with the same `shareId` gives the post
 from before, and deleting, reacting, reporting or blocking twice is the same as once. The
@@ -281,8 +307,9 @@ that is not valid.
 
 ## What your app must tell people
 
-- **Before the first share:** the post is public. Everyone in Ziririt can read it and see
-  the display name and `data`, not only people in your app. Share only when the person chooses to.
+- **Before the first share:** the post is public. Everyone in Ziririt can find it in its
+  community and read it, and see the display name, `kind`, `tags` and `data`, not only
+  people in your app. Share only when the person chooses to.
 - **When they delete their account:** their Ziririt posts and data are deleted too. Call
   `deleteMyData()` and wait for it to succeed **before** you delete the account. Without
   the account there is no token, and then nobody can ask Ziririt to delete the data.

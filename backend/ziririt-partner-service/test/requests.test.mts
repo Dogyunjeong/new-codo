@@ -1,4 +1,8 @@
-import { PARTNER_DATA_MAX_FIELDS, PARTNER_DATA_MAX_LENGTH } from '@base/shared-types';
+import {
+  PARTNER_DATA_MAX_FIELDS,
+  PARTNER_DATA_MAX_LENGTH,
+  PARTNER_TAGS_MAX_COUNT,
+} from '@base/shared-types';
 import { describe, expect, it } from 'vitest';
 import { createPost, getTestDb } from './support/emulator.mts';
 import { createTestApp, share, shareRequest, signIn } from './support/partnerApi.mts';
@@ -25,6 +29,10 @@ const createData = (fieldsCount: number): Record<string, string> =>
   Object.fromEntries(
     Array.from({ length: fieldsCount }, (_, index) => [`field_${index}_`.padEnd(40, 'x'), '']),
   );
+
+/** Each as long as it may be. */
+const createTags = (count: number): string[] =>
+  Array.from({ length: count }, (_, index) => `az09-${index}`.padEnd(40, 'x'));
 
 /** As many fields as there may be, with names as long as they may be. */
 const createDataOfLength = (length: number): Record<string, string> => {
@@ -66,6 +74,8 @@ describe('sharing refuses', () => {
     ['another person', shareRequest({ userId: 'somebody' })],
     ['the name of a stored field', shareRequest({ partnerKind: 'streak' })],
     ['a privacy of its own', shareRequest({ isPrivate: false })],
+    ['a community', shareRequest({ community: 'game' })],
+    ['the community of the app', shareRequest({ journeyCommunity: 'language-learning' })],
   ])('%s', async (_name, body) => {
     await expectRefusedShare(body);
   });
@@ -93,6 +103,7 @@ describe('sharing refuses', () => {
     ['with null as its category', { ...JOURNEY, category: null }],
     ['with a name from every object as its category', { ...JOURNEY, category: 'constructor' }],
     ['with a field that does not exist', { ...JOURNEY, isPrivate: true }],
+    ['with a community', { ...JOURNEY, community: 'language-learning' }],
   ])('a journey %s', async (_name, journey) => {
     await expectRefusedShare(shareRequest({ journey }));
   });
@@ -109,6 +120,26 @@ describe('sharing refuses', () => {
     ['that is a list', ['streak']],
   ])('a kind %s', async (_name, kind) => {
     await expectRefusedShare(shareRequest({ kind }));
+  });
+
+  it.each<[string, unknown]>([
+    ['that are null', null],
+    ['that are text', 'beginner'],
+    ['that are an object', { 0: 'beginner', length: 1 }],
+    ['with one too many', createTags(PARTNER_TAGS_MAX_COUNT + 1)],
+    ['with one twice', ['beginner', '30-day-challenge', 'beginner']],
+    ['with null in them', ['beginner', null]],
+    ['with an empty one', ['beginner', '']],
+    ['with a capital letter', ['Beginner']],
+    ['with a space', ['30 day challenge']],
+    ['with an underscore', ['30_day_challenge']],
+    ['with a letter of another script', ['초급']],
+    ['with a line break', ['beginner\n']],
+    ['with one that is too long', ['a'.repeat(41)]],
+    ['with a number', [30]],
+    ['with a list', [['beginner']]],
+  ])('tags %s', async (_name, tags) => {
+    await expectRefusedShare(shareRequest({ tags }));
   });
 
   it.each<[string, unknown]>([
@@ -167,6 +198,7 @@ describe('sharing takes', () => {
     const mina = await signIn(app);
     const data = createDataOfLength(PARTNER_DATA_MAX_LENGTH);
     const kind = 'az09-'.padEnd(40, 'x');
+    const tags = createTags(PARTNER_TAGS_MAX_COUNT);
     const post = await share(mina, {
       shareId: 'aZ09-_'.padEnd(64, 'x'),
       content: ` ${'가'.repeat(500)} `,
@@ -174,6 +206,7 @@ describe('sharing takes', () => {
       learningLanguage: 'zh-hant',
       journey: { key: 'az09-'.padEnd(40, 'x'), title: ` ${'다'.repeat(80)} ` },
       kind,
+      tags,
       data,
     });
 
@@ -185,10 +218,12 @@ describe('sharing takes', () => {
       learningLanguage: 'zh-Hant',
       journeyTitle: '다'.repeat(80),
       kind,
+      tags,
       data,
     });
     expect(await readStored(`posts/${post.id}`)).toMatchObject({
       partnerKind: kind,
+      partnerTags: tags,
       partnerData: data,
     });
   });

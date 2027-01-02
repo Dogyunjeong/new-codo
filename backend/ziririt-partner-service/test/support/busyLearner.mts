@@ -70,6 +70,7 @@ export const createBusyLearner = async (): Promise<BusyLearner> => {
     content: 'Seven days in a row',
     journey: { key: 'streaks', title: 'My streaks' },
     kind: 'streak',
+    tags: ['seven-days'],
     data: { days: 7 },
   });
 

@@ -15,6 +15,8 @@ export interface ListRequest {
   after: PostPosition | null;
   learningLanguage?: string;
   kind?: string;
+  /** Never together with `kind` or `authorId`. */
+  tag?: string;
   authorId?: string;
 }
 
@@ -46,14 +48,21 @@ export const readListRequest = (query: unknown, learner: Learner): ListRequest =
     'cursor',
     'learningLanguage',
     'kind',
+    'tag',
     'author',
   ]);
+
+  // Firestore joins no indexes for a field that holds a list, so each mix would need its own.
+  if (fields.tag !== undefined && (fields.kind !== undefined || fields.author !== undefined)) {
+    return refuse('tag goes together with learningLanguage, but not with kind or author');
+  }
 
   return {
     limit: readOptional(fields, 'limit', readLimit) ?? PARTNER_PAGE_DEFAULT_LIMIT,
     after: readOptional(fields, 'cursor', readCursor) ?? null,
     learningLanguage: readOptional(fields, 'learningLanguage', readLearningLanguage),
     kind: readOptional(fields, 'kind', readSlug),
+    tag: readOptional(fields, 'tag', readSlug),
     authorId: readOptional(fields, 'author', (author) => readAuthorId(author, learner)),
   };
 };

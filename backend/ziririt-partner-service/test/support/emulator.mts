@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import { FieldValue, type Firestore } from 'firebase-admin/firestore';
-import type { StoredUser } from '../../../../packages/shared-api-controllers/src/firestore/types.mts';
+import type {
+  ProgressPost,
+  StoredUser,
+} from '../../../../packages/shared-api-controllers/src/firestore/types.mts';
 import { connectToFirestore } from '../../src/firestoreAccess.mts';
 import { toUserId } from '../../src/ids.mts';
 import type { PartnerContext } from '../../src/partnerContext.mts';
-import type { SharedPost } from '../../src/sharedDocuments.mts';
 
 let testDb: Firestore | undefined;
 
@@ -61,15 +63,16 @@ export const createZiriritUser = (overrides: Partial<StoredUser> = {}): Promise<
  * A public post from Woojoolearn, in a journey of its own unless one is given. Its journey and
  * its author count it. The author gets a profile when there is none yet.
  */
-export const createPost = async (overrides: Partial<SharedPost> = {}): Promise<SharedPost> => {
+export const createPost = async (overrides: Partial<ProgressPost> = {}): Promise<ProgressPost> => {
   const db = getTestDb();
   const now = new Date();
-  const post: SharedPost = {
+  const post: ProgressPost = {
     id: randomUUID(),
     userId: createLearner().learner.userId,
     journeyId: randomUUID(),
     journeyTitle: 'Learning Korean',
     journeyCategory: 'learning',
+    journeyCommunity: 'language-learning',
     content: 'Finished my first book in Korean',
     mediaFiles: [],
     hashtags: [],
@@ -101,6 +104,7 @@ export const createPost = async (overrides: Partial<SharedPost> = {}): Promise<S
     title: post.journeyTitle,
     titleLower: post.journeyTitle.toLowerCase(),
     category: post.journeyCategory,
+    community: post.journeyCommunity,
     isPrivate: false,
     lastStepAt: null,
     createdAt: now,

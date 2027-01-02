@@ -13,11 +13,22 @@ account, and see and react to what others shared from there. That app calls it t
 - **Journeys:** each language has its own, such as "Learning Korean". A post that names a journey
   of the app's goes there instead. The first post in a journey sets its title and category, and
   all later ones get the same. `src/sharedDocuments.mts`
+- **Community:** every journey is in the one of the app, from
+  [`PARTNER_APPS`](../../packages/shared-types/src/communities/PartnerApp.type.mts), and each post
+  says the same as its journey. A request cannot set it. A journey from before there were
+  communities gets one with its next post.
+- **Languages:** `ko` and `ko-KR` are two different ones. Filters find only the code that the app
+  sent, and Ziririt's page for the app only offers those in `PARTNER_APPS`. So an app has to send
+  `ko`, not `ko-KR`.
+- **Filters:** `learningLanguage`, `kind` and `author` go together in any mix, but `tag` only with
+  `learningLanguage`. Each other mix with `tag` would need an index of its own.
+  `src/listRequest.mts`
 - **Checks:** a field or filter that the contract does not have is refused. Otherwise a misspelled
   filter would give everything. `src/requestFields.mts`
 - **Data:** it writes to the Firestore of Ziririt past `firestore.rules`, so what people may see
   and do is decided here. What it stores is described in
-  [the data layer](../../plans/mobile-rebuild/data-layer.md#steps-from-partner-apps).
+  [the data layer](../../plans/mobile-rebuild/data-layer.md#steps-from-partner-apps). All of a
+  post is public, its kind, tags, data and community included.
 
 ## Settings
 
@@ -62,7 +73,7 @@ yarn test    # needs the Firestore emulator; FIRESTORE_EMULATOR_PORT when it is 
 1. `firestore.rules` and `firestore.indexes.json` must be live first, in the order of
    [the data layer](../../plans/mobile-rebuild/data-layer.md#before-a-live-deploy). Without the
    rules, apps could fake posts of Woojoolearn. Without the indexes, the list or its filters fail.
-   The emulator needs none, so try each filter, and all of them at once, when the indexes are
+   The emulator needs none, so try each filter, and each mix that is allowed, when the indexes are
    built.
 2. Make a service account in Ziririt's project with the role Cloud Datastore User, and nothing
    else. Woojoolearn's project needs no access.

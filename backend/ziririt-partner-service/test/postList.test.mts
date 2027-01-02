@@ -53,6 +53,7 @@ describe('the posts', () => {
       learningLanguage: undefined,
       journeyTitle: 'My streaks',
       partnerKind: 'streak',
+      partnerTags: ['seven-days', 'beginner'],
       partnerData: { days: 7 },
       likesCount: 2,
     });
@@ -75,6 +76,7 @@ describe('the posts', () => {
             photoUrls: ['https://a.b/step.png'],
             journeyTitle: 'My streaks',
             kind: 'streak',
+            tags: ['seven-days', 'beginner'],
             data: { days: 7 },
             isMilestone: true,
             createdAt: '2026-01-01T00:01:00.000Z',
