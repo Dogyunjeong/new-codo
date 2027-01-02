@@ -12,6 +12,8 @@ export type {
   CreateJourneyRequest,
   UpdateJourneyRequest,
   JourneyCategory,
+  CommunityId,
+  PartnerAppStepFilter,
   JourneySummary,
   AuthorDetails,
   UserSummary,

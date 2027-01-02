@@ -35,6 +35,9 @@ export const PARTNER_DATA_MAX_FIELDS = 20;
 export const PARTNER_DATA_MAX_LENGTH = 2000;
 export const PARTNER_JOURNEY_TITLE_MAX_LENGTH = 80;
 
+/** As many tags as a post may have. */
+export const PARTNER_TAGS_MAX_COUNT = 5;
+
 /**
  * Facts for the partner app's own card, such as `{ lessons: 10, course: 'ko-basics' }`, so
  * that it can show a post its own way and in the reader's language. Ziririt shows only
@@ -67,6 +70,11 @@ export interface SharePostRequest {
   journey?: PartnerJourney;
   /** The app's own sort of post, such as 'streak': 1 to 40 lowercase letters, digits or '-'. */
   kind?: string;
+  /**
+   * For filters, such as 'beginner' or '30-day-challenge'. At most 5, none twice, each like
+   * `kind`. Public, as everything here.
+   */
+  tags?: string[];
   data?: PartnerPostData;
   /** Ziririt marks it as a milestone. False when left out. */
   isMilestone?: boolean;
@@ -77,10 +85,15 @@ export interface SharePostRequest {
   displayName?: string;
 }
 
-/** Each one narrows the list further. Without any, it holds all posts of the partner app. */
+/**
+ * Each one narrows the list further. Without any, it holds all posts of the partner app.
+ * `tag` goes together with `learningLanguage`, but not with `kind` or `author`.
+ */
 export interface PartnerPostFilter {
+  /** Exactly as it was shared: 'ko' does not find 'ko-KR'. */
   learningLanguage?: string;
   kind?: string;
+  tag?: string;
   /** A `userId`, or 'me' for the learner's own posts. */
   author?: string;
 }
@@ -104,6 +117,8 @@ export interface PartnerPost {
   learningLanguage?: string;
   journeyTitle: string;
   kind?: string;
+  /** Empty when it was shared without any. */
+  tags: string[];
   data?: PartnerPostData;
   isMilestone: boolean;
   /** ISO 8601. */
