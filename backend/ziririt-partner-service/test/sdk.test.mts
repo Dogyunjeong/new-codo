@@ -53,6 +53,7 @@ it.each<[string, ZiriritFetch | undefined]>([
     learningLanguage: 'ko',
     journey: { key: 'words', title: 'My words', category: 'creativity' },
     kind: 'word-count',
+    tags: ['beginner', '30-day-challenge'],
     data: { words: 100, course: 'ko-basics', isBest: true },
     isMilestone: true,
     displayName: 'Mina',
@@ -68,6 +69,7 @@ it.each<[string, ZiriritFetch | undefined]>([
     learningLanguage: 'ko',
     journeyTitle: 'My words',
     kind: 'word-count',
+    tags: ['beginner', '30-day-challenge'],
     data: { words: 100, course: 'ko-basics', isBest: true },
     isMilestone: true,
     createdAt: expect.any(String),
@@ -151,10 +153,10 @@ describe('the list', () => {
   beforeAll(async () => {
     [mina, jun] = [await openSdk(), await openSdk()];
     const streaks = { key: 'streaks', title: 'My streaks' };
-    await shareAs(mina, 'A', { kind: 'streak', journey: streaks });
-    await shareAs(jun, 'B', { kind: 'streak' });
+    await shareAs(mina, 'A', { kind: 'streak', journey: streaks, tags: ['beginner'] });
+    await shareAs(jun, 'B', { kind: 'streak', tags: ['30-day-challenge', 'beginner'] });
     await shareAs(mina, 'C', { kind: 'level' });
-    await shareAs(mina, 'D', { kind: 'streak', learningLanguage: 'pt-BR' });
+    await shareAs(mina, 'D', { kind: 'streak', learningLanguage: 'pt-BR', tags: ['beginner'] });
     await shareAs(mina, 'E', { kind: 'streak', learningLanguage: undefined, journey: streaks });
     await shareAs(mina, 'F', {});
     await shareAs(mina, 'G', { kind: 'streak' });
@@ -164,7 +166,7 @@ describe('the list', () => {
     expect(await readPages({ limit: 3 })).toEqual([['G', 'F', 'E'], ['D', 'C', 'B'], ['A']]);
   });
 
-  it('takes each filter, and all of them at once', async () => {
+  it('takes each filter, and those at once that go together', async () => {
     const { userId } = jun;
 
     expect(await readPages({ learningLanguage: 'pt-br' })).toEqual([['D']]);
@@ -174,13 +176,26 @@ describe('the list', () => {
       ['G', 'F', 'E', 'D'],
       ['C', 'A'],
     ]);
-    const all = { learningLanguage: 'KO', kind: 'streak', author: 'me' };
-    expect(await readPages({ ...all, limit: 1 })).toEqual([['G'], ['A']]);
-    expect(await readPages({ ...all, author: userId, kind: 'level' })).toEqual([[]]);
+    const three = { learningLanguage: 'KO', kind: 'streak', author: 'me' };
+    expect(await readPages({ ...three, limit: 1 })).toEqual([['G'], ['A']]);
+    expect(await readPages({ ...three, author: userId, kind: 'level' })).toEqual([[]]);
+
+    expect(await readPages({ tag: 'beginner', limit: 2 })).toEqual([['D', 'B'], ['A']]);
+    expect(await readPages({ tag: '30-day-challenge' })).toEqual([['B']]);
+    const two = { learningLanguage: 'ko', tag: 'beginner' };
+    expect(await readPages({ ...two, limit: 1 })).toEqual([['B'], ['A']]);
+  });
+
+  it.each([{ kind: 'streak' }, { author: 'me' }])('refuses a tag with %j', async (filter) => {
+    await expect(mina.ziririt.listPosts({ tag: 'beginner', ...filter })).rejects.toMatchObject({
+      code: 'invalid-request',
+      status: 400,
+      message: 'tag goes together with learningLanguage, but not with kind or author',
+    });
   });
 
   it('refuses an empty filter, which is a mistake, instead of giving everything', async () => {
-    for (const filter of [{ learningLanguage: '' }, { kind: '' }, { author: '' }]) {
+    for (const filter of [{ learningLanguage: '' }, { kind: '' }, { tag: '' }, { author: '' }]) {
       await expect(mina.ziririt.listPosts(filter)).rejects.toMatchObject({
         code: 'invalid-request',
         status: 400,
@@ -217,6 +232,7 @@ it('passes on why a call was refused', async () => {
     { content: ' ', learningLanguage: 'ko' },
     { content: 'Neither a language nor a journey' },
     { content: 'Hello', learningLanguage: 'ko', data: { __days: 7 } },
+    { content: 'Hello', learningLanguage: 'ko', tags: ['beginner', 'beginner'] },
   ]) {
     await expect(ziririt.sharePost({ shareId: 'a', ...fields })).rejects.toMatchObject({
       code: 'invalid-request',

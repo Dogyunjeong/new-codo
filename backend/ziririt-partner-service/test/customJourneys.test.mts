@@ -46,6 +46,7 @@ describe('the first share in a journey of the app’s own', () => {
       {
         content: 'Seven days in a row!',
         kind: 'streak',
+        tags: ['seven-days', 'beginner'],
         data: { days: 7, isBest: true },
         isMilestone: true,
         displayName: 'Mina',
@@ -64,6 +65,7 @@ describe('the first share in a journey of the app’s own', () => {
       title: 'My Streaks 🔥',
       titleLower: 'my streaks 🔥',
       category: 'health',
+      community: 'language-learning',
       isPrivate: false,
       stepsCount: 1,
       lastStepAt: stored[postPath].happenedAt,
@@ -76,8 +78,10 @@ describe('the first share in a journey of the app’s own', () => {
       journeyId,
       journeyTitle: 'My Streaks 🔥',
       journeyCategory: 'health',
+      journeyCommunity: 'language-learning',
       source: 'woojoolearn',
       partnerKind: 'streak',
+      partnerTags: ['seven-days', 'beginner'],
       partnerData: { days: 7, isBest: true },
       content: 'Seven days in a row!',
       mediaFiles: [],
@@ -100,6 +104,7 @@ describe('the first share in a journey of the app’s own', () => {
       photoUrls: [],
       journeyTitle: 'My Streaks 🔥',
       kind: 'streak',
+      tags: ['seven-days', 'beginner'],
       data: { days: 7, isBest: true },
       isMilestone: true,
       createdAt: stored[postPath].createdAt.toISOString(),
@@ -207,6 +212,7 @@ describe('the same share again', () => {
     const other = {
       shareId: 'day-7',
       kind: 'level',
+      tags: ['level-3'],
       data: { level: 3 },
       isMilestone: true,
       learningLanguage: 'ko',
@@ -304,16 +310,18 @@ describe('deleting', () => {
   });
 
   it('a post that broke off is finished when it is shared again', async () => {
-    const { id } = await shareInto(STREAKS, { shareId: 'day-7', data: { days: 7 } });
+    const said = { shareId: 'day-7', tags: ['seven-days'], data: { days: 7 } };
+    const { id } = await shareInto(STREAKS, said);
     await likeInApp((await createZiriritUser()).id, id);
     const ctx = { ...mina, db: breakAfterNextChange(mina.db) };
     await expect(deletePost(ctx, id)).rejects.toThrow('connection lost');
     expect(await readCountsOf(mina.userId)).toMatchObject({ journeys: [['My streaks', 0]] });
 
     const again = await shareInto(STREAKS, { shareId: 'day-7', kind: 'streak' });
-    expect(again).toMatchObject({ id, kind: 'streak', reactionsCount: 0 });
+    expect(again).toMatchObject({ id, kind: 'streak', tags: [], reactionsCount: 0 });
     expect(again).not.toHaveProperty('data');
-    expect(await readStored(`posts/${id}`)).not.toHaveProperty('partnerData');
+    const stored = await readStored(`posts/${id}`);
+    ['partnerTags', 'partnerData'].forEach((field) => expect(stored).not.toHaveProperty(field));
     expect(await readCountsOf(mina.userId)).toEqual(ONE_STREAK);
   });
 

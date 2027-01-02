@@ -14,6 +14,7 @@ import {
   toNewJourney,
   toNewPost,
   toNewProfile,
+  withCommunity,
 } from './sharedDocuments.mts';
 import type { ShareRequest } from './shareRequest.mts';
 import { reserveNewUsername } from './usernames.mts';
@@ -56,8 +57,10 @@ const savePost = async (
       displayName,
       now,
     });
-  const journey: DocumentData =
-    savedJourney.data() ?? toNewJourney({ ...journeyPlan, userId: learner.userId, now });
+  const journey = withCommunity(
+    savedJourney.data() ?? toNewJourney({ ...journeyPlan, userId: learner.userId, now }),
+    learner,
+  );
   const post = toNewPost({ id: postRef.id, learner, journey, request, now });
 
   transaction.set(userRef, {

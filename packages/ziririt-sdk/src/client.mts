@@ -82,8 +82,8 @@ export const createZiriritClient = (options: ZiriritClientOptions): ZiriritClien
     getPost: async (postId) =>
       send<PartnerPost>({ method: 'GET', path: postPath(postId), isAnswer: isPost }),
 
-    listPosts: async ({ limit, cursor, learningLanguage, kind, author } = {}) => {
-      const query = Object.entries({ limit, cursor, learningLanguage, kind, author })
+    listPosts: async ({ limit, cursor, learningLanguage, kind, tag, author } = {}) => {
+      const query = Object.entries({ limit, cursor, learningLanguage, kind, tag, author })
         // An empty filter is sent, so that Ziririt refuses it instead of listing everything.
         .filter(([, value]) => value !== undefined && value !== null)
         .map(([name, value]) => `${name}=${encode(String(value), name)}`)

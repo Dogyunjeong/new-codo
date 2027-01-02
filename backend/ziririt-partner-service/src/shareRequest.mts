@@ -4,6 +4,7 @@ import {
   PARTNER_DATA_MAX_LENGTH,
   PARTNER_DISPLAY_NAME_MAX_LENGTH,
   PARTNER_JOURNEY_TITLE_MAX_LENGTH,
+  PARTNER_TAGS_MAX_COUNT,
   STEP_CONTENT_MAX_LENGTH,
   type PartnerJourney,
   type PartnerPostData,
@@ -61,6 +62,16 @@ const readDestination = (fields: Fields): Destination => {
   return learningLanguage ? { learningLanguage } : refuse('learningLanguage or journey is needed');
 };
 
+const readTags = (value: unknown): string[] => {
+  if (!Array.isArray(value) || value.length > PARTNER_TAGS_MAX_COUNT) {
+    return refuse(`tags must be a list of at most ${PARTNER_TAGS_MAX_COUNT}`);
+  }
+
+  const tags = value.map((tag) => readSlug(tag, 'Each tag'));
+
+  return new Set(tags).size === tags.length ? tags : refuse('tags must not have one twice');
+};
+
 /** 'constructor' and the like are found on every object, also where nobody stored one. */
 const isDataFieldName = (name: string): boolean =>
   /^(?!\d|__)\w{1,40}$/.test(name) && !(name in Object.prototype) && name !== 'prototype';
@@ -101,6 +112,7 @@ export const readShareRequest = (body: unknown): ShareRequest => {
     'learningLanguage',
     'journey',
     'kind',
+    'tags',
     'data',
     'isMilestone',
     'displayName',
@@ -111,6 +123,7 @@ export const readShareRequest = (body: unknown): ShareRequest => {
     content: readText(fields.content, 'content', STEP_CONTENT_MAX_LENGTH),
     ...readDestination(fields),
     kind: readOptional(fields, 'kind', readSlug),
+    tags: readOptional(fields, 'tags', readTags),
     data: readOptional(fields, 'data', readData),
     isMilestone: readOptional(fields, 'isMilestone', readBoolean),
     displayName: readOptional(fields, 'displayName', (displayName, name) =>

@@ -4,6 +4,7 @@ import {
   type DocumentSnapshot,
   type Query,
   type QueryDocumentSnapshot,
+  type WhereFilterOp,
 } from 'firebase-admin/firestore';
 import type { ListRequest } from './listRequest.mts';
 import { getHiddenUserIds, type PartnerContext } from './partnerContext.mts';
@@ -12,26 +13,28 @@ import { toCursor, type PostPosition } from './postCursor.mts';
 
 /**
  * firestore.indexes.json has an index for the whole list and one for each filter, which
- * Firestore joins for several. The id settles the order of equal times.
+ * Firestore joins for several. It cannot join that of `tag`, so there is another one for
+ * `tag` with `learningLanguage`. The id settles the order of equal times.
  */
 const queryPublicPosts = (
   { db, learner }: PartnerContext,
-  { learningLanguage, kind, authorId }: ListRequest,
-): Query =>
-  Object.entries({
-    source: learner.source,
-    isPrivate: false,
-    learningLanguage,
-    partnerKind: kind,
-    userId: authorId,
-  })
-    .filter(([, value]) => value !== undefined)
-    .reduce<Query>(
-      (query, [field, value]) => query.where(field, '==', value),
-      db.collection('posts'),
-    )
+  { learningLanguage, kind, tag, authorId }: ListRequest,
+): Query => {
+  const filters: [field: string, operator: WhereFilterOp, value: unknown][] = [
+    ['source', '==', learner.source],
+    ['isPrivate', '==', false],
+    ['learningLanguage', '==', learningLanguage],
+    ['partnerKind', '==', kind],
+    ['partnerTags', 'array-contains', tag],
+    ['userId', '==', authorId],
+  ];
+
+  return filters
+    .filter(([, , value]) => value !== undefined)
+    .reduce<Query>((query, filter) => query.where(...filter), db.collection('posts'))
     .orderBy('createdAt', 'desc')
     .orderBy(FieldPath.documentId(), 'desc');
+};
 
 /** Only loaded when hidden people leave gaps, so it may be large: they can have many posts. */
 const FURTHER_POSTS_COUNT = 200;

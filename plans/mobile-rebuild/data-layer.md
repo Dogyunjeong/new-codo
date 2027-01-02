@@ -93,6 +93,8 @@ Methods in `frontend/mobile_client/src/services`:
 
 - `updateJourney` with `community` also changes all its steps. `null` takes the journey out of its community, and a
   field that is left out changes nothing.
+- An app build that does not know communities cannot add a step to a journey that is in one, so the rules and the app
+  go live together, as below.
 - The rules know the ids too. Add a new one to `COMMUNITY_IDS` and to `isCommunityValid` in `firestore.rules`.
 - The backfill copies the community of a journey to its posts, and never changes the one of a journey.
 - In the seed, "Learning my grandmother's Korean" is in `language-learning`.
@@ -163,6 +165,7 @@ Rules alone cannot close these. Cloud Functions that own the counts would.
       deleted steps then. A step that becomes private at that very moment can be missed.
 - [ ] People can give their own hidden step any title, category or community, and then open it with them: opening alone
       does not compare these copies with the journey. So a step can stand in a community that its journey is not in.
+      The same goes for changing only the journey and leaving its steps as they are.
 - [ ] The rules cannot check a quote of a step that does not exist, so its author and words can be made up.
 
 Known and accepted for private steps:

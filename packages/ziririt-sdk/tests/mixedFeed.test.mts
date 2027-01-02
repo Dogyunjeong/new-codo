@@ -23,6 +23,7 @@ const toPost = (id: string, time: number): PartnerPost => ({
   content: id,
   photoUrls: [],
   journeyTitle: 'Learning Korean',
+  tags: [],
   isMilestone: false,
   createdAt: new Date(time).toISOString(),
   reactionsCount: 0,
